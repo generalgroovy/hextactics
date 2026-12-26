@@ -1,0 +1,578 @@
+/* Development entry point for --check camera only. No account, saves or network. */
+import '../app/globals.css';
+import {createRoot} from 'react-dom/client';
+import TowerBattle from '../app/components/TowerBattleV23';
+import TowerLobby from '../app/components/TowerLobby';
+import {TowerRewardChoices} from '../app/components/TowerGameV23';
+import {getSpell} from '../lib/spells-v20.ts';
+import '../app/components/coop-tower-v23.css';
+import Route from '../app/components/TowerRouteMap';
+import {scoutFactsForRoom} from '../lib/tower-scouting-state.ts';
+import Hints from '../app/components/GameHints';
+import '../app/components/handheld.css';
+import '../app/components/folio.css';
+import '../app/components/clarity.css';
+import '../app/components/field-signs.css';
+import '../app/components/tower-focus.css';
+import '../app/components/highlands.css';
+import {PLAYABLE_CHAMPIONS} from '../lib/roster-v13.ts';
+import {createSharedTowerBattle,sharedControlledActorIds} from '../lib/tower-shared-battle-v23.ts';
+import {towerRoomChoices,createTowerRun,towerHeroStart,chooseTowerRoom,towerBattleConfig} from '../lib/tower-v23.ts';
+import {chooseAIPlan,previewField,resolveRound,createTowerBattle} from '../lib/tactics-v22.ts';
+
+const root=createRoot(document.getElementById('game'));
+const log=[];
+const record=value=>{ log.push(value);document.body.dataset.cameraLog=JSON.stringify(log) };
+const pause=ms=>new Promise(resolve=>setTimeout(resolve,ms));
+const expect=(value,message)=>{ if(!value)throw Error(message); };
+const get=selector=>document.querySelector(selector);
+const noop=()=>{};
+window.addEventListener('error',e=>record('render error '+e.message));
+async function waitFor(selector){
+ for(let i=0;i<60;i++){
+  const el=get(selector);
+  if(el)return el;
+  await pause(75);
+ }
+ throw Error('Timed out waiting for '+selector+' · '+document.body.innerText.slice(-124));
+}
+async function frame(name){
+ await pause(120);
+ document.body.dataset.cameraFrame=name;
+ while(document.body.dataset.cameraFrame)await pause(60);
+}
+function wheel(el,delta){
+ const {x,y,width,height}=el.getBoundingClientRect();
+ const event=new WheelEvent('wheel',{clientX:x+width*.48,clientY:y+height*.56,deltaY:delta,bubbles:true,cancelable:true});
+ el.dispatchEvent(event);expect(event.defaultPrevented,'wheel was not consumed');
+}
+function drag(el,from,dx,dy){
+ // Synthetic pointers lack a native OS capture. Shim only capture negotiation.
+ const {x,y,width,height}=from.getBoundingClientRect();
+ const send=(target,name,sx,sy)=>target.dispatchEvent(new PointerEvent(name,{clientX:x+width*.5+sx,clientY:y+height*.5+sy,pointerId:8,pointerType:'mouse',isPrimary:true,button:0,buttons:name==='pointerup'?0:1,bubbles:true,cancelable:true}));
+ el.setPointerCapture=()=>{};
+ send(from,'pointerdown',0,0);send(el,'pointermove',dx,dy);send(el,'pointerup',dx,dy);
+ delete el.setPointerCapture;
+ from.dispatchEvent(new MouseEvent('click',{bubbles:true,cancelable:true,detail:1}));
+}
+async function tryChoices(){
+ const party=['River','Piper','Sven','Robin','Ki','Mint','Cleo','Sage'].map((name,seat)=>({
+  name,seat,ready:seat%3===1,start:towerHeroStart(['oh_tipi','steezo','s_wayne','treevor_mason','fluup','oll_i','red_baron','grace_reava'][seat])
+ }));
+ let pending=party[0].start,editing=false,announced=false;
+ const lobby=(count=8)=>root.render(<main className="t22-game tactics c23-game t39-menu td-night">
+  <header className="t22-header"><strong>Tower</strong></header>
+  <TowerLobby players={party.slice(0,count)} seat={0} host={0} code="EXAMPLE12345" capacity={8}
+   busy={false} blocked={false} draft={pending} editing={editing}
+   onReady={()=>{announced=true}} onSave={noop} onBegin={noop}
+   onDraft={hero=>{pending=hero;lobby()}} onCancel={()=>{editing=false;lobby()}}
+   onEdit={()=>{editing=true;lobby()}}/></main>);
+ lobby(2);await waitFor('.party-recipe em');await pause(310);
+ expect(get('.party-recipe em').textContent==='Steam'&&document.querySelectorAll('.party-players button').length===2,'pair preview');
+ await frame('duo');
+ lobby();await pause(380);
+ const fits=selector=>{const el=get(selector),box=el.getBoundingClientRect();return box.top>=-1&&box.right<=innerWidth+2&&box.bottom<=innerHeight+2};
+ expect(get('.party-players button:nth-child(8) .party-spell')&&fits('.party-lobby footer'),'eight seats');
+ await frame('lobby');
+ get('.party-players button:nth-child(4)').click();await pause(200);
+ expect(get('.party-recipe em').textContent!=='Steam'&&!announced,'comparing altered readiness or stale partner');
+ get('.party-lobby footer button').click();await waitFor('.th-list button');
+ expect(get('.t22-dialog-actions .t22-primary').disabled,'no-op edit can reset readiness');
+ const prev=get('.party-recipe em')?.textContent;
+ get('.th-list button:nth-child(2)').click();await pause(230);
+ expect(get('.party-recipe em')?.textContent!==prev&&pending!==party[0].start,'draft combination did not change');
+ expect(!get('.t22-dialog-actions .t22-primary').disabled&&get('.party-reset'),'missing Ready reset message');
+ await frame('switch');
+ expect(fits('.party-lobby .t22-dialog-actions'),'lobby save offscreen');
+ get('.party-lobby .t22-dialog-actions button').click();await pause(180);
+ expect(get('.party-spell').textContent.includes('Water Jet')&&!announced,'draft changed party');
+ record('two and eight seat lobby, candidate pairing, uncommitted edit, cancel');
+ const run=createTowerRun('FIRE',towerHeroStart());
+ run.party.push({...createTowerRun('MOSS',towerHeroStart('oll_i')).party[0],id:'extra'});
+ run.phase='reward';run.floor=4;
+ const prize={id:'spell',spellId:'cauterize',name:getSpell('cauterize').name,kind:'spell',actorId:'hero'};
+ const healing={id:'rest',name:'Recovery',kind:'heal',amount:3};
+ run.party[0].hp=4;
+ let saved;
+ root.render(<main className="t22-game tactics t39-menu td-night td-between">
+  <header className="t22-header">Tower</header>
+  <section className="t22-run-heading"><div><h1>Choose a reward</h1></div></section>
+  <div className="t22-run-layout"><section className="t22-floor-content" style={{gridColumn:'1/-1'}}>
+   <TowerRewardChoices run={run} rewards={[prize,healing]} onChoose={(r,hero,replace)=>{saved=[hero,replace]}}/>
+  </section></div></main>);
+ const select=await waitFor('.hx-slot select');
+ const info=()=>get('.prize-cast .tp23-spell-stats')?.textContent;
+ expect(info().includes('2 Flux · reach 5'),'wrong base prize');
+ select.value='4';select.dispatchEvent(new Event('change',{bubbles:true}));await pause(250);
+ expect(get('.prize-cast').dataset.caster==='extra'&&info().includes('3 Flux · reach 4')&&get('.prize-change'),'wrong swapped caster');
+ await frame('prize');
+ get('[data-kind=spell] button.t22-primary').click();
+ expect(saved[0]==='extra'&&saved[1]===run.party[1].loadout[0],'wrong equip target');
+ select.value='';select.dispatchEvent(new Event('change',{bubbles:true}));await pause(120);
+ get('[data-kind=spell] button.t22-primary').click();
+ expect(info().includes('2 Flux · reach 5')&&!saved[0]&&!saved[1],'learn-only kept old swap');
+ record('reward compare, recipient, actual slot, learn-only reset');
+}
+async function run(){
+ await tryChoices();
+ const entries=Array.from({length:8},(_,seat)=>{
+  const run=createTowerRun('FIRE',towerHeroStart(PLAYABLE_CHAMPIONS[seat].id),8);
+  return {seat,run:chooseTowerRoom(run,towerRoomChoices(run)[0].id)};
+ });
+ const route=createTowerRun('FIRE','steam',2);
+ root.render(<main className="t22-game tactics t39-menu td-night t43-route-screen"><div className="t22-run-layout"><section className="t22-floor-content" style={{gridColumn:'1/-1'}}><Route run={route} cooperative roomActionLabel={id=>id==='floor-1-0'?'Join':'Choose path'} onScout={noop} onChoose={noop} roomPlayers={{'floor-1-0':['Piper','Leaf']}}/></section></div></main>);
+ await pause(600);
+ const chart=get('.trm-chart'),layer=get('.hx-route-layer'),choice=get('.trm-node[aria-pressed=false]');
+ expect(chart&&choice,'route did not render');
+ record(['route',chart.offsetWidth,chart.offsetHeight]);
+ await frame('route');
+ expect(!get('.hex-lookout,.td-chart,.fs-path-pointer'),'decorative route art');
+ expect(!get('.trm-doors').getClientRects().length,'fit duplicated the picker');
+ const letter=get('.trm-node[data-current=true][data-company=true] .trm-path-letter').getBoundingClientRect();
+ const name=get('.trm-node[data-current=true][data-company=true] .fx-path>span').getBoundingClientRect();
+ expect(name.width>0&&letter.right<=name.left,'friend name overlapped the route');
+ const active=get('.trm-node[aria-pressed=true]');
+ const arrow=async (target,key)=>{
+  target.focus();target.dispatchEvent(new KeyboardEvent('keydown',{key,bubbles:true,cancelable:true}));
+  await pause(160);
+ };
+ await arrow(active,'ArrowRight');
+ expect(document.activeElement===choice&&choice.getAttribute('aria-pressed')==='true','path keys did not update the preview');
+ await arrow(choice,'ArrowLeft');
+ expect(active.getAttribute('aria-pressed')==='true','return to path failed');
+ wheel(chart,-140);await pause(240);
+ expect(get('.hx-map-fit'),'missing fit');
+ expect(get('.trm-doors').getClientRects().length,'zoom hid the path list');
+ const transform=layer.style.transform;
+ drag(chart,choice,35,-28);await pause(170);
+ expect(layer.style.transform!==transform&&choice.getAttribute('aria-pressed')==='false','drag selected a door or failed to pan');
+ await frame('zoom');
+ get('.hx-map-fit').click();await pause(160);
+ expect(!get('.hx-map-fit'),'fit did not reset');choice.click();await pause(160);
+ expect(choice.getAttribute('aria-pressed')==='true','click after pan failed');
+ record('route zoom, drag, fit, click');
+ const names=['Piper','Leaf','Ada','Nico','Cleo','Sven','Ren'];
+ const room=towerRoomChoices(route)[0];
+ const renderParty=(reports=[])=>root.render(<main className="t22-game tactics t39-menu td-night t43-route-screen"><div className="t22-run-layout"><section className="t22-floor-content" style={{gridColumn:'1/-1'}}><Route key="party" run={route} cooperative roomActionLabel={id=>id===room.id?'Join':'Choose path'} onScout={noop} onChoose={noop} scoutReports={reports} roomPlayers={{[room.id]:names}}/></section></div></main>);
+ renderParty();await pause(380);
+ expect(!get('.trm-doors').getClientRects().length&&names.every(who=>get('.trp43-together')?.textContent.includes(who)),'duplicate path list or missing names');
+ expect(!get('.trp43-threats')&&get('.trp43-enter').textContent==='Join','room leaked before a clue or Join missing');
+ await frame('route-party');
+ renderParty(scoutFactsForRoom(route,room).slice(0,2));await pause(320);
+ expect(get('.trp43-reward')&&get('.trp43-enter').getBoundingClientRect().bottom<=innerHeight+1,'scouted room information outside screen');
+ await frame('route-known');
+ const afterSplit=createTowerRun('FIRE',towerHeroStart());
+ while(afterSplit.floor<4){
+  const first=towerRoomChoices(afterSplit)[0];
+  afterSplit.history.push(first);afterSplit.floor++;
+ }
+ const paths=towerRoomChoices(afterSplit),path=paths[0];
+ root.render(<main className="t22-game tactics t39-menu td-night t43-route-screen"><div className="t22-run-layout"><section className="t22-floor-content" style={{gridColumn:'1/-1'}}>
+  <Route key="split" run={afterSplit} cooperative doubleScout regroupSeats={[1]} roomSeats={{[path.id]:[1]}} roomActionLabel={id=>id===path.id?'Join':'Choose path'} onScout={noop} onChoose={noop} roomPlayers={{[path.id]:['Piper']}}/>
+ </section></div></main>);
+ await pause(450);
+ expect(!get('.trp43-threats')&&get('.trp43-together')?.textContent.includes('Regroup')&&get('.hex-road-hint')?.textContent.includes('2 clues'),'unscouted regroup or extra clue');
+ await frame('regroup');
+ get('[data-path-id="'+paths[1].id+'"]').click();await pause(290);
+ expect(get('.hx-trail[data-split=true]')&&!get('.trp43-threats'),'separate route hint');
+ await frame('split');
+ record('split and regroup decisions without early information');
+ const battle=createSharedTowerBattle(entries),controlledActorIds=sharedControlledActorIds(battle,0);
+ const next=resolveRound(battle,[chooseAIPlan(battle,0),chooseAIPlan(battle,1)]);
+ const count=kind=>next.lastResolution.filter(e=>e.kind===kind).length;
+ record(['orders',count('move'),count('cast')]);
+ const render=after=>root.render(<><TowerBattle battle={after?next:battle} previous={after?battle:undefined} plan={{orders:[]}} controlledActorIds={controlledActorIds}
+  title="Shared" onChange={noop} onFinish={noop} onLockPlan={noop} onExit={noop}/><Hints/></>);
+ render(false);await pause(1250);
+ const field=get('.px-battlefield');
+ expect(field,'battle did not load');
+ const box=()=>field.getAttribute('viewBox'),original=box();
+ record(['board',field.clientWidth,field.clientHeight,original]);
+ const logBox=q=>{const el=get(q);if(!el)return;const d=el.getBoundingClientRect(),sty=getComputedStyle(el);record([q,d.x,d.y,d.width,d.height,sty.display,sty.visibility,sty.color,sty.opacity,el.textContent.slice(0,55)])};
+ ['.bc41-phase-header','.bc41-phase-flow','.bc41-phase-caption','.pt-face','.s18-header','.pt-act'].forEach(logBox);
+ await frame('orders');
+ const fits=(q)=>{const a=get(q);expect(a&&a.scrollWidth<=a.clientWidth+2,'horizontal clip '+q+': '+a?.scrollWidth+' > '+a?.clientWidth)};
+ fits('.px-board-toolbar');
+ expect(field.clientWidth>=innerWidth*.78 && field.clientHeight>=innerHeight*.76,'field too small');
+ expect(!get('.px-world-prop,.px24-distant-woods,.px24-ground-texture,.px-world-surface'),'scenery on playable hexes');
+ expect(!get('.px-camera-tools').getClientRects().length&&!get('.s18-opponents').getClientRects().length,'tools obscured the field');
+ const tap=(q)=>{const a=get(q);expect(a&&a.getClientRects().length,'hidden control '+q);a.click()};
+ tap('.ff-menu summary');await pause(100);expect(get('.ff-menu nav button').getClientRects().length,'options missing');
+ window.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape'}));await pause(180);expect(!get('details.ff-menu').open,'options stayed open');
+ tap('.ff-view');await pause(190);await frame('view');
+ for(const b of document.querySelectorAll('.px-camera-tools button,.bm-teams button')){
+  const r=b.getBoundingClientRect();
+  expect(r.width&&r.bottom<=innerHeight+1&&r.right<=innerWidth+1,'clipped view control '+b.getAttribute('aria-label'));
+ }
+ expect(document.querySelectorAll('.hx-life[data-relation="mine"]').length===1&&document.querySelectorAll('.hx-life[data-relation="ally"]').length===7&&document.querySelectorAll('.hx-life[data-relation="foe"]').length===1,'seat identities');
+ const pin=get('.bm-teams button[data-team="ally"]');
+ tap('.bm-teams button[data-team=ally]');await pause(230);
+ expect(pin.getAttribute('aria-pressed')==='true'&&get('.px-board[data-emphasis=ally]'),'highlight allies');
+ await frame('teams');
+ window.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape'}));await pause(240);
+ expect(!get('.px-board[data-emphasis]')&&!get('.px-board[data-reading]'),'highlight did not reset');
+ record('ally count, side isolation and release');
+
+ tap('.ff-rivals');await pause(250);await frame('rivals');
+ const tip=get('.td-enemy-kit [data-tip]')||get('.s18-opponents [data-tip]');
+ tip?.dispatchEvent(new PointerEvent('pointerover',{pointerType:'mouse',bubbles:true}));
+ for(let i=0;i<62&&!get('#hex-explanation');i++)await pause(80);
+ record(['words',get('#hex-explanation')?.innerText,document.querySelectorAll('#hex-explanation .hx-keyword').length]);
+ expect(document.querySelectorAll('#hex-explanation .hx-keyword').length>0,'missing tooltip keyword ink');
+ await frame('tip');
+ const narrow=field.clientWidth;
+ tap('.ff-rivals');tap('.ff-view');await pause(220);tap('.hx-expand');await pause(380);
+ expect(field.clientWidth>narrow+120,'expand did not release the command rail');
+ window.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape'}));await pause(380);
+ expect(field.clientWidth===narrow,'Escape did not restore commands');
+ record('expand and restore');
+ const occupant=get('.px-cell-hit[data-tip*="health"]');
+ expect(occupant,'missing unit details');
+ occupant.dispatchEvent(new PointerEvent('pointerover',{pointerType:'mouse',bubbles:true}));
+ for(let i=0;i<64&&get('#hex-explanation')?.textContent!==occupant.dataset.tip;i++)await pause(80);
+ expect(get('#hex-explanation .hx-keyword')&&get('#hex-explanation')?.textContent===occupant.dataset.tip,'tile tooltip did not appear');
+ record('tile help and ink');
+
+ wheel(field,-140);await pause(230);
+ expect(!get('#hex-explanation'),'tooltip remained visible while zooming');
+ const zoom=box();expect(zoom!==original,'wheel missed board');
+ const tile=get('.px-cell-hit');
+ drag(field,tile,82,24);await pause(230);
+ const panned=box();expect(panned!==zoom,'pan missed board');
+ record(['pan',panned]);
+ // Pause on mount. A slow rendering pass must not move this fixture to
+ // another phase while the test runner waits on a polling interval.
+ const button=()=>get('.playback-v44 button');
+ const once=new MutationObserver(()=>{
+  if(!button())return;
+  once.disconnect();button().click();
+ });
+ once.observe(document.getElementById('game'),{childList:true,subtree:true});
+ render(true);await waitFor('.playback-v44 button[aria-pressed=true]');
+ await pause(230);
+ expect(button().getAttribute('aria-pressed')==='true','failed to pause');
+ for(const phase of ['move','cast','impact','settle']){
+   if(phase!=='move')get('.playback-v44 button:nth-child(2)').click();
+   await waitFor('.px-board[data-playback-phase="'+phase+'"]');
+   await pause(300);
+   const name=get('.px-board').dataset.playbackPhase;
+   expect(name===phase,'expected '+phase+', saw '+name);
+   record([name,box()]);await frame(name);
+   if(phase==='cast'){
+    expect(document.querySelectorAll('.tt-actor').length===9,'missing live actions');
+    expect(document.querySelectorAll('[data-release]').length===count('cast'),'one cast emblem per release');
+    fits('.tt-rail');
+    const auto=box();wheel(field,-170);await pause(290);
+    expect(auto!==box()&&get('[aria-label="Follow the action"]'),'manual override failed');
+    await frame('manual');
+    get('[aria-label="Follow the action"]').click();await pause(250);
+    expect(box()===auto,'follow did not resume');
+   }
+ }
+ get('.playback-v44 button:last-child').click();await waitFor('.tt-review');await pause(420);
+ expect(document.documentElement.scrollWidth<=innerWidth+2,'horizontal page overflow');
+ record('all phases, manual override and resume');
+ expect(get('[data-review] .tt-review')&&get('[data-cause=overlap]'),'review failed to identify overlapping casts');
+ expect(document.querySelectorAll('.tt-actor').length===9,'missing participant in review');
+ fits('.tt-rail');fits('.tt-review');
+ const inFrame=q=>{const el=get(q),r=el?.getBoundingClientRect();return !!r&&r.left>=0&&r.right<=innerWidth+1&&r.top>=0&&r.bottom<=innerHeight+1};
+ const panelFits=()=>{const el=get('.s18-orders');return [el.clientHeight,el.scrollHeight]};
+ record(['dense review',...panelFits()]);
+ expect(inFrame('.tt-next')&&inFrame('.c20-review-actions .s18-primary'),'review tools outside screen');
+ expect(document.querySelectorAll('.tt-sources .tt-mini').length===count('cast'),'all contributions accounted for');
+ await frame('chain');
+ const firstName=get('.tt-ground strong').textContent;
+ get('.tt-next').click();await pause(380);
+ expect(get('.tt-ground strong').textContent!==firstName,'next mix did not change selection');
+ const picking=[...document.querySelectorAll('.tt-actor')].find(b=>b.textContent.includes('Guard'));
+ picking.click();await pause(300);
+ expect(get('[data-trace-focus]')?.dataset.traceFocus===picking.dataset.actor,'wrong fighter selected');
+ await frame('carrier');
+ record('nine actors, three mixes, individual selection');
+ const exercise=async (scene,from,left,right,ids,names)=>{
+  const final=resolveRound(from,[{orders:left},{orders:right}]);
+  const draw=done=>root.render(<><TowerBattle key={scene} battle={done?final:from} previous={done?from:undefined} plan={{orders:[]}} controlledActorIds={ids}
+    allyNames={names} title={scene} onChange={noop} onFinish={noop} onLockPlan={noop} onExit={noop}/><Hints/></>);
+  draw(false);await pause(510);draw(true);await waitFor('.playback-v44 button');await pause(210);
+  expect(get('.playback-v44 button'),'no live playback '+scene);
+  if(scene==='clash'){
+   get('.playback-v44 button:nth-child(2)').click();await pause(320);
+   get('.tt-actor').click();await pause(260);
+   expect(get('[data-trace-paths=flight]')&&get('.playback-v44 button[aria-pressed=true]'),'paused caster route');
+   await frame('launch');
+  }
+  get('.playback-v44 button:last-child').click();await waitFor('.tt-review');await pause(460);
+  fits('.tt-review');fits('.tt-rail');
+  expect(get('.c20-review-actions .s18-primary').getBoundingClientRect().bottom<=innerHeight+1,'Continue offscreen '+scene);
+  await frame(scene);
+ };
+ const firstGame=createTowerBattle(towerBattleConfig(chooseTowerRoom(createTowerRun('FIRE',towerHeroStart()),'floor-1-0')));
+ const jet={unitId:'hero',move:{q:-2,r:0},spellId:'water_jet',cast:{q:3,r:0}};
+ await exercise('clash',firstGame,[jet],[{unitId:'enemy-0',spellId:'ember',cast:jet.move}],['hero']);
+ expect(get('.tt-recipe')?.textContent.includes('Water Jet')&&get('.tt-recipe')?.textContent.includes('Ember'),'pair caption lacks spell names');
+ expect(get('[data-actual-meeting=steam]')&&get('[data-cause=flight]')&&get('.tt-rail').textContent.includes('Water Jet')&&get('.tt-rail').textContent.includes('Ember'),'flight cause/stop');
+ await exercise('guarded',firstGame,[jet],[{unitId:'enemy-0',guard:true}],['hero']);
+ expect(get('[data-change=enemy-0]').textContent.includes('4 → 1 HP')&&get('[data-change=enemy-0]').textContent.includes('1 blocked'),'lost guard mitigation');
+ record('in-flight cancellation, Guard, capped health');
+ const run=chooseTowerRoom(createTowerRun('FIRE','steam'),'floor-1-0');
+ let s=createTowerBattle(towerBattleConfig(run)),plan={orders:[]};
+ const update=(state,orders)=>{s=state;plan=orders;show()};
+ const show=()=>root.render(<><TowerBattle key="advanced" battle={s} plan={plan} title="Advanced" onChange={update} onFinish={noop} onExit={noop}/><Hints/></>);
+ show();await pause(780);
+ const stamina=s.units[0].stamina;
+ expect(document.querySelectorAll('.fs-intel[data-scout=ready]').length===2,'expected two scout options');
+ await frame('advanced');
+ fits('.px-board-toolbar');fits('.s18-opponents');
+ tap('.ff-view');await pause(200);
+ const overview=get('[aria-label="Overview"]');
+ if(overview){
+  overview.click();await pause(480);
+  expect(get('.px-overview-units [data-relation="foe"]'),'zoomed out enemy');
+  await frame('overview');tap('.ff-view');await pause(150);tap('[aria-label="Focus"]');await pause(380);
+ }
+ tap('.ff-rivals');await pause(240);tap('.fs-intel[data-scout=ready]');await pause(325);
+ expect(s.units[0].stamina===stamina&&document.querySelectorAll('.scout-option').length===4,'looking at scout options charged AP');
+ fits('.scout-menu');await frame('intel');
+ const advanced=s;
+ tap('.scout-option[data-mode=aim]');await pause(520);
+ expect(s.units[0].stamina===stamina-1&&!get('[data-incoming]')&&!get('[data-scout-move]')&&get('[data-origin="Effect unknown"]'),'target leaked spell or move');
+ await frame('target');
+ s=advanced;show();await pause(390);
+ tap('.ff-rivals');await pause(200);tap('.fs-intel[data-scout=ready]');await pause(220);tap('.scout-option[data-mode=full]');await pause(650);
+ expect(s.units[0].stamina===stamina-2&&!plan.orders.length,'Scout should only spend two AP');
+ expect(!get('.fs-intel[data-scout=ready]')&&get('.fs-intel[data-scout=known]'),'scouting budget');
+ expect(get('[data-scout-move]')&&get('[data-incoming]')&&get('[data-team-field]'),'intent path or effect missing');
+ tap('.ff-rivals');await pause(240);tap('.fs-intel[data-scout=known]');await pause(380);
+ expect(get('[data-origin="Enemy support"]')&&get('.px-cell-hit[data-tip*="Enemy support · Puddle Splash"]')&&!get('.px-cell-hit[data-tip*="Friendly fire"]'),'shown as ally attack');
+ await frame('scouted');
+ get('.bc41-actions button:nth-of-type(2)').click();await pause(300);
+ expect(plan.orders[0]?.guard&&s.units[0].scouted,'guard lost the scout');
+ expect(document.documentElement.scrollWidth<=innerWidth+2,'scout page overflow');
+ record('scouted movement, cast, area and independent Guard');
+ const lane=createTowerBattle({...advanced.tower,variation:1,fixed:true,environment:'plain'});
+ root.render(<><TowerBattle key="lane" battle={lane} plan={{orders:[]}} title="Cairns" onChange={noop} onFinish={noop} onExit={noop}/><Hints/></>);
+ await pause(670);
+ expect(lane.cells.filter(c=>c.barrier).length===2&&get('.bc41-phase-caption')?.textContent.includes('two rounds'),'cover or lane cue missing');
+ await frame('lane');
+ const [pilot,mate,rival]=lane.units;
+ const report={seat:1,order:{unitId:rival.id},mode:'aim',target:{q:pilot.q,r:pilot.r}};
+ let bought;
+ root.render(<><TowerBattle key="intel-coop" battle={lane} scouts={[report]} controlledActorIds={[pilot.id]} plan={{orders:[]}} title="Scout" onScout={(...args)=>{bought=args}} onLockPlan={noop} onChange={noop} onFinish={noop} onExit={noop}/><Hints/></>);
+ await pause(500);tap('.ff-rivals');await pause(320);
+ expect(get('.scout-option[data-mode=assist]')&&!bought,'missing ally completion or auto charge');
+ await frame('report-pair');tap('.scout-option[data-mode=assist]');await pause(230);
+ expect(bought?.[0]===pilot.id&&bought[1]===rival.id&&bought[2]==='assist','wrong scout charged');
+ record('timed cover, teammate target and one-AP completion');
+ const tutorial=createTowerBattle(towerBattleConfig(chooseTowerRoom(createTowerRun('FIRE',towerHeroStart()),'floor-1-0')));
+ let draft={orders:[]};
+ const guided=()=>root.render(<><TowerBattle key="guide" battle={tutorial} plan={draft} title="Guided" onChange={(_,orders)=>{draft=orders;guided()}} onFinish={noop} onExit={noop}/><Hints/></>);
+ const press=async selector=>{
+  const button=get(selector);expect(button&&!button.disabled,'missing '+selector);
+  button.click();await pause(290);
+ };
+ const budget=()=>get('.fs-energy strong')?.textContent;
+ const short=createTowerBattle(towerBattleConfig(chooseTowerRoom(createTowerRun('FIRE',towerHeroStart('fluup')),'floor-1-0')));
+ root.render(<TowerBattle key="reach" battle={short} plan={{orders:[]}} title="Range" onChange={noop} onFinish={noop} onExit={noop}/>);
+ await waitFor('.tc-example[data-cue=move]');
+ expect(get('.bc41-phase-caption').textContent.includes('Move into range'),'unreachable rival');
+ await frame('range');
+ guided();await pause(580);
+ expect(budget()==='6 AP','initial reserve');
+ expect(get('.tt-steps [aria-current=step]')?.textContent==='Move'&&get('.bc41-phase-caption')?.textContent.includes('Defeat Steezo'),'first objective');
+ const moveOffer=get('.tc-example[data-cue=move]'),hereOffer=get('.tc-attacks button');
+ expect(moveOffer.textContent.includes('Then hit for 3')&&hereOffer.textContent.includes('Splash for 2'),'opening difference');
+ moveOffer.focus();await pause(320);
+ await frame('compare');
+ expect(!draft.orders.length&&budget()==='6 AP'&&get('.fs-swings')?.textContent.includes('1 HP')&&get('[data-plan-ray=water_jet]')&&!get('.tc-play'),'move preview incorrect or sent');
+ hereOffer.focus();await pause(250);
+ await frame('stay');
+ expect(!draft.orders.length&&budget()==='6 AP'&&get('.fs-swings')?.textContent.includes('2 HP'),'stay preview incorrect or sent');
+ hereOffer.blur();await pause(200);
+ expect(!draft.orders.length&&!get('.fs-swings'),'preview did not clear');
+ await press('.tc-example[data-cue=move]');
+ await press('.tc-history button');
+ expect(!draft.orders.length&&budget()==='6 AP','undo did not refund AP');
+ await press('.tc-history button');
+ expect(!!draft.orders[0]?.move&&budget()==='5 AP','redo did not restore AP');
+ record('preview both choices without committing, undo and redo with AP');
+ const destination=draft.orders[0]?.move;
+ expect(get('.tt-steps [aria-current=step]')?.textContent==='Aim'&&get('.fs-flight[data-planned=false]'),'suggestion looks committed');
+ expect(destination&&!draft.orders[0].cast&&budget()==='5 AP','aim charged before placement');
+ expect(get('[data-selected-landing] text')?.textContent.endsWith('1 AP'),'landing price differs from the planned move');
+ await press('.tc-example');
+ expect(draft.orders[0].cast&&budget()==='3 AP','shot cost');
+ expect(get('.tt-steps [aria-current=step]')?.textContent==='Play'&&get('.fs-flight[data-planned=true]'),'committed order not evident');
+ await press('.fx-order[aria-label="Planned action"] button');
+ expect(draft.orders[0].move===destination&&!draft.orders[0].cast&&budget()==='5 AP','lost move or charged for cancelled shot');
+ await press('.tc-secondary');
+ expect(draft.orders[0].guard&&draft.orders[0].move===destination&&budget()==='5 AP','guard after retarget');
+ await press('.fx-order[aria-label="Planned move"] button');
+ expect(!draft.orders.length&&budget()==='6 AP','move edit');
+ await press('.tc-attacks button');
+ expect(get('.tc-attacks [aria-pressed=true]')&&!draft.orders.length&&budget()==='6 AP','aim from current tile');
+ window.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true,cancelable:true}));await pause(190);
+ expect(get('.tc-example[data-cue=move]')&&!draft.orders.length,'Escape did not leave aim');
+ record('move, aim, replace shot, guard, reset, stationary aim, Escape and AP');
+ expect(get('.fs-intel[data-revealed=true]')&&!get('.fs-intel[data-scout=ready]'),'opening intel costs AP');
+ const pair=createSharedTowerBattle(['oh_tipi','steezo'].map((id,seat)=>({seat,run:chooseTowerRoom(createTowerRun('FIRE',towerHeroStart(id),2),'floor-1-0')})));
+ const [water,fire]=pair.units;
+ let mine={orders:[{unitId:water.id,move:{q:-2,r:0}}]};
+ let theirs={orders:[{unitId:fire.id,move:{q:-2,r:1},spellId:'ember',cast:{q:3,r:0}}]};
+ let ready=0;
+ const share=()=>root.render(<><TowerBattle key="new-pair" battle={pair} readySeats={[1]} networkStatus="1/2 ready" squadMenu={<details className="pt-watch"><summary>Squads</summary></details>} controlledActorIds={[water.id]} teammatePlan={theirs} allyNames={{[fire.id]:'Piper'}} plan={mine} title="Together" onChange={(_,orders)=>{mine=orders;share()}} onFinish={noop} onExit={noop} onLockPlan={()=>{ready++}}/><Hints/></>);
+ share();await pause(660);
+ expect(get('.tc-example')?.textContent.includes('Piper')&&get('.tc-moment')?.textContent.includes('Combo +1'),'no shared aim');
+ expect(!get('.t23-link-toggle')&&!get('[data-scout=ready]'),'unnecessary input');
+ record(['pair aim',...panelFits()]);
+ expect(get('.tt-steps [aria-current=step]')?.textContent==='Aim'&&inFrame('.tc-moment'),'suggested co-op aim outside viewport');
+ expect(get('[data-stage=Preview]')&&get('[data-stage=Ready]')&&get('[data-plan-cause=overlap]'),'draft and ready signals');
+ expect(get('[data-plan-ray=ember]')&&get('[data-plan-cells="18"]'),'missing teammate ray or steam area');
+ await frame('pair');
+ await press('.pt-seat[data-stage=Ready]');
+ expect(get('.hx-team-play')?.dataset.partner===fire.id&&!get('.tc-example'),'missing or duplicated partner offer');
+ get('.hx-team-play').focus();await pause(420);
+ expect(get('[data-stage=Preview]')&&get('[data-plan-cause=overlap]')&&!mine.orders[0]?.cast&&!ready,'preview changed orders');
+ await frame('assist');
+ await press('.hx-team-play');
+ expect(!ready&&mine.orders[0]?.cast?.q===3&&budget()==='3 AP','joint aim must remain editable');
+ expect(inFrame('.tc-play')&&get('.tt-steps [aria-current=step]')?.textContent==='Ready','Ready hidden or stage mismatch');
+ await frame('pair-ready');fits('.px-board-toolbar');fits('.px24-readout');
+ expect(!get('[data-stage=Preview]')&&get('[data-stage=Draft]'),'chosen Water Jet should be shared');
+ const kept=JSON.stringify(mine);
+ await press('.pt-signal .pt-next');
+ expect(get('[data-plan-field=hot_spring]')&&get('[data-plan-cells="1"]'),'wrong secondary interaction');
+ expect(inFrame('.pt-signal')&&inFrame('.tc-play'),'mix selection displaced play');
+ await frame('plan-detail');
+ await press('.pt-seat[data-stage=Ready]');
+ expect(get('[data-plan-layer]').getAttribute('data-plan-layer')===fire.id,'could not follow named player');
+ expect(get('.pt-seat[aria-pressed=true]')?.textContent.includes('Piper'),'player pin lost');
+ expect(JSON.stringify(mine)===kept&&!ready,'following changed plan');
+ window.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape'}));await pause(320);
+ expect(!get('.pt-seat[aria-pressed=true]')&&JSON.stringify(mine)===kept,'Escape should exit reading only');
+ await press('.fx-order[aria-label="Planned action"] button');
+ theirs={orders:[{unitId:fire.id,guard:true}]};share();await pause(400);
+ expect(!get('.tc-moment')?.textContent.includes('Combo +1')&&get('[data-covered]'),'stale combo or missing Guard');
+ expect(!get('[data-plan-ray=ember]')&&!get('[data-plan-field=steam]'),'withdrawn action still drawn');
+ record('shared aim, mix selection, pin, escape, partner change and Guard');
+ const cross=structuredClone(pair);delete cross.tower.training;
+ const free=[{seat:-1,regroup:true,order:{unitId:'enemy-0',move:{q:2,r:0},spellId:'ember',cast:{q:water.q,r:water.r}}}];
+ let reaction={orders:[]},locks=0;
+ const replyView=()=>root.render(<><TowerBattle key="reply" battle={cross} controlledActorIds={[water.id]} teammatePlan={{orders:[]}}
+   allyNames={{[fire.id]:'Piper'}} plan={reaction} scouts={free} onScout={noop} onChange={(_,orders)=>{reaction=orders;replyView()}}
+   title="Regroup" onLockPlan={()=>{locks++}} onFinish={noop} onExit={noop}/><Hints/></>);
+ replyView();await pause(790);
+ const counterButton=get('.scout-play[data-response=intercept]');
+ expect(counterButton&&inFrame('.scout-play')&&get('.ff-rivals[data-regroup=true]'),'missing free intercept');
+ const rect=counterButton.getBoundingClientRect();
+ expect(counterButton.contains(document.elementFromPoint(rect.x+rect.width/2,rect.y+rect.height/2)),'response not clickable');
+ counterButton.focus();await pause(350);
+ expect(!reaction.orders.length&&get('[data-stage=Preview]')&&!locks,'response sent on hover');
+ await frame('answer');
+ await press('.scout-play');
+ expect(!locks&&reaction.orders[0]?.spellId==='water_jet'&&get('[data-stage=Draft]'),'editable intercept');
+ window.dispatchEvent(new KeyboardEvent('keydown',{key:'z',ctrlKey:true}));await pause(400);
+ expect(!reaction.orders.length&&!locks&&get('.scout-play'),'undo lost free report');
+ record('free report, private intercept, editable order and undo');
+ const fullOrders=chooseAIPlan(battle,0).orders;
+ const seatNames=Object.fromEntries(battle.units.filter(u=>!u.owner).map((u,i)=>[u.id,['You','Piper','Ari','Talia','Nico','Cleo','Sven','Ren'][i]]));
+ const seatOwn=fullOrders.filter(o=>controlledActorIds.includes(o.unitId));
+ const seatTeam=fullOrders.filter(o=>!controlledActorIds.includes(o.unitId));
+ const showParty=locked=>root.render(<><TowerBattle key="eight-plan" battle={battle} controlledActorIds={controlledActorIds}
+   plan={{orders:seatOwn}} teammatePlan={{orders:seatTeam}} allyNames={seatNames} readySeats={locked?[0,1,3,7]:[1,3,7]} networkStatus={(locked?4:3)+'/8 ready'}
+   squadMenu={<details className="pt-watch"><summary>Squads</summary></details>} locked={locked} onUnlockPlan={locked?noop:undefined}
+   title="Shared" onChange={noop} onFinish={noop} onLockPlan={noop} onExit={noop}/><Hints/></>);
+ showParty(false);await pause(750);
+ expect(document.querySelectorAll('.pt-seat').length===8&&document.querySelectorAll('.pt-seat[data-stage=Ready]').length===3,'ready count');
+ expect(get('[data-plan-field=black_squall]')&&get('[data-plan-cause=overlap]'),'wrong party mix');
+ fits('.pt-strip');fits('.bc41-phase-caption');fits('.px-board-toolbar');
+ expect(inFrame('.tc-play')&&inFrame('.pt-signal'),'party decision clipped');
+ expect(panelFits()[1]<=panelFits()[0]+2,'team plan needs vertical scroll');
+ expect(get('.tc-moment>strong').getBoundingClientRect().height<48,'reaction title wrapped into a column');
+ expect(get('.pt-signal').getBoundingClientRect().height>0,'hidden planned effect');
+ expect([...document.querySelectorAll('.pt-seat')].every(b=>b.getBoundingClientRect().height>=27),'seat collapsed');
+ expect(document.querySelectorAll('[data-plan-from]').length<=3,'too many simultaneous paths');
+ logBox('[data-plan-field]');logBox('[data-plan-field] path:last-child');
+ await frame('plan-eight');
+ showParty(true);await pause(500);
+ expect(get('.t22-network-status button')&&get('[data-plan-layer]')&&get('[data-hp-preview]'),'locking hid the decision');
+ await frame('plan-locked');
+ const counterGame={...firstGame,round:2};
+ root.render(<><TowerBattle key="clash-pending" battle={counterGame} plan={{orders:[jet]}} title="Counter" onChange={noop} onFinish={noop} onExit={noop}/><Hints/></>);
+ await pause(620);
+ expect(get('[data-plan-cause=flight]')&&get('[data-plan-field=steam]')&&get('[data-collision-preview]')&&!get('[data-hp-preview]'),'predicted interception');
+ const sceneBounds=get('.px-battlefield').getBoundingClientRect();
+ const sources=Array.from(document.querySelectorAll('.hx-life[data-unit]')).map(e=>e.getBoundingClientRect());
+ expect(sources.length===2&&sources.every(r=>r.left>=sceneBounds.left&&r.right<=sceneBounds.right),'interception cropped a shooter');
+ await frame('plan-clash');
+ record('eight player preview, readiness, focus and collision footprint');
+ await exercise('joined',pair,[{...jet,unitId:water.id},{unitId:fire.id,move:{q:-2,r:1},spellId:'ember',cast:jet.cast}],[],[water.id],{[fire.id]:'Piper'});
+ expect(get('[data-cause=overlap]')&&get('.tt-rail').textContent.includes('Piper')&&get('.tt-ground').textContent.includes('Steam'),'named shared ground mix');
+ record('teammate and overlapping area attribution');
+ const solo=createTowerBattle({...towerBattleConfig(chooseTowerRoom(createTowerRun('FIRE',towerHeroStart()),'floor-1-0')),training:2});
+ solo.units[1].hp=8;
+ const wet=resolveRound(solo,[{orders:[{unitId:'hero',move:{q:-2,r:0},spellId:'water_jet',cast:{q:3,r:0}}]},{orders:[]}]);
+ wet.round=3;
+ let single={orders:[]};
+ const follow=()=>root.render(<><TowerBattle key="next-spell" battle={wet} plan={single} title="Solo" onChange={(_,orders)=>{single=orders;follow()}} onFinish={noop} onExit={noop}/><Hints/></>);
+ follow();await pause(500);
+ expect(get('.hx-team-play')?.textContent.includes('Ember'),'no prepared-field follow-up');
+ await frame('setup');
+ await press('.hx-team-play');
+ expect(single.orders[0]?.spellId==='ember'&&get('.tc-moment')?.textContent.includes('Combo +1'),'follow-up did not use the offered spell');
+ record('one-click follow-up from the equipped kit');
+ tap('.ff-menu summary');await pause(160);await frame('hud');
+ tap('.cr-open[aria-label="Combat reference"]');await pause(400);
+ expect(get('.hx-guide-mix').getClientRects().length,'reference behind menu');
+ await press('.hx-guide-mix');
+ await press('.hx-mix-tools button');
+ const pick=async n=>press('.hx-mix-inputs button:nth-child('+n+')');
+ await pick(2);await pick(6);
+ expect(get('.hx-mix-outcome h3')?.textContent==='Black Ice','missing Black Ice');
+ expect(get('.hx-mix-shift')?.textContent.includes('Moonwell'),'incorrect thaw');
+ await frame('mix');
+ await pick(4);
+ expect(get('.hx-mix-outcome h3')?.textContent==='Rimeveil','ice change hidden');
+ await pick(1);await pick(3);await pick(5);
+ expect(get('.hx-mix-outcome h3')?.textContent==='Worldseed','all six');
+ const boxMix=get('.hx-mix-table');
+ expect(boxMix.scrollWidth<=boxMix.clientWidth+1&&boxMix.scrollHeight<=boxMix.clientHeight+1,'mixture clipping');
+ await frame('worldseed');
+ await press('[aria-label="Close combat reference"]');
+ expect(single.orders[0]?.spellId==='ember'&&budget()==='4 AP','checking elements changed the draft');
+ record('mixture table, counters, all six elements and draft preservation');
+ const scene=structuredClone(solo);
+ scene.round=4;delete scene.tower.training;
+ const patch=(q,r,els,t=2)=>{
+   const c=scene.cells.find(f=>f.q===q&&f.r===r);
+   if(!c)throw Error('missing fixture hex');
+   Object.assign(c,previewField({...c,terrain:'plain',elements:[],biome:'plain',height:0,well:false},els),{ttl:t});
+ };
+ patch(-1,0,['water','dark']);patch(-1,1,['water','air','dark']);patch(-2,1,['water','air','dark']);
+ patch(1,0,['fire']);patch(2,0,['fire']);patch(1,-1,['water'],1);patch(2,-1,['water'],1);
+ patch(0,-1,['fire','water']);patch(1,-2,['fire','water']);patch(0,1,['earth','water']);
+ const inspectScene=()=>root.render(<><TowerBattle key="ink" battle={scene} plan={{orders:[]}} title="Meadow" onChange={noop} onExit={noop} onFinish={noop}/><Hints/></>);
+ inspectScene();await pause(800);
+ for(const id of ['rimeveil','black_ice','steam','fire','water','quagmire'])expect(get('[data-field-material="'+id+'"]'),'lost boundary '+id);
+ const fore=get('.s18-frontier');
+ if(fore)record(['warning',getComputedStyle(fore).backgroundColor,getComputedStyle(fore.querySelector('span')).color]);
+ const kit=get('.td-enemy-kit');
+ if(kit)expect(kit.getBoundingClientRect().height<=get('.s18-header').getBoundingClientRect().height,'enemy spells cropped');
+ await frame('fields');
+ const hoverIce=get('.px-cell-hit[data-tip*="Black Ice"]');
+ hoverIce.dispatchEvent(new PointerEvent('pointerover',{pointerType:'mouse',bubbles:true}));await pause(230);
+ expect(get('.px24-readout').textContent.includes('Black Ice')&&get('.px24-readout').textContent.includes('Rooted'),'mixed ice display');
+ expect(get('.bc41-phase-caption').textContent.includes('Black Ice'),'caption disagrees with terrain');
+ await frame('readout');
+ get('.px-battlefield').dispatchEvent(new PointerEvent('pointerout',{pointerType:'mouse',bubbles:true}));
+ hoverIce.dispatchEvent(new PointerEvent('pointerout',{pointerType:'mouse',bubbles:true}));
+ await pause(225);
+ expect(get('.px24-tile-insight').textContent.includes('Black Ice'),'lost hex on way to details');
+ tap('.ff-view');await pause(200);tap('.bm-inspect');await pause(400);
+ expect(get('[data-reading=true]')&&get('[data-field-tag=black_ice]')&&get('[data-field-tag=rimeveil]'),'no ground callouts');
+ fits('.px-board-toolbar');fits('.px24-readout');await frame('ground');
+ tap('.ff-reset');await pause(280);
+ expect(!get('[data-reading=true]')&&budget()==='6 AP','ground changed orders');
+ record('field identity, ground labels, inspect and release');
+ document.body.dataset.cameraFrame='complete';
+}
+run().catch(error=>{record(String(error));document.body.dataset.cameraFrame='failed'});

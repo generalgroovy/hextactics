@@ -1,0 +1,679 @@
+@font-face {
+  font-family: Moontrail;
+  src: url('/fonts/PixelifySans-Variable.ttf') format('truetype');
+  font-display: swap;
+}
+.mt-screen,.mt-battle {
+  --night:#111e30;
+  --lit:#ffdb8d;
+  --cream:#ffefd0;
+  --mint:#99e0bd;
+  --faint:#a2bfc1;
+  --panel:#1b3242;
+  --rim:#536971;
+  font: 500 16px/1.28 Moontrail,monospace;
+  color:var(--cream);
+  background:var(--night);
+}
+.mt-screen {
+  isolation:isolate;
+  position:relative;
+  min-height:100svh;
+  display:grid;
+  align-items:center;
+  justify-items:end;
+  padding: clamp(24px,6vh,70px) clamp(28px,8vw,180px);
+  overflow:hidden;
+}
+.mt-valley {
+  position:absolute;
+  inset:0;
+  height:100%;
+  width:100%;
+  z-index:-2;
+  image-rendering:pixelated;
+}
+.mt-screen::before {
+  content:"";
+  position:absolute;
+  inset:0;
+  z-index:-1;
+  background:linear-gradient(90deg,transparent 35%,#05192b20 56%,#06192769);
+}
+.mt-title {position:absolute; left:6%; top:13%; text-align:center; transform:rotate(-3deg)}
+.mt-title h1 {
+  font:700 min(5.65vw,11vh,124px)/.95 Moontrail,monospace;
+  color:#fff5cb;
+  letter-spacing:-.045em;
+  text-shadow:0 .04em #e69358,0 .085em #7a4547,.04em .12em #162339;
+  -webkit-text-stroke:.018em #38293b;
+}
+.mt-title span {
+  display:inline-block;
+  margin-top:.6em;
+  text-transform:uppercase;
+  font-size:clamp(16px,2.1vw,38px);
+  font-weight:700;
+  letter-spacing:.22em;
+  color:#fff3bf;
+  text-shadow:2px 2px #312c46,0 0 7px #121e30;
+}
+.mt-travellers > div {
+  position:absolute;
+  left:20.5%;
+  top:74%;
+  width:min(19vw,33vh);
+  aspect-ratio:1;
+  transform:translate(-50%,-81%);
+  filter:drop-shadow(0 3px 1px #13233499);
+}
+.mt-travellers > div + div {left:38%;top:75%}
+.mt-travellers .pf-champion,.mt-gallery .pf-champion {width:100%!important;height:100%!important}
+/* The fallback sheet must obey the same box as the final animation. */
+:is(.mt-gallery,.mt-picks,.mt-fork,.mt-survivors,.mt-battle .qd-fighter-row) .pf-idle > .px-champion {
+  width:100%!important;height:100%!important;background-size:800% 400%;background-position:0 0
+}
+.mt-gallery button {overflow:hidden}
+:is(.mt-gallery,.mt-picks) .pf-champion:not([data-character=anh_kaah],[data-character=crokeh_taas]) {scale:1.28;transform-origin:center 59%}
+.mt-home,.mt-sheet,.mt-camp {
+  background:linear-gradient(140deg,#1d3747,#152333 72%);
+  border:2px solid #efc783;
+  outline:4px solid #121d30;
+  box-shadow:inset 0 0 0 4px #213344,inset 0 0 0 5px #566975,0 9px 0 #111829,0 20px 60px #10213977;
+  padding:clamp(20px,2.4vw,36px);
+  color:var(--cream);
+}
+.mt-home {width:clamp(304px,34vw,420px);display:grid;gap:14px}
+.mt-screen button,.mt-screen a {font-family:inherit;text-decoration:none;color:inherit;line-height:1.16}
+.mt-screen :is(button,a,input):focus-visible,.mt-battle :is(button,summary):focus-visible {outline:3px solid #ffe4a0;outline-offset:3px}
+.mt-screen :is(a,button):hover:not(:disabled) {color:var(--lit);background:#304858}
+.mt-picks {display:grid;gap:3px}
+.mt-picks button,.mt-other a,.mt-gift,.mt-survivors span,.mt-charms summary {display:flex;align-items:center;gap:12px}
+.mt-picks button {text-align:left;background:transparent;padding:8px 6px;font-size:1.24rem}
+.mt-picks button b {margin-left:auto;color:var(--lit)}
+.mt-picks button small {display:block;font:normal .85rem/1.4 Arial,sans-serif;color:var(--faint);margin-top:3px}
+.mt-picks button + button {border-top:1px dashed #516676}
+.mt-screen .mt-start,.mt-screen .mt-secondary {
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  padding:13px 17px;
+  min-height:50px;
+  font-size:1.24rem;
+  font-weight:650;
+  gap:8px;
+  border:2px solid #8da49e;
+  background:#243e4d;
+  box-shadow:0 4px #0e1929;
+}
+.mt-screen .mt-climb {color:inherit;text-decoration:none}
+.mt-screen .mt-climb:hover {border-color:#a7e4c9;background:#295447}
+.mt-screen .mt-secondary span {font-size:.85em;color:#a7e4c9}
+.mt-screen .mt-start,.mt-battle .qd-button.qd-primary {
+  background:#ffce77;
+  border-color:#ffe9ad;
+  color:#33243a;
+  box-shadow:0 4px #a56442,0 6px #10192b;
+}
+.mt-screen .mt-start:hover:not(:disabled),.mt-battle .qd-button.qd-primary:hover:not(:disabled) {background:#ffe5a0;color:#33243a}
+.mt-battle .qd-command-end .qd-primary[data-fatal="true"],
+.mt-battle .qd-command-end .qd-primary[data-fatal="true"]:hover:not(:disabled) {
+  background:#893748;color:#fff4d7;border-color:#ffae91;box-shadow:inset 0 -3px #552739;
+}
+.mt-battle .qd-command-end .qd-primary[data-fatal="true"] small {color:#ffe0bd}
+.mt-screen .mt-start span {animation:mt-skip .9s steps(3) infinite}
+@keyframes mt-skip {50%{translate:4px}}
+.mt-links {display:flex;justify-content:space-between;gap:10px;align-items:center}
+.mt-links small {color:var(--faint)}
+.mt-start small {font-size:.76rem;max-width:48%}
+.mt-links button,.mt-link {background:none;font-size:.95rem;color:var(--faint);padding:6px}
+.mt-sheet {margin:auto;position:fixed;max-height:92svh;width:min(92vw,460px);font:500 16px/1.3 Moontrail,monospace}
+.mt-sheet::backdrop {background:#0b1528b8}
+.mt-sheet:has(.mt-gallery) {width:min(94vw,900px)}
+.mt-sheet header {display:flex;align-items:center;justify-content:space-between;margin-bottom:16px}
+.mt-sheet header h2,.mt-camp h1 {font:700 1.65rem/1.1 Moontrail,monospace;color:var(--lit)}
+.mt-sheet header button {font-size:1.5rem;background:none;width:36px}
+.mt-pick-body {display:grid;grid-template-columns:1.75fr 1fr;gap:22px}
+.mt-gallery {display:grid;grid-template-columns:repeat(6,1fr);align-content:center;gap:4px}
+.mt-gallery button {background:#253e4a;border:1px solid #4e6a71;aspect-ratio:1;min-width:0;padding:0}
+.mt-gallery button[aria-pressed=true] {border-color:#ffdc89;background:#536052;box-shadow:inset 0 0 0 2px #d5a255}
+.mt-dossier,.mt-new,.mt-other {display:grid;gap:10px;align-content:center}
+.mt-dossier div {display:flex;align-items:center;gap:6px}
+.mt-dossier h3 {font-size:1.25rem}
+.mt-dossier small {text-transform:capitalize;color:var(--mint)}
+.mt-dossier p,.mt-new p,.mt-camp p,.mt-fork button > span:nth-child(2) {color:#c1d1cf;font:normal .91rem/1.4 Arial,sans-serif}
+.mt-new input {display:block;margin:6px 0 4px;background:#0e1e30;width:100%;border:1px solid #869a9d;padding:10px}
+.mt-other a {justify-content:space-between;background:#213a4b;padding:12px}
+.mt-other a span,.mt-charms small {font-size:.84rem;color:var(--faint)}
+.mt-route {justify-items:center;padding:24px}
+.mt-route::before {background:#0c1a32a1}
+.mt-camp {width:min(720px,95vw);display:grid;justify-items:center;gap:10px;text-align:center}
+.mt-track {display:flex;align-items:center;gap:18px;color:#617782}
+.mt-track span[data-won=true] {color:var(--mint)}
+.mt-track span[data-next=true] {color:var(--lit)}
+.mt-survivors {display:flex;align-items:center;justify-content:center;gap:14px;flex-wrap:wrap}
+.mt-survivors span {gap:0;white-space:nowrap}
+.mt-fork {display:grid;grid-template-columns:repeat(2,1fr);gap:14px;width:100%}
+.mt-fork button {display:grid;grid-template-rows:auto 1fr auto auto;text-align:left;background:#223b4a;border:1px solid #657b7f;gap:10px;padding:15px}
+.mt-fork button:hover {border-color:var(--lit)}
+.mt-gift {font-size:1.2rem;color:var(--lit)}
+.mt-guests {display:grid;grid-template-columns:repeat(2,1fr);font-size:.84rem;gap:4px;text-align:center}
+.mt-guests > span {display:grid;justify-items:center;align-content:start}
+.mt-fork strong {text-align:center;padding:9px;color:var(--mint);border-top:1px solid #547074}
+.mt-battle {background:radial-gradient(ellipse at 50% 46%,#2f5052,#152a3a 59%,#0d1729)}
+.mt-battle .qd-head {background:#122133;border-color:#485c61;color:var(--cream)}
+.mt-battle .qd-turn strong {color:var(--lit);font-size:1.12rem}
+.mt-battle .qd-turn span {font-size:1rem}
+.mt-battle .qd-side h2,.mt-battle .qd-result strong {font:600 1.24rem/1.15 Moontrail,monospace;color:var(--lit)}
+.mt-battle .qd-fighter-row,.mt-battle .qd-spell,.mt-battle .qd-button:not(.qd-primary),.mt-battle .qd-result {background:var(--panel);color:var(--cream);border-color:#496371}
+.mt-battle .qd-spell {border-left-color:var(--qd-spell-ink)}
+.mt-battle .qd-fighter-row {border-left-color:var(--mint)}
+.mt-battle .qd-opposition .qd-fighter-row {border-left-color:#fa9074;counter-increment:rival}
+.mt-battle .qd-opposition .qd-team {counter-reset:rival}
+.mt-battle .qd-opposition .qd-fighter-row::before,.mt-key b,.mt-destination {
+  content:counter(rival);
+  flex:none;
+  text-align:center;
+  background:#a44343;
+  border:1px solid #ffbc92;
+  color:white;
+  font:bold 12px/16px Moontrail,monospace;
+  width:18px;
+  height:18px;
+}
+.mt-battle .qd-side button:is([aria-pressed=true],:hover):not(:disabled) {background:#335652;border-color:#9dd6ac}
+.mt-battle .qd-opposition button:is([aria-pressed=true],:hover):not(:disabled) {background:#563d46;border-color:#ffab87}
+.mt-battle .qd-field-bar {border-color:#597178}
+.mt-battle .qd-field-bar strong {font-size:1rem}
+/* Leave two lines for a double interception without nudging the board
+   or adding a scrollbar when the short forecast becomes a full report. */
+@media(min-height:576px) and (min-width:742px) {
+  .mt-battle .qd-stage {padding-block:6px}
+}
+.mt-battle .qd-field {position:relative}
+.mt-battle .qd-result {display:grid;align-content:start;justify-content:stretch;gap:9px;padding:12px;min-width:0;box-shadow:0 3px #11192d}
+.mt-battle .qd-result .qd-button {margin-bottom:4px}
+.mt-battle .qd-fighter-detail small,.mt-battle .qd-spell small,.mt-battle .qd-help p {font-family:Arial,sans-serif;color:#c1d6d4}
+.mt-battle .qd-command-end small {color:#5d4434}
+.mt-battle .qd-status-list > span {background:#405b67}
+.mt-battle .qd-readout,.mt-battle .qd-inspection,.mt-battle .qd-pressure {background:#132438;color:#efdfc2;border-color:#e4b774;font:normal .86rem/1.4 Arial,sans-serif}
+.mt-battle .qd-board {filter:drop-shadow(0 6px 0 #162334) drop-shadow(0 9px 12px #0e1c2a70)}
+.mt-battle .qd-tile[data-biome=plain] {--qd-ground:#809865;--qd-grain:#a5b779}
+.mt-battle .qd-tile[data-move=true] {--qd-edge:#acffdf}
+.mt-battle .qd-tile[data-move=true]::after {background-color:#70edd052}
+.mt-battle .qd-tile[data-area=true]::after {background-color:#ffc651a6}
+.mt-battle .qd-tile[data-landing=true]::after {background:#fdf8bbcc}
+.mt-battle .qd-tile[data-landing=true] {--qd-edge:#fffbca}
+.mt-battle .qd-board .qd-tile:focus-visible {outline:0}
+.mt-battle .qd-tile:hover:not(:disabled)::before {inset:3px}
+.mt-threat,.mt-key i {
+  background:repeating-linear-gradient(135deg,#a5292c80 0 3px,#ffc0a121 3px 8px);
+  pointer-events:none;
+}
+.mt-threat {position:absolute;inset:4%;z-index:1;clip-path:var(--qd-hex)}
+.mt-key {display:grid;gap:6px;font-size:.84rem;padding:4px}
+.mt-key p {display:flex;align-items:center;gap:8px}
+.mt-key i {width:18px;height:18px;background-color:#ae8560}
+.mt-destination {position:absolute;inset:50% auto auto 50%;translate:-50% -50%;z-index:3;pointer-events:none}
+.mt-charms {display:grid;gap:5px;font-size:.85rem}
+.mt-charms summary {cursor:pointer;color:var(--mint);gap:5px}
+.mt-charms small {margin-top:3px}
+@media(min-width:1000px) and (min-height:640px) {
+  .mt-battle .qd-stage {grid-template-columns:minmax(200px,240px) minmax(0,1fr) minmax(176px,217px)}
+  .mt-battle .qd-spell strong,.mt-battle .qd-fighter-detail strong {font-size:1rem}
+  .mt-battle .qd-fighter-row {min-height:58px}
+  .mt-battle .qd-spell {min-height:47px}
+}
+@media(max-height:575px) {
+  .mt-home {padding:16px 21px;gap:9px}
+  .mt-screen .mt-start,.mt-screen .mt-secondary {min-height:36px;padding:8px 12px;font-size:1.04rem}
+  .mt-picks button {padding:5px 3px;font-size:1rem}
+  .mt-route {padding:12px}
+  .mt-camp {gap:5px;padding:14px 20px}
+  .mt-fork button {gap:5px;padding:9px}
+  .mt-guests .pf-champion,.mt-survivors .pf-champion {width:54px!important;height:54px!important}
+  .mt-sheet {padding:15px}
+  .mt-gallery {grid-template-columns:repeat(6,minmax(0,58px));justify-content:center}
+  .mt-dossier {gap:5px}
+  .mt-battle .qd-side h2 {font-size:1rem}
+  .mt-battle .qd-opposition .qd-fighter-row {position:relative;padding-left:23px}
+  .mt-battle .qd-opposition .qd-fighter-row::before {position:absolute;left:1px}
+  .mt-battle .qd-opposition .pf-champion {display:none}
+}
+@media(max-width:700px) {
+  .mt-screen {padding:25px 12px;align-items:end;justify-items:center}
+  .mt-home {width:min(95%,370px)}
+  .mt-title {left:7%;top:5%}
+  .mt-title h1 {font-size:9vw}
+  .mt-travellers {display:none}
+  .mt-pick-body,.mt-fork {grid-template-columns:1fr}
+  .mt-route {align-items:center}
+}
+@media(prefers-reduced-motion:reduce) {.mt-screen .mt-start span {animation:none}}
+
+.mt-forecast {color:#b4ffb2;font-weight:800}
+.mt-forecast[data-loss=true] {color:#ffb08d}
+.mt-battle .qd-board {width:min(100%,800px,calc((100svh - 164px)*1.14))}
+.mt-battle .qd-field-bar,.mt-battle .qd-readout,.mt-battle .qd-result {width:min(100%,800px)}
+.mt-battle .qd-tile::before {
+  background-image:linear-gradient(#89a17485,#74945e85),url('/pixel/environment/wellspring-surfaces-pixel-v17.webp');
+  background-size:100% 100%,400% 400%;
+  background-position:0 0,0 33.333%;
+  image-rendering:pixelated;
+}
+.mt-battle .qd-cell-slot:nth-child(3n) .qd-tile::before {background-position:0 0,33.333% 33.333%}
+.mt-battle .qd-tile[data-biome=water]::before {
+  background-image:linear-gradient(#6fdbd64d,#468ba668),url('/pixel/environment/wellspring-surfaces-pixel-v17.webp');
+  background-position:0 0,0 66.667%;
+}
+.mt-battle .qd-tile[data-biome=marsh]::before {background-position:0 0,33.333% 66.667%}
+.mt-battle .qd-tile[data-raised=true]::before {
+  background-image:linear-gradient(#d5b879a6,#dfb37885),url('/pixel/environment/wellspring-surfaces-pixel-v17.webp');
+  background-position:0 0,66.667% 33.333%;
+}
+.mt-battle .qd-tile[data-solid=true]::before {
+  background-image:linear-gradient(#22233615,#141c3040),url('/pixel/environment/wellspring-surfaces-pixel-v17.webp');
+  background-position:0 0,100% 66.667%;
+}
+.mt-battle .qd-tile[data-solid=true] .qd-tile-mark {color:#fff1b1;text-shadow:1px 1px #131c22}
+.mt-battle .qd-tree {opacity:.88;width:calc(var(--tile-w)*.94)}
+.mt-battle .qd-tile[data-move=true]::after {background-color:#60daba70}
+.mt-battle .qd-tile[data-area=true]::after {background-color:#ffbe50b8}
+.mt-battle .qd-tile[data-centre=true]::after {background-color:#ed8845aa}
+.mt-battle .qd-tile[data-landing=true]::after {background-color:#fff1a0b0}
+.mt-battle .qd-tile[data-field=steam]::after {animation:mt-steam 2.2s steps(6) infinite alternate}
+@keyframes mt-steam {to {background-position:3px -4px;opacity:.72}}
+.mt-banks {display:none}
+.mt-battle .mt-banks {display:block;position:absolute;inset:0;pointer-events:none}
+.mt-banks i {
+  position:absolute;
+  width:12%;
+  aspect-ratio:1;
+  background:url('/pixel/environment/wellspring-props.png') 0 0 / 400% 400%;
+  image-rendering:pixelated;
+  filter:drop-shadow(0 3px 1px #12223499);
+}
+.mt-banks i::after {
+  content:"";
+  position:absolute;
+  z-index:-1;
+  inset:76% -7% -9%;
+  background:#49715b;
+  clip-path:polygon(15% 0,85% 0,100% 50%,85% 100%,15% 100%,0 50%);
+  box-shadow:inset 0 -4px #2b4843;
+}
+.mt-banks i:nth-child(1) {top:2%;left:5%}
+.mt-banks i:nth-child(2) {top:10%;left:12%;width:7%;background-position:66.667% 0}
+.mt-banks i:nth-child(3) {bottom:4%;right:5%;background-position:33.333% 0}
+.mt-banks i:nth-child(4) {bottom:2%;right:13%;width:8%;background-position:100% 0}
+.mt-banks i:nth-child(5) {top:3%;right:7%;background-position:66.667% 100%}
+.mt-banks i:nth-child(6) {bottom:5%;left:6%;width:10%;background-position:66.667% 33.333%}
+.mt-battle[data-depth="1"] {background:radial-gradient(ellipse,#426450,#102834 77%)}
+.mt-battle[data-depth="1"] .qd-tree {background-position:33.333% 0}
+.mt-battle[data-depth="2"] {background:radial-gradient(ellipse,#665443,#272636 78%)}
+.mt-battle[data-depth="2"] .mt-banks i:first-child {background-position:33.333% 66.667%}
+.mt-battle[data-depth="3"] {background:radial-gradient(ellipse,#684451,#192134 78%)}
+.mt-battle[data-depth="3"] .mt-banks i:nth-child(6) {background-position:66.667% 100%}
+.mt-battle[data-depth="4"] {background:radial-gradient(ellipse,#584272,#171a34 78%)}
+.mt-battle[data-depth="4"] .mt-banks i:first-child {background-position:100% 100%}
+.mt-battle[data-depth="4"] .mt-banks i:nth-child(5) {background-position:0 100%}
+.mt-battle[data-depth="4"] .qd-tile[data-biome=plain]::before {background-position:0 0,66.667% 0}
+@media(max-height:575px) {
+  .mt-battle .qd-board {width:min(100%,calc((100svh - 151px)*1.14))}
+  .mt-battle .qd-fighter-detail small {line-height:1.16}
+  .mt-battle .qd-readout {font-size:.77rem;line-height:1.2}
+  .mt-battle .qd-spell {padding-block:1px}
+  .mt-battle .qd-command-end .qd-primary {line-height:1.1}
+  .mt-battle .qd-command-end small {font:600 .67rem/1.1 Arial,sans-serif}
+}
+
+/* Keep the pair, their kit and both route choices visible together. */
+.mt-gallery {grid-template-columns:repeat(8,minmax(0,1fr))}
+.mt-gallery button:disabled {opacity:.48;filter:grayscale(.45)}
+.mt-sheet:has(.mt-gallery) {width:min(95vw,1040px)}
+.mt-dossier .mt-affinities {flex-wrap:wrap;gap:4px}
+.mt-affinities span {display:flex;align-items:center;gap:4px;text-transform:capitalize;font-size:.88rem}
+.mt-choices {min-width:0;display:grid;align-content:center;gap:12px}
+.mt-dossier .mt-kit {display:flex;align-items:center;gap:6px;font-size:inherit;background:transparent;padding:4px 6px;border:1px solid transparent;text-align:left}
+.mt-dossier .mt-kit[data-signature=true] {color:var(--lit)}
+.mt-dossier .mt-kit[aria-pressed=true] {background:#284546;border-color:#71bba2}
+.mt-kit b {color:var(--lit);font-size:.75em}
+.mt-kit small {margin-left:auto;font-size:.78rem;white-space:nowrap}
+.mt-recipe {display:grid;grid-template-columns:1fr auto 1fr minmax(100px,.65fr);align-items:end;gap:6px 9px;
+  padding:9px 12px;border:1px solid #4d6971;background:#132737}
+.mt-recipe label {display:grid;gap:4px;color:#a6d9ce;min-width:0;font-size:.85rem}
+.mt-recipe > b {color:#ffe59d;align-self:end;line-height:32px}
+.mt-recipe span {display:flex;align-items:center;padding:0 5px;background:#243f4e;border:1px solid #51717b;min-width:0}
+.mt-recipe select {cursor:pointer;font:500 .96rem/1.2 Moontrail,monospace;color:var(--cream);background:#243f4e;min-width:0;width:100%;height:30px}
+.mt-recipe span:focus-within {outline:2px solid #ffde8a}
+.mt-recipe output {display:flex;align-items:baseline;gap:8px;grid-column:1/-1;color:#ddeae1;font:normal .86rem/1.2 Arial,sans-serif;cursor:help}
+.mt-recipe strong {font:600 1rem/1.2 Moontrail,monospace;white-space:nowrap}
+@media(max-height:700px) {
+  .mt-choices {gap:6px}
+  .mt-recipe {padding:6px;gap:4px 6px}
+  .mt-recipe label {gap:2px}
+  .mt-recipe select,.mt-recipe > b {height:25px;line-height:25px;font-size:.88rem}
+  .mt-recipe output {font-size:.78rem}
+  .mt-dossier .mt-kit {padding:2px 4px;gap:4px}
+}
+@media(max-width:900px) {
+  .mt-pick-body {gap:12px}
+  .mt-recipe {grid-template-columns:1fr auto 1fr minmax(82px,.64fr)}
+  .mt-recipe span {padding:0 1px}
+  .mt-kit small {font-size:.73rem}
+}
+@media(max-width:600px) {
+  .mt-recipe {grid-template-columns:1fr}
+  .mt-recipe > b {display:none}
+}
+.mt-home .mt-link {text-align:center;color:var(--mint);padding:0}
+.mt-party {width:min(440px,92vw);gap:18px}
+.mt-party input {width:100%;font:14px/1.5 monospace;padding:10px;background:var(--night);color:var(--cream);border:1px solid var(--rim)}
+.mt-party .mt-start,.mt-party .mt-guests {width:100%}
+.mt-party small,.mt-tale {color:var(--mint)}
+.mt-fork button:has(.mt-road) {grid-template-rows:auto minmax(3.2em,1fr) auto auto auto;gap:6px}
+.mt-road {display:flex;align-items:center;gap:14px;background:#10253780;padding:2px 6px}
+.mt-road svg {width:82px}
+.mt-road small {display:block;color:#a8c9cd}
+.mt-journal {display:grid;gap:4px;margin:6px 0;list-style:none;text-align:left;color:#c3dfcf}
+.mt-camp .mt-fork button:disabled {opacity:.9}
+.mt-key .mt-mark,.mt-key .qd-button.mt-use-mark {color:#ffd988}
+.mt-key .qd-button {margin-top:5px;font:600 .92rem Moontrail,monospace;color:var(--mint)}
+.mt-lines {position:absolute;inset:0;width:100%;height:100%;z-index:1;pointer-events:none}
+.mt-flight {stroke-dasharray:6 6;animation:mt-arrow 850ms linear infinite}
+.mt-lines g[data-foe=false] .mt-flight {stroke-dasharray:9 3}
+@keyframes mt-arrow {to {stroke-dashoffset:-24}}
+.mt-contact-area {position:absolute;inset:4%;z-index:1;clip-path:var(--qd-hex);background:repeating-linear-gradient(45deg,#cdfff261 0 3px,#88ffc333 3px 8px);pointer-events:none}
+.mt-battle .qd-forecast-clash {border:1px solid var(--mint);color:var(--mint);font-size:.98rem}
+.mt-battle .qd-status-list span {cursor:help}
+.mt-battle .qd-button:disabled {opacity:.64}
+.mt-battle .qd-spell:disabled {color:#ced3c2}
+.mt-battle .qd-fighter-detail strong {font-size:1rem}
+.mt-battle .qd-status-list span {line-height:1.26}
+.mt-battle .qd-actor[data-selected=true] .qd-actor-ring {filter:drop-shadow(0 1px 3px #fff3a7)}
+@media(max-height:760px) and (min-width:701px) {
+  .mt-screen {padding-block:18px}
+  .mt-camp {gap:5px;padding:18px}
+  .mt-fork button:has(.mt-road) {padding:10px;gap:4px}
+  .mt-road svg {width:65px}
+  .mt-survivors .pf-champion,.mt-fork .pf-champion {width:60px!important;height:60px!important}
+  .mt-home,.mt-dossier {gap:7px}
+}
+@media(max-height:575px) and (min-width:701px) {
+  .mt-title {top:8%}
+  .mt-home,.mt-sheet,.mt-camp {padding:14px 18px}
+  .mt-screen .mt-start,.mt-screen .mt-secondary {min-height:36px;font-size:1rem;padding:6px 12px}
+  .mt-picks button {padding:3px}
+  .mt-picks .pf-champion {width:44px!important;height:44px!important}
+  .mt-dossier {gap:4px;font-size:.87rem}
+  .mt-dossier p,.mt-fork button > span:nth-child(2) {font-size:.78rem}
+  .mt-sheet header {margin-bottom:3px}
+  .mt-sheet:has(.mt-gallery) {width:min(94vw,870px)}
+  .mt-camp {gap:3px;font-size:.86rem}
+  .mt-survivors .pf-champion,.mt-fork .pf-champion {width:41px!important;height:41px!important}
+  .mt-camp h1 {font-size:1.2rem}
+  .mt-fork strong,.mt-link {padding:3px}
+  .mt-road svg {width:46px}
+  .mt-key {gap:3px}
+  .mt-key .qd-button {margin-top:0;min-height:28px}
+}
+@media(prefers-reduced-motion:reduce) {.mt-flight,.mt-battle .qd-tile[data-field=steam]::after {animation:none}}
+
+.mt-duel.qd-entry {--qd-ink:#ffefcf;--qd-muted:#b6d2d3;font:500 16px/1.26 Moontrail,monospace;background:radial-gradient(ellipse at 42% 42%,#305055,#122033 72%)}
+.mt-duel .qd-lobby {background:#162b3b;border-color:#efc783;box-shadow:0 6px #10192b,0 0 0 5px #0f1b30}
+.mt-duel .qd-lobby-art {border-color:#5b7a82;background:linear-gradient(#1b3148,#43716f)}
+.mt-duel .qd-lobby-art h1 {color:#fff3c9;text-shadow:0 3px #be7753,0 6px #462c3d}
+.mt-duel .qd-lobby h2 {font-family:inherit;color:#ffdb8d}
+.mt-duel :is(.qd-pick,.qd-button,.qd-catalog-choice) {background:#223e4f;color:var(--qd-ink);border-color:#52717e}
+.mt-duel .qd-button.qd-primary {background:#ffd082;color:#281f34;border-color:#ffe9ad;box-shadow:0 3px #975944}
+.mt-duel :is(.qd-pick,.qd-catalog-choice):is(:hover,[aria-pressed=true],[aria-expanded=true]),.mt-duel .qd-button:hover:not(:disabled) {background:#335652;border-color:#9dd6ac;color:#ffefd0}
+.mt-duel .qd-text-link {color:#9edcbf}
+
+.mt-duet {display:grid;gap:4px;padding:7px 8px;border:1px solid #536c70;background:#172b3b;color:#ffdd91;font-size:.9rem}
+.mt-chord {display:flex;align-items:center;gap:5px}
+.mt-chord > span {width:23px;height:23px;flex-shrink:0;display:grid;place-items:center;border:1px dashed #88acb1;background:#0e202e;color:#b5cfd7}
+.mt-chord > span[data-lit=true] {border:1px solid #cba765;background:#2d3e48}
+.mt-chord strong {font-weight:500;line-height:1.04;margin-left:3px}
+.mt-duet small {color:#dae6df;font:normal .78rem/1.26 Arial,sans-serif}
+.mt-duet[data-linked=true] {border-color:#f6cb70;background:#31494a;box-shadow:inset 3px 0 #f6cb70}
+.mt-duet[data-linked=true] small {color:#c1ffc7}
+.mt-battle .mt-duet .qd-button {margin-top:2px;min-height:26px;padding:3px 6px;font:600 .88rem Moontrail,monospace;color:#ffe4a3}
+@media(max-height:760px){.mt-duet{padding:5px 6px;gap:3px}.mt-chord > span{width:21px;height:21px}.mt-duet small{font-size:.76rem}}
+.mt-elements {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+.mt-elements dt {display:flex;align-items:center;gap:4px;text-transform:capitalize;color:#ffdf9a}
+.mt-elements dd {margin:3px 0;font:normal .77rem/1.26 Arial,sans-serif}
+
+.mt-pin {position:absolute;pointer-events:none;translate:-50% -50%;z-index:4;font:600 clamp(.72rem,2.4cqw,1rem)/1.2 Moontrail,monospace;text-shadow:1px 1px #0e1722;background:#102338ec;border:1px solid var(--pin);color:#fff5da;padding:2px 6px;white-space:nowrap;box-shadow:0 2px #0d1b27}
+.mt-pin::before {position:absolute;content:"";height:calc(var(--stem)*.72 - .55em);width:2px;left:50%;background:var(--pin);top:var(--side);box-shadow:1px 0 #152637}
+.mt-pin[data-above=false]::before {bottom:100%}
+.mt-battle .mt-contact-area {background:repeating-linear-gradient(45deg,#e1ffef7a 0 3px,#36857474 3px 8px)}
+.mt-battle .qd-tile .qd-tile-mark {font-size:clamp(.65rem,2.4cqw,.95rem)}
+@media(max-height:575px) and (min-width:701px) {
+  .mt-battle .qd-command-end .qd-primary {font-size:.9rem;white-space:nowrap;padding-inline:4px}
+  .mt-battle .qd-command-end .qd-small {padding-inline:6px}
+  .mt-battle .qd-command-end {gap:4px}
+  .mt-battle .qd-spell {min-height:29px}
+  .mt-battle .qd-status-list {gap:2px}
+  .mt-battle .qd-fighter-detail strong {font-size:.87rem}
+}
+
+/* The bottom edge of each portrait row shows health now and after orders. */
+.mt-battle .qd-fighter-row {position:relative;padding-bottom:5px}
+.mt-battle .qd-fighter-row > .pf-champion {scale:1.65;transform-origin:50% 58%}
+.mt-battle .qd-fighter-row > .pf-champion:is([data-character=anh_kaah],[data-character=crokeh_taas]) {scale:1.28;transform-origin:center}
+.mt-battle .qd-fighter-detail small {color:#dae9e6;font-variant-numeric:tabular-nums}
+.mt-life {position:absolute;inset:auto 0 0;height:3px;background:#0d1925;display:flex}
+.mt-life i {background:var(--mint)}
+.qd-opposition .mt-life i {background:#f49376}
+.mt-life b {background:repeating-linear-gradient(120deg,#ffdf94 0 3px,#95613a 3px 5px)}
+.mt-life[data-gain=true] b {background:#b4ff9d}
+.mt-battle .mt-change {margin-left:7px;background:#933a3e;color:#ffe9bf;padding:0 4px;font-style:normal;font-size:.81em}
+.mt-battle .mt-flux {color:#8edfff}
+.mt-battle .qd-status-list .mt-status-gain {background:#273c48;border:1px dashed #92bcbb;color:#f5dc9b;padding-block:0}
+.mt-battle .qd-status-list [data-fading=true] {text-decoration:line-through;color:#b9c9cc}
+.mt-coord {border-right:1px solid #536c70;align-self:stretch;display:grid;align-items:center;color:var(--lit);font:600 .97rem Moontrail,monospace;min-width:32px;margin-right:8px;padding-right:6px}
+.mt-caution {color:#ffb99e}
+.mt-edits {display:flex;gap:4px;flex-shrink:0}
+.mt-battle .mt-ring {color:#ffd2a9;border-color:#f18a69}
+.mt-battle .qd-tile[data-danger=soon] {--qd-edge:#ffd475}
+.mt-battle .qd-tile[data-danger=now] {--qd-edge:#e56958}
+.mt-battle .qd-tile[data-danger=now]::after {background-image:linear-gradient(#65244352,#54234570)}
+.mt-battle .qd-tile[data-danger=soon]::after {background-image:linear-gradient(transparent 65%,#fdb6455c)}
+.mt-battle .qd-tile[data-danger]::before {inset:2px}
+.mt-battle .qd-tile[data-danger]:is(:focus-visible,:hover) {background-color:#fff8cf}
+.mt-battle .mt-edits button {font-size:.87rem;min-height:26px;padding:3px 8px}
+.mt-battle .qd-field-bar strong {line-height:1.04}
+.mt-battle .qd-spell::after {content:attr(data-key);margin-left:auto;font:.8rem/1.1 Moontrail,monospace;color:#c3dad5;background:#0e202e;border:1px solid #58717d;min-width:18px;text-align:center;padding:1px 3px}
+.mt-battle .qd-spell[aria-pressed=true]::after {color:var(--lit);border-color:currentColor}
+.mt-routes polyline {stroke-width:3;stroke-linecap:round;stroke-dasharray:1 6;fill:none;stroke:#e1fff0;filter:drop-shadow(0 1px 1px #13483c)}
+.mt-routes polyline[data-ok=false] {stroke:#ffb58d}
+.mt-landing,.mt-signal {position:absolute;z-index:2;pointer-events:none;translate:-50% -50%}
+.mt-landing {display:grid;align-items:center;justify-items:center;opacity:.77;filter:drop-shadow(1px 1px #122531) drop-shadow(0 0 3px #8affca)}
+.mt-landing[data-blocked=true] {opacity:1;color:#ffcf9a;background:#803842;border:2px solid #ffd1a0;font:bold clamp(14px,3cqw,26px)/1 Arial;width:1em;box-sizing:content-box}
+.mt-signal {--signal:#adffd1;width:var(--tile-w);height:var(--tile-h);z-index:5;filter:drop-shadow(0 2px 0 #15252f)}
+.mt-signal[data-friend=true] {--signal:#ffe57b}
+.mt-signal::before,.mt-signal::after {content:"";position:absolute;background:var(--signal)}
+.mt-signal::before {inset:2%;clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%,50% 0,50% 7%,7% 29%,7% 71%,50% 93%,93% 71%,93% 29%,50% 7%)}
+.mt-signal::after {left:32%;width:36%;height:28%;bottom:100%;clip-path:polygon(0 0,50% 40%,100% 0,100% 55%,50% 100%,0 55%);animation:mt-signal .85s steps(4) infinite alternate}
+@keyframes mt-signal {to{translate:0 25%}}
+@media(prefers-reduced-motion:reduce){.mt-signal::after{animation:none}}
+@media(max-width:980px) or (max-height:575px) {
+  .mt-battle .qd-spell::after {display:none}
+  .mt-battle .mt-edits button {padding:2px 5px;min-height:22px;font-size:.8rem}
+  .mt-battle .qd-fighter-row {padding-bottom:3px}
+  .mt-life {height:2px}
+  .mt-battle .qd-status-list {font-size:.62rem}
+  .mt-battle .qd-status-list > span {font-size:inherit;padding-inline:2px}
+  .mt-battle .qd-field-bar strong {font-size:.89rem}
+}
+
+/* Camp decisions are optional and always attached to the relevant hero. */
+.mt-survivors .mt-student {display:flex;align-items:center;text-align:left;gap:3px}
+.mt-survivors .mt-student button {display:flex;gap:5px;align-items:center;font-size:.92em;color:var(--mint);padding:4px 7px;background:#213f44;border:1px solid #52736d;margin-top:3px}
+.mt-survivors .mt-student button:disabled {background:none;border-color:transparent;color:var(--faint)}
+.mt-fork .mt-guests small {font:normal .72rem/1.2 Arial,sans-serif;display:flex;align-items:center;gap:3px;color:#c3d6d5}
+.mt-camp .mt-fork button[data-vote=true] {border-color:var(--mint);box-shadow:inset 0 0 0 2px #62977b}
+.mt-votes {color:var(--lit)}
+.mt-votes button {margin-left:1em;text-decoration:underline}
+.mt-learning {display:grid;text-align:left;gap:6px}
+.mt-learning p {padding-block:5px;color:#ffe29e}
+.mt-learning > div,.mt-learning > button:not(.mt-link) {display:flex;align-items:center;gap:9px;padding:8px;text-align:left;background:#243f4e;border:1px solid #516b7a}
+.mt-learning > div {background:#274e48;border-color:var(--mint)}
+.mt-learning small {display:block;font:normal .82rem/1.3 Arial,sans-serif;color:#cbdcdb;margin-top:2px}
+.mt-learning strong {margin-left:auto;color:var(--mint)}
+.mt-learning button:disabled {opacity:.55}
+@media(min-width:701px) and (max-height:710px) {
+  .mt-camp .mt-fork .mt-guests > span {display:grid;grid-template-columns:auto 1fr;align-items:center;text-align:left;justify-items:start;gap:1px 3px}
+  .mt-fork .mt-guests .pf-champion {grid-row:span 2;width:44px!important;height:44px!important}
+  .mt-camp .mt-fork button:has(.mt-road){padding:7px;gap:3px}
+  .mt-camp .mt-fork strong {padding:4px}
+  .mt-road svg {width:50px}
+}
+@media(max-height:575px){
+  .mt-screen .mt-camp {padding:8px 14px;gap:3px}
+  .mt-sheet:has(.mt-learning) {width:min(92vw,680px);padding:12px}
+  .mt-learning {grid-template-columns:repeat(2,1fr)}
+  .mt-learning > :is(div,p,.mt-link) {grid-column:1/-1}
+  .mt-learning > div,.mt-learning > button:not(.mt-link) {padding:5px}
+  .mt-screen .mt-survivors .mt-student button {padding:2px 4px}
+  .mt-fork .mt-guests small {font-size:.65rem}
+}
+
+/* Keep the three questions on distinct lines. Who, how healthy, and what order? */
+.mt-battle .qd-fighter-detail {flex:1}
+.mt-fighter-name {display:flex;align-items:baseline;justify-content:space-between;gap:4px}
+.mt-fighter-name > span {color:var(--mint);font-size:.77rem;white-space:nowrap}
+.mt-fighter-order {color:#ffe1a3;font-size:.87rem;line-height:1.13}
+.mt-fighter-order b {color:#a5e3ef;font-size:.78rem}
+.mt-fighter-order[data-tag=Preview] b {color:#ffcca3}
+.mt-battle .qd-opposition .mt-fighter-order {color:#ffc2ac}
+
+/* A trial can change every portrait, both orders and the terrain readout.
+   Hold the map and command strip still while the pointer crosses the field. */
+@media(min-width:742px) and (min-height:420px) {
+  .mt-battle.qd-match {display:grid;grid-template-rows:auto minmax(0,1fr);height:100svh}
+  .mt-battle .qd-stage {grid-template-rows:minmax(0,1fr);align-items:stretch}
+  .mt-battle .qd-field {grid-template-rows:36px auto minmax(0,1fr)}
+  .mt-battle .qd-field-bar {min-width:0}
+  .mt-battle .qd-readout {align-self:start;min-height:0;max-height:100%;overflow:auto}
+  .mt-battle .qd-orders {grid-template-rows:auto minmax(0,198px) auto}
+  .mt-battle .qd-orders .qd-team {grid-template-rows:repeat(2,minmax(min-content,1fr))}
+  .mt-battle :is(.qd-side,.qd-orders .qd-team,.qd-readout) {
+    min-width:0;min-height:0;overflow:auto;scrollbar-width:thin;scrollbar-color:#658693 #142b39
+  }
+  .mt-battle .qd-side {overscroll-behavior:contain}
+  .mt-battle .qd-side :focus-visible {outline-offset:-2px}
+  .mt-battle .qd-command {padding-bottom:4px}
+}
+@media(min-width:742px) and (min-height:420px) and (max-height:640px) {
+  .mt-battle .qd-stage {padding-block:4px}
+  .mt-battle .qd-orders {grid-template-rows:auto minmax(0,175px) auto}
+  .mt-battle .qd-side,.mt-battle .qd-team,.mt-battle .qd-command,.mt-battle .qd-spells {gap:3px}
+  .mt-battle .qd-command {margin-top:0}
+  .mt-battle .qd-field {grid-template-rows:32px auto minmax(0,1fr)}
+  .mt-battle .qd-fighter-detail {gap:1px}
+  .mt-fighter-order,.mt-fighter-name > span,.mt-fighter-order b {font-size:.75rem}
+  .mt-battle .qd-spell {padding-block:1px;min-height:31px}
+  .mt-battle .qd-spell span {gap:1px;line-height:1.05}
+  .mt-battle .qd-spell strong {font-size:.84rem}
+  .mt-battle .qd-side h2 {font-size:1rem}
+  .mt-battle .qd-pair-buttons .qd-button {min-height:28px;padding-block:2px}
+  .mt-battle .qd-orders .pf-champion {width:33px!important;height:33px!important}
+}
+@media(min-width:742px) and (min-height:420px) and (max-height:495px) {
+  .mt-battle .qd-command-end .qd-primary {min-height:34px}
+  .mt-battle .qd-orders {grid-template-rows:minmax(0,175px) auto}
+  .mt-battle .qd-side h2 {display:none}
+  .mt-battle .qd-spell {min-height:29px}
+  .mt-battle .qd-spells {gap:2px}
+  .mt-battle .qd-fighter-row {padding-inline-end:3px}
+  .mt-battle .mt-key {gap:2px;padding:2px}
+  .mt-battle .qd-opposition .qd-fighter-detail strong {font-size:.82rem}
+}
+@media(min-width:742px) and (max-width:950px) and (min-height:420px) and (max-height:515px) {
+  /* Short windows are height-limited. Reclaim the two unused map margins. */
+  .mt-battle .qd-stage {grid-template-columns:206px minmax(0,1fr) 171px}
+}
+
+/* Practice uses the same combat board and never takes a campaign save slot. */
+.mt-links .mt-practice-link {font-size:1rem;color:#ffe0a2;text-decoration:none}
+.mt-links .mt-practice-link:hover,.mt-links button:hover {color:#fff3bd;text-decoration:underline;text-underline-offset:4px}
+.mt-drill {display:grid;gap:8px;padding:10px;border:1px solid #536c70;background:#172b3b;line-height:1.26}
+.mt-drill nav {display:grid;grid-template-columns:repeat(4,1fr);gap:4px}
+.mt-drill nav button {color:#cadada;font-weight:600;line-height:1;background:#243f4e;border:1px solid #526b79;min-height:30px}
+.mt-battle .qd-opposition .mt-drill nav button[aria-current]:not(:disabled) {background:#ffe0a1;color:#1b2637;border-color:#fff1b2;box-shadow:0 2px #a5794c}
+.mt-drill p,.mt-drill summary {font-size:.98rem}
+.mt-drill strong {font:600 .85rem/1.26 Arial,sans-serif;color:#fed28b}
+.mt-drill strong[data-solved=true] {color:#a7f4c4}
+.mt-drill summary {cursor:pointer;color:#a8e3dc}
+.mt-drill details p {color:#d7e8e5;margin:6px 0;font:normal .85rem/1.35 Arial,sans-serif}
+.mt-drill .mt-reveal {display:block;background:transparent;color:var(--lit);font-size:.92em;padding:3px 1px;text-decoration:underline;text-underline-offset:3px;text-align:left}
+.mt-drill ol {display:grid;gap:4px;padding:4px 0 0;list-style:none;font-size:.88em}
+.mt-drill li b {color:#ffd47c;white-space:nowrap}
+.mt-example {position:absolute;z-index:6;pointer-events:none;transform:translate(-50%,-50%);border:1px solid #fff4bf;
+  padding:2px 3px;color:#232132;background:#ffd47c;font:700 clamp(10px,2.4cqw,17px)/1 Moontrail,monospace;box-shadow:0 2px #623c28,0 0 0 2px #223143}
+.mt-basics {display:grid;gap:6px;padding:10px;background:#1a3041;border:1px solid #476472;font-size:.93rem}
+.mt-basics span {display:flex;align-items:center;gap:6px}
+.mt-basics i {width:18px;height:20px;clip-path:var(--qd-hex);background:#80ddb1}
+.mt-basics span+span i {background:repeating-linear-gradient(135deg,#9d4642 0 3px,#edaa80 3px 7px)}
+.mt-basics p,.mt-battle .qd-result p {color:#d1e4dc;font:normal .85rem/1.35 Arial,sans-serif}
+.mt-battle .qd-command-end .qd-primary[data-risk=true] {border-color:#ff8c70;box-shadow:0 3px #a4453a}
+.mt-battle .qd-command-end .qd-primary[data-risk=true] small {color:#75231b;font-weight:bold}
+.mt-battle .qd-side .qd-primary:hover:not(:disabled):not([data-fatal=true]) {background:#ffe5a0;color:#33243a;border-color:#fff1b2}
+@media (max-height:575px) {
+  .mt-battle .qd-result p,.mt-basics p,.mt-drill ol {font-size:.78rem}
+  .mt-basics {gap:4px;padding:6px}
+  .mt-drill .mt-reveal {font-size:.84rem}
+}
+.mt-battle .qd-orders .qd-command .qd-spells:empty {display:none}
+
+/* Warm outlines indicate reach. Only the area which actually resolves
+   takes the colour of the casting element. */
+.mt-battle .qd-tile[data-target=true]:not([data-zone])::after {background-color:#ffe69c24}
+.mt-battle .qd-tile[data-zone] {--qd-edge:var(--aim-lit)}
+.mt-battle .qd-tile[data-zone]::after {
+  background:color-mix(in srgb,var(--aim-bright) 72%,transparent);
+  box-shadow:inset 0 0 0 1px var(--aim-lit)
+}
+.mt-battle .qd-tile[data-zone=rim]::after {
+  background:repeating-linear-gradient(0deg,color-mix(in srgb,var(--aim-lit) 33%,transparent) 0 2px,transparent 2px 4px);
+}
+.mt-battle .qd-tile[data-centre=true][data-zone]::after {
+  background:radial-gradient(circle, #fff5cd 0 7%,#132835 8% 12%,transparent 13% 28%,#fff5cd 29% 33%,#162735 34% 39%,transparent 40%),color-mix(in srgb,var(--aim-bright) 88%,transparent);
+}
+.mt-battle .qd-tile[data-zone][data-risk=true] {--qd-edge:#ff8c76}
+.mt-battle .qd-tile[data-zone] .mt-threat {opacity:.55}
+.mt-battle .qd-tile:is(:hover,:focus-visible):not(:disabled){background-color:#fff5cb}
+.mt-battle .qd-tile:focus-visible::before {inset:3px}
+.mt-battle .qd-tile[data-zone] .qd-tile-mark {opacity:.38}
+.mt-friendly,.mt-hp-delta {position:absolute;pointer-events:none;display:grid;place-items:center;white-space:nowrap;line-height:1;
+  background:#102436;color:#a3f4bf;text-shadow:1px 1px #11192f;box-shadow:0 1px #0f1723}
+.mt-hp-delta {left:50%;top:74%;transform:translate(-50%,-30%);min-width:1.55em;border-bottom:2px solid var(--team-color);
+  font:bold clamp(10px,2cqw,14px)/1.1 Arial,sans-serif;padding:1px 3px;border-radius:2px}
+.mt-hp-delta[data-loss=true] {color:#ffc19e}
+.mt-friendly {z-index:3;min-width:1em;aspect-ratio:1;transform:translate(47%,-106%);color:#fff0c8;background:#872f34;
+  font:700 clamp(12px,2.3cqw,17px)/1 Arial,sans-serif;border:1px solid #ffc5a2}
+.mt-aim-line > b {color:#b4edec}
+.mt-aim-line[data-risk=true] > b {color:#ffb598}
+.mt-battle .qd-readout b:not(.mt-coord),.mt-battle .qd-readout strong {font-weight:700}
+.mt-battle .qd-actor[data-selected=true] .qd-actor-ring {border-color:#fff2b7;box-shadow:0 0 0 2px #133740,0 0 0 4px #ffe2a978}
+.mt-battle .qd-fighter-row[aria-pressed=true] .mt-fighter-name {color:#fff3b7}
+.mt-battle .mt-example,.mt-battle .mt-coord {font-family:Arial,sans-serif;font-weight:700;font-variant-numeric:tabular-nums}
+.mt-battle .mt-coord {font-size:.85rem}
+.mt-battle .mt-example {font-size:clamp(10px,2.1cqw,14px)}
+@media(min-width:742px) and (max-height:575px){
+  .mt-drill {gap:5px;padding:6px}
+  .mt-drill nav button {min-height:24px}
+  .mt-drill p,.mt-drill summary,.mt-drill strong {font-size:.85rem}
+  .mt-drill details p {font-size:.76rem}
+  .mt-battle .qd-result {padding:4px 6px}
+  .mt-battle .qd-result strong {font-size:.95rem}
+  .mt-battle .qd-result .qd-button {min-height:29px;padding-block:4px}
+  .mt-links {gap:4px}
+  .mt-links button,.mt-links .mt-practice-link {padding-inline:1px;font-size:.86rem}
+}
+
+.mt-fork .mt-hidden-path{display:grid;align-content:center;justify-items:stretch;gap:12px;padding:20px;text-align:center;border:1px solid #9a7648;background:#ead4a6;color:#382921;border-radius:4px}
+.mt-fork .mt-hidden-path b{font:700 40px/1 monospace;color:#896634}
+.mt-fork .mt-hidden-path button{display:block;min-height:40px;padding:10px;text-align:center;color:#fff4d6;background:#285043;border-color:#153529}
+.mt-fork .mt-hidden-path button+button{background:transparent;color:#4a3927;border-color:#987846}

@@ -1,0 +1,14 @@
+#battle .bc41-phase-caption .scout-play {
+ display:inline-flex;align-items:center;vertical-align:middle;justify-content:center;max-width:100%;
+ padding:4px 10px;gap:12px;min-height:31px;white-space:nowrap;
+ color:#e4fffa;background:#1a4149;border:1px solid #6aa9ab;border-radius:4px;box-shadow:none;
+ font:600 clamp(14px,1.12vw,17px)/1.15 var(--readable);cursor:pointer;
+}
+#battle .scout-play>span {display:flex;align-items:center;gap:6px;color:#ffce94;min-width:0;overflow:hidden}
+#battle .scout-play>strong {min-width:0;overflow:hidden;text-overflow:ellipsis}
+#battle .scout-play>small {font-size:14px;color:#ffdd97;flex:none}
+#battle .scout-play:is(:hover,:focus-visible) {background:#285567;outline:1px solid #ffe29a;outline-offset:-1px}
+@media(max-width:1090px){
+ #battle .bc41-phase-caption .scout-play {gap:6px;padding:4px 7px}
+ #battle .scout-play>span {display:none}
+}

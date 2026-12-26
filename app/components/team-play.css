@@ -1,0 +1,30 @@
+body .td-combat.t23-battle .s18-field button.hx-team-play {
+ display:flex;flex:none;gap:8px;align-items:center;width:100%;margin:0;
+ background:#203943!important;color:#fff4d2!important;border:1px solid #6b978b!important;
+ border-radius:4px;padding:3px 4px 3px 10px;min-height:34px;text-align:left;
+ font:600 clamp(14px,1.1vw,17px)/1.24 var(--readable);
+ white-space:nowrap;
+ & :is(.hx-partner,.hx-mix-name,.hx-victim,.hx-send b) {overflow:hidden;text-overflow:ellipsis}
+ & .hx-partner {max-width:22%;color:#9edfff}
+ & .hx-pair-icons {display:flex;flex:none}
+ & .hx-mix-name {flex-shrink:0}
+ & .hx-bonus {color:#ffdc7a}
+ & .hx-cell {color:#e1eae4}
+ & .hx-victim {color:#ffb69e;flex-shrink:2}
+ & .hx-send {display:flex;align-items:center;gap:10px;padding:4px 8px;margin-left:auto;min-width:0;border-radius:3px;background:#95e3c9;color:#11292c}
+ & .hx-send span {font-variant-numeric:tabular-nums}
+ &:is(:hover,:focus-visible) {background:#294b52!important;border-color:#ffc963!important}
+ &:is(:hover,:focus-visible) .hx-send {background:#ffde85}
+}
+@media (max-width:1060px) {
+ body .td-combat.t23-battle .s18-field button.hx-team-play {
+  gap:5px;
+  & .hx-victim {display:none}
+  & .hx-pair-icons svg {width:16px}
+ }
+}
+
+
+body .td-combat .t8-intents>summary>strong {margin-right:1em}
+body .td-combat .t8-intents>summary>span {overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+

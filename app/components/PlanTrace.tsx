@@ -1,0 +1,90 @@
+"use client";
+import {useState,type ReactNode,type CSSProperties} from 'react';
+import {SIDES} from '../../lib/board-ink';
+import type {TurnActor} from '../../lib/turn-trace';
+import {fieldCounter} from '../../lib/tower-elements';
+import {focusPlan,type PlanFocus,type PlanView} from '../../lib/plan-trace';
+import {SideBadge} from './BoardMarks';
+import {SpellMark,Ingredients,cause} from './TurnTrace';
+import {ink} from './CombatText';
+
+const foot=<svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path fill="currentColor" d="M2 9V4l1-2h3l1 3-1 4zm0 1h4v3H3zm7-3 1-3h3l1 2v5H9zm1 5h4l-1 3h-3z"/></svg>;
+
+const outcome=(a:TurnActor)=>a.after===0?'KO':a.after===a.before?a.blocked?'Block '+a.blocked:a.push?'Pushed':a.status[0]??'':(a.after>a.before?'+':'−')+Math.abs(a.after-a.before)+' HP';
+function estimate(v:PlanView){
+ return [v.trial?'Only you see this preview. Choose a tile to share it.':'Based on current orders.',
+  v.uncertain?'Unscouted rivals are shown staying put without acting.':'',
+  'Includes revealed actions and protection. Excludes random critical hits.'].filter(Boolean).join(' ');
+}
+
+export function PlanStrip({view,play,portrait,pin,peek,follow}:{view:PlanView;play:PlanFocus;portrait:(a:TurnActor)=>ReactNode;
+ pin?:string;peek:(id?:string)=>void;follow:(id:string,points:PlanFocus['points'])=>void}){
+ const [page,setPage]=useState(0);
+ const total=Math.ceil(view.cards.length/8),current=Math.min(page,total-1);
+ const group=view.cards.slice(current*8,current*8+8);
+ const related=new Set(play.actors.map(a=>a.id));
+ return <div className="t8-intents">
+  <div className="pt-strip" role="group" aria-label="Live team plan" data-count={group.length} data-crowded={group.length>5}>
+   {group.map(({actor:a,ready,trial,action,destination,warning,help,cover})=>{
+     const tone=SIDES[a.side],chosen=pin===a.id;
+     const state=trial?'Preview':ready?'Ready':action==='Planning'?'Planning':'Draft';
+     const idle=action==='Planning',move=action==='Move';
+     const hint=[a.label,help,trial?'Only you see this aim':idle?'':state,chosen?'Select again to return':a.side==='ally'&&a.kind==='cast'?'Select to follow and look for a joint cast':'Select to follow'].filter(Boolean).join(' · ');
+     return <button key={a.id} className="pt-seat" type="button" aria-pressed={chosen} aria-label={hint} data-tip={hint}
+      data-plan-owner={a.id} data-stage={state} data-linked={!!play.contact&&related.has(a.id)} data-risk={!!warning}
+      style={{'--side':tone.ink,'--edge':tone.color} as CSSProperties}
+      onFocus={()=>peek(a.id)} onBlur={()=>peek()} onPointerEnter={()=>peek(a.id)} onPointerLeave={()=>peek()}
+      onClick={()=>follow(a.id,focusPlan(view,null,a.id).points)}>
+      <span className="pt-face">{portrait(a)}<SideBadge side={a.side}/></span>
+      <span className="pt-name"><b>{a.label}</b>{ready?<i aria-label="Ready">✓</i>:trial?<i aria-label="Preview">Preview</i>:null}</span>
+      <span className="pt-act">
+       {warning?<b>!</b>:move?foot:!idle?<SpellMark actor={a}/>:null}
+       {idle&&!warning?<span className="pt-wait" aria-label="Planning"><i/><i/><i/></span>:<span>{warning??(move?'Move':ink(action))}</span>}
+       {!warning&&destination&&<small>{destination}</small>}{!!cover.length&&<small>+{cover.length}</small>}
+      </span>
+     </button>;
+   })}
+   {total>1&&<button type="button" className="pt-next" aria-label="Show other allies" onClick={()=>{setPage((current+1)%total);peek()}}>More {current+1}/{total}</button>}
+  </div>
+ </div>;
+}
+
+export function PlanSignal({view,play,cycle,following}:{view:PlanView;play:PlanFocus;cycle:()=>void;following:boolean}){
+ const c=play.contact,card=play.card;
+ const top=play.impact[0],change=top&&outcome(top);
+ const danger=!!top&&top.side!=='foe'&&top.after<top.before;
+ const mixHint=c&&[cause(c),play.actors.map(a=>a.label+' · '+a.action).join(' + '),c.name+' · '+c.cells.length+' hexes',c.rule,fieldCounter(c.id),estimate(view)].filter(Boolean).join('\n');
+ if(play.warning&&!following)return <span className="pt-signal" data-tip={play.warning.help}><strong className="pt-risk">{play.warning.actor.label} · {play.warning.warning}</strong><span>{play.warning.warning==='Effects only'?'Two hits here · try another target':'Change landing'}</span></span>;
+ if(!c&&card)return <span className="pt-signal" data-tip={card.help+'\n'+estimate(view)}>
+  <SideBadge side={card.actor.side}/><strong>{card.actor.label}</strong>
+  {card.actor.move!=='Stay'&&<>{foot}{card.actor.move}</>}
+  {card.action!=='Move'&&<>{card.actor.kind!=='wait'&&<SpellMark actor={card.actor}/>}{ink(card.action)} {card.actor.destination}</>}
+  {card.cover.length>0&&<b>Shields {card.cover.length===1?card.cover[0]:card.cover.length+' allies'}</b>}
+  {card.actor.field&&<span className="pt-effect">{ink(card.actor.field.name)}</span>}
+ </span>;
+ if(!c)return null;
+ return <span className="pt-signal" data-plan-cause={c.kind}>
+   <span className="pt-mix" tabIndex={0} data-tip={mixHint}>
+    <strong className="pt-cause">{cause(c)}</strong>
+    <Ingredients c={c} actors={play.actors}/><b>=</b><strong>{ink(c.name)}</strong>
+   </span>
+   {danger?<b className="pt-risk">{top.label} {change}</b>:c.kind==='flight'?<b className="pt-stop">No direct hits</b>:play.combo?<b className="pt-combo">+1</b>:null}
+   {play.count>1&&<button type="button" className="pt-next" onClick={cycle} aria-label="Next predicted interaction" data-tip="Show the next interaction and its area">Mix {play.index+1}/{play.count}</button>}
+ </span>;
+}
+
+export function PlanResult({view,play}:{view:PlanView;play:PlanFocus}){
+ const c=play.contact,rule=c?.rule??play.card?.actor.field?.rule;
+ const list=play.impact;
+ if(!list.length&&!rule&&!play.warning)return null;
+ const explanation=[estimate(view),...list.map(a=>a.label+' · '+outcome(a)+' '+a.status.join(' · ')+'\n'+a.detail)].join('\n');
+ return <section className="pt-result" aria-label="Expected outcome" data-tip={explanation} tabIndex={0}>
+  <strong>{view.trial?'Preview':view.uncertain?'If rivals stay':'Expected'}</strong>
+  {list.slice(0,3).map(a=><div key={a.id} data-outcome={a.id} data-risk={a.side!=='foe'&&a.before>a.after}>
+    <SideBadge side={a.side}/><span>{a.label}</span><b>{a.before!==a.after?a.before+' → '+(a.after?a.after+' HP':'KO'):outcome(a)}</b>
+    {a.effectsOnly?.length?<small>2 hits · {a.effectsOnly.length} effects only</small>:a.status[0]&&a.before!==a.after&&<small>{ink(a.status[0])}</small>}
+  </div>)}
+  {list.length>3&&<small>+{list.length-3} more</small>}
+  {rule&&<div className="pt-rule">{ink(c?.name??play.card?.actor.field?.name)} · {ink(rule)}</div>}
+ </section>;
+}

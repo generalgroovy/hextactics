@@ -1,0 +1,127 @@
+/* A single graph. Gold is the preview, teal is the chosen path and blue is company. */
+body main.t22-game.tactics.td-night.t43-route-screen,body main.t22-game.tactics.t43-route-screen .t22-run-layout {
+ background:#0f202c!important;box-shadow:none!important;
+}
+
+#route .trm-node[data-current=true][data-chosen=true]:not([data-committed=true]) .fx-path>span{color:#243b49!important}
+#route .trm-node[data-current=true] .trm-path-letter {font-weight:700}
+#route .trm-paths path:not(.is-travelled,.is-option,.is-next,[data-to-choice]) {stroke-width:1.2!important;opacity:.56!important}
+#route .trm-node[data-company=true][data-current=true]{width:min(18cqw,124px)!important}
+#route .trm-node[data-current=true] .fx-path span {color:inherit!important}
+body main.t43-route-screen:is(.td-night,.t22-game)::before,body main.t43-route-screen:is(.td-night,.t22-game)::after,
+body main.t43-route-screen .t22-run-layout:before,body main.t43-route-screen .t22-run-layout:after,
+body main.t43-route-screen .t22-header .td-turret,body main.t43-route-screen .tower-vista,
+body main.t43-route-screen .t22-header>strong {display:none!important}
+#route {gap:12px!important;background:none!important;min-height:0;align-items:stretch}
+#route .trm-map,#route .trm-chart,#route .trm-decisions,#route .trm-room {
+ background:none!important;box-shadow:none!important;border:0!important;border-radius:0!important;padding:0!important;
+}
+#route .trm-map {background:#132935!important;overflow:hidden;border-radius:7px!important}
+#route .trm-map>header,#route .trm-map>footer,#route .trm-map::before,#route .trm-map::after,
+#route .trm-chart::before,#route .trm-chart::after,#route .hx-route-layer::before,
+#route .hx-route-layer::after,#route .trm-node::before,#route .trm-node::after,
+#route .trm-node>span::before,#route .trm-node>span::after,#route .trm-mystery,
+#route .trm-active-floor:after,#route .trm-active-floor:before {display:none!important}
+#route .trm-active-floor {background:#203c48!important;border:0!important;box-shadow:none!important;opacity:1!important;max-height:58px}
+#route .trm-floor {font-size:15px!important;letter-spacing:0;border:0!important;background:none!important;color:#88a7b3!important;box-shadow:none!important}
+#route .trm-floor[data-active=true] {color:#ffe0a2!important;font-size:19px!important}
+#route .trm-paths path {fill:none!important;stroke:#43616f!important;stroke-width:1.55!important;stroke-dasharray:none!important;stroke-linecap:round;opacity:.82!important;filter:none!important;animation:none!important;vector-effect:non-scaling-stroke}
+#route .trm-paths path[data-past=true]{opacity:.24!important}
+#route .trm-paths path.is-next {stroke:#76b9af!important;stroke-width:2!important}
+#route .trm-paths path.is-travelled{stroke:#70ccba!important;stroke-width:2.6!important}
+#route .trm-paths path:is(.is-option,[data-to-choice=true]) {stroke:#ffd783!important;stroke-width:3px!important;opacity:1!important}
+#route .trm-node {display:grid!important;place-items:center;min-width:0!important;
+ box-shadow:none!important;clip-path:none!important;opacity:1!important;filter:none!important;
+ animation:none!important;text-shadow:none!important;border:0!important;padding:0!important;
+ transform:translate(-50%,-50%)!important;
+}
+#route .trm-node>span {position:static!important;inset:auto!important;margin:0!important;
+ display:flex!important;align-items:center;justify-content:center;transform:none!important;box-shadow:none!important;
+ background:none!important;clip-path:none!important;border:none!important;filter:none!important;
+ animation:none!important;min-height:0!important;height:auto!important;width:auto!important;
+}
+#route .trm-node:not([data-current=true]) {min-height:0!important;height:10px!important;width:10px!important;
+ background:#50707e!important;border-radius:50%!important;pointer-events:none}
+#route .trm-node:not([data-current=true])[data-visited=true] {background:#65d5bc!important;color:#0f3338!important;width:20px!important;height:20px!important;font-size:14px!important}
+#route .trm-node:not([data-current=true])[data-forward=true]{background:#ffdb89!important;width:13px!important;height:13px!important}
+#route .trm-node:not([data-current=true]) .fx-path,#route .trm-node:not([data-current=true]) b {display:none!important}
+#route .trm-node[data-current=true] {
+ cursor:pointer;display:flex!important;justify-content:center;align-items:center;gap:6px;max-width:128px;
+ width:min(16cqw,114px)!important;height:clamp(34px,7cqh,42px)!important;min-height:0!important;
+ border-radius:6px!important;background:#18313e!important;border:1px solid #6b8a95!important;
+ color:#f0f8fa!important;font-size:19px!important;
+}
+#route .trm-node[data-current=true]:is(:focus-visible,:hover) {border-color:#e2ffff!important;outline:2px solid #70ddcf!important;outline-offset:3px}
+#route .trm-node[data-current=true] .trm-path-letter {display:block!important;position:static!important;transform:none!important;
+ color:inherit!important;background:none!important;border:0!important;box-shadow:none!important;font-size:19px!important;
+ line-height:1!important;padding:0!important;min-width:0!important;min-height:0!important;height:auto!important}
+#route .trm-node[data-current=true][data-company=true] {color:#b4d7ff!important;border-color:#76b2dd!important}
+#route .trm-node[data-current=true][data-chosen=true] {background:#ffda8d!important;color:#192838!important;border-color:#ffda8d!important}
+#route .trm-node[data-current=true][data-committed=true] {background:#1d6259!important;color:#b1ffed!important;border-color:#7be4cd!important}
+#route .trm-node .fx-path:not(:empty) {display:flex!important;max-width:65%;align-items:center;gap:4px;min-width:0;
+ color:inherit!important;font-size:14px!important;line-height:1.12;font-style:normal;text-shadow:none!important}
+#route .fx-path>span {min-width:0;text-overflow:ellipsis;overflow:hidden;white-space:nowrap}
+#route .trm-node .fx-path .td-sign {display:block!important;width:18px!important;height:18px!important;flex:none;filter:drop-shadow(0 1px 1px #192632)}
+#route .trm-node>b {position:absolute!important;top:-8px!important;right:-6px!important;bottom:auto!important;background:#b9daff!important;
+ color:#132735!important;font-size:14px!important;line-height:18px!important;padding:0!important;width:19px!important;height:19px!important;
+ border-radius:4px!important;box-shadow:none!important;border:1px solid #152c39!important}
+#route .trm-node[data-mark=hidden] .td-sign{display:none!important}
+#route .trm-room .trp43 {
+ background:#152e3b!important;box-shadow:none!important;border:0!important;border-radius:7px!important;
+ padding:clamp(12px,1.3vw,20px)!important;gap:12px!important;min-height:0;max-height:100%;
+}
+#route .trp43[data-kind=hidden] {
+ height:auto!important;align-self:center;display:flex!important;flex-direction:column;justify-content:center;flex:0 0 auto!important;
+}
+#route .trp43 .trp43-heading {margin:0!important;border:0!important;background:none!important;padding:0!important}
+#route .trp43 .trp43-heading>div{flex-wrap:wrap}
+#route .trp43 .trp43-heading h3 {font-size:23px!important;line-height:1.2;color:#fff4d8}
+#route .trp43 .trp43-kind {font-size:14px!important;letter-spacing:.04em}
+#route .trp43[data-kind=hidden] .td-brief{display:flex!important;flex-direction:column;gap:7px;height:auto!important;flex:0 0 auto;min-height:0!important}
+#route .trp43 .hex-road-hint {font-size:15px!important;line-height:1.35;color:#bfd6d8}
+#route .trp43 button{box-shadow:none!important;border-radius:5px!important;min-height:38px!important}
+#route .trp43 .trp43-enter {min-height:44px!important;font-size:17px!important}
+#route .trp43 .hex-district{background:transparent!important;display:block!important;padding:0}
+#route .trp43 .trp43-together{padding:9px!important;border-radius:3px}
+#route .trp43 .trp43-together span {white-space:normal!important;overflow-wrap:anywhere;line-height:1.28}
+#route .trm-shared:empty {display:none!important}
+#route .trm-chart:is([data-lanes="6"],[data-lanes="7"],[data-lanes="8"],[data-lanes="9"],[data-lanes="10"]) .trm-node[data-current=true] {width:8cqw!important}
+#route .trm-chart:is([data-lanes="6"],[data-lanes="7"],[data-lanes="8"],[data-lanes="9"],[data-lanes="10"]) .trm-node .fx-path{display:none!important}
+@media(min-width:850px) and (min-height:540px){
+ #route[data-compact=true]:not(:has([data-zoomed=true])) {grid-template-columns:minmax(0,1fr) clamp(285px,27vw,400px)!important;grid-template-rows:minmax(0,1fr)!important}
+ #route[data-compact=true]:not(:has([data-zoomed=true])) .trm-room{
+ display:flex!important;flex-direction:column;align-items:stretch;justify-content:center;gap:10px;overflow:auto;min-width:0}
+ #route .trm-room .trp43{width:100%}
+ #route[data-compact=true]:not(:has([data-zoomed=true])) .trm-doors{display:none!important}
+}
+
+/* Outside the graph retain the party, this floor and the new technique. */
+body main.t22-game.tactics.td-night.t43-route-screen:has(#route) {
+ --bar:38px; --gap:6px;
+ & .t22-header{background:#112532!important;box-shadow:none!important;border:0!important;border-bottom:1px solid #2d4856!important;min-height:0!important;height:auto!important;padding:2px 12px!important}
+ & .t22-header :is(a,button){font-size:14px!important;color:#c5dbe2!important;background:transparent!important;box-shadow:none!important;min-height:30px}
+ & .t22-header :is(a,button):hover{background:#254352!important}
+ & .t22-header .t41-play-style {display:none!important}
+ & .t22-party :is(.t22-run-history,.t22-summit){max-width:none;white-space:nowrap;font-size:14px;color:#a6c4ce}
+ & .t22-party-member{width:auto;flex:0 1 auto;padding:2px 9px!important;gap:7px!important}
+ & .t22-party .t22-party-member>:is(.pf-champion,.combat-creature-v19){width:34px!important;height:34px!important}
+ & .t22-party .t22-party-member .t22-party-copy{line-height:1.15}
+ & .t22-run-heading{padding-right:14px!important}
+ & .t22-run-heading>div:first-child{display:flex;align-items:center;gap:14px}
+ & .t22-run-heading h1{margin:0;color:#e3f0ef;font-size:18px!important}
+ & .t22-run-heading .t22-floor-label{font-size:15px!important;color:#ffd88c!important}
+ & .t22-party .th-hint {background:none!important;color:#b1c8cc!important;box-shadow:none;max-width:37vw;padding:0!important;line-height:1.2}
+ & .t22-party .th-hint.tc-new {display:flex;align-items:center;gap:6px;margin:0;height:auto!important;min-height:0}
+ & .t22-party .th-hint.tc-new>div {display:flex;align-items:center;gap:6px}
+ & .t22-party .th-hint.tc-new strong{font-size:16px!important;color:#ffc07d}
+ & .t22-party .th-hint.tc-new small{font-size:14px!important;color:#b3cccc}
+ & .t22-party .th-hint.tc-new span{display:none!important}
+ & .t22-party .th-hint.tc-new svg{width:21px!important;height:21px!important}
+ & .trp43 button.trp43-enter {background:#ffda8b!important;color:#142632!important;border:0!important;box-shadow:none!important}
+ & .trp43 button.trp43-enter[data-together=true] {background:#b4d7ff!important}
+ & .trp43 button.trp43-enter:not(:disabled):hover {filter:brightness(1.09)}
+ & .trp43 button.trp43-enter:disabled {background:#283e4a!important;color:#a1b6bb!important}
+}
+@media(max-width:1050px){
+ body main.t22-game.tactics.td-night.t43-route-screen:has(#route) .t22-run-heading h1 {display:none}
+}

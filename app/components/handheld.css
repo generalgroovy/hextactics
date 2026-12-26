@@ -1,0 +1,437 @@
+/* One logical pixel grid for cast sheets, portraits and companions. Scoping
+   to current play surfaces leaves archival pages and ruleset snapshots intact. */
+@font-face{font-family:HexHand;src:url('/fonts/PixelifySans-Variable.ttf') format('truetype');font-display:swap}
+:is(.td-night,.td-combat,.mt-screen,.s18-game,.t22-game,.c23-battle,.px-crafted-world-v24,.cr-dialog,.s18-dialog,.t22-dialog,.t8-bar,.mt-shell,.tactics){
+ & .px-champion.px-crafted[data-character]{
+  background-image:var(--handheld-art)!important;
+  background-size:1600% 1100%!important;background-position:0 0!important;
+  background-repeat:no-repeat;image-rendering:pixelated;animation:none!important;
+ }
+ & .pf-champion .pf-paint{image-rendering:pixelated;mask:none}
+ & .combat-creature-v19[data-creature-id]{position:relative;display:inline-block;vertical-align:middle;flex-shrink:0;image-rendering:pixelated;isolation:isolate}
+ & .combat-creature-v19[data-creature-id]>svg{display:none!important}
+ & .combat-creature-v19[data-creature-id]::before{
+  content:"";display:block;width:100%;height:100%;position:absolute;inset:0;
+  background:var(--handheld-art) no-repeat 0 0/1600% 500%;image-rendering:pixelated;
+  transform-origin:50% 80%;pointer-events:none;
+ }
+ & .combat-creature-v19.cc19-idle-active::before{animation:pocket-cycle var(--cc19-duration,2s) steps(16,jump-none) var(--cc19-idle-delay,0ms) infinite}
+ & .combat-creature-v19:not(.cc19-idle)::before{animation:pocket-cycle var(--cc19-duration,.72s) steps(16,jump-none) both}
+ & .combat-creature-v19.cc19-walk::before{background-position-y:25%;animation-iteration-count:infinite}
+ & .combat-creature-v19.cc19-cast::before{background-position-y:50%}
+ & .combat-creature-v19.cc19-hit::before{background-position-y:75%}
+ & .combat-creature-v19.cc19-defeat::before{background-position-y:100%}
+}
+@keyframes pocket-cycle{from{background-position-x:0%}to{background-position-x:100%}}
+@media(prefers-reduced-motion:reduce){
+ .combat-creature-v19[data-creature-id]::before{animation:none!important}
+ .combat-creature-v19.cc19-cast::before{background-position-x:60%}
+ .combat-creature-v19.cc19-defeat::before{background-position-x:100%}
+}
+.td-night.t22-game.tactics .td-team-rail .tp23-presets button>.px-champion.px-crafted{
+ top:-8%;left:-12%;height:124%!important;width:124%!important;background-size:1600% 1100%!important;transform:none!important
+}
+.td-night.t22-game.tactics .td-stage .td-actor[data-kind=champion]{--actor:min(46cqw,51cqh,382px);left:28%}
+.td-night.t22-game.tactics .td-stage .td-actor[data-kind=creature]{--actor:min(42cqw,47cqh,338px);left:28%;bottom:24%}
+.td-night.t22-game.tactics .td-stage button.td-actor+button.td-actor{left:72%}
+.td-night.t22-game.tactics .td-stage .td-actor>:is(.pf-champion,.combat-creature-v19){bottom:-26%}
+.td-night.t22-game.tactics .td-stage .td-actor:after{
+ content:"";position:absolute;bottom:-6%;width:48%;height:8%;background:#101a3175;z-index:-1;left:26%;
+ clip-path:polygon(10% 0,90% 0,90% 25%,100% 25%,100% 75%,90% 75%,90% 100%,10% 100%,10% 75%,0 75%,0 25%,10% 25%)
+}
+.td-night.t22-game.tactics .td-stage .td-actor::before{display:none}
+.td-night.t22-game.tactics .td-stage .td-actor:active{transform:translateX(-50%) translateY(2px)}
+.td-combat.t23-battle.s18-in-battle .px-battlefield :is(.px-world-prop,.px24-distant-woods) image{image-rendering:pixelated}
+.td-combat.t23-battle.s18-in-battle .px-battlefield .px-world-actors foreignObject{overflow:visible}
+.td-combat.t23-battle.s18-in-battle .px-battlefield .px-world-actors foreignObject>:is(.pf-champion,.combat-creature-v19){transform-origin:50% 81.25%}
+.td-combat.t23-battle.s18-in-battle .px-battlefield .px16-field-fire:nth-of-type(3){display:none}
+.td-combat.t23-battle.s18-in-battle .px-battlefield .px16-field-fire:nth-of-type(2){opacity:.7;transform:scale(.62)}
+.td-combat.t23-battle.s18-in-battle .px-battlefield .px17-terrain-art.is-scorched>g:not([data-terrain-edge])>path:first-child{fill:#ba563c;fill-opacity:.38}
+.td-combat.t23-battle.s18-in-battle .px-battlefield .px24-solid-terrain.is-natural>polygon:nth-of-type(2){opacity:.15}
+.td-combat.t23-battle.s18-in-battle .px-battlefield .px24-solid-terrain.is-natural>polygon:first-of-type{fill:#9eb3a4;stroke:#354c5c}
+.td-combat.t23-battle.s18-in-battle .px-battlefield .px24-solid-terrain.is-natural>g>path:first-child{stroke:#375061;stroke-width:2}
+.td-combat.t23-battle.s18-in-battle .px-board.px-crafted-world-v24 .px-world-grid{stroke:#224d475e;stroke-width:1.55}
+.td-combat.t23-battle.s18-in-battle .px-board.px-crafted-world-v24{
+ & [data-biome=plain]{--soil:#93c269}
+ & [data-biome=forest]{--soil:#61a262}
+ & [data-biome=earth]{--soil:#deaa63}
+ & [data-biome=water]{--soil:#4396c1}
+ & [data-biome=marsh]{--soil:#49a891}
+ & [data-biome=ruins]{--soil:#9ba686}
+ & .px24-ground-texture{opacity:.59}
+ & .px-target-move:not([data-landing-risk]){fill:#06bcb6;fill-opacity:.35;stroke:#b6fada}
+ & .px-target-cast:not([data-landing-risk]){fill:#faab38;fill-opacity:.3;stroke:#fff1b4}
+ & .px24-ground-detail>g:not(.px24-ground-rim){opacity:.9}
+}
+
+/* Menus and party panels follow the sprite palette. A coloured keyline
+   indicates selection, and a double rule encloses the playable area. */
+.td-night.t22-game.tactics,.td-combat.t23-battle.s18-in-battle.bc41-battle,.c23-battle:has(.td-combat){
+ --deep:#101d31;--panel:#1a3043;--raise:#264559;--brass:#ffd160;--foam:#89e1bb;--lit:#fff1ce;--dim:#b1ccce;
+ --ruler:#496778;--edge:#101d31;--pixel:HexHand,monospace;
+}
+.td-night.t22-game.tactics{
+ & .t22-header{background:#15263a;border-bottom:2px solid #456173}
+ & .t22-header :is(nav>a,button),& .t41-play-style a[aria-current=page]{font-family:var(--pixel);font-weight:550;border-radius:2px}
+ & .t22-header .t41-play-style{border:2px solid #334d5e;border-radius:2px}
+ & .td-setup{background:var(--panel)}
+ & .tp23-member .tp23-spell,& .tp23-member .tp23-bond{border:1px solid #486879;background:#243f52;border-radius:2px;box-shadow:0 2px var(--deep)}
+ & .tp23-member .tp23-spell-name strong,& .tp23-member .tp23-bond strong{font-family:var(--pixel);font-size:clamp(14px,1.22vw,21px)}
+ & .tp23-member .tp23-signature .tp23-spell{border-color:#ad8749;background:#463c38}
+ & .tp23-member .tp23-signature .tp23-spell-name strong{color:#ffe598}
+ & .tp23-member .tp23-affinities>span{padding:0 4px 0 0;gap:4px;font-size:clamp(12px,1vw,16px)}
+ & .tp23-member .tp23-affinities b{color:#fff1ce}
+ & .td-vitals svg{width:15px;height:15px}
+ & .t22-start-bottom form button,& .c23-entry-form button,& button.t22-primary{border-radius:2px}
+ & .td-team-rail .tp23-presets button{border:2px solid #6c8490;box-shadow:0 0 0 2px #142434,0 4px #0e1a2c;background:#213e4e;border-radius:2px}
+ & .td-team-rail .tp23-presets button[aria-pressed=true]{border-color:#ffe177;background:#604d3b;transform:translateY(-4px)}
+ & .td-team-rail .tp23-presets button:hover{border-color:#c3ffe0;background:#336057}
+ & .td-stage{outline:2px solid #142337;outline-offset:-2px}
+ & .t22-dialog,& .trm-map,& .trm-room .trp43,& .t22-party .t22-party-member{border-radius:3px}
+ & .t22-run-heading ol.t22-route-progress li[aria-current]{background:none;box-shadow:none}
+ & .td-rivals{position:relative;isolation:isolate;width:100%;height:clamp(185px,39vh,415px);overflow:hidden;display:grid;grid-template-columns:1fr 1fr;align-items:end;gap:7%;border:2px solid var(--ruler);container-type:inline-size}
+ & .td-rivals>div{display:flex;align-items:flex-end;justify-content:center;position:absolute;bottom:15%;width:46%;left:0}
+ & .td-rivals>div+div{left:54%}
+ & .td-rivals>div>span{display:block;width:min(17cqw,18vh)!important;height:min(17cqw,18vh)!important}
+ & .td-rivals>div>span+span{margin-left:-2cqw}
+ & .t22-pause .t22-pause-context{width:100%;gap:var(--gap);padding:0}
+ & .t22-pause .t22-pause-foes{position:absolute;width:1px;height:1px;clip-path:inset(50%);overflow:hidden}
+ & .t22-pause:has(.td-rivals){padding:var(--gap);gap:var(--gap)}
+ & .t22-pause:has(.td-rivals)>svg{display:none}
+}
+.td-combat.t23-battle.s18-in-battle.bc41-battle{
+ & .s18-orders,& .s18-field,& .s18-opponents{border-radius:3px;border-color:#446071}
+ & .s18-orders button,& .s18-opponents button{border-radius:2px}
+ & .s18-orders .bc41-spells>button>strong,& .s18-orders .bc41-actions b{font:650 clamp(14px,1.08vw,19px)/1 var(--pixel)}
+ & .s18-orders .bc41-spells>button>small{font-variant-numeric:tabular-nums}
+ & .s18-unit-tabs button>strong{font:600 clamp(13px,1.04vw,17px)/1.07 var(--pixel)}
+ & .s18-unit-tabs button .s18-queued-action{padding:2px 0}
+ & .bc41-fighter{flex-direction:row;align-items:center}
+ & .bc41-fighter .bc41-identity>span:last-child{flex:1}
+ & .bc41-identity .b24-vitals{justify-content:start;padding:0}
+ & .s18-opponent-company{background:none;min-height:auto;flex:none}
+ & .s18-opponent-company>button{display:grid;grid-template-columns:minmax(47px,.85fr) 1.15fr;align-items:center;gap:5px 2px;min-height:0;padding:5px 1px 8px}
+ & .s18-opponent-company .td-enemy-head{display:grid;min-width:0;gap:2px;justify-items:start}
+ & .s18-opponent-company>button .td-enemy-head strong{font:600 clamp(15px,1.18vw,21px)/1.08 var(--pixel);color:var(--lit);text-align:left}
+ & .s18-opponent-company .td-enemy-head>small:not(.b24-vitals){text-transform:capitalize;color:var(--dim);font-size:12px}
+ & .s18-opponent-company .td-enemy-head .b24-vitals{display:grid;gap:3px;min-width:74px;font-size:12px}
+ & .s18-opponent-company .td-enemy-kit{grid-column:1/-1;display:grid;gap:3px;width:100%;text-align:left;overflow:hidden}
+ & .td-enemy-kit>span{display:flex;align-items:center;gap:4px;width:100%;font-size:12px;line-height:1.15;background:#112437;padding:4px;color:#cfe5df}
+ & .td-enemy-kit>span[data-ready=false]{color:#a7bac3}
+ & .td-enemy-kit>span[data-ready=false]>svg{opacity:.55}
+ & .td-enemy-kit>span b{margin-left:auto;display:inline-flex;align-items:center;gap:2px;color:#96d6ff}
+ & .td-enemy-kit>span[data-ready=false] b{color:#ffac91}
+ & .s18-opponent-company>button>:is(.px-champion,.combat-creature-v19){width:100%!important;height:auto!important;aspect-ratio:1;max-height:none;max-width:96px}
+ & .s18-opponent-company>button:hover .td-enemy-kit>span{background:#1b3341}
+ & .s18-opponent-company>button .td-enemy-kit>span:hover{color:#fff1bc}
+ & .bc41-identity .b24-vitals span{padding-inline:6px}
+ & .s18-orders .c20-outcomes>button{line-height:1.25;font-size:12px}
+ & .s18-orders .c20-outcomes>button small{font-size:11px}
+ & .s18-orders .c20-review-actions{grid-template-columns:1fr}
+ & .s18-resolution .c20-review-tools{justify-content:stretch;min-width:0}
+ & .s18-opponents .b24-vitals>span,& .bc41-identity .b24-vitals>span{border-radius:1px;padding-bottom:4px}
+ & .s18-opponents .b24-vitals>span::after,& .bc41-identity .b24-vitals>span::after{height:3px}
+}
+@media(min-height:661px) and (min-width:1080px){
+ .td-combat.t23-battle.s18-in-battle.bc41-battle{
+  & .s18-orders .bc41-spells>button{min-height:clamp(56px,7.85vh,82px)!important;gap:3px 6px;padding:7px;grid-template-columns:22px minmax(0,1fr);grid-template-rows:auto auto}
+  & .s18-orders .bc41-spells>button>:first-child{width:22px;height:22px}
+  & .s18-orders .bc41-spells>button>small{font-size:12px}
+  & .s18-orders .bc41-spells>button .bc41-spell-effect{display:none}
+  & .s18-unit-tabs>button{min-height:68px!important;grid-template-columns:43px minmax(0,1fr)}
+  & .s18-unit-tabs>button>:is(.px-champion,.combat-creature-v19){width:43px!important;height:43px!important}
+  & .s18-unit-tabs[data-count="3"]>button{grid-template-columns:30px minmax(0,1fr)}
+  & .s18-unit-tabs[data-count="3"]>button>:is(.px-champion,.combat-creature-v19){width:30px!important;height:30px!important}
+  & .bc41-fighter .bc41-identity .b24-vitals{font-size:12px}
+  & .bc41-fighter .bc41-identity .b24-vitals span{padding-inline:3px}
+  & .bc41-fighter .bc41-identity .bc41-portrait{width:55px}
+  & .bc41-fighter .bc41-identity .bc41-portrait>span{width:55px!important;height:55px!important}
+ }
+}
+@media(max-height:660px),(max-width:900px){
+ .td-night.t22-game.tactics .td-member-name strong{font-size:clamp(16px,2.4vw,20px)}
+ .td-night.t22-game.tactics .tp23-member .tp23-spell-name strong,.td-night.t22-game.tactics .tp23-member .tp23-bond strong{font-size:13px}
+ .td-night.t22-game.tactics .td-rivals{height:clamp(110px,29vh,180px)}
+ .td-combat.t23-battle.s18-in-battle.bc41-battle .s18-orders .bc41-spells>button>strong{font-size:13px}
+ .td-combat.t23-battle.s18-in-battle.bc41-battle .s18-unit-tabs button>strong{font-size:12px}
+}
+
+.td-night.t22-game.tactics:has(.td-rivals)>.td-chart{display:none}
+.td-combat.t23-battle.s18-in-battle.bc41-battle .s18-field .px-active-name{transform:none}
+.td-combat.t23-battle.s18-in-battle.bc41-battle .s18-orders .px-champion.px-crafted,
+.td-combat.t23-battle.s18-in-battle.bc41-battle .s18-opponents .px-champion.px-crafted{
+ background-size:1600% 1100%!important;background-position:0 0!important
+}
+.td-combat.t23-battle.s18-in-battle.bc41-battle .s18-opponents .s18-opponent-company>button{
+ display:grid;grid-template-columns:minmax(47px,.85fr) 1.15fr
+}
+.td-combat.t23-battle.s18-in-battle.bc41-battle .s18-opponents .td-enemy-kit{
+ grid-column:1/-1;width:100%;margin-top:5px
+}
+.td-night.t22-game.tactics .t22-pause .td-rivals>div{bottom:15%;align-items:end}
+.td-night.t22-game.tactics .t22-pause .td-rivals>div>span{display:block;flex:none}
+
+.td-night.t22-game.tactics .td-spell-tip .td-pairing{display:grid;gap:3px;padding-top:7px;margin-top:3px;border-top:1px solid #446071;color:#d4e4e6}
+.td-night.t22-game.tactics .td-spell-tip .td-pairing>span{display:flex;align-items:center;gap:4px;flex-wrap:wrap;font-size:13px}
+.td-night.t22-game.tactics .td-spell-tip .td-pairing strong{font:650 15px/1 HexHand,monospace;color:#ffe08b}
+.td-night.t22-game.tactics .td-spell-tip .td-pairing+.td-pairing{margin-top:0}
+@media(max-height:560px){
+ .td-night.t22-game.tactics .td-spell-tip .td-pairing+.td-pairing{display:none}
+ .td-night.t22-game.tactics .tp23-member .tp23-spell .td-spell-tip{padding:9px 10px;gap:4px;font-size:12px}
+ .td-night.t22-game.tactics .tp23-member:first-child .tp23-signature .td-spell-tip{inset:auto 0 100% auto}
+}
+
+.td-night.t22-game.tactics{
+ & .td-friends[data-mode=join] .c23-entry-form>label:last-of-type{grid-column:2/-1}
+ & .trp43-together strong,& .trp43-selection strong{color:var(--foam)}
+ & .trp43-together span{color:#c8f7dr}
+ & .t8-pair>b{color:var(--foam)}
+ & .trp43 .trp43-reward{align-items:flex-start;line-height:1.27}
+}
+.c23-battle .td-combat .s18-field details.t8-intents{
+ & summary strong{color:#9df2c9;white-space:nowrap}
+ & summary span[data-warning=true]{color:#ffb798}
+ & .t8-orders>small{color:var(--dim);padding:4px 0 7px}
+ & .t8-orders button{background:#1b3444;color:var(--lit);font-size:13px;border-radius:2px;border:1px solid #406071;margin-bottom:4px}
+ & .t8-orders button:is(:hover,[aria-pressed=true]){background:#295054;border-color:#86d3b7}
+ & .t8-orders button small{color:#b6e4da}
+}
+.c23-battle .t8-dialog .t8-pair>b{color:var(--foam)}
+.c23-battle .td-combat{
+ & .s18-orders .t45-scroll-action small,& .s18-orders .t23-link-toggle small{color:#bedada;font-size:11px;line-height:1.2}
+ & .s18-orders .bc41-command .t45-scroll-action:is(:hover,[aria-pressed=true]) small{color:#fff1ce}
+ & .s18-orders .t45-scroll-action strong{font-size:13px}
+ & .s18-orders .t23-link-toggle{display:flex;align-items:center;gap:6px;min-height:26px}
+ & .s18-orders .t23-link-toggle small{margin-left:auto}
+ &[data-spectator=true] .bc41-ready{display:none}
+}
+.td-combat.t23-battle.s18-in-battle.bc41-battle[data-large-battle=true]{
+ --mass-size:.86;
+ & .px-world-actors foreignObject>:is(.pf-champion,.combat-creature-v19,.px-champion){scale:var(--mass-size);transform-origin:50% 81.25%}
+ & .s18-opponents .s18-opponent-company>button{padding:3px 1px;gap:2px;grid-template-columns:52px minmax(0,1fr)}
+ & .s18-opponents .td-enemy-head{display:flex;flex-direction:column;align-items:flex-start;gap:2px;min-width:0}
+ & .s18-opponents .s18-opponent-company .td-enemy-head>strong{font-size:14px;max-width:100%;overflow-wrap:anywhere;white-space:normal}
+ & .s18-opponents .td-enemy-head>small:not(.b24-vitals){display:block;font-size:11px}
+ & .s18-opponents .td-enemy-head .b24-vitals{display:flex;gap:4px;flex-wrap:wrap;font-size:10px;justify-content:start}
+ & .s18-opponents .td-enemy-head .b24-vitals>span{padding-inline:1px}
+ & .s18-opponents .s18-opponent-company .td-enemy-kit{display:flex;gap:4px;flex-wrap:wrap;margin-top:1px}
+ & .s18-opponents .td-enemy-kit>span{flex:1;width:auto;font-size:11px;gap:2px;padding:3px;background:#102638}
+ & .s18-opponents .td-enemy-kit>span>span{font-size:11px}
+ & .s18-opponents .td-enemy-kit>span b{font-size:11px}
+ & .s18-opponents .td-enemy-kit>span:has(~span:nth-child(3))>span,& .s18-opponents .td-enemy-kit:has(>span:nth-child(3))>span>span{display:none}
+ & .s18-opponents .td-enemy-kit:has(>span:nth-child(3))>span{flex:none}
+ & .s18-opponent-company .b24-status-chips{margin:0}
+ & .bc41-fighter .bc41-identity>span:first-child,& .bc41-fighter .bc41-identity>span>strong,& .bc41-fighter .bc41-identity>span>small:not(.b24-vitals){display:none}
+ & .bc41-fighter .bc41-identity{min-height:0!important;width:auto}
+ & .bc41-fighter .bc41-identity .b24-vitals{margin:0}
+ & .bc41-fighter .bc41-affinities{flex-direction:row;gap:6px}
+ & .s18-orders .bc41-spells>button{min-height:44px!important;padding-block:4px}
+ & .s18-orders .bc41-actions>button{min-height:36px!important}
+ & .s18-orders .bc41-command{gap:5px}
+ & .s18-orders .bc41-actions>button b{font-size:14px}
+ & .s18-orders .bc41-spells>button strong{font-size:13px}
+ & .t23-allied-squads summary{padding:2px;font-size:12px}
+ & .s18-orders .bc41-fighter{min-height:0;gap:4px;margin:0;padding:0 0 4px}
+ & .s18-orders .bc41-footer{padding-top:5px}
+}
+.td-combat.t23-battle.s18-in-battle.bc41-battle[data-crowded=true]{
+ --mass-size:.72;
+ & .s18-field .px-active-name{display:none}
+ & .s18-field .px-selection-arrow{transform-box:fill-box;transform-origin:center;transform:translateY(20px) scale(1.45)}
+}
+@media(min-height:560px){
+ .td-night.t22-game.tactics .trp43:is([data-kind=combat],[data-kind=elite],[data-kind=boss]) .trp43-reward:not(:hover,:focus) span{display:-webkit-box;white-space:normal;-webkit-line-clamp:2;-webkit-box-orient:vertical;line-height:1.33}
+}
+@media(max-width:850px){
+ .c23-battle:has(.td-combat) .t8-bar{padding:4px;gap:4px}
+ .c23-battle:has(.td-combat) .t8-bar .c23-player-strip{grid-auto-flow:row;grid-template-rows:auto;grid-auto-columns:auto;max-height:none;min-height:0;height:auto;align-content:start}
+ .c23-battle:has(.td-combat) .t8-bar .c23-player-strip button{min-width:0;width:auto;gap:2px;min-height:29px;height:auto;padding:2px}
+ .c23-battle:has(.td-combat) .t8-bar .c23-player-strip:has(>button:nth-child(6)) .c23-strip-portraits{display:none}
+ .c23-battle:has(.td-combat) .t8-bar .c23-player-strip .c23-strip-copy{display:grid;max-width:100%;place-content:center}
+ .c23-battle:has(.td-combat) .t8-bar .c23-player-strip .c23-strip-copy strong{max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+ .c23-battle:has(.td-combat) .t8-bar>.t8-trade{margin:0;padding:4px;min-height:30px}
+ .td-combat.t23-battle.s18-in-battle.bc41-battle[data-large-battle=true] .s18-orders .bc41-spells>button{min-height:38px!important}
+}
+@media(max-width:680px){
+ .c23-battle:has(.td-combat) .t8-bar .c23-player-strip{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:3px;overflow:visible}
+ .c23-battle .td-combat .s18-field{height:clamp(310px,59vh,536px)}
+ .td-combat.t23-battle.s18-in-battle.bc41-battle .s18-field .bc41-phase-header{grid-template-columns:auto 1fr auto;grid-template-rows:1fr}
+ .td-combat.t23-battle.s18-in-battle.bc41-battle .s18-field .bc41-phase-flow{grid-column:2;grid-row:1}
+ .td-combat.t23-battle.s18-in-battle.bc41-battle .s18-field .bc41-phase-tools{grid-column:3;grid-row:1}
+ .c23-battle .td-combat .t8-orders{max-height:34vh}
+}
+@media(max-width:480px){
+ .td-night.t22-game.tactics .td-friends[data-mode=join] .c23-entry-form>label:last-of-type{grid-column:auto}
+ .td-night.t22-game.tactics .td-friends[data-mode=join] .c23-entry-form>.t22-primary{grid-column:1/-1}
+ .td-combat.t23-battle.s18-in-battle.bc41-battle .bc41-phases>li:not([data-state=current]){display:none}
+}
+
+/* The party sheet uses the front row, so a short preview can play through
+   the cast sequence without moving either the hit target or its shadow. */
+@media(prefers-reduced-motion:no-preference){
+
+ .td-night .td-cast .td-actor:is(:hover,:focus-visible) .pf-champion .pf-paint{
+  background-position-y:30%;animation:pocket-salute .84s steps(16,jump-none) 1 both
+ }
+ .td-night .td-cast .td-actor:is(:hover,:focus-visible) .pf-turn .pf-paint{
+  background-position-y:calc((12 + var(--pf-view))*100%/29)
+ }
+ .td-night .td-cast .td-actor:is(:hover,:focus-visible) .combat-creature-v19[data-creature-id]::before{
+  background-position-y:50%;animation:pocket-salute .79s steps(16,jump-none) 1 both
+ }
+}
+@keyframes pocket-salute{from{background-position-x:0%}to{background-position-x:100%}}
+.td-combat.t23-battle.s18-in-battle.bc41-battle:not([data-large-battle=true]) .px-world-actors foreignObject>:is(.pf-champion,.combat-creature-v19,.px-champion){scale:1.09;transform-origin:50% 81.25%}
+
+/* Ink, linen, bronze and slate. Keep rules and quantities in a humanist face.
+   Only titles and proper names use the high contrast serif. */
+.td-night.t22-game.tactics,.td-combat.t23-battle.s18-in-battle.bc41-battle,.c23-battle:has(.td-combat),.mt-screen,.mt-battle{
+ --deep:#101620;--panel:#1a222e;--raise:#263140;--brass:#ebc27c;--foam:#91d7c1;
+ --lit:#f1e7d2;--dim:#b3bfc9;--ruler:#48505a;--edge:#0b0f18;--cinder:#ffa089;
+ --pixel:Georgia,Cambria,serif;--ui:"Segoe UI",system-ui,sans-serif;
+}
+.td-night.t22-game.tactics{
+ & .t22-header{background:linear-gradient(#1b2431,#141c27);border-bottom:1px solid #6f5f4b}
+ & .t22-header>strong{font-variant:small-caps;letter-spacing:.04em;font-weight:600}
+ & .t22-header .td-turret{color:var(--brass)}
+ & .t22-header nav.t41-play-style{border:1px solid #414a55;background:#0e151f}
+ & .t22-header nav.t41-play-style a[aria-current=page]{color:#ffe7b0;background:#493b2c;box-shadow:inset 0 -2px #dca855}
+ & .t22-header nav.t41-play-style a span{color:inherit;opacity:.8}
+ & .t22-header :is(nav>a,button),& .t41-play-style a[aria-current=page]{font-family:var(--ui);font-weight:550}
+ & .td-stage{outline:1px solid #75644e;outline-offset:-1px}
+ & .td-stage .td-actor:after{width:63%;left:18.5%;bottom:-4%;background:#070e1a8c}
+ & .td-stage .td-actor[data-kind=champion]{--actor:min(48cqw,55cqh,410px);left:27%}
+ & .td-stage .td-actor[data-kind=creature]{--actor:min(44cqw,53cqh,364px)}
+ & .td-stage button.td-actor+button.td-actor{left:73%}
+ & .td-setup{background:radial-gradient(ellipse at 87% 14%,#252c37,#171e29 58%,#121a24)}
+ & .td-setup .tp23-member{border-color:transparent;background:linear-gradient(90deg,transparent 0,#71614c 20%,#9b7952 50%,#71614c 80%,transparent) 50% 100%/100% 1px no-repeat}
+ & .td-setup .tp23-member:last-child{background:none}
+ & .td-member-name strong{font-weight:500;letter-spacing:-.02em;color:#ffe8b9;text-shadow:0 2px 0 #090e16}
+ & .td-member-name small{letter-spacing:.04em;color:#b8c2c9}
+ & .tp23-member .td-edit{color:#e6c591}
+ & .tp23-member .td-edit:hover{background:#473928;color:#ffe3a8}
+ & .tp23-member .tp23-spell,& .tp23-member .tp23-bond{
+  background:linear-gradient(115deg,#27323f,#202a36);border:1px solid #444d58;border-radius:1px;box-shadow:inset 0 1px #ffffff08,0 1px 2px #070d1773
+ }
+ & .tp23-member .tp23-spell-name strong,& .tp23-member .tp23-bond strong{
+  font-family:var(--ui);font-size:clamp(12px,1.08vw,18px);font-weight:550
+ }
+ & .tp23-member .td-cost{font-family:var(--ui);font-size:clamp(12px,1vw,17px)}
+ & .tp23-member .tp23-signature .tp23-spell{border-color:#907048;background:linear-gradient(105deg,#433427,#342d27)}
+ & .tp23-member :is(.tp23-spell,.tp23-bond):is(:hover,:focus-within,[open]){background:#364350;border-color:#96b8b6}
+ & .tp23-member .tp23-signature .tp23-spell:is(:hover,:focus-within,[open]){background:#513f2b;border-color:#ddb76c}
+ & .tp23-member .tp23-affinities b{color:#efd8ab}
+ & .td-team-rail .tp23-presets button{border:1px solid #66707a;background:radial-gradient(ellipse at 50% 65%,#3b5059,#18232f 83%);box-shadow:0 0 0 2px #090e17,0 3px 4px #05080c;overflow:hidden}
+ & .td-team-rail .tp23-presets button[aria-pressed=true]{border:1px solid #fed890;background:radial-gradient(ellipse at 50% 52%,#966c3f,#3c3028);box-shadow:0 0 0 1px #ae793b,0 0 0 3px #100f14,0 0 15px #fdbe5d22}
+ & .td-team-rail .tp23-presets button:hover{border-color:#f8cc85;background:#3c474c}
+ & .t22-start-bottom form input,& .c23-entry-form input{border-color:#4d535e;background:#111720}
+ & button.t22-primary:not(:disabled),& .t22-start-bottom form button.t22-primary:not(:disabled){
+  background:linear-gradient(#f3d9a1,#d9aa62);color:#281c13;border:1px solid #ebc88e;border-radius:1px;
+  box-shadow:inset 0 0 0 2px #85623288,0 2px 0 #715031,0 4px 5px #0e111b;
+  font-family:var(--ui);font-weight:650;font-size:clamp(14px,1.26vw,19px);letter-spacing:.01em
+ }
+ & button.t22-primary:not(:disabled):hover,& .t22-start-bottom form button.t22-primary:not(:disabled):hover{background:#ffe5b1}
+}
+.td-combat.t23-battle.s18-in-battle.bc41-battle{
+ & .px-board.px-crafted-world-v24{
+  & [data-biome=plain]{--soil:#89965d}
+  & [data-biome=forest]{--soil:#52775a}
+  & [data-biome=earth]{--soil:#bb8756}
+  & [data-biome=water]{--soil:#336e91}
+  & [data-biome=marsh]{--soil:#397b75}
+  & [data-biome=ruins]{--soil:#8c9084}
+  & .px24-ground-texture{opacity:.32;image-rendering:pixelated}
+  & .px-world-prop[data-world-prop="2"]{filter:contrast(.76) brightness(1.14)}
+  &.px-tactical-overview .px24-ground-texture{opacity:.19}
+  &.px-tactical-overview .px-world-prop:is([data-world-prop="2"],[data-world-prop="3"],[data-world-prop="6"]){display:none}
+  &.px-tactical-overview .px-unit-badge{display:none}
+  & .px-world-surface{image-rendering:pixelated}
+  & .px-world-grid{stroke:#16252b85}
+ }
+ & .bc41-phase-header,& .bc41-phase-flow{background:var(--deep)}
+ & .s18-orders .bc41-command .bc41-spells>button,& .s18-orders .bc41-actions>button{background:#232e3b;border-color:#46505a;border-radius:2px}
+ & .s18-orders .bc41-command .bc41-spells>button:is(:hover,[aria-pressed=true]),& .s18-orders .bc41-actions>button:is(:hover,[aria-pressed=true]){background:#3a4244;border-color:#ffd892}
+ & .s18-orders .bc41-spells>button strong,& .s18-orders .bc41-actions b,& .s18-orders .bc41-footer button,& .s18-field .bc41-phases{font-family:var(--ui)}
+ & .s18-opponents .td-enemy-kit>span{background:#101a25}
+ & .s18-opponents .s18-opponent-company>button:hover .td-enemy-kit>span{background:#293847}
+}
+@media(max-height:560px){
+ .td-night.t22-game.tactics .td-member-name strong{font-size:clamp(16px,2.1vw,23px)}
+ .td-night.t22-game.tactics .tp23-member .tp23-spell-name strong,.td-night.t22-game.tactics .tp23-member .tp23-bond strong{font-size:12px}
+}
+.mt-screen:has(.mt-title),.mt-battle{
+ --night:#101723;--panel:#1a2531;--cream:#f1e7d2;--rim:#656057;--mint:#9ed6c4;
+ font-family:var(--ui)
+}
+.mt-screen:has(.mt-title){
+ & .mt-valley{filter:saturate(.67) brightness(.84)}
+ & .mt-title{transform:none}
+ & .mt-title h1{font-family:var(--pixel);font-weight:600;letter-spacing:-.035em;color:#f8dfaf;text-shadow:0 2px #815337,0 5px 15px #18141a;-webkit-text-stroke:0}
+ & .mt-title span{font-family:var(--ui);color:#e8c486}
+ & .mt-home{background:linear-gradient(144deg,#212e3b,#121a26);border:1px solid #bd9e6d;box-shadow:inset 0 0 0 4px #1a232e,inset 0 0 0 5px #534837,0 10px 20px #111826ae}
+ & .mt-travellers>div{width:min(22vw,36vh)}
+ & .mt-travellers>div+div{left:41%}
+ & .mt-gallery .pf-champion,& .mt-picks .pf-champion{scale:1.04}
+}
+
+/* Paths sit in game coordinates above the painted valley. */
+.td-night.t22-game.tactics .trm-route .trm-map{
+ background:#142434;
+ & .td-chart{position:absolute;inset:0;opacity:1;z-index:-2;background:center/100% 100% no-repeat url('/pixel/pocket/march.png?v=1');image-rendering:pixelated}
+ &::before{background:linear-gradient(180deg,#0b172e4a,#08142351 55%,#0a1c2654 88%,#0c182eee)}
+ & .trm-paths{filter:drop-shadow(0 1px 1px #0e162a)}
+ & .trm-paths path{stroke:#dbe5d2;stroke-dasharray:3 5;opacity:.72}
+ & .trm-paths path.is-next{stroke:#9cf4df;opacity:1}
+ & .trm-paths path.is-travelled{stroke:#c0f5ca;opacity:1;stroke-dasharray:none}
+ & .trm-paths path.is-option{stroke:#ffdb85;opacity:1;stroke-dasharray:5 3;stroke-width:3}
+ & .trm-floor{background:#101b2bcc;border:1px solid #879eaa7a;border-radius:2px;min-width:1.5em;text-align:center;padding:3px}
+ & .trm-active-floor{background:#11273bb3;border-block:1px solid #e8cb896e}
+ & .trm-chart .trm-node:not([data-visited=true]){filter:drop-shadow(0 2px 0 #081321)}
+ & .trm-chart .trm-node:not([data-visited=true])::after,
+ & .trm-chart .trm-node:not([data-visited=true])::before{background:none;box-shadow:none}
+ & .trm-chart .trm-node .td-sign{display:none}
+ & .trm-chart .trm-node:not([data-visited=true])>span{
+  display:block;position:absolute;inset:-4%;background:url('/pixel/pocket/landmarks.png?v=1') var(--mark,0%) 50%/600% 100% no-repeat;image-rendering:pixelated;filter:drop-shadow(0 0 2px #081625);
+ }
+ & [data-mark=elite]{--mark:20%}
+ & [data-mark=camp]{--mark:40%}
+ & [data-mark=recruit]{--mark:60%}
+ & [data-mark=event]{--mark:80%}
+ & [data-mark=boss]{--mark:100%}
+ & .trm-chart .trm-node[data-current=true]{border-radius:8%;background:#102333e3!important;outline:1px solid #749999;outline-offset:-1px}
+ & .trm-chart .trm-node[data-current=true]:is(:focus-visible,:hover,[data-chosen=true]){outline:2px solid #ffe3a2;outline-offset:0;background:#493623f0!important}
+ & .trm-chart .trm-node .trm-path-letter{
+   position:absolute;right:80%;bottom:3%;z-index:1;display:grid;place-items:center;min-width:1.32em;height:1.32em;
+   border-radius:2px;background:#102234;color:#f6eece;border:1px solid #8da49e;font:700 clamp(12px,3.8cqh,17px)/1 var(--ui);
+ }
+ & .trm-chart .trm-node[data-chosen=true] .trm-path-letter{background:#fbd789;border-color:#ffe8b6;color:#122131}
+ & .trm-chart .trm-node>b{z-index:2}
+ & footer{background:#101c2dbd;padding:3px 4px;box-shadow:0 6px 12px #142434}
+}
+
+/* High value contrast belongs to figures, paths and spells. */
+.td-combat.t23-battle.s18-in-battle.bc41-battle .px-board.px-crafted-world-v24{
+ & [data-biome=plain]{--soil:#8c975e}
+ & [data-biome=marsh]{--soil:#3b726b}
+ & [data-biome=forest]{--soil:#456650}
+ & [data-biome=earth]{--soil:#b48155}
+ & [data-biome=ruins]{--soil:#636f67}
+ & [data-biome=water]{--soil:#346781}
+ & .px-world-grid{stroke:#17292b66;stroke-width:1.15}
+ & .px-world-prop[data-world-prop="0"]>svg,& .px-world-prop[data-world-prop="1"]>svg{filter:drop-shadow(3px 4px 0 #192a3055)}
+ & .px24-distant-woods{opacity:.63;filter:saturate(.88) brightness(.77)}
+ & .px24-ground-texture{opacity:.37}
+ &.px-tactical-overview .px24-ground-texture{opacity:.2}
+ & .px24-solid-terrain.is-natural>polygon:first-of-type{fill:#89948c;stroke:#354c5c}
+ & .px24-solid-terrain.is-natural>polygon:nth-of-type(2){opacity:.42}
+ & .px24-ground-rim{opacity:.9}
+ & .px24-water-glints path:first-child{stroke:#97d8d1;stroke-width:1.65}
+ & .px-world-cliff[data-cliff-edge="2"][data-cliff-material=earth]>path:first-child{fill:#725647}
+ & .px-world-cliff[data-cliff-material=earth]>path:first-child{fill:#474346}
+ & .px-world-cliff[data-cliff-edge="3"][data-cliff-material=earth]>path:first-child{fill:#826a55}
+ & .px-world-cliff>path:nth-child(2){stroke:#b88a62;opacity:.34}
+}
+@media (prefers-reduced-motion:no-preference){
+ .px-board:not(.px-tactical-overview) .px24-ground-detail.is-live .ink-ripples{animation:river-shine 3800ms steps(12,end) var(--world-delay,0s) infinite}
+}
+@keyframes river-shine{0%,100%{opacity:.15;transform:translateX(-2px)}42%{opacity:.79}68%{opacity:.32;transform:translateX(4px)}}

@@ -1,0 +1,66 @@
+@layer moonkeep{
+.hx-effect{display:block!important;line-height:1.16!important;font-size:14px!important;font-weight:510!important;white-space:normal!important;margin-top:3px;letter-spacing:0!important}
+.th-basic .hx-effect{font-size:clamp(16px,1.3vw,20px)!important;font-weight:610!important;color:#dfeffa!important;margin:3px 0}
+:is(.td-night,.t22-dialog) :is(.t22-library-grid,.t22-equipped) .hx-effect{font-size:13px!important;opacity:.92}
+.t22-dialog :is(.t22-library-grid,.t22-equipped) :is(strong,button,span){height:auto!important;white-space:normal!important;overflow-wrap:anywhere}
+:is(.th-moves,.prize-cast) .hx-effect{color:#c3dfec!important;font-size:15px!important}
+body .td-night .tc-new .hx-effect{display:inline!important;color:#c9dee7!important;padding-left:7px}
+body .td-night .party-players .party-spell .hx-effect{color:#bfdce9!important;font-size:13px!important}
+body .td-night :is(.tp23-spell-effect,.tp23-library-effect){display:block!important;grid-column:1/-1!important;font-size:14px!important;font-weight:540!important;line-height:1.15!important;white-space:normal!important;color:inherit!important}
+body .td-night .t22-reward .tp23-spell summary :is(strong,span){color:inherit!important}
+body .td-night .t22-reward .prize-cast .tp23-spell summary{background:#0b1c2c!important;color:#d5e8ef!important}
+#battle{
+ --dark:#081723!important;--slate:#122836!important;--rail:clamp(225px,17.45vw,282px)!important;--line:#294052!important;
+ & .s18-orders{background:linear-gradient(170deg,#112a3c,#091723 58%,#0b1c2a)!important;border-right:1px solid #72879566!important;box-shadow:4px 0 18px #01101c44!important}
+ & .s18-header{background:linear-gradient(0deg,#0b1b2a,#102637)!important;border-bottom:1px solid #5b778559!important}
+ & .ff-menu>summary,& .ff-rivals{background:#152b3b!important;border-color:#48708480!important;color:#e3edf2!important;font-size:15px!important;border-radius:3px!important}
+ & .bc41-identity>span>strong,& .th-orders .bc41-fighter strong{font-family:var(--hx-face)!important;font-size:clamp(18px,1.28vw,23px)!important;line-height:1.15!important;color:#ffebbe!important;letter-spacing:.012em!important}
+ & :is(.bc41-fighter,.tc-head){border-color:var(--hx-rule)!important}
+ & .bc41-command .bc41-spells>button:has(.fs-price){
+  grid-template-columns:24px minmax(0,1fr) auto!important;grid-template-rows:auto auto!important;
+  height:auto!important;min-height:clamp(44px,6.6vh,60px)!important;align-items:center!important;
+  padding:6px 8px!important;gap:2px 6px!important;box-shadow:none!important;border-radius:3px!important;
+  border:1px solid #637d8c47!important;border-left:2px solid var(--element)!important;
+  background:linear-gradient(100deg,color-mix(in srgb,var(--element) 11%,#0d1e2d),#122636)!important;
+  &>strong{font-size:clamp(15px,1.15vw,19px)!important;white-space:normal!important;overflow:visible!important;text-align:left!important;font-weight:640!important;line-height:1.08!important}
+  &>:first-child{grid-row:1/3!important;width:24px!important;height:24px!important}
+  & .fs-price{grid-row:1/3!important;font-size:13px!important;gap:2px!important;font-weight:600!important}
+  & .bc41-spell-effect{
+   display:block!important;grid-column:2!important;grid-row:2!important;text-align:left!important;justify-self:stretch!important;align-self:start!important;
+   white-space:normal!important;color:#cbdee6!important;overflow:visible!important;
+   font-size:clamp(13px,1vw,16px)!important;line-height:1.1!important;font-weight:480!important;width:auto!important;max-width:none!important;height:auto!important;opacity:1!important;
+  }
+  &[aria-pressed=true]{background:linear-gradient(110deg,#275569,#173242)!important;border-color:#8ddccc!important}
+  &:hover{border-color:var(--element)!important;filter:brightness(1.17)}
+ }
+ & .tc-attacks button .hx-effect{color:#d5e7ee!important;font-size:14px!important}
+ & :is(.tc-attacks,.tc-steps,.th-orders) button:has(.hx-effect){height:auto!important;max-height:none!important;padding-block:7px!important}
+ & .td-enemy-kit[data-single=true]{max-height:none!important}
+ & .td-enemy-kit[data-single=true]>span>span{white-space:normal!important}
+ & .td-enemy-kit .hx-effect{color:#b9d1da!important;text-align:left;font-size:13px!important}
+ & :is(.tc-attacks,.bc41-actions,.bc41-footer,.th-orders) button{border-radius:3px!important}
+ & .s18-orders .s18-primary:enabled{color:#16212a!important;background:var(--hx-gilt)!important;box-shadow:0 2px 8px #08112255!important;font-weight:680!important;border-radius:3px!important}
+ & .s18-primary:enabled:hover{filter:brightness(1.1)}
+ & .px-stage{isolation:isolate}
+ & .px-stage:after{content:'';position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at 48% 47%,transparent 49%,#0516261c 75%,#02111e57);box-shadow:inset 0 1px 5px #06141b24}
+ & [data-biome=plain]{--soil:#395f50}
+ & [data-biome=forest]{--soil:#143a33}
+ & [data-biome=water]{--soil:#153d61}
+ & [data-biome=earth]{--soil:#796443}
+ & [data-biome=marsh]{--soil:#2c6259}
+ & .px-world-grid{stroke:#c6ebda!important;stroke-opacity:.34!important;stroke-width:.7px!important}
+ & .hx-material{opacity:.59}
+ & .px24-solid-terrain[data-solid-terrain=ruin]{filter:drop-shadow(2px 6px 3px #0419258f)}
+ & .px24-solid-terrain[data-solid-terrain=ruin] polygon[opacity]{opacity:.64!important}
+ & [data-biome=water] .hx-material{opacity:.73}
+ & [data-biome=marsh] .hx-material{opacity:.36}
+ & .hx-material[data-active=true]{opacity:.24}
+ & .px-target-move:not([data-landing-risk]){fill:#4adeca!important;fill-opacity:.24!important;stroke:#9dfde6!important;stroke-opacity:.56!important}
+ & .px-target-cast:not([data-landing-risk]){fill:#ffc84e!important;fill-opacity:.18!important;stroke:#ffd793!important;stroke-opacity:.66!important}
+ & .px-stage .px-unit foreignObject[data-folio-size]>*{filter:drop-shadow(0px 2px 1.5px #061020) drop-shadow(0 0 1.5px var(--trace-edge))!important}
+}
+@media(max-height:740px){
+ #battle .bc41-command .bc41-spells>button:has(.fs-price){padding-block:3px!important;min-height:41px!important;gap:1px 5px!important}
+ #battle .bc41-spells>button .bc41-spell-effect{font-size:13px!important}
+}
+}

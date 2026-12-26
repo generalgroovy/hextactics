@@ -1,0 +1,61 @@
+/* Keep the active plan editable in place. */
+body .td-combat.t23-battle.bc41-battle.s18-in-battle {
+ & .bc41-mobile-preview[data-show=false]{display:none!important}
+ & .tc-turn {
+  & .tc-example>div {flex:1}
+  & .tc-example>b, & .tc-secondary>small {
+   white-space:nowrap;font:650 13px/1.2 var(--readable);color:inherit
+  }
+  & .tc-secondary .tc-glyph {color:#b4ced8}
+  & .tc-attacks button>small {text-align:right}
+  & .fx-order button {
+   display:flex;gap:7px;min-height:43px;padding:7px 6px;border-radius:4px;
+   background:#172e38!important;border:1px solid #405b64!important;
+   font:650 clamp(14px,1.08vw,17px)/1.25 var(--readable);color:#fff3dd!important;
+  }
+  & .fx-order button:enabled:is(:hover,:focus-visible) {
+   border-color:#84e4cf!important;background:#234b4d!important
+  }
+  & .fx-order button>span {flex:1;min-width:0}
+  & .fx-order button small {color:#bfced4;font:500 13px/1.25 var(--readable)}
+  & .fx-order .tc-glyph {color:#8fe5d0}
+  & .fx-order b {font:600 13px/1.25 var(--readable);color:#9aeddb}
+  & .fx-order button:disabled {opacity:1;cursor:default}
+ }
+ & .s18-orders .bc41-command .bc41-footer .bc41-next {font:600 13px/1.1 var(--readable);padding-inline:1px}
+ & .s18-orders .bc41-command:has(.fs-energy) .bc41-footer:not(:has(.bc41-next)) {grid-template-columns:auto minmax(0,1fr)}
+ & .fs-energy small {font-size:13px!important}
+}
+body .mt-screen .mt-sheet .mt-other>button {
+ display:flex;align-items:center;justify-content:space-between;gap:12px;
+ background:#ffefc28c;border-color:#b99556;color:var(--text);padding:12px;text-align:left
+}
+body .mt-screen .mt-sheet .mt-other>button span {font-size:.84rem;color:var(--faint)}
+body .trp43 .trp43-enter {justify-content:center!important;gap:.45em}
+
+/* At fit, the forks on the map are the room picker. Retain the list for
+   zoom, very full parties and small windows where a fork may be offscreen. */
+.trm-node .fx-path {display:none}
+@media(min-width:850px) and (min-height:540px){
+ body .t22-game.t43-route-screen.td-night .trm-route[data-compact=true]:not(:has(.trm-chart[data-zoomed=true])) {
+  grid-template-rows:minmax(0,1fr);
+  & .trm-map, & .trm-room {grid-row:1}
+  & .trm-doors {display:none}
+  & .trm-chart .trm-node[data-current=true] {
+   width:min(16cqw,110px);height:min(9.8cqh,54px);border-radius:6px;display:flex;
+   justify-content:center;align-items:center;gap:5px;
+   &:before,&:after {clip-path:polygon(5px 0,calc(100% - 5px) 0,100% 5px,100% calc(100% - 5px),calc(100% - 5px) 100%,5px 100%,0 calc(100% - 5px),0 5px)}
+   &>span {position:static!important;inset:auto;transform:none!important;display:flex!important;background:none!important;width:auto!important;flex:none}
+   & .trm-path-letter {position:static!important;margin:0;color:#ffefcd!important;background:none!important;border:0!important;min-width:0;height:auto}
+   & .fx-path:not(:empty) {
+    display:flex;align-items:center;gap:4px;max-width:68%;min-width:0;color:#a6f2de;
+    font:650 clamp(12px,2.7cqh,15px)/1.1 var(--readable)
+   }
+   & .fx-path>span {min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+   & .fx-path .td-sign {display:block!important;flex:none;width:min(3cqw,20px);height:min(4cqh,20px)}
+   &[data-chosen=true] .fx-path {color:#fff2cb}
+   & .fs-path-pointer {width:17px;left:calc(50% - 8.5px);height:12px;top:-11px}
+   &:focus-visible {outline:2px solid white;outline-offset:4px}
+  }
+ }
+}

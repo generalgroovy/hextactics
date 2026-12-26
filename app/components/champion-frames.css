@@ -1,0 +1,16 @@
+.pf-champion{display:block;position:relative;flex:none;pointer-events:none;contain:layout paint}
+.pf-preload{display:none}
+.pf-fallback{position:absolute;inset:0}
+.pf-direction,.pf-paint{display:block;width:100%;height:100%;transform-origin:50% 81.25%}
+.pf-paint{background-repeat:no-repeat;background-size:1600% 1100%;background-position:0 calc(var(--pf-base-row)*10%);image-rendering:pixelated;animation:var(--pf-animation) var(--pf-duration) steps(1,end) var(--pf-iterations) both;animation-delay:var(--pf-delay,0ms)}
+.pf-turn .pf-paint{background-size:1600% 3000%;background-position-y:calc((var(--pf-base-row) + var(--pf-view))*100%/29)}
+.pf-manual .pf-paint{animation:none}
+.pf-walk .pf-direction{animation:var(--pf-route-facings,none) var(--px-route-duration,1600ms) steps(1,end) both}
+.pf-paused .pf-paint,.pf-paused .pf-direction{animation-play-state:paused}
+@media(prefers-reduced-motion:reduce){
+ .pf-paint,.pf-direction{animation:none!important}
+ .pf-champion:not(.pf-manual) .pf-paint{background-position-x:0!important}
+ .pf-champion.pf-cast:not(.pf-manual) .pf-paint{background-position-x:53.333333%!important}
+ .pf-champion.pf-hit:not(.pf-manual) .pf-paint{background-position-x:40%!important}
+ .pf-champion.pf-defeat:not(.pf-manual) .pf-paint{background-position-x:100%!important}
+}

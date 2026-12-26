@@ -1,0 +1,26 @@
+body .td-night .ct-join{
+  display:grid;grid-template-columns:55fr 45fr;min-height:calc(100svh - var(--bar));
+  color:#261b10;background:var(--paper);align-items:stretch;
+  & .ct-scene{position:relative;overflow:hidden;isolation:isolate;display:grid;place-items:center;min-height:270px}
+  & .ct-pair{position:absolute;bottom:15%;width:min(90%,740px,86svh);display:grid;grid-template-columns:1fr 1fr;gap:4%}
+  & .ct-pair>div{position:relative;display:grid;justify-items:center;min-width:0}
+  & .ct-pair>div:before{content:'';position:absolute;bottom:12%;width:80%;height:8%;background:radial-gradient(ellipse,#09131fe0,transparent 71%)}
+  & .ct-pair>div .pf-champion{margin-bottom:-12%}
+  & .ct-pair strong{position:relative;z-index:1;background:#2c2418;color:#fff4d2;padding:6px 12px;border:1px solid #dcb771;border-radius:4px;
+    font:600 clamp(17px,2vw,29px)/1.2 var(--pixel);text-align:center}
+  & .ct-pair .pf-champion{width:100%!important;height:auto!important;aspect-ratio:1;align-self:end}
+  & form{display:grid;gap:clamp(10px,2.1vh,25px);align-self:center;justify-self:center;width:min(81%,444px);padding-block:20px}
+  & h1{font:700 clamp(28px,3vw,46px)/1.1 var(--pixel);margin:0;color:#231708}
+  & p,& small{font:500 clamp(16px,1.3vw,20px)/1.4 system-ui,sans-serif;color:#553b1e;margin:0}
+  & label{font:600 17px/1.2 var(--pixel);color:#32220f;display:grid;gap:6px}
+  & input{border:2px solid #937142;background:#fff2cb;color:#261b10;border-radius:3px;box-shadow:none;
+    padding:10px;font:500 17px/1.3 system-ui,sans-serif;min-height:44px;width:100%}
+  & input::placeholder{color:#70542d}
+  & form button.t22-primary{border:2px solid #33230c;background:#354f2a;color:#fff3c9;box-shadow:0 3px #7f5226;padding:14px}
+  & form button.t22-primary:hover:not(:disabled){background:#486c32}
+  & button.ct-choice{padding:4px;color:#422c12;background:transparent;border:0;font:500 17px/1.2 var(--pixel)}
+  & button.ct-choice:hover:not(:disabled){color:#231708;text-decoration:underline}
+  & :focus-visible{outline:3px solid #28644f;outline-offset:3px}
+  & small{font-size:15px;text-align:center}
+}
+@media(max-width:760px){body .td-night .ct-join{grid-template-columns:1fr; & .ct-pair{max-width:340px} & form{width:91%}}}
