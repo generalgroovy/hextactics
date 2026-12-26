@@ -1,7 +1,7 @@
 // Sprite assembly for the illustrated edition. Rig values are fractions of the
 // trimmed sprite, not page coordinates. Each row has its own stance and gesture.
 import sharp from 'sharp';
-import {sheet,heroCut,split} from './folio-source.mjs';
+import {sheet,heroCut,split,inkEdge} from './folio-source.mjs';
 import {motion} from './performances.mjs';
 import {cast} from './champion-art.mjs';
 
@@ -46,26 +46,33 @@ export function dye(buf,pet){
   }
  }
 }
-export async function roster(){
+export async function roster(scale=1){
+ if(scale!==1&&scale!==2)throw new Error('Unsupported actor resolution');
+ const size=100*scale;
+ const stepEdges=[-size-1,-size,-size+1,-1,1,size-1,size,size+1];
  const master=await sheet('reference'),extra=split(await sheet('heroes'),20),pets=split(await sheet('pets'),15);
  return async(id,pet)=>{
   const kind=pet?pet.family:cast[id].split(' ')[0],fly=['moth','bird','heron'].includes(kind);
   const [hip,spread,height,lead,aura]=pet?[.5,.34,pet.strengthClass==='lesser'?61:pet.strengthClass==='greater'?76:70,1,pet.elements[0]]:body[id];
   const img=pet?pets[companions.indexOf(kind)].clone():heroCut(master,id)||extra[newIds.indexOf(id)].clone();
   const maxWidth=pet?(pet.strengthClass==='lesser'?77:pet.strengthClass==='greater'?90:85):87;
-  const {data,info}=await img.resize(maxWidth,height,{fit:'inside',kernel:'lanczos3'}).sharpen(.46).ensureAlpha().raw().toBuffer({resolveWithObject:true});
-  const w=info.width,h=info.height,cx=Math.round((100-w)/2),top=82-h;
-  const plate=Buffer.alloc(40000);
-  for(let j=0;j<h;j++)for(let i=0;i<w;i++){
-   const p=(j*w+i)*4;if(data[p+3]<114)continue;
-   const dest=((top+j)*100+cx+i)*4;
+  const {data,info}=await img.resize(maxWidth*scale,height*scale,{fit:'inside',kernel:'lanczos3'}).sharpen(.46).ensureAlpha().raw().toBuffer({resolveWithObject:true});
+  // Joint and contact positions use the same world units at both resolutions.
+  const w=info.width/scale,h=info.height/scale,left=Math.round((size-info.width)/2),cx=left/scale,top=82-h;
+  const plate=Buffer.alloc(size*size*4);
+  for(let j=0;j<info.height;j++)for(let i=0;i<info.width;i++){
+   const p=(j*info.width+i)*4;if(data[p+3]<114)continue;
+   const dest=((82*scale-info.height+j)*size+left+i)*4;
    plate.writeUInt32LE(data.readUInt32LE(p),dest);plate[dest+3]=255;
   }
-  if(pet)dye(plate,pet);
+  if(pet){
+   if(scale!==1)throw new Error('Companion palettes use native pixel coordinates');
+   dye(plate,pet);
+  }
   // A fixed material palette per actor keeps the colour of the moving edges stable.
-  const pal=await sharp(plate,{raw:{width:100,height:100,channels:4}}).png({palette:true,colours:170,dither:0,effort:3}).toBuffer();
+  const pal=await sharp(plate,{raw:{width:size,height:size,channels:4}}).png({palette:true,colours:scale===2?256:170,dither:0,effort:3}).toBuffer();
   const pixels=await sharp(pal).ensureAlpha().raw().toBuffer();
-  const source=new Uint32Array(pixels.buffer,pixels.byteOffset,10000);
+  const source=new Uint32Array(pixels.buffer,pixels.byteOffset,size*size);
   const centre=cx+Math.round(w*hip),step=pet?companions.indexOf(kind):newIds.indexOf(id);
   const feathered=['moon','sylph','angel','weaver','drake','lich'].includes(kind)||fly;
   const grounded=['tortoise','garden','serpent','toad'].includes(kind);
@@ -85,17 +92,19 @@ export async function roster(){
    const crouch=clamp(1-fall*.55-hurt*.13,.43,1);
    const fore=clamp(z.lift*.54+push*1.6,-5,7),rear=clamp(z.off*.56,-4,7);
    const turn=casting?z.turn*.008:walk?s*.073:Math.sin(a+step)*.022;
-   const output=new Uint32Array(10000);
+   const output=new Uint32Array(size*size);
    // Each leg has its own plant and passing pose. The shoulders and weapon
    // use their own pivots, so a planted boot stays below a raised hammer.
-   for(let y=2;y<95;y++){
+   for(let py=2*scale;py<95*scale;py++){
+    const y=py/scale;
     const torso=82-(82-y)/crouch;
     const foot=clamp((torso-82+h*.28)/(h*.27));
     const head=clamp((82-h*.51-torso)/(h*.19));
     const mid=torso+lift*(loft||fly||hop?1:1-foot);
     const lean=(82-torso)*tilt+z.shift*.33*lead*(1-foot);
     const anchor=pivot+lean+head*(z.side?-1:0);
-    for(let x=2;x<98;x++){
+    for(let px=2*scale;px<98*scale;px++){
+     const x=px/scale;
      const dx=x-anchor,dir=dx<0?-1:1;
      const dist=Math.abs(dx)/w;
      const grip=clamp((dist-spread*.41)/(.155))*(1-foot);
@@ -114,22 +123,24 @@ export async function roster(){
       v+=tail*Math.sin(a+.7)*2.6+push*head*clamp(dx/w*4)*4;
      }
      if(u<1||u>=99||v<1||v>=99)continue;
-     const sample=source[Math.round(v)*100+Math.round(u)];
-     if(sample>>>24)output[y*100+x]=sample;
+     const sample=source[Math.round(v*scale)*size+Math.round(u*scale)];
+     if(sample>>>24)output[py*size+px]=sample;
     }
    }
    // Remove disconnected single samples after the stride, then ink the outer rim.
    const painted=output.slice();
-   for(let p=101;p<9899;p++)if(output[p]){
+   for(let p=size+1;p<size*size-size-1;p++)if(output[p]){
     let count=0;
-    for(const delta of [-101,-100,-99,-1,1,99,100,101])if(output[p+delta])count++;
+    for(const delta of stepEdges)if(output[p+delta])count++;
     if(count<2)painted[p]=0;
    }
    const mask=painted.slice();
-   for(let p=101;p<9899;p++)if(!mask[p]&&(mask[p-100]||mask[p-1]||mask[p+1]||mask[p+100]))painted[p]=0xff100f19;
+   for(let p=size+1;p<size*size-size-1;p++)if(!mask[p]&&inkEdge(mask,p,size))painted[p]=0xff100f19;
    const glow=ink[aura],accent=(0xff000000|(glow&255)<<16|(glow&65280)|glow>>>16)>>>0;
    function dot(x,y,colour){
-    x=Math.round(x);y=Math.round(y);if(x>1&&x<98&&y>1&&y<98)painted[y*100+x]=colour;
+    x=Math.round(x*scale);y=Math.round(y*scale);
+    if(x<=scale||x>=98*scale||y<=scale||y>=98*scale)return;
+    for(let i=0;i<scale;i++)for(let j=0;j<scale;j++)painted[(y+j)*size+x+i]=colour;
    }
    function star(x,y,r,colour=accent){
     dot(x,y,0xffd9fbff);

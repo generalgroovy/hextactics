@@ -182,6 +182,8 @@ internal sealed class HexWindow : Form {
                     return;
                 }
             }
+            if(check=="hero" || check=="casthero")
+                await WaitForCheck("document.querySelector('.fs-actor .pf-champion[data-animation-ready=true]')?.dataset.cellSize==='200'","Missing high resolution portrait");
             if(check=="mix" || check=="shared" || check=="casthero") {
                 await core.ExecuteScriptAsync(check=="casthero" ? "document.querySelector('.fs-actor')?.click()" : "document.querySelector('.fs-combine')?.click()");
                 if(check=="shared") {

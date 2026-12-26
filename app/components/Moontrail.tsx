@@ -361,7 +361,7 @@ function Camp({challenge,pairCode}: {challenge?:string;pairCode?:string}) {
         <strong>{hero.name}</strong><span data-tip={originTip(hero.race)}>{hero.race}</span>
         <span className="folio-actor"><i aria-hidden="true"/><ChampionFrames id={id} size={260}/></span>
         <span className="folio-marks">{affinities.map(([element,n])=><span key={element} data-tip={element+' '+n+' · '+elementGuide[element as keyof typeof elementGuide]}>
-          {['fire','water','air','earth','light'].includes(element)?<img src={'/pixel/folio/mark-'+element+'.png'} width={32} height={32} alt={element}/>:<ElementIcon element={element as typeof hero.element} size={32} label={element}/>}<b>{n}</b></span>)}</span>
+          {['fire','water','air','earth','light'].includes(element)?<img src={'/pixel/folio/mark-'+element+'.png?v=2'} width={32} height={32} alt={element}/>:<ElementIcon element={element as typeof hero.element} size={32} label={element}/>}<b>{n}</b></span>)}</span>
         <small>{CHARACTER_DESIGN[id].role}</small>
       </button>;
     })}</div>

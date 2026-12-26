@@ -1,7 +1,7 @@
 // Six independent source paintings per figure. All directions share a floor pivot,
 // but the equipment, arm in front, parts obscured by the cloak and lighting differ.
 import sharp from 'sharp';
-import {sheet,parts,cut} from './folio-source.mjs';
+import {sheet,parts,cut,inkEdge} from './folio-source.mjs';
 import {body,companions,dye} from './folio-rig.mjs';
 import {cast} from './champion-art.mjs';
 import {motion} from './performances.mjs';
@@ -211,7 +211,7 @@ function skeleton(source,w,h,index,d,pet,kind,aura,rank){
   const final=parts.slice();
   for(let i=101;i<9899;i++){
    const arms=Number(!!parts[i-1])+Number(!!parts[i+1])+Number(!!parts[i-100])+Number(!!parts[i+100]);
-   if(!parts[i]&&arms)final[i]=0xff140f19;
+   if(!parts[i]&&arms&&inkEdge(parts,i))final[i]=0xff140f19;
    if(parts[i]&&!arms)final[i]=0;
   }
   function dot(x,y,c){

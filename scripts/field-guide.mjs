@@ -39,7 +39,9 @@ const slug = s => s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/-$/, '');
 const anchor = name => `<a name="${slug(name)}"></a>**${name}**`;
 const link = (chapter, name) => `[${name}](${chapter}.md#${slug(name)})`;
 const spellLink = id => link('spells', getSpell(id).name);
-const portrait = actor => `![${actor.name}](portraits/${actor.id}.png)`;
+const portrait = actor => heroes.includes(actor)
+  ? `<img src="portraits/${actor.id}.png" alt="${actor.name}" width="112">`
+  : `![${actor.name}](portraits/${actor.id}.png)`;
 const ranks = allocation => Object.entries(allocation).sort((a,b) => b[1] - a[1]).map(([e,r]) => cap(e) + ' ' + r).join(' · ');
 const group = (rows, key) => Object.entries(Object.groupBy(rows, key));
 const sentences = s => s.replace(/; (\w)/g, (_, first) => '. ' + cap(first)).replace(/: /g, ' — ');
@@ -245,9 +247,11 @@ await output('footprints.svg', diagrams());
 // Extract a single native frame so Markdown never downloads an animation atlas.
 if (!check) await mkdir(new URL('portraits/', dir), {recursive:true});
 for (const actor of [...heroes, ...CREATURES]) {
-  const sheet = sharp(await readFile(new URL('../../public/pixel/pocket/' + actor.id + '.png', dir)));
+  const champion = heroes.includes(actor);
+  const atlas = champion ? 'showcase/' + actor.id + '.webp' : 'pocket/' + actor.id + '.png';
+  const sheet = sharp(await readFile(new URL('../../public/pixel/' + atlas, dir)));
   const size = (await sheet.metadata()).width / ACTOR_COLUMNS;
-  assert.equal(size, 100);
+  assert.equal(size, champion ? 200 : 100);
   await output('portraits/' + actor.id + '.png', await sheet.extract({left:0,top:0,width:size,height:size}).png().toBuffer());
 }
 for (const path of paths) await access(new URL(path, dir));

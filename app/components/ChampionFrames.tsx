@@ -17,15 +17,18 @@ const portraitRows={idle:0,walk:8,cast:3,hit:6,defeat:7};
 export default function ChampionFrames({id,action='idle',facing,size=128,paused=false,releaseMs=400,frame,duration,companion,className=''}:Props){
  const directional=facing!==undefined;
  const view=turnView(facing??0);
- const art=directional?'/pixel/turns/'+id+'.webp?v=six1':'/pixel/pocket/'+id+'.png?v=folio1';
- const rows=directional?TURN_ROWS:11;
+ const [failed,setFailed]=useState('');
+ const closeUp=!directional&&!companion&&size>=148&&(action==='idle'||action==='cast')&&failed!==id;
+ const art=directional?'/pixel/turns/'+id+'.webp?v=six2':closeUp?'/pixel/showcase/'+id+'.webp?v=1':'/pixel/pocket/'+id+'.png?v=folio2';
+ const rows=directional?TURN_ROWS:closeUp?2:11;
+ const cell=closeUp?200:100;
  const timing=useMemo(()=>actorClock(id,action,releaseMs),[id,action,releaseMs]);
  const [loaded,setLoaded]=useState('');
  const image=useRef<HTMLImageElement>(null);
  useEffect(()=>{
   const el=image.current;
-  if(el?.complete&&el.naturalWidth===100*ACTOR_COLUMNS&&el.naturalHeight===100*rows)setLoaded(art);
- },[art,rows]);
+  if(el?.complete&&el.naturalWidth===cell*ACTOR_COLUMNS&&el.naturalHeight===cell*rows)setLoaded(art);
+ },[art,rows,cell]);
  const position=timing.frames[Math.max(0,Math.min(ACTOR_COLUMNS-1,Math.trunc(frame??0)))]?.position??0;
  const base=directional?6*TURN_ACTIONS.indexOf(action):portraitRows[action];
  const delay=companion?(action==='idle'?-companion.phase:0):characterAnimationDelay(id,action);
@@ -34,14 +37,14 @@ export default function ChampionFrames({id,action='idle',facing,size=128,paused=
   '--pf-delay':delay+'ms','--pf-iterations':timing.loop?'infinite':'1',width:size,height:size} as CSSProperties;
  return <span className={`pf-champion pf-${action}${directional?' pf-turn':''}${paused?' pf-paused':''}${frame!==undefined?' pf-manual':''} ${className}`}
    data-character={companion?undefined:id} data-creature-id={companion?id:undefined} data-creature-action={companion?action:undefined}
-   data-weight={characterMotion(id).mass} data-facing={directional?HEX_BEARINGS[view]:undefined} data-frame-action={action} data-frame-count={ACTOR_COLUMNS}
+   data-weight={characterMotion(id).mass} data-facing={directional?HEX_BEARINGS[view]:undefined} data-cell-size={cell} data-frame-action={action} data-frame-count={ACTOR_COLUMNS}
    data-animation-ready={loaded===art} data-cast-release={action==='cast'?releaseMs:undefined} style={style}
    role={companion?'img':undefined} aria-label={companion?.name} aria-hidden={companion?undefined:true}>
    <style>{timing.css}</style>
-   <img ref={image} className="pf-preload" src={art} alt="" onLoad={({currentTarget:el})=>{
-    if(el.naturalWidth===100*ACTOR_COLUMNS&&el.naturalHeight===100*rows)setLoaded(art);
+   <img ref={image} className="pf-preload" src={art} alt="" onError={()=>{if(closeUp)setFailed(id)}} onLoad={({currentTarget:el})=>{
+    if(el.naturalWidth===cell*ACTOR_COLUMNS&&el.naturalHeight===cell*rows)setLoaded(art);
    }}/>
    {loaded!==art&&!companion&&<span className="pf-fallback"><PixelChampion id={id} size={size} paused/></span>}
-   <span className="pf-direction"><span className="pf-paint" style={{backgroundImage:`url("${art}")`,...(frame!==undefined?{backgroundPositionX:position+'%'}:{})}}/></span>
+   <span className="pf-direction"><span className="pf-paint" style={{backgroundImage:`url("${art}")`,...(closeUp?{backgroundSize:'1600% 200%',backgroundPositionY:action==='cast'?'100%':'0%'}:{}),...(frame!==undefined?{backgroundPositionX:position+'%'}:{})}}/></span>
  </span>;
 }
