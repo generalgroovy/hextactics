@@ -77,7 +77,8 @@ internal sealed class HexWindow : Form {
                 }
             };
             if(check != null) core.NavigationCompleted += Verify;
-            core.Navigate(Origin + (check=="friends" ? "/tower?play=friends" : check=="resume" || check == "turn" || check == "hero" || check == "guide" || check == "play" || check=="aim" || check=="ready" || check=="review" || check=="impact" || check=="hover" || check=="scout" || check=="climb" || check=="casthero" ? "/tower" : "/"));
+            string mode=check=="story"?"/story":check=="fight"?"/fight":check=="arena"?"/skirmish":check=="practice"?"/practice":check=="saves"?"/saves":null;
+            core.Navigate(Origin + (mode ?? (check=="friends" ? "/tower?play=friends" : check=="resume" || check == "turn" || check == "hero" || check == "guide" || check == "play" || check=="aim" || check=="ready" || check=="review" || check=="impact" || check=="hover" || check=="scout" || check=="climb" || check=="casthero" ? "/tower" : "/")));
             game.Focus();
         } catch(Exception ex) { Fail(ex); }
     }
@@ -115,6 +116,16 @@ internal sealed class HexWindow : Form {
         if(check == null && ours && (path.StartsWith("/api/") || path.StartsWith("/_next/") || path.StartsWith("/v16"))) return;
         a.Response = env.CreateWebResourceResponse(new MemoryStream(),404,"Unavailable","Content-Type: text/plain");
     }
+    // WebView2 navigation can finish before the client has restored the run.
+    // Wait for the specific state before clicking and before asserting a saved move.
+    async Task WaitForCheck(string condition,string message) {
+        for(int i=0;i<80;i++) {
+            if(await game.CoreWebView2.ExecuteScriptAsync("!!("+condition+")")=="true") return;
+            await Task.Delay(125);
+        }
+        throw new Exception(message);
+    }
+    const string HasDraftMove = "document.querySelector('.fx-order') && document.querySelector('.fs-energy strong')?.textContent==='5 AP'";
     async void Verify(object sender,CoreWebView2NavigationCompletedEventArgs e) {
         try {
             var core=game.CoreWebView2;
@@ -127,7 +138,7 @@ internal sealed class HexWindow : Form {
                     string frame=value.Trim('"');
                     if(frame=="complete") break;
                     if(frame=="failed" || i==699) { Environment.ExitCode=3; break; }
-                    if(frame=="regroup" || frame=="split" || frame=="answer" || frame=="lane" || frame=="report-pair" || frame=="intel" || frame=="target" || frame=="assist" || frame=="lobby" || frame=="duo" || frame=="switch" || frame=="prize" || frame=="compare" || frame=="stay" || frame=="range" || frame=="view" || frame=="rivals" || frame=="hud" || frame=="route-party" || frame=="route-known" || frame=="route" || frame=="zoom" || frame=="orders" || frame=="move" || frame=="cast" || frame=="impact" || frame=="settle" || frame=="manual" || frame=="tip" || frame=="scouted" || frame=="advanced" || frame=="pair" || frame=="pair-ready" || frame=="setup" || frame=="mix" || frame=="worldseed" || frame=="teams" || frame=="ground" || frame=="fields" || frame=="atlas" || frame=="readout" || frame=="overview" || frame=="chain" || frame=="carrier" || frame=="clash" || frame=="joined" || frame=="launch" || frame=="guarded" || frame=="plan-detail" || frame=="plan-eight" || frame=="plan-locked" || frame=="plan-clash") {
+                    if(frame=="flight" || frame=="intercept" || frame=="regroup" || frame=="split" || frame=="answer" || frame=="lane" || frame=="report-pair" || frame=="intel" || frame=="target" || frame=="assist" || frame=="lobby" || frame=="duo" || frame=="switch" || frame=="prize" || frame=="compare" || frame=="stay" || frame=="range" || frame=="view" || frame=="rivals" || frame=="hud" || frame=="route-party" || frame=="route-known" || frame=="route" || frame=="zoom" || frame=="orders" || frame=="move" || frame=="cast" || frame=="impact" || frame=="settle" || frame=="manual" || frame=="tip" || frame=="scouted" || frame=="advanced" || frame=="pair" || frame=="pair-ready" || frame=="setup" || frame=="mix" || frame=="worldseed" || frame=="teams" || frame=="ground" || frame=="fields" || frame=="atlas" || frame=="readout" || frame=="overview" || frame=="chain" || frame=="carrier" || frame=="clash" || frame=="joined" || frame=="launch" || frame=="guarded" || frame=="plan-detail" || frame=="plan-eight" || frame=="plan-locked" || frame=="plan-clash") {
                         using(var f=File.Create(scratch+"-"+frame+".png")) await core.CapturePreviewAsync(CoreWebView2CapturePreviewImageFormat.Png,f);
                         await core.ExecuteScriptAsync("document.body.dataset.cameraFrame=''");
                     }
@@ -145,15 +156,16 @@ internal sealed class HexWindow : Form {
             }
             if(check=="friends" && await core.ExecuteScriptAsync("document.querySelector('.ct-join button.t22-primary')?.textContent==='Create lobby'")!="true")Environment.ExitCode=5;
             if(check=="resume" && resumeStage==1) {
-                if(await core.ExecuteScriptAsync("document.querySelector('.mt-start')?.textContent.includes('Resume solo')")!="true")throw new Exception("Missing solo resume");
+                await WaitForCheck("document.querySelector('.mt-start')?.textContent.includes('Resume solo')","Missing solo resume");
                 resumeStage=2;
                 await core.ExecuteScriptAsync("document.querySelector('.mt-start').click()");
                 return;
             }
             if(check=="resume" && resumeStage==2) {
-                if(await core.ExecuteScriptAsync("!!document.querySelector('.fx-order') && document.querySelector('.fs-energy strong')?.textContent==='5 AP'")!="true")throw new Exception("Resume lost the move");
+                await WaitForCheck(HasDraftMove,"Resume lost the move");
             }
             if((check=="resume" && resumeStage==0) || check=="turn" || check=="guide" || check=="play" || check=="aim" || check=="ready" || check=="review" || check=="impact" || check=="hover" || check=="scout" || check=="climb") {
+                if(check=="resume") await WaitForCheck("document.querySelector('button[type=submit].t22-primary')","Missing Tower start");
                 await core.ExecuteScriptAsync(@"(()=>{let input=document.querySelector('[aria-label=""Tower seed""]');
                 if(!input)return;Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(input,'FIRE');
                 input.dispatchEvent(new Event('input',{bubbles:true}));})()");
@@ -161,7 +173,9 @@ internal sealed class HexWindow : Form {
                 await core.ExecuteScriptAsync("document.querySelector('button[type=submit].t22-primary')?.click()");
                 await Task.Delay(1500);
                 if(check=="resume"){
-                    await core.ExecuteScriptAsync("document.querySelector('.tc-example')?.click()");
+                    await WaitForCheck("document.querySelector('.tc-example')","Missing opening move");
+                    await core.ExecuteScriptAsync("document.querySelector('.tc-example').click()");
+                    await WaitForCheck(HasDraftMove,"No draft move before returning home");
                     await Task.Delay(500);
                     resumeStage=1;
                     core.Navigate(Origin + "/");
@@ -174,7 +188,8 @@ internal sealed class HexWindow : Form {
                     await Task.Delay(250);
                     await core.ExecuteScriptAsync("document.querySelector('.fs-example button:last-child')?.click()");
                 }
-                await Task.Delay(1000);
+                if(check=="casthero") await WaitForCheck("document.querySelector('.hx-sample .hx-flash-frames')","Missing cast preview");
+                await Task.Delay(check=="casthero"?650:1000);
                 if(check!="casthero" && await core.ExecuteScriptAsync("!!document.querySelector('.fs-example [role=status]') && document.querySelector('.fs-example').getBoundingClientRect().bottom<=innerHeight+1")!="true")Environment.ExitCode=8;
             }
             if(check=="climb"){
@@ -234,6 +249,16 @@ internal sealed class HexWindow : Form {
                     await Task.Delay(i==2?5000:600);
                 }
             }
+            if(check=="arena" && await core.ExecuteScriptAsync(@"(()=>{
+                const kits=[...document.querySelectorAll('.s18-company-tabs .s18-kit-icons')];
+                return kits.length>0&&kits.every(kit=>{
+                    const bounds=kit.closest('button').getBoundingClientRect();
+                    return kit.children.length>0&&[...kit.children].every(icon=>{
+                        const r=icon.getBoundingClientRect();
+                        return r.height>0&&r.top>=bounds.top&&r.bottom<=bounds.bottom;
+                    });
+                });
+            })()")!="true") Environment.ExitCode=9;
             var result=await core.ExecuteScriptAsync(@"({width:innerWidth,height:innerHeight,view:document.querySelector('.px-battlefield')?.getAttribute('viewBox'),overflow:document.documentElement.scrollWidth>innerWidth+2,text:document.body.innerText.slice(0,600),hp:document.querySelectorAll('.px-bars').length,images:[...document.images].filter(i=>i.complete&&!i.naturalWidth).length})");
             File.WriteAllText(scratch+".txt",result);
             using(var file=File.Create(scratch+".png")) await core.CapturePreviewAsync(CoreWebView2CapturePreviewImageFormat.Png,file);

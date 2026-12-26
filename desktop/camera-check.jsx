@@ -300,6 +300,38 @@ async function run(){
    get('.tt-actor').click();await pause(260);
    expect(get('[data-trace-paths=flight]')&&get('.playback-v44 button[aria-pressed=true]'),'paused caster route');
    await frame('launch');
+   if(!matchMedia('(prefers-reduced-motion: reduce)').matches){
+    const shots=[...document.querySelectorAll('[data-projectile-launch]')];
+    expect(shots.length===2,'two projectiles required');
+    const launch=Number(shots[0].dataset.projectileLaunch),meet=Number(get('[data-clash-at]').dataset.clashAt);
+    const heads=shots.map(s=>s.querySelector('.px-v9-flight-head'));
+    const control=()=>get('.playback-v44 button');
+    const freeze=async ms=>{
+     const anim=get('[data-clash-at] .hx-flash-frames image').getAnimations()[0];expect(anim,'missing clash clock');
+     control().click();
+     for(let i=0;i<180&&Number(anim.currentTime)<ms;i++)await pause(15);
+     control().click();await pause(130);
+     expect(control().getAttribute('aria-pressed')==='true','could not freeze live flight');
+    };
+    await freeze(launch+(meet-launch)*.46);
+    expect(heads.every(h=>h.querySelector('.hx-flight')&&getComputedStyle(h).opacity==='1'),'invisible projectile');
+    // A nested SVG's DOM bounding box may include the whole clipped atlas.
+    // Measure the visible 80×80 frame through its actual screen transform.
+    const bounds=heads.map(h=>{
+     const m=h.querySelector('.hx-flight').getScreenCTM();
+     const center=new DOMPoint(40,40).matrixTransform(m);
+     const half=40*Math.hypot(m.a,m.b);
+     return new DOMRect(center.x-half,center.y-half,2*half,2*half);
+    });
+    record(['flight windows',bounds.map(r=>[r.x,r.y,r.width,r.height]),heads.map(h=>[getComputedStyle(h).offsetDistance,h.getCTM().e,h.getCTM().f])]);
+    await frame('flight');
+    await freeze(meet+315);
+    const plume=get('[data-clash-revealed=true] .hx-flash-frames[data-ink-material=steam] image');
+    expect(plume&&plume.getBoundingClientRect().width>0&&get('.px-board').dataset.playbackPhase==='cast'&&Number(getComputedStyle(plume).opacity)>.6,'missing steam formation during flight');
+    expect(heads.every(h=>Number(getComputedStyle(h).opacity)===0),'projectile continued after collision');
+    await frame('intercept');
+    expect(bounds.every(r=>r.width>20&&r.left>0&&r.right<innerWidth+2),'projectile outside viewing area '+JSON.stringify(bounds.map(r=>[r.x,r.y,r.width])));
+   }
   }
   get('.playback-v44 button:last-child').click();await waitFor('.tt-review');await pause(460);
   fits('.tt-review');fits('.tt-rail');

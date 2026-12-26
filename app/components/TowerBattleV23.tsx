@@ -97,7 +97,13 @@ function EnemyKit({actor,game}:{actor:SimState['units'][number];game:SimState}){
   })}
  </span>;
 }
-function Portrait({unit,size=56}:{unit:SimState['units'][number];size?:number}){return unit.creatureId?<CombatCreature creatureId={unit.creatureId} size={size}/>:<PixelChampion id={unit.championId} size={size} paused/>}
+function Portrait({unit,size=56}:{unit:SimState['units'][number];size?:number}){
+ if(unit.creatureId)return <CombatCreature creatureId={unit.creatureId} size={size}/>;
+ // The action rail has room for a face and the size of a portrait matters here.
+ return <span aria-hidden="true" className="hx-portrait" style={{width:size,height:size}}>
+  <PixelChampion id={unit.championId} size={size} paused/>
+ </span>;
+}
 // These read-only adapters feed existing geometry and replay presentation.
 // A tower snapshot never enters the campaign resolver or campaign storage.
 export const reviewState=(state:SimState)=>({...state,rulesVersion:20}) as unknown as ReviewState;

@@ -2,6 +2,9 @@
 
 import type {TraceFocus} from '../../lib/turn-trace';
 import ElementIcon from './ElementIcon';
+import {CastLight,FieldAccent,Arcana} from './Arcana';
+import {fieldAccents} from '../../lib/magic-art';
+import {reactionPresentation} from '../../lib/reaction-presentation-v44';
 import {HighlandPaints,HighlandGround} from './HighlandGround';
 import {groundColors} from '../../lib/board-ink';
 import {TeamKey,Footing,SideBadge,GroundIcon,GroundLabels} from './BoardMarks';
@@ -416,7 +419,7 @@ export default function PixelBattlefieldV16({planning,studying,trace,traceSelect
   const eventKey=`${state.version}-${playback?.key??replay}`;
   usePlaybackAnimationsV44(svgRef,playback?.clock,activeResolution,eventKey,phase);
   const reviewing=!!trace&&viewingExchange&&!activeResolution;
-  const showTraces=!!trace&&viewingExchange&&(reviewing||phase==='impact'||phase==='cast'&&!!traceSelection);
+  const showTraces=!!trace&&viewingExchange&&(reviewing||!!traceSelection&&(phase==='impact'||phase==='cast'));
   const tracedTiles=reviewing?(trace?.contact?.cells??trace?.actors[0]?.area??[]):[];
   const beforeImpact=activeResolution&&(phase==='move'||phase==='cast');
   const beforeResults=activeResolution&&phase!=='settle';
@@ -592,6 +595,7 @@ export default function PixelBattlefieldV16({planning,studying,trace,traceSelect
   // Keep the labels on the open half of the hex. Don't anticipate a move
   // during playback by looking at the fighter's destination.
   const fieldsHere=beforeImpact?previousFields:finalFields;
+  const accents=useMemo(()=>fieldAccents(fieldsHere),[fieldsHere]);
   const transientMarks=(guide?.steps||[]).concat(guide?.rays||[]);
   const labels=frameEncounter&&!viewingExchange&&inspecting?
     fieldMarks(fieldsHere,visibleUnits.map(u=>top(u,state)),{...viewCenter,width:viewport.width*screenScale,height:viewport.height*screenScale},screenScale,inspecting,towerMix)
@@ -647,10 +651,12 @@ export default function PixelBattlefieldV16({planning,studying,trace,traceSelect
     const motion={'--px-static-x':`${staticAt.x-at.x}px`,'--px-static-y':`${staticAt.y-at.y}px`,'--px-dx':`${before.x-at.x}px`,'--px-dy':`${before.y-at.y}px`,'--px-mid-dx':`${mid.x-at.x}px`,'--px-mid-dy':`${mid.y-at.y}px`} as CSSProperties;
     const side=relation(unit),lit=frameEncounter&&(viewingExchange?!!(traceSelection||reviewing)&&trace?.focus===unit.id:highlight?highlight===side:pointed===unit.id||!!planning?.contact?.people.includes(unit.id));
     const edge=frameEncounter?{'--trace-edge':SIDES[side].ink,'--trace-width':Math.min(3,Math.max(1.6,screenScale*1.35))+'px'} as CSSProperties:undefined;
-    return <g key={unit.id} style={edge} data-actor-id={frameEncounter?unit.id:undefined} data-relation={frameEncounter?side:undefined} data-lit={lit||undefined} transform={`translate(${at.x},${at.y-1})`} className={`px-unit${isSelected?' px-unit-selected':''}`} aria-hidden="true" onClick={()=>choose(unit)} onPointerEnter={event=>{if(event.pointerType==='mouse')previewCell(unit)}}>
+    return <g key={unit.id} data-pose={action} data-body={creature?'companion':hero.body} style={edge} data-actor-id={frameEncounter?unit.id:undefined} data-relation={frameEncounter?side:undefined} data-lit={lit||undefined} transform={`translate(${at.x},${at.y-1})`} className={`px-unit${isSelected?' px-unit-selected':''}`} aria-hidden="true" onClick={()=>choose(unit)} onPointerEnter={event=>{if(event.pointerType==='mouse')previewCell(unit)}}>
       <title>{`${unitName(unit)} · ${unitLabel(unit)} · ${shown.hp}/${shown.maxHp} health · ${shown.flux}/${shown.maxFlux} Flux${activeStatusInsights(shown.statuses).map(status=>` · ${status.name}: ${status.effect} ${status.durationLabel}.`).join('')}`}</title>
       <g key={eventKey} className={`px-unit-motion${activeResolution&&(move||push)?' px-unit-moving':''}`} style={activeResolution?{...motion,...motions.get(unit.id)?.style}:undefined}><g className={activeResolution&&bounced?'px-unit-bounce':undefined} style={activeResolution&&bounced?{animationDelay:`${eventDelayMs(events.find(event=>event.kind==='bounce'&&event.unitId===unit.id)!,events)}ms`}:undefined}>
-        <path d="M-41 -2h70v4h15v6H31v5H-27V9H-41Z" fill="#112735" opacity=".28"/><ellipse cy="4" rx="27" ry="9" fill="#131c2b" opacity=".45"/>
+        {action==='walk'&&<g transform={'translate('+offset+' 0)'} className="hx-footfalls" data-wet={cellIndex.has(key(unit))&&isFlooded(cellIndex.get(key(unit))!)}>
+          <path d="M-30 4h-12l-6-4h13m2-5h-7" /><path d="M27 6h13l6-4H34m-3-6h9"/>
+        </g>}
         <ellipse cx={offset} cy="1" rx={figureSize*.27} ry="18" fill="#141308" opacity=".39"/>
         {frameEncounter?<Footing side={side} offset={offset} width={Math.min(83,figureSize*.29)} chosen={isSelected} lit={lit}/>:<><ellipse className="folio-groundring" cx={offset} cy="0" rx={figureSize*.257} ry="21" fill="none" stroke={isSelected?'#ffe177':unitColor(unit)} strokeWidth={isSelected?6:4}/>
         <path d="M-28 0v5l12 7M28 0v5l-12 7" fill="none" stroke="#fff3ce" strokeWidth={isSelected?6:4}/>
@@ -692,7 +698,7 @@ export default function PixelBattlefieldV16({planning,studying,trace,traceSelect
     <div className="px-stage">
       <svg ref={svgRef} className="px-battlefield" viewBox={view} role="group" aria-label={`Battlefield. References run left to right and top to bottom across ${boardRadius*2+1} rows. Arrow keys and Q/E move focus; Enter selects a hex. Wheel to zoom. Drag to pan. Overview shows the map; Fit spell shows its full area.`} onPointerDown={pointerDown} onPointerMove={pointerMove} data-panning={panning||undefined} data-following={viewingExchange&&!detached||undefined} onPointerUp={finishPan} onPointerCancel={finishPan} onLostPointerCapture={event=>{if(drag.current?.moved)finishPan(event)}} onClickCapture={event=>{if(dragged.current&&event.detail>0){dragged.current=false;event.stopPropagation();event.preventDefault()}}} onPointerLeave={event=>{if(!event.currentTarget.hasPointerCapture(event.pointerId)){drag.current=null;if(event.pointerType==='mouse')previewCell(null)}}}>
         <defs>
-          {frameEncounter&&<HighlandPaints uid={instance}/>}
+          <HighlandPaints uid={instance}/>
           {!frameEncounter&&Object.entries(WORLD_SURFACES).flatMap(([biome,frame])=>[0,1,2].map(phase=>(
             <pattern key={biome+phase} id={`${instance}-world-${biome}${phase||''}`} width="176" height="120"
               patternTransform={`translate(${phase*27+frame} ${phase*19+frame})`} patternUnits="userSpaceOnUse" overflow="hidden">
@@ -707,12 +713,12 @@ export default function PixelBattlefieldV16({planning,studying,trace,traceSelect
           const cell=beforeImpact?previousCellIndex.get(key(finalCell))||finalCell:finalCell;
           const at=top(cell,state),base=ground(cell),surface=terrainStyle(isIce(cell)?'ice':cell.terrain),substrate=biomeColors[cell.biome],field=hasField(cell),occupant=describedUnits.find(unit=>same(unit,cell)),isLegal=legal.has(key(cell))&&!(enemyRange&&kind==='move'),risk=kind==='move'?movementThreats.get(key(cell)):undefined;
 
-          return <g key={key(cell)} data-biome={cell.biome} data-field={field?cell.terrain:undefined}>
+          return <g key={key(cell)} data-biome={cell.biome} data-field={field?cell.terrain:undefined} data-pool={cell.ttl!==undefined&&cell.ttl>0?true:undefined}>
             <g aria-hidden="true" pointerEvents="none" shapeRendering="crispEdges" transform={`translate(${at.x} ${at.y}) scale(${TILE_SCALE})`}>
               {exposedCliffs(cell,state.cells).map(face=><CliffArtV24 key={face.edge} cell={cell} face={face}/>)}
-              <g><polygon className="td-substrate" points={silhouette} fill={substrate.top} stroke={substrate.top} strokeWidth=".6"/>{frameEncounter?<HighlandGround uid={instance} at={at} biome={cell.biome} edges={groundRims.get(key(cell))} spell={field} hex={silhouette}/>:<><polygon className="px24-ground-texture" data-quiet={!!(isLegal||occupant||field)} points={silhouette} fill={`url(#${instance}-world-${cell.biome}${Math.abs(cell.q-cell.r*2)%3||''})`} opacity={(cell.biome==='water'?.5:cell.biome==='forest'?.42:.3)*(compactWorld?.55:1)}/>{!field&&<polygon className="hex-soil" points={silhouette} fill={land.wash} fillOpacity={cell.biome==='water'?.08:land.id===6?.35:.18}/>}<GroundDetailsV24 cell={cell} edges={groundRims.get(key(cell))} live={zoom&&!viewingExchange}/></>}<polygon points={silhouette} className="px-world-grid"/>
+              <g><polygon className="td-substrate" points={silhouette} fill={substrate.top} stroke={substrate.top} strokeWidth=".6"/><HighlandGround uid={instance} at={at} biome={cell.biome} edges={groundRims.get(key(cell))} spell={field} hex={silhouette}/>{!frameEncounter&&<><polygon className="px24-ground-texture" data-quiet={!!(isLegal||occupant||field)} points={silhouette} fill={`url(#${instance}-world-${cell.biome}${Math.abs(cell.q-cell.r*2)%3||''})`} opacity={(cell.biome==='water'?.5:cell.biome==='forest'?.42:.3)*(compactWorld?.55:1)}/>{!field&&<polygon className="hex-soil" points={silhouette} fill={land.wash} fillOpacity={cell.biome==='water'?.08:land.id===6?.35:.18}/>}<GroundDetailsV24 cell={cell} edges={groundRims.get(key(cell))} live={zoom&&!viewingExchange}/></>}<polygon points={silhouette} className="px-world-grid"/>
                 {field&&<polygon className="px-field-tint" points={silhouette} fill={surface.top} fillOpacity=".38" stroke={surface.mark} strokeWidth="2" strokeDasharray="4 3"/>}
-                <TerrainMaterialArt cell={cell} edges={(beforeImpact?previousEdges:finalEdges).get(key(cell))} change={activeResolution&&!beforeImpact?terrainTransition(previousCellIndex.get(key(cell)),cell):null} animate={zoom&&(activeResolution?phase==='impact'||phase==='settle':liveMaterials.has(key(cell)))}/><ElementSurface cell={cell} occupied={!!occupant} animate={zoom&&(activeResolution?phase==='impact'||phase==='settle':liveMaterials.has(key(cell)))}/>{liveMaterials.has(key(cell))&&<PlanningElementV45 cell={cell}/>}<EndgameTile zone={shownEndgame} point={cell}/>
+                <TerrainMaterialArt cell={cell} edges={(beforeImpact?previousEdges:finalEdges).get(key(cell))} change={activeResolution&&!beforeImpact?terrainTransition(previousCellIndex.get(key(cell)),cell):null} animate={zoom&&(activeResolution?phase==='impact'||phase==='settle':liveMaterials.has(key(cell)))}/><ElementSurface cell={cell} occupied={!!occupant} animate={zoom&&(activeResolution?phase==='impact'||phase==='settle':liveMaterials.has(key(cell)))}/>{liveMaterials.has(key(cell))&&<PlanningElementV45 cell={cell}/>}{accents.has(key(cell))&&<FieldAccent cell={cell} occupied={!!occupant} live={zoom&&!tacticalOverview}/>}<EndgameTile zone={shownEndgame} point={cell}/>
                 {frameEncounter&&cell.biome==='forest'&&(inspecting||isLegal||!!occupant||activeCell&&same(activeCell,cell))&&<g data-forest-cover="1" pointerEvents="none" transform="translate(-29 9)"><path d="M-6-6H6V0L4 4 0 7-4 4-6 0Z" fill="#204036" stroke="#aadbaa" strokeWidth="1.4"/><path d="M-2-2H1V3" stroke="#d4ecc0" fill="none" strokeWidth="1.6"/></g>}
                 {cell.well&&(() =>{const holder=(beforeImpact&&previousState?previousState.units:state.units).find(unit=>alive(unit)&&same(unit,cell));if(frameEncounter)return !holder&&!field&&!inspecting&&!(kind==='move'&&legal.has(key(cell)))&&!(activeCell&&same(activeCell,cell))?<path d="M-1 -9H6L1 -2H6L-5 10 -2 2H-7Z" fill="#ffdf91" stroke="#674b27" strokeWidth="1.2"/>:null;
                   return <>{!holder&&!field&&<Scenery source={provinceArt(land,'stone')} index={5} size={44} ground={-8}/>}<PixelWell owner={holder?.owner} color={holder?unitColor(holder):undefined} occupied={!!holder}/></>})()}
@@ -944,11 +950,11 @@ export default function PixelBattlefieldV16({planning,studying,trace,traceSelect
             const clash=clashEvents.find(entry=>event.unitId&&entry.participants?.includes(event.unitId));
             const meeting=clash?.meeting?flightPoint(clash.meeting):null;
             const end=meeting||flightPoint(point);
-            return <g key={index} className={`px-cast-event px-element-${element}`} data-playback-effect="cast" style={style}>{!same(start,point)&&<ElementProjectile from={origin} to={end} element={element} shape={shape} branch={spell?.branch} delayMs={eventDelayMs(event,events)} flightFraction={clash?.flightFraction??1} readabilityScale={1}/>}<g transform={`translate(${top(start,state).x} ${top(start,state).y-44})`} className="px-cast-source" style={{color}}><path d="M-5-10H5V-5H10V5H5V10H-5V5H-10V-5H-5Z"/><path d="M-2-4H2V4H-2Z" fill="#fff3cf" stroke="none"/></g></g>;
+            return <g key={index} className={`px-cast-event px-element-${element}`} data-playback-effect="cast" style={style}>{!same(start,point)&&<ElementProjectile from={origin} to={end} element={element} shape={shape} branch={spell?.branch} delayMs={eventDelayMs(event,events)} flightFraction={clash?.flightFraction??1} readabilityScale={1}/>}<g transform={`translate(${top(start,state).x} ${top(start,state).y})`}><CastLight element={element} dir={end.x>=origin.x?1:-1} delay={PHASE_MS.cast}/></g></g>;
           }
           if(event.kind==='clash'&&event.meeting){
             const center=flightPoint(event.meeting),combination=combinationFor(event.elements||[]),clashIndex=clashEvents.indexOf(event);
-            return <g key={index} data-playback-effect="clash" data-clash-meeting={`${event.meeting.q},${event.meeting.r}`} transform={`translate(${center.x} ${center.y}) scale(${Math.max(1.2,Math.min(2.5,screenScale*1.08))})`}><ElementClash elements={event.elements||[]} name={combination?.name||'Spell collision'} color={combination?.color||color} delayMs={projectileMeetingMs(event.flightFraction??1)} revealed={revealedClashes.includes(clashIndex)||phase==='impact'||phase==='settle'}/></g>;
+            return <g key={index} data-playback-effect="clash" data-clash-meeting={`${event.meeting.q},${event.meeting.r}`} transform={`translate(${center.x} ${center.y}) scale(${frameEncounter?Math.max(1.2,Math.min(2.5,screenScale*1.08)):1.2})`}><ElementClash elements={event.elements||[]} name={combination?.name||'Spell collision'} color={combination?.color||color} delayMs={projectileMeetingMs(event.flightFraction??1)} revealed={revealedClashes.includes(clashIndex)||phase==='impact'||phase==='settle'}/></g>;
           }
           if(event.kind==='inhabitant')return event.interrupted?null:<g key={index} data-playback-effect="impact" transform={`translate(${at.x} ${at.y-38}) scale(${Math.max(1,screenScale*.75)})`} style={style}><g className="px-reaction-burst"><ellipse rx="36" ry="14" fill="none" stroke={color} strokeWidth="4"/></g></g>;
           if(event.kind==='reaction'&&(event as SimEvent&{cause?:string}).cause==='link')return <g key={index} data-playback-effect="impact" data-link-target={event.unitId} transform={`translate(${at.x} ${at.y-44}) scale(${projectileReadabilityScale(screenScale)})`} style={style}><ElementTeamLink/></g>;
@@ -961,7 +967,11 @@ export default function PixelBattlefieldV16({planning,studying,trace,traceSelect
             const score=(e:SimEvent)=>Number(events.some(c=>c.kind==='cast'&&c.to?.q===e.q&&c.to?.r===e.r))*4+Number(state.units.some(u=>u.q===e.q&&u.r===e.r))*2;
             const tile=tiles.reduce((a,b)=>score(b)>score(a)?b:a);
             const center=top({q:tile.q!,r:tile.r!},state);
+            const result=reactionPresentation(mix.elements);
             return <g key={index} data-playback-effect="impact" data-mix={mix.id} transform={`translate(${center.x} ${center.y})`} style={style}>
+             <g style={{'--px-impact-delay':PHASE_MS.impact+'ms'} as CSSProperties}>
+              <Arcana material={result.family==='mist'?'steam':result.material} stage="burst" size={castAreas.length>3?138:202}/>
+             </g>
              <g className="hx-reaction-ring" stroke={mix.color} fill="none" strokeWidth="5"><path d="M-58 0L-29-44H29L58 0L29 44H-29Z"/><path strokeDasharray="9 16" d="M-74 0L-37-56H37L74 0L37 56H-37Z"/></g>
              <g className="px-reaction-burst"><FieldRune mix={mix}/></g>
             </g>;

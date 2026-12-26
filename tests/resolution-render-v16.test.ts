@@ -282,7 +282,9 @@ test('an actual consensual Link is attributed to its casters while the target-on
  const link=after.lastResolution.find(event=>event.cause==='link');assert.ok(link,'fixture uses the actual co-op resolver');assert.equal(link.unitId,'victim');
  const Report=loadSource(fileURLToPath(new URL('../app/components/CampaignReviewV20.tsx',import.meta.url))).default as ComponentType<Record<string,unknown>>;
  const report=renderToStaticMarkup(createElement(Report,{previous:{...before,rulesVersion:20},state:{...after,rulesVersion:20}}));
- assert.ok(report.includes(`Your party · ${link.text}`));assert.ok(!report.includes(`Enemy · ${link.text}`));
+ // Match the exact event as read, including the side, across highlighted keywords.
+ const lines=Array.from(report.matchAll(/<li>([\s\S]*?)<\/li>/g),match=>match[1].replace(/<[^>]+>/g,''));
+ assert.deepEqual(lines.filter(line=>line.endsWith(link.text)),[`Your party · ${link.text}`]);
  const view=render({...before,rulesVersion:16} as unknown as SimState,{...after,rulesVersion:16} as unknown as SimState,'impact');
  assert.equal(tags(view,'data-team-link').length,1);assert.equal(attr(tags(view,'data-link-target')[0],'data-link-target'),'victim');
  assert.ok(!view.includes('data-impact-outline="link"'),'Link does not invent an area or terrain field');

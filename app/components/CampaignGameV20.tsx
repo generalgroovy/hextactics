@@ -31,7 +31,9 @@ import {SHAPE_NAME} from './SpellFootprint';
 import CampaignWorkshop,{type WorkshopTab} from './CampaignWorkshopV20';
 import {CombatReferenceButton} from './CombatReference';
 import SpellProfile from './SpellProfileV42';
-import {CURRENT_SPELL_MODEL} from '../../lib/spell-profile-v42';
+import ChampionFrames from './ChampionFrames';
+import {spellReadout} from '../../lib/spell-readout';
+import {CURRENT_SPELL_MODEL,profileSpell} from '../../lib/spell-profile-v42';
 import BattleCommandV41,{BattlePhaseHeader} from './BattleCommandV41';
 import {castAfterMove} from '../../lib/battle-command-v41';
 import {enemyThreatReader} from '../../lib/enemy-threat-v42';
@@ -179,16 +181,24 @@ export default function CampaignGameV20(){
   {screen==='journey'&&opening&&nextEncounter&&<section className="story-first" aria-label="Story duel">
    <small>Story · Battle {opening}</small>
    <div className="story-pair">
-    <article><PixelChampion id={profile.hero.championId} size={206}/><small>You</small><h2>{profile.hero.name}</h2>
-     <div>{profile.hero.loadout.slice(0,opening).map(id=><span key={id}><ElementIcon element={getSpell(id).element} spell={getSpell(id)} size={24}/>{getSpell(id).name}</span>)}</div>
+    <article><ChampionFrames id={profile.hero.championId} size={206}/><small>You</small><h2>{profile.hero.name}</h2>
+     <div>{profile.hero.loadout.slice(0,opening).map(id=>{
+      const spell=effectiveSpell(profile.hero.championId,id,profile.hero.affinities);
+      return <span key={id}><ElementIcon element={spell.element} spell={spell} size={24}/>{spell.name}
+       <small>{spellReadout(profileSpell(spell,CURRENT_SPELL_MODEL))}</small></span>;
+     })}</div>
     </article>
     <b>vs</b>
-    <article><PixelChampion id={nextEncounter.championId} size={206}/><small>Rival</small><h2>{getChampion(nextEncounter.championId).name}</h2>
-     <div>{enemyPreview[0]?.loadout.slice(0,opening).map(id=><span key={id}><ElementIcon element={getSpell(id).element} spell={getSpell(id)} size={24}/>{getSpell(id).name}</span>)}</div>
+    <article><ChampionFrames id={nextEncounter.championId} size={206}/><small>Rival</small><h2>{getChampion(nextEncounter.championId).name}</h2>
+     <div>{enemyPreview[0]?.loadout.slice(0,opening).map(id=>{
+      const spell=effectiveSpell(nextEncounter.championId,id,enemyPreview[0].affinities);
+      return <span key={id}><ElementIcon element={spell.element} spell={spell} size={24}/>{spell.name}
+       <small>{spellReadout(profileSpell(spell,CURRENT_SPELL_MODEL))}</small></span>;
+     })}</div>
     </article>
    </div>
    <p>{opening===1?'Move closer and hit Oh Tipi with Ember. Reduce his health to zero.':'Lightning Flash reaches farther. Watch for red tiles and move out of danger.'}</p>
-   <button className="c19-primary" disabled={!loaded} onClick={()=>{if(inProgress){setScreen('battle');setFocus(value=>value+1)}else start(nextEncounter.id)}}>{inProgress?'Resume duel':'Start duel'} →</button>
+   <button className="c19-primary" disabled={!loaded} onClick={()=>{if(inProgress){setScreen('battle');setFocus(value=>value+1)}else start(nextEncounter.id)}}>{inProgress?'Resume duel':'Start duel'}</button>
    <small>{opening===1?'Win to unlock a second attack.':'Win to meet your first companion.'}</small>
   </section>}
   {screen==='journey'&&!opening&&<><nav className="c19-mobile-tabs" aria-label="Campaign sections"><button aria-pressed={pane==='journey'} onClick={()=>setPane('journey')}>Journey · {profile.defeated.length}/30</button><button aria-pressed={pane==='party'} onClick={()=>setPane('party')}>Your party{unspent>0&&<b>+{unspent}</b>}</button></nav><div className="c19-camp" data-pane={pane}>

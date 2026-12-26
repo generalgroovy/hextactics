@@ -1,6 +1,7 @@
 'use client';
 import {useEffect,useState,type CSSProperties} from 'react';
 import {firstTechnique} from '../../lib/field-reading';
+import {Arcana} from './Arcana';
 import {ElementFleck,accentStyle} from './FieldSigns';
 import ChampionFrames from './ChampionFrames';
 
@@ -31,7 +32,12 @@ export function ChampionStage({id,name,element}:{id:string;name:string;element:s
  },[take]);
  return <button type="button" className="fs-actor" onClick={()=>play(last=>last+1)} aria-label={'Preview '+name+' casting'} data-tip="Click to cast">
    <ElementHalo key={take} element={element} casting={!!take}/>
-   <ChampionFrames key={'actor'+take} id={id} size={294} facing={1} action={take?'cast':'idle'} releaseMs={370}/>
+   <ChampionFrames key={'actor'+take} id={id} size={294} action={take?'cast':'idle'} releaseMs={370}/>
+   {take>0&&<svg key={'flash'+take} aria-hidden="true" className="hx-sample" viewBox="0 0 100 100">
+    <g transform="translate(52 75)" style={{'--px-impact-delay':'370ms'} as CSSProperties}>
+     <Arcana material={element} size={69} stage="burst"/>
+    </g>
+   </svg>}
  </button>
 }
 

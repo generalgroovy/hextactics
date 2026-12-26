@@ -1,0 +1,94 @@
+/* Sprites, cast timing and resting fields share one colour key across modes. */
+.hx-magic{isolation:isolate;pointer-events:none}
+.hx-magic image{image-rendering:pixelated;transform-box:view-box}
+.hx-flight image{animation:hx-strip .78s steps(16,jump-none) infinite}
+.hx-flash-frames image{animation:hx-strip 1060ms steps(16,jump-none) var(--px-impact-delay,4200ms) both,hx-dissolve 1060ms linear var(--px-impact-delay,4200ms) both}
+.hx-field[data-animated=true] image{animation:hx-strip 1820ms steps(16,jump-none) var(--drift) infinite}
+.hx-field[data-ink-material=fire] image{animation-duration:960ms}
+.hx-field[data-ink-material=steam] image{animation-duration:2800ms}
+.hx-sample{position:absolute;inset:0;pointer-events:none;width:100%;height:100%;overflow:visible}
+.hx-kindle{animation:hx-kindle 580ms var(--gather) both}
+.hx-grain{animation:hx-speck 420ms var(--gather) both}
+.hx-portrait{display:inline-block;position:relative;overflow:hidden;flex:none;border-radius:4px;vertical-align:middle}
+@keyframes hx-strip{from{transform:translateX(0px)}to{transform:translateX(-1200px)}}
+@keyframes hx-dissolve{0%,100%{opacity:0}4%,69%{opacity:1}89%{opacity:.63}}
+@keyframes hx-kindle{0%{opacity:0;scale:.4}24%{opacity:.8}57%{scale:1.24;opacity:1}72%{scale:.68;opacity:.85}100%{opacity:0;scale:.28}}
+@keyframes hx-speck{0%{opacity:0;transform:translateY(-28px)}30%{opacity:.84}86%{opacity:1;transform:translateY(12px)}100%{opacity:0;transform:translateY(17px)}}
+@keyframes hx-step{0%{opacity:0;transform:translateY(-2px)}15%{opacity:.7}52%,100%{opacity:0;transform:translateY(-12px)}}
+@keyframes hx-hit-flash{0%,100%{filter:none}12%{filter:brightness(1.63) saturate(.65)}52%{filter:brightness(1.08)}}
+@keyframes hx-cast-flash{0%,100%{filter:none}44%{filter:brightness(1.28) saturate(1.15)}}
+@keyframes hx-select{from{opacity:.35;translate:0 6px}to{opacity:1;translate:0}}
+@layer moonkeep{
+ /* Bring faces close in small spaces. Never crop figures on the actual field. */
+ body #battle .hx-portrait>.px-champion{
+   position:absolute!important;left:-47%!important;top:-18%!important;
+   width:194%!important;height:194%!important;max-width:none!important;max-height:none!important;
+   margin:0!important;transform:none!important;scale:none!important;filter:none!important;
+   image-rendering:auto!important;background-image:var(--handheld-art)!important;
+   background-size:1600% 1100%!important;background-position:0 0!important
+ }
+ #battle .bc41-portrait{background:radial-gradient(ellipse at 38% 30%,#315467,#102333)!important;box-shadow:inset 0 0 0 1px #accbd74a!important;border-radius:5px!important;overflow:hidden!important}
+ .th-hero .th-choice .hx-size{color:#c7dbdf!important;border-left:1px solid #98acbd52;padding-left:.72em;margin-left:.72em}
+ .th-hero .th-choice .hx-affinities{display:flex;align-items:center;margin-top:12px;gap:17px}
+ .th-hero .th-choice .hx-affinities>span{display:inline-flex;gap:5px;align-items:center;font:570 16px/1.2 var(--hx-ui);text-transform:capitalize;color:#d9e7f2}
+ .th-hero .th-choice .hx-affinities b{font-weight:690;color:#fff4d8}
+ .th-hero .th-choice .hx-affinities svg{width:22px;height:22px}
+ .th-hero .th-basic{margin-block:clamp(12px,2.4vh,24px)!important}
+ .th-scene .th-actor .fs-actor{animation:hx-select .25s ease-out both}
+ .th-scene .pf-champion .pf-direction{filter:drop-shadow(0 2px 2px #07132396)}
+ .th-list .pf-champion .pf-paint,.party-art .pf-champion .pf-paint{image-rendering:auto!important}
+ .hx-portrait,.th-list .pf-champion{isolation:isolate}
+ /* Team colours stay at the edge, with legs planted on the same baseline. */
+ .px-world-actors .px-unit[data-pose] foreignObject[data-folio-size]{overflow:visible!important}
+ .px-world-actors .px-unit[data-body=small] .pf-direction{scale:.94}
+ .px-world-actors .px-unit[data-body=large] .pf-direction{scale:1.04}
+ #battle .px-stage .px-unit[data-relation] foreignObject[data-folio-size]>.pf-champion{
+  filter:drop-shadow(0 2px 1px #041020) drop-shadow(0 0 1.65px var(--trace-edge))!important
+ }
+ #battle .px-stage .px-unit:is(.px-unit-selected,[data-lit=true]) foreignObject[data-folio-size]>.pf-champion{
+  filter:drop-shadow(0 2px 1px #051626) drop-shadow(0 0 2px #fff3bd) drop-shadow(0 0 2.5px var(--trace-edge))!important
+ }
+ .px-unit .pf-hit .pf-direction{animation:hx-hit-flash .42s ease-out both}
+ .px-unit .pf-cast .pf-direction{animation:hx-cast-flash var(--pf-duration) ease-in-out both}
+ .hx-footfalls path{fill:#fff0c1;animation:hx-step .62s ease-out infinite}
+ .hx-footfalls[data-wet=true] path{fill:#a8efff}
+ .hx-footfalls path+path{animation-delay:.31s}
+ /* A single painted cast per ray. Keep the six-cel artwork for low-motion displays. */
+ .px-v16-projectile-body>.px16-effect-cels,.px-v16-projectile-body>.px22-flight-wake,
+ .px16-framed-impact>.px16-cels-impact,.px16-steam-formation,.px44-reaction-formation,
+ .px-v16-clash .px16-clash-pressure,.px-v16-clash .hx-burst{display:none!important}
+ .px-board .px-v9-flight-head{offset-anchor:0 0!important}
+ .px-board .px-v9-flight-trail{opacity:.5;stroke-width:3px!important}
+ .px-board .px-v16-flight-shadow{stroke-width:6px!important}
+ .px-v16-clash-name rect{fill:#0a1a2c!important;stroke:#e6c382!important;stroke-width:1px!important}
+ .px-board .px-v16-clash-name text{font:650 13px var(--hx-ui)!important;fill:#fff5da!important}
+ .px-board .px-v16-clash-name .px22-recipe-plus{font-size:10px!important}
+ .px-board [data-pool=true] .px-v8-material,
+ .px-board [data-pool=true] .px45-planning-life{display:none!important}
+ .px-board [data-pool=true] .px17-terrain-art{opacity:.21!important}
+ .px-board [data-pool=true] .px-field-tint{fill-opacity:.38!important;stroke:none!important}
+ .px-board [data-pool=true] .hx-material{opacity:.3!important}
+ .px-board [data-pool-art=steam]{opacity:.81}
+ .px-board .px22-field-region .px22-field-edge{stroke-opacity:.96!important;stroke-width:2px!important}
+ .px-board .px22-field-region .px22-field-outline{stroke:#112636!important;stroke-width:4px!important;stroke-opacity:.76!important}
+ .px-board .px22-field-region:is([data-field-material=water],[data-surface=flooded]) .px22-field-edge{stroke:#3299ff!important}
+ .px-board .px22-field-region:is([data-field-material=fire],[data-field-material=magma]) .px22-field-edge{stroke:#ff623d!important}
+ .px-board .px22-field-region[data-field-material=steam] .px22-field-edge{stroke:#def7ff!important;stroke-dasharray:7 4!important}
+ .px-board .px22-field-region[data-field-material=ice] .px22-field-edge{stroke:#83f2ff!important;stroke-dasharray:13 3!important}
+ .px-board .px22-field-region[data-field-material=dark] .px22-field-edge{stroke:#cea4ff!important}
+ .px-board .px22-field-region[data-field-material=light] .px22-field-edge{stroke:#ffe57c!important}
+ .px-board .px22-field-region[data-field-material=air] .px22-field-edge{stroke:#b0f99b!important}
+ .px-board .px22-field-region[data-field-material=earth] .px22-field-edge{stroke:#ffba72!important}
+ .px-board:not([data-read-map=true]) .px24-ground-texture{opacity:.12!important}
+ .px-board .px24-ground-texture+.hex-soil{opacity:.27!important}
+ .px-board .px-spell-impact .px-impact-edge{stroke-opacity:.14!important}
+ .px-board .fs-surge{opacity:.4}
+ .px-board [data-trace-paths] circle{r:9}
+ .px-board [data-trace-paths] path{stroke-opacity:.77}
+ @media(max-height:700px){.th-hero .th-choice .hx-affinities{margin-top:5px}.th-hero .th-basic{margin-block:9px!important;padding-block:9px!important}}
+ @media(prefers-reduced-motion:reduce){
+  .hx-magic image,.hx-footfalls path,.hx-kindle,.hx-grain,.th-actor .fs-actor,.px-unit .pf-direction{animation:none!important}
+  .hx-footfalls,.hx-grain,.hx-kindle,.hx-flight{display:none!important}
+  .hx-flash-frames image{transform:translateX(-480px)!important}
+ }
+}

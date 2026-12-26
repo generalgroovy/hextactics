@@ -33,7 +33,13 @@ export default function TowerHero({value,onChange,disabled}:{value:TowerHeroStar
  return <section className="th-hero" aria-label="Choose a champion">
   <div className="th-scene"><TowerVista/><div className="th-actor"><ChampionStage key={champion.id} id={champion.id} name={champion.name} element={spell.element}/></div></div>
   <div className="th-choice">
-   <small>Choose your champion</small><h2>{champion.name}</h2><p style={{textTransform:'capitalize'}}>{champion.race}<span tabIndex={0} className="fs-profile" data-tip={'Stamina · '+ap.max+' action points. Regain '+ap.refresh+' each round. Move up to '+ap.stride+' effort for 1 AP.'}>{ap.max} AP · +{ap.refresh} per round</span></p>
+   <small>Choose your champion</small><h2>{champion.name}</h2><p style={{textTransform:'capitalize'}}>{champion.race}<span tabIndex={0} className="hx-size" data-tip={'Body size · '+ap.stride+' movement effort for 1 AP. '+(ap.stride===3?'Covers more ground.':ap.refresh===4?'Recovers AP faster.':'Banks more AP.')}>{champion.body==='middle'?'Medium':champion.body}</span><span tabIndex={0} className="fs-profile" data-tip={'Stamina · '+ap.max+' action points. Regain '+ap.refresh+' each round. Move up to '+ap.stride+' effort for 1 AP.'}>{ap.max} AP · +{ap.refresh} per round</span></p>
+   <div className="hx-affinities" role="group" aria-label="Starting affinities">
+    {Object.entries(hero.affinities).filter(([,n])=>n>0).sort((a,b)=>b[1]-a[1]).map(([element,n])=>
+     <span key={element} tabIndex={0} data-tip={element[0].toUpperCase()+element.slice(1)+' affinity · '+n+' of 6. Higher ranks strengthen matching spells.'}>
+      <ElementIcon element={element as typeof spell.element} size={22}/>{element} <b>{n}</b>
+     </span>)}
+   </div>
    <div className="th-basic" key={spell.id}>
      <ElementIcon spell={spell} size={34}/>
      <div><strong>{ink(spell.name)}</strong><span className="hx-effect">{spellReadout(spell)}</span><p>{ink(tips[spell.id]??spell.description)}</p>

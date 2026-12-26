@@ -1,0 +1,323 @@
+/* The title's More games sheet is also opened from Moontrail. Story and
+   Arena share .s18-game with Tower, so only target their current shells. */
+body main:is(.hex-saves,.qd-entry,.mt-screen,.mt-battle,.b24-campaign,.s18-game:not(.c19-game)),body dialog.mt-sheet{
+ --hx-sky:linear-gradient(#041325a3,#061524ec),url('/art/highpass.webp') center top/cover;
+ --hx-glass:linear-gradient(130deg,#142c40f7,#0a1929fa);
+ --hx-action:linear-gradient(115deg,#203b50,#112739);
+ --hx-edge:#53718499;
+ --hx-bright:#fff0cd;
+ --hx-copy:#d8e6ee;
+ --hx-select:#24495c;
+ --ui:var(--hx-ui);--pixel:var(--hx-ui);--smallcaps:var(--hx-face);
+ font-family:var(--hx-ui);font-variant-numeric:tabular-nums;
+}
+@layer moonkeep{
+ :is(.mt-screen,.mt-sheet,.qd-shell,.hex-saves,.s18-setup,.story-first,.c19-camp) :is(button,input,select,summary,a,small,p,output,span){
+  font-family:var(--hx-ui)!important
+ }
+ :is(.mt-screen,.mt-sheet,.qd-shell,.hex-saves,.s18-setup,.story-first,.c19-camp) :is(button:not(.qd-tile),input,select,summary,a):focus-visible{
+  outline:2px solid #fff1ae!important;outline-offset:2px!important
+ }
+ :is(.hex-saves button,.mt-screen .mt-start,.s18-setup .s18-primary,.s18-lobby .s18-primary,.b24-campaign .c19-primary,.qd-shell .qd-primary:not([data-fatal=true],[data-risk=true]),.mt-drill nav button[aria-current]){
+  color:#182632!important;background:var(--hx-gilt)!important;border:1px solid #f4d18c!important;
+  border-radius:3px!important;font-weight:680!important;text-shadow:none!important;box-shadow:0 4px 14px #04122445!important;
+  &:enabled:hover{filter:brightness(1.09)}
+ }
+}
+body main:is(.hex-saves,.mt-screen,.qd-entry,.s18-game:not(.c19-game),.b24-campaign) :is(h1,h2),body dialog.mt-sheet header h2{
+ font-family:var(--hx-face);font-weight:620;letter-spacing:normal;line-height:1.2
+}
+body main:is(.qd-entry,.hex-saves,.mt-screen,.s18-game:not(.c19-game),.b24-campaign) :is(.mt-new input,.mt-party input,.qd-shell input,.s18-setup input,.s18-setup select){
+ background:#081927;color:var(--hx-copy);color-scheme:dark;border:1px solid #557185;border-radius:3px;font-size:16px;
+ &::placeholder{color:#a7bdcb}
+}
+
+body main.b24-campaign .story-first .story-pair article{
+ &>.pf-champion{width:min(36vw,30svh,252px)!important;height:min(36vw,30svh,252px)!important;filter:drop-shadow(0 6px 5px #03101c99)}
+ &>div{display:flex;align-items:flex-start;justify-content:center;flex-wrap:wrap;gap:8px 18px}
+ &>div>span{display:grid;grid-template-columns:24px auto;align-items:center;justify-items:start;gap:1px 5px;line-height:1.2}
+ &>div>span small{grid-column:1/-1;color:#c5dae5;font:540 15px/1.2 var(--hx-ui);text-transform:none;letter-spacing:normal}
+}
+@media(min-width:1000px) and (max-height:840px){
+ body main.hex-saves{padding-block:2vh}
+ body main.hex-saves :is(section,nav){padding-block:11px}
+ body main.hex-saves h1{margin:10px 0 7px}
+ body main.hex-saves .hex-saves-private{margin-block:12px}
+ body main.hex-saves p{margin-block:10px}
+ body main.s18-game:not(.c19-game) .s18-setup{
+  padding-block:12px;
+  & .s18-room-setup{gap:12px;padding-block:4px}
+  & .s18-company-builder{gap:6px;padding:10px}
+  /* Fit both the name and the five spell marks inside the button. */
+  & .s18-company-tabs>button{min-height:78px;height:auto;grid-template-rows:46px 22px;gap:0 4px;padding-block:4px}
+  & .s18-build-identity>.px-champion{width:80px!important;height:80px!important}
+  & .s18-build-spells{gap:6px}
+  & .s18-build-spells>label{padding:6px 8px;gap:3px}
+  & .s18-build-spells select{min-height:34px;padding-block:4px}
+  & .s18-affinity-editor>div{padding-block:0}
+  & .s18-affinity-editor button{min-height:32px}
+  & .s18-build-signature{padding:5px 8px}
+ }
+}
+
+/* A short list, with the same treatment for in-place choices and links. */
+body main:is(.mt-screen,.hx-title-screen) dialog.mt-sheet[open],body main.mt-screen .mt-camp{
+ --cream:var(--hx-bright);--lit:var(--hx-gold);--mint:#8fe2cc;--faint:var(--hx-fog);--night:var(--hx-dark);
+ color:var(--hx-copy);background:var(--hx-panel);border:1px solid #c8ab76;outline:0;border-radius:4px;
+ box-shadow:0 15px 65px #01081799;color-scheme:dark;
+ &::backdrop{background:#030e1bc7;backdrop-filter:blur(4px)}
+ & :is(h1,header h2,.mt-dossier h3){color:var(--hx-bright);text-transform:none}
+ & :is(p,.mt-dossier p,.mt-new p,.mt-survivors,.mt-guests,.mt-track,.mt-fork button>span:nth-child(2)){color:var(--hx-copy)}
+ & :is(.mt-recipe,.mt-recipe span,.mt-recipe select,.mt-recipe option,.mt-road){background:#0b1d2b;color:var(--hx-copy);border-color:var(--hx-rule)}
+ & .mt-recipe output{color:var(--hx-gold)}
+ & .mt-other{gap:0}
+ & .mt-other>:is(a[href],button[type]){
+  display:flex;align-items:center;justify-content:space-between;gap:12px;padding:13px 10px;
+  border:0;border-top:1px solid var(--hx-rule);background:none;color:var(--hx-bright);text-align:left;
+  font-weight:600;font-size:18px;line-height:1.25;
+  & span{color:var(--hx-fog);font-size:15px;font-weight:450;text-align:right}
+ }
+ & :is(.mt-gallery button,.mt-fork button,.mt-dossier .mt-kit,.mt-learning>button,.mt-student button,.mt-hidden-path){
+  background:#132c3e;border-color:var(--hx-edge);color:var(--hx-copy);box-shadow:none;border-radius:3px
+ }
+ & .mt-hidden-path b{color:var(--hx-gold)}
+ & .mt-fork [data-vote=true]{border-color:var(--mint);box-shadow:inset 0 -2px var(--mint)}
+ & :is(header button[aria-label],.mt-links button.mt-link,.mt-votes button,.mt-link){background:none;color:var(--hx-fog);border:0}
+ & .mt-dossier .mt-kit small{color:var(--hx-fog)}
+ & :is(.mt-other>a,button):not(:disabled,.mt-start):is(:hover,[aria-pressed=true]){
+  background:var(--hx-select);color:var(--hx-bright);border-color:var(--hx-gold);box-shadow:none
+ }
+}
+body main.mt-screen:has(.mt-title),body main.mt-screen.mt-route{
+ background:var(--hx-sky);color:var(--hx-copy);box-shadow:none;--faded:var(--hx-copy);
+ & .mt-title h1{
+  color:var(--hx-gold);font:620 clamp(24px,3vw,52px)/1.12 var(--hx-face);letter-spacing:.065em;
+  gap:.65em;text-shadow:0 2px 6px #051321;
+  &::before,&::after{width:1.6em;height:1px;background:linear-gradient(90deg,transparent,#e0c58d)}
+ }
+ & .folio-pair .folio-choice{
+  color:var(--hx-copy);font-family:var(--hx-ui);text-shadow:0 2px 5px #02101f;
+  &>strong{font:630 clamp(17px,2vw,34px)/1.25 var(--hx-face);color:var(--hx-bright);text-transform:none}
+  & small{color:var(--hx-copy)}
+  &:is(:hover,:focus-visible){background:#11283c6e;box-shadow:inset 0 0 0 1px #e6ca8d94}
+ }
+ & .mt-home{
+  color:var(--hx-copy);--faint:var(--hx-fog);--cream:var(--hx-bright);--lit:var(--hx-gold);border-color:var(--hx-rule);
+  & h2{color:var(--hx-bright);font-family:var(--hx-face);text-shadow:none;text-transform:none}
+  & .mt-secondary{color:var(--hx-bright);background:var(--hx-action);border:1px solid var(--hx-edge);box-shadow:none}
+  & .mt-secondary:hover:not(:disabled){background:var(--hx-select);border-color:var(--hx-gold)}
+  & .mt-start span{animation:none}
+  & :is(.mt-link,.mt-links button,.mt-links small){color:var(--hx-fog)}
+  & :is(.mt-link,.mt-links button):hover{background:none;color:var(--hx-gold)}
+ }
+}
+body main.mt-screen:has(.mt-title){height:auto;grid-template-rows:auto 1fr}
+
+/* Duel lobby. Frame the two live champions on the stone terrace. */
+body main.qd-entry.mt-duel{
+ --qd-ink:var(--hx-bright);--qd-muted:var(--hx-fog);
+ display:block;padding:0;background:radial-gradient(ellipse at 60% 48%,#163548,#081624 85%);
+ & .qd-lobby{width:100%;min-height:100svh;border:0;background:none;box-shadow:none}
+ & .qd-lobby-art{
+  background:linear-gradient(180deg,#07162255,transparent 35%,transparent 75%,#07152387),url('/art/moonkeep.webp') 82% 50%/cover;
+  border-color:var(--hx-rule);
+  & h1{color:var(--hx-bright);font-size:clamp(23px,2.4vw,47px);letter-spacing:.06em;text-shadow:0 2px 8px #061321}
+ }
+ & .qd-landscape{inset:0}
+ & .qd-landscape>span:not(.qd-land-actor){display:none!important}
+ & .qd-land-actor{top:77%;width:min(43%,34svh,325px);aspect-ratio:1;transform:translate(-50%,-79%);filter:drop-shadow(0 6px 3px #05152182)}
+ & .qd-land-actor .pf-champion{width:100%!important;height:100%!important}
+ & .qd-land-right{left:69%}
+ & .qd-lobby-body{justify-self:center;width:min(100%,630px);padding:clamp(22px,4vw,64px);gap:clamp(14px,2.6vh,26px)}
+ & .qd-lobby-body h2{color:var(--hx-bright);font-size:clamp(26px,2.75vw,45px);text-wrap:balance}
+ & :is(.qd-button,.qd-pick,.qd-catalog-choice){background:var(--hx-action);border-color:var(--hx-edge);border-radius:3px}
+ & :is(.qd-pick,.qd-catalog-choice,.qd-secondary):enabled:is(:hover,[aria-pressed=true],[aria-expanded=true]){background:var(--hx-select);border-color:var(--hx-gold)}
+ & .qd-launch-actions button{font-size:18px;min-height:52px}
+ & .qd-text-link,& .qd-more a{color:var(--hx-fog);font-size:16px}
+ & .qd-more{font-size:16px;border-color:var(--hx-rule)}
+ & :is(.qd-text-link,.qd-more a,summary):hover{color:var(--hx-gold)}
+ & :is(.qd-catalog-choice,.qd-catalog-current span,.qd-pick small){font-size:14px}
+}
+@media(max-width:850px){
+ body main.qd-entry.mt-duel .qd-lobby{grid-template-columns:1fr}
+ body main.qd-entry.mt-duel .qd-lobby-art{min-height:clamp(172px,32svh,290px);border:0;background-position:65% 77%}
+ body main.qd-entry.mt-duel .qd-land-actor{width:min(30%,22svh);scale:1;left:54%}
+ body main.qd-entry.mt-duel .qd-land-right{left:77%}
+}
+@media(max-width:440px){
+ body main.qd-entry.mt-duel .qd-roster-pair{grid-template-columns:1fr}
+}
+
+/* The backup form can grow as files are selected. Keep its scenery outside
+   the reading column and the private-access warning above both actions. */
+body main.hex-saves{
+ max-width:none;padding:clamp(22px,5vh,64px) 7vw;line-height:1.4;font-size:17px;color:var(--hx-copy);
+ background:linear-gradient(90deg,#061321fa 24%,#071626ec 49%,#0612220f 88%),url('/art/moonkeep.webp') 70% center/cover;
+ &>*{max-width:min(620px,47vw)}
+ & h1{color:var(--hx-bright);font-size:clamp(37px,3.8vw,62px)}
+ & h2{color:var(--hx-bright);font-size:clamp(20px,1.66vw,28px)}
+ & a{color:var(--hx-gold);font-weight:580;text-decoration:none}
+ & a:hover{text-decoration:underline}
+ & section,& nav{border-top:1px solid var(--hx-rule);padding-block:clamp(13px,2.2vh,28px)}
+ & .hex-saves-private{background:#e8bc5c13;color:#ffdd9e;border-left:2px solid var(--hx-gold);margin-block:16px 21px}
+ & :is(.hex-saves-note,.hex-saves-choice small){color:var(--hx-fog);font-size:15px}
+ & .hex-saves-file{color:var(--hx-bright);font-weight:600;grid-template-columns:minmax(0,1fr)}
+ & input::file-selector-button,& dl div{background:#152f43;border:1px solid var(--hx-edge);border-radius:3px;color:var(--hx-copy)}
+ & input:hover::file-selector-button{border-color:var(--hx-gold)}
+ & .hex-saves-error{color:#ffc4ac;background:#49252c}
+ & .hex-saves-success{color:#a5eddc;background:#133e45}
+}
+@media(max-width:920px){
+ body main.hex-saves{background:linear-gradient(#051729c7,#04101df7),url('/art/moonkeep.webp') 75% top/cover}
+ body main.hex-saves>*{max-width:100%}
+}
+
+/* Story and Arena share their navigation and setup controls. */
+body main.s18-game:is(.b24-campaign,:not(.c19-game)){
+ background:var(--hx-sky);font-size:16px;
+ &>.s18-header{
+  background:linear-gradient(#102638,#091823);color:var(--hx-copy);
+  border-bottom:1px solid #7f9cb655;padding-inline:clamp(12px,2.4vw,36px);
+  &>a{color:var(--hx-gold);font:650 clamp(15px,1.3vw,21px)/1.15 var(--hx-face)}
+  &>strong{font-size:15px;font-weight:550}
+  & nav{margin-left:auto}
+  & nav :is(a,button){color:var(--hx-copy);font-size:15px;font-weight:550}
+  & :is(a,button):hover,& nav [aria-pressed=true]{color:var(--hx-gold);background:none;box-shadow:none}
+  & :focus-visible{outline-color:var(--hx-bright)}
+ }
+ & .s18-message{color:#28362e;font-size:15px}
+ & :is(.s18-setup,.s18-setup-tabs,.s18-lobby,.s18-waiting,.c19-camp,.c19-mobile-tabs){
+  color:var(--hx-copy);--muted:var(--hx-fog);--line:var(--hx-edge);--paper:var(--hx-glass);
+  & :is(h1,h2){color:var(--hx-bright)}
+  & h1{font-size:clamp(24px,2.1vw,34px)}
+  & h2{font-size:clamp(19px,1.55vw,26px)}
+  & button{background:var(--hx-action);border-color:var(--hx-edge);box-shadow:none;border-radius:3px}
+  & button:enabled:hover{border-color:var(--hx-gold)}
+  & button[aria-pressed=true]{color:var(--hx-bright);background:var(--hx-select);border-color:var(--hx-gold);box-shadow:inset 0 -2px #e6bf74}
+  & :is(label,legend,summary,.s18-mode-choice strong,.s18-affinity-heading strong,.s18-match-facts dd){font-size:15px}
+  & :is(small,.s18-build-spells strong,.s18-build-spells b,.s18-affinity-editor>div>span,.s18-match-facts dt,.s18-build-signature b,header>span,.s18-map-choice p){font-size:13px;color:var(--hx-fog)}
+  & :is(.s18-affinity-editor>div,.s18-build-spells>label,.s18-build-signature,.c19-reward-preview){background:#091a2bc7;border-color:var(--hx-rule);border-radius:3px}
+  & .s18-affinity-editor button{background:none;color:var(--hx-gold)}
+  & .s18-affinity-editor button:enabled:hover{background:var(--hx-select)}
+  & .s18-slot-identity strong,& .s18-map-choice code,& .s18-affinity-editor b{font-size:15px}
+  & .s18-company-builder>header .is-legal,& .c20-enemy-teaching{color:#90e6ce}
+  & .s18-company-builder>header .is-incomplete,& .s18-map-choice summary:before,& .s18-kit-signature{color:var(--hx-gold)}
+  & .s18-validation{background:#422c29;color:#ffc6a5}
+  & .s18-map-choice,& .s18-lobby-seats article>footer{border-color:var(--hx-rule)}
+  & .s18-lobby-actions{background:var(--hx-dark)}
+  & .s18-spell-geometry>.tx-footprint-icon{color:var(--hx-fog)}
+  & .s18-spell-geometry>small{font-size:13px!important}
+  & .s18-primary{font-size:18px}
+ }
+ & :is(.s18-company-builder,.c19-encounter,.c19-party){background:var(--hx-glass);border:1px solid var(--hx-rule);border-radius:4px;box-shadow:0 12px 30px #04132740}
+ & :is(.c19-encounter>p,.c19-steps>button>span,.c19-enemy-preview strong,.c19-perks p){color:var(--hx-copy);font-size:15px}
+ & :is(.c19-steps>button>b,.c19-encounter>header strong,.c19-perks>strong,.c19-hero-card>b){color:var(--hx-gold)}
+ & .c19-steps>button[data-completed=true]>b{color:#81dac5}
+ & .c19-steps>button[data-locked=true]{color:var(--hx-fog);opacity:.74}
+ & .c19-hero-card{background:var(--hx-action)!important}
+ & .c19-enemy-preview{border-color:var(--hx-rule)}
+ & .s18-dialog{background:#f8efd9;border:1px solid #eac57c;box-shadow:0 15px 70px #020b19a8;font-size:16px}
+ & .s18-dialog::backdrop{background:#040f1dbf}
+ & .s18-dialog>header h2{font-size:clamp(19px,2vw,27px);color:#182c3d}
+ & .s18-dialog :is(.s18-rules p,.c20-setting,.s18-inspect-spells p),& .c20-settings>p{font-size:15px}
+}
+body main.b24-campaign:has(>.story-first){display:flex;flex-direction:column}
+body main.b24-campaign .story-first{
+ color:var(--hx-copy);background:linear-gradient(180deg,#07182450,transparent 36%,#061421d9 83%);font-family:var(--hx-ui);
+ &>small:first-child{color:var(--hx-gold);font-size:clamp(15px,1.28vw,21px);text-transform:uppercase;letter-spacing:.14em}
+ &>small:last-child{color:var(--hx-fog);font-weight:480}
+ & .story-pair{width:min(810px,100%)}
+ & .story-pair>b{font:550 clamp(20px,2vw,32px)/1 var(--hx-face);color:var(--hx-gold)}
+ & .story-pair article>.px-champion{width:min(36vw,30svh,252px)!important;height:min(36vw,30svh,252px)!important;filter:drop-shadow(0 6px 5px #03101c99)}
+ & article>small{color:#94edcf}
+ & article:last-child>small{color:#ffb59b}
+ & article h2{color:var(--hx-bright);font:630 clamp(21px,2.65vw,42px)/1.2 var(--hx-face);text-shadow:0 3px 9px #041728}
+ & article>div>span{font-size:clamp(15px,1.3vw,20px)}
+ & p{border-color:var(--hx-rule);font-size:clamp(17px,1.45vw,22px);text-wrap:balance}
+}
+@media(max-width:650px){
+ body main.s18-game:is(.b24-campaign,:not(.c19-game)){
+  &>.s18-header{height:auto;flex-wrap:wrap;gap:0 6px;padding-inline:8px}
+  &>.s18-header nav{gap:0}
+  &>.s18-header nav :is(a,button){font-size:13px;padding:4px 5px}
+  & .s18-company-tabs>button{display:flex;flex-direction:column;height:auto;padding-block:6px;gap:4px}
+  & .s18-company-tabs .s18-slot-identity{text-align:center;width:100%}
+  & .s18-company-tabs .s18-slot-identity small{font-size:12px}
+  & .s18-affinity-editor button{min-width:28px}
+ }
+}
+@media(max-width:400px){
+ body main.s18-game .s18-setup .s18-build-spells{grid-template-columns:1fr}
+}
+
+/* Duel, puzzles and Moontrail all use DuelFight. Keep the existing field
+   materials, hit targets, threat markings and projected health intact. */
+body main.qd-shell.mt-battle{
+ --cream:var(--hx-bright);--lit:var(--hx-gold);--mint:#90e3cf;--faint:var(--hx-fog);
+ background:linear-gradient(#04121ace,#04131de0),url('/art/highpass.webp') center/cover;
+ color:var(--hx-copy);
+ & .qd-head{background:var(--hx-panel);border-bottom:1px solid var(--hx-edge);color:var(--hx-bright)}
+ & .qd-turn span,& .qd-help p{color:var(--hx-fog)}
+ & .qd-side,& .qd-side :is(.mt-key,.mt-charms,.mt-charms summary,.mt-charms small,.mt-charms details,.ff-tip){color:var(--hx-copy)}
+ & .qd-side h2,& .qd-result>strong{font:630 clamp(16px,1.35vw,22px)/1.2 var(--hx-face);text-transform:none;color:var(--hx-bright)}
+ & .qd-field-bar,& .qd-help{border-color:var(--hx-rule)}
+ & .qd-field-bar strong{font:620 clamp(15px,1.3vw,21px)/1.14 var(--hx-ui);text-transform:none;color:var(--hx-bright)}
+ & .qd-board{box-shadow:inset 0 0 28px #071a2b91,0 0 0 1px #91b6be63,0 10px 30px #01081752}
+ & :is(.qd-readout,.qd-result,.mt-drill,.mt-basics,.qd-inspection,.qd-pressure){
+  background:var(--hx-glass);color:var(--hx-copy);border:1px solid var(--hx-rule);box-shadow:none;border-radius:3px
+ }
+ & .qd-readout{font:500 clamp(14px,1.1vw,18px)/1.32 var(--hx-ui)}
+ & .qd-pressure{border-left:2px solid #fe977b;color:#ffbeaa}
+ & :is(.qd-fighter-row,.qd-spell,.qd-button:not(.qd-primary),.qd-side .qd-button:not(.qd-primary),.mt-drill nav button){
+  background:var(--hx-action);border-color:var(--hx-edge);color:var(--hx-copy);box-shadow:none;border-radius:3px
+ }
+ & .qd-side .qd-team .qd-fighter-row{border-left-color:var(--mint)}
+ & .qd-opposition .qd-team .qd-fighter-row{border-left-color:#ff9e86}
+ & .qd-side .qd-spells .qd-spell{border-left-color:var(--qd-spell-ink)}
+ & .qd-spell:after{font-family:var(--hx-ui);border-radius:2px}
+ & .qd-side :is(.qd-spell,.qd-fighter-row,.qd-button:not(.qd-primary)):enabled:is(:hover,[aria-pressed=true]){
+  color:var(--hx-bright);background:var(--hx-select);border-color:var(--mint);box-shadow:none
+ }
+ & .qd-opposition .qd-fighter-row:is(:hover,[aria-pressed=true]):enabled{background:#452d39;border-color:#ffb099}
+ & .qd-head .qd-button:is(:hover,[aria-pressed=true]){color:var(--mint);border-color:var(--mint)}
+ & .qd-side .qd-primary[data-fatal=true]{background:#803344;color:#fff4d7;border-color:#ffb598}
+ & .qd-side .qd-primary[data-risk=true]:not([data-fatal=true]){background:#ffd293;color:#372523;border-color:#ff9279}
+ & .qd-side .mt-drill p,& .mt-basics p{color:var(--hx-copy)}
+ & .ff-order b{background:#152c3e;color:var(--hx-fog)}
+ & .ff-order b[aria-current]{background:var(--hx-select);color:var(--hx-bright);box-shadow:inset 0 -2px var(--hx-gold)}
+}
+
+/* Current campaign and private Arena battles. Scope text colour to the
+   sidebars so the map and its independent tooltips retain their palettes. */
+body main.s18-game.s18-in-battle:is(.b24-campaign,:not(.c19-game)){
+ background:var(--hx-dark);
+ & :is(.s18-orders,.s18-opponents,.s18-field){border:1px solid var(--hx-rule);border-radius:4px;box-shadow:none}
+ & :is(.s18-orders,.s18-opponents,.bc41-phase-header){
+  --muted:var(--hx-fog);--bc-ink:#0c1e2e;--bc-paper:var(--hx-depth);
+  color:var(--hx-copy);background:var(--hx-panel);border-color:var(--hx-rule);scrollbar-color:#466575 transparent;
+  &>header{font-weight:620;font-size:13px;color:var(--hx-bright)}
+  & :is(.s18-unit-tabs,.bc41-actions,.bc41-spells,.bc41-footer,.bc41-order-tools,.bc41-phase-tools,.s18-result,.s18-resolution)>button,
+  & :is(.s18-opponent-company,.bc41-history button,.c20-review-tools button,.c20-outcomes button,.playback-v44 button){
+   background:var(--hx-action);border-color:var(--hx-edge);box-shadow:none;color:var(--hx-copy);border-radius:3px
+  }
+  & .s18-opponent-company{border-left-color:var(--seat)}
+  & .s18-opponent-company>button{color:var(--hx-copy)}
+  & .bc41-spells>button{border-left-color:var(--element)}
+  & .bc41-spells>button.is-unready>strong{color:var(--hx-fog)}
+  & :is(.s18-unit-tabs,.bc41-actions,.bc41-spells)>button:enabled:is(:hover,[aria-pressed=true]){
+   color:var(--hx-bright);background:var(--hx-select);border-color:#8adbc9;box-shadow:none;outline-color:#8adbc9
+  }
+  & :is(.bc41-spells button small,.bc41-spell-effect,.bc41-queued,.bc41-queued strong,.s18-queued-action,.bc41-round span,.bc41-phase-caption,.bc41-phases li,.c20-outcomes small,.s18-company-group h3,.s18-event-archive summary){color:var(--hx-fog)}
+  & :is(.bc41-queued[data-ready=true],.s18-queued-action.is-ready,.bc41-ready,.bc41-phases li[data-state=complete]){color:#92e3cc}
+  & .bc41-phases li>span{background:#19364a;color:var(--hx-fog)}
+  & .bc41-phases li[aria-current=step]{color:var(--hx-gold)}
+  & .bc41-phases li[aria-current=step]>span,& button.s18-primary:enabled{color:#182632;background:var(--hx-gilt);border-color:#f4d18c;box-shadow:none}
+  & button.s18-primary:enabled small{color:inherit}
+  & :is(.bc41-identity,.s18-unit-tabs,.s18-opponent-company) .b24-vitals>span{background:none;color:#91ddc7}
+  & :is(.bc41-identity,.s18-unit-tabs,.s18-opponent-company) .b24-vitals>span.b24-flux{color:#a6d9fc}
+  & .b24-vitals>span>b{color:inherit}
+  & .bc41-footer{background:var(--hx-depth);border-color:var(--hx-rule);box-shadow:none}
+  & .bc41-order-tools button,& .bc41-queued{font-size:13px}
+  & button:focus-visible{outline-color:var(--hx-bright)}
+ }
+}

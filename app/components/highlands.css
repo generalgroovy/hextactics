@@ -2,6 +2,8 @@
    layer owns accessibility and surface contrast above the legacy per-mode skins. */
 @import './highlands-tower.css';
 @import './highlands-field.css';
+@import './highlands-modes.css';
+@import './highlands-motion.css';
 @font-face{font-family:Keep;src:url('/fonts/cinzel-latin-wght-normal.woff2') format('woff2');font-weight:400 900;font-display:swap}
 @font-face{font-family:Letters;src:url('/fonts/source-sans-3-latin-wght-normal.woff2') format('woff2');font-weight:200 900;font-display:swap}
 :root{--hx-ui:Letters,'Segoe UI',sans-serif;--hx-face:Keep,Georgia,serif;--hx-fog:#b6cad6;--hx-gold:#f1ce88;--hx-dark:#091621;--hx-depth:#0f2231;--hx-rule:#88acc239;--hx-gilt:linear-gradient(112deg,#ebc176,#fff0b5 44%,#eac17a 94%);--hx-panel:linear-gradient(140deg,#172e40,#0c1a28 78%)}

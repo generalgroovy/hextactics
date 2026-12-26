@@ -1,3 +1,4 @@
+import {Arcana} from './Arcana';
 import {ReactionPulse} from './VolleyArt';
 import type {CSSProperties} from 'react';
 import type {Element} from '../../lib/game';
@@ -18,20 +19,8 @@ const paletteStyle=(palette:ElementPalette):CSSProperties=>Object.fromEntries(Ob
 const materialStyle=(element:Element):CSSProperties=>paletteStyle(ELEMENT_PALETTES[element]);
 
 
-const forms=['fire','water','air','earth','light','dark','lightning','ice','storm','metal','radiance','void','steam'];
-/** One shared strip per material. The leading edge rotates with the ray but
- * the central material glyph remains upright. No extra hit or simulated tile. */
 function SpellStrip({material,burst=false,bearing=0}:{material:string;burst?:boolean;bearing?:number}){
- const row=forms.indexOf(material);
- if(row<0)return null;
- const size=burst?164:90;
- return <g transform={bearing?'rotate('+bearing+')':undefined} aria-hidden="true" pointerEvents="none">
-  <svg x={-size/2} y={-size/2} width={size} height={size} viewBox="0 0 80 80" overflow="hidden"
-    className={burst?'ink-magic ink-burst':'ink-magic ink-comet'} data-ink-material={material}
-    style={{width:size,height:size,overflow:'hidden'}} >
-   <image href="/pixel/pocket/sorcery.png?v=ink16b" y={-80*(row+(burst?forms.length:0))} width={1280} height={2080}/>
-  </svg>
- </g>;
+ return <Arcana material={material} stage={burst?'burst':'flight'} size={burst?162:126} bearing={bearing}/>;
 }
 
 /** Complete, opaque cels change at frame boundaries. Six compact paths per cel
@@ -51,7 +40,7 @@ export function ElementProjectile({from,to,element,shape='hex',branch,delayMs=PH
   const material=spellPresentation({element,branch}).kind;
   const duration=PROJECTILE_TRAVEL_MS*Math.max(0,Math.min(1,flightFraction));
   const timing={'--px-flight-delay':`${delayMs+PROJECTILE_ANTICIPATION_MS}ms`,'--px-flight-duration':`${duration}ms`} as CSSProperties;
-  const style={...timing,offsetPath:`path("${path}")`,offsetRotate:'0deg'} as CSSProperties;
+  const style={...timing,offsetPath:`path("${path}")`,offsetRotate:'0deg',offsetAnchor:'0px 0px'} as CSSProperties;
   const color=ELEMENT_PALETTES[element].light;
   const wake=projectileWake(from,to,material);
   return <g className={`px-v9-projectile px-v16-projectile px-v9-projectile-${material}`} data-projectile-material={material} data-projectile-shape={shape} data-projectile-launch={delayMs+PROJECTILE_ANTICIPATION_MS} data-projectile-arrival={delayMs+PROJECTILE_ANTICIPATION_MS+duration} data-projectile-fraction={flightFraction} data-element-family={element} data-projectile-scale={readabilityScale} style={materialStyle(element)} pointerEvents="none" aria-hidden="true">

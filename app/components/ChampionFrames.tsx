@@ -1,6 +1,7 @@
 "use client";
 import {useEffect,useMemo,useRef,useState,type CSSProperties} from 'react';
 import {characterAnimationDelay,type FrameAction} from '../../lib/character-animation';
+import {characterMotion} from '../../lib/character-motion';
 import {actorClock,ACTOR_COLUMNS} from '../../lib/actor-clock';
 import {HEX_BEARINGS,turnView,TURN_ACTIONS,TURN_ROWS} from '../../lib/turn-animation';
 import PixelChampion from './PixelChampion';
@@ -33,7 +34,7 @@ export default function ChampionFrames({id,action='idle',facing,size=128,paused=
   '--pf-delay':delay+'ms','--pf-iterations':timing.loop?'infinite':'1',width:size,height:size} as CSSProperties;
  return <span className={`pf-champion pf-${action}${directional?' pf-turn':''}${paused?' pf-paused':''}${frame!==undefined?' pf-manual':''} ${className}`}
    data-character={companion?undefined:id} data-creature-id={companion?id:undefined} data-creature-action={companion?action:undefined}
-   data-facing={directional?HEX_BEARINGS[view]:undefined} data-frame-action={action} data-frame-count={ACTOR_COLUMNS}
+   data-weight={characterMotion(id).mass} data-facing={directional?HEX_BEARINGS[view]:undefined} data-frame-action={action} data-frame-count={ACTOR_COLUMNS}
    data-animation-ready={loaded===art} data-cast-release={action==='cast'?releaseMs:undefined} style={style}
    role={companion?'img':undefined} aria-label={companion?.name} aria-hidden={companion?undefined:true}>
    <style>{timing.css}</style>
