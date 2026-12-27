@@ -323,6 +323,25 @@ Numbers in the first two columns are **total exchanges across the nine floors** 
 | 8 | 13 | 11 | 8 of 8 |
 
 <details>
+<summary><strong>Published build 76 · nine-floor online checks</strong></summary>
+
+Seven private rooms on the public server each reached the roof with all players. The checks used separate authenticated seats on seed **FIRE**. They compared the round, resolution events, fighter ownership and final health across clients, then confirmed nine entries in every seat’s history. The four-player test also exercised separate fights, watching, waiting, extra clues and the free opening report on reunion.
+
+| Players | Route | Exchanges by floor, 1 through 9 | Total |
+| ---: | --- | --- | ---: |
+| 2 | Together | 1 · 1 · 0 · 5 · 4 · 0 · 5 · 0 · 13 | 29 |
+| 3 | Together | 1 · 1 · 0 · 4 · 4 · 0 · 5 · 0 · 3 | 18 |
+| 4 | Split and regroup | 1 · 2 · 0 · 4 · 3 · 0 · 2 · 0 · 4 | 16 |
+| 5 | Together | 1 · 1 · 0 · 4 · 7 · 0 · 1 · 0 · 4 | 18 |
+| 6 | Together | 1 · 1 · 0 · 3 · 3 · 0 · 1 · 0 · 3 | 12 |
+| 7 | Together | 1 · 1 · 0 · 3 · 3 · 0 · 1 · 0 · 2 | 11 |
+| 8 | Together | 1 · 1 · 0 · 3 · 2 · 0 · 1 · 0 · 3 | 11 |
+
+A zero means a service room. The online checks used the full field clock for the automated players and spent AP on scouting. Compare them separately from the fixed-pilot runs above. The two-player boss fight took 13 exchanges. The eight-player party defeated the same floor in 3. Large parties have a strong advantage when everyone chooses the same door. An extra eight-seat check followed live edits from Water Jet and Ember through Steam, Guard and the knockout.
+
+</details>
+
+<details>
 <summary><strong>How the comparison works and what to read in the data</strong></summary>
 
 - The comparison uses the same eight solo leaders on FIRE and MOSS. Oh Tipi cleared all four solo variants. S. Wayne, Treevor and Oll’ I cleared none of their four. S. Wayne and Oll’ I took the more aggressive elite route by design. These runs mix hero, recruit and route decisions. They cannot rank the roster.
