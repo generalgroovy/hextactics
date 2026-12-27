@@ -27,7 +27,10 @@ body .td-night .th-hero{
  & .th-list button:hover,& .th-list button[aria-pressed=true]{border-color:#325331;background:#c3d29b;box-shadow:inset 0 -4px #30412442}
  & .th-pages{display:flex;align-items:center;gap:10px;justify-content:center;margin-top:8px;font-size:16px}
  & .th-pages button{width:41px;height:34px;background:transparent;box-shadow:none;padding:0;font:700 26px/1 system-ui;color:#513820;border:none}
- & button:focus-visible{outline:3px solid #3c7263}
+ & .th-pages span{white-space:nowrap}
+ & .th-pages select{width:min(17em,50%);min-width:0;height:40px;padding:0 6px;border:1px solid #668193;border-radius:4px;background:#102334;color:#fff1cf;font:16px system-ui;text-overflow:ellipsis}
+ & :is(button,select):focus-visible{outline:3px solid #165445;outline-offset:2px}
+ & :is(.th-list,.th-pages) :disabled{cursor:default;opacity:.65}
 }
 body .td-night .th-setup>.th-hero{min-height:calc(100svh - var(--bar,58px))}
 body .td-night .th-setup .th-choice{padding-bottom:108px}
