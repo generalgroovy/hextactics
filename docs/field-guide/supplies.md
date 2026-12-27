@@ -34,8 +34,8 @@ Winning a fight on **floor 5 or 8** offers a scroll. Taking a recruitment or cam
 | Scroll | School | AP / Flux | CD | Reach · area | Direct effects |
 | --- | --- | --- | --- | --- | --- |
 | [Immolate](spells.md#immolate) | Fire | 1 / 0 | 0 | 3 · 1 hex | All −4 HP · All gain Burn (1) · Self −1 HP |
-| [Frostbite](spells.md#frostbite) | Water | 1 / 0 | 0 | 4 · Burst 19 | All −2/1/1 HP · All gain Chilled (1) · Freeze pure Water |
-| [Bulwark](spells.md#bulwark) | Earth | 1 / 0 | 0 | 4 · Burst 19 | Allies gain Ward 3 (1), Anchored (1) |
+| [Frostbite](spells.md#frostbite) | Water | 1 / 0 | 0 | 4 · Burst 19 | All −2/1/1 HP · All gain Chilled (1/1/–) · Freeze pure Water |
+| [Bulwark](spells.md#bulwark) | Earth | 1 / 0 | 0 | 4 · Burst 19 | Allies gain Ward 3 (3/2/1), Anchored (3/2/1) |
 | [Gale](spells.md#gale) | Air | 1 / 0 | 0 | 4 · 1 hex | All −1 HP · Push 2 from caster |
 | [Mend](spells.md#mend) | Light | 1 / 0 | 0 | 4 · Burst 19 | Allies +4/3/1 HP |
 | [Essence Theft](spells.md#essence-theft) | Dark | 1 / 0 | 0 | 4 · Burst 19 | All −2/1/1 HP · Steal up to 2 Flux per rival |

@@ -20,11 +20,13 @@ Choose **Oh Tipi** in Tower. In the first battle, find the enemy’s red mark an
 
 | 1 · Move | 2 · Aim | 3 · Play |
 | --- | --- | --- |
-| Pick a teal hex or stay put. Count reach from your landing. | Choose Water Jet. Centre the gold area on the rival’s destination. | Check who is inside. Undo, adjust or commit. Watch movement before the shots. |
+| Teal dots mark reachable landings. Pick one or stay put. | Gold diamonds mark legal aim points from your landing. Stripes show who gets hit. | Select a target, then **End turn**. **Edit** reopens aim. Choose **Guard** to skip an attack. |
 
 ![A projected step changes the starting point of Oh Tipi’s Water Jet. Teal shows available moves.](docs/guide/turn.webp)
 
-**Read a spell at a glance.** Oh Tipi’s opening Water Jet shows **1–4 dmg · Wet**, **2 AP**, **1 Flux**. It reaches five hexes. The edge deals 1, the inner ring 3 and the centre 4 before protection. Wet puts out Burn. Anyone caught can take damage, including your own team.
+**Read the colour.** A deeper fill means more time left. A burst leaves a field for **3 turns** at its centre, **2** on the next ring and **1** farther out. Hover for an exact count. Shots that collide use their meeting hex as the centre. Single-use reactions disappear on impact.
+
+**Read a spell at a glance.** Oh Tipi’s opening Water Jet shows **1–4 dmg · Wet**, **2 AP**, **1 Flux**. It reaches five hexes. The edge deals 1, the inner ring 3 and the centre 4 before protection. A centre hit inflicts Wet for 3 turns. Wet puts out Burn. Anyone caught can take damage, including your own team.
 
 | Resource | What you spend | What comes back |
 | --- | --- | --- |
@@ -34,7 +36,7 @@ Choose **Oh Tipi** in Tower. In the first battle, find the enemy’s red mark an
 
 **Strike** hits an adjacent target for 2 with a 5% chance of +1. It bypasses cover and Steam. **Guard** blocks 1 damage, resists one point of forced movement and restores extra Flux. Guard is useful even with a full spellbook.
 
-**Reading the board.** A shield marks your fighter, a blue banner marks an ally and a red diamond marks a rival. Check the HP number underneath. Hover a rival to inspect their maximum movement and attack reach. Red warnings show danger. Scout to learn which option the rival actually picked.
+**Reading the board.** Ranges follow the top of each hex. On a slope, the ledge between two reachable tiles stays visible. A shield marks your fighter, a blue banner marks an ally and a red diamond marks a rival. Check the HP number underneath. Hover a rival to inspect their maximum movement and attack reach. Red warnings show danger. Scout to learn which option the rival actually picked.
 
 ### When the turn plays
 

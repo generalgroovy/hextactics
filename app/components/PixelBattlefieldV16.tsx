@@ -63,7 +63,8 @@ import {FieldRune} from './FieldSignal';
 import {fieldHint,fieldCounter} from '../../lib/tower-elements';
 import CombatCallout from './CombatCalloutV23';
 import './combat-clarity-v23.css';
-import {rangeBoundaryPath} from '../../lib/range-outline-v16';
+import './terrain-reach.css';
+import {rangeBoundaryPath,visibleHex} from '../../lib/range-outline-v16';
 import {interceptionFieldArea} from '../../lib/projectile-interception-v16';
 import {battlefieldMotion} from '../../lib/battlefield-motion-v16';
 import {canonicalMotionSnapshot,movementAdviceText,resolutionActorIds} from '../../lib/battlefield-presentation-v17';
@@ -77,7 +78,7 @@ import type {EnemyThreatPreview} from '../../lib/enemy-threat-v42';
 import EnemyThreatOverlayV42 from './EnemyThreatOverlayV42';
 import {enemyRangeSubject} from '../../lib/enemy-range-subject-v42';
 import FocusedAreaV42 from './FocusedAreaV42';
-import {profileSpell,focusZone,type FocusedSpell} from '../../lib/spell-profile-v42';
+import {profileSpell,focusZone,durationGuide,effectOpacity,type FocusedSpell} from '../../lib/spell-profile-v42';
 import {fullyBlockedFighters} from '../../lib/protection-feedback-v44';
 import {exchangeReaction,reactionOnCooldown,type SpeechRect} from '../../lib/character-reactions-v45';
 import {planningMaterialCells} from '../../lib/planning-material-v45';
@@ -85,7 +86,7 @@ import CharacterSpeechV45 from './CharacterSpeechV45';
 import PlanningElementV45 from './PlanningElementV45';
 
 export type BattlefieldSpellRules={getSpell:typeof baseGetSpell;effectiveSpell:typeof baseEffectiveSpell;spellArea:typeof baseSpellArea;projectedVolley:typeof baseProjectedVolley;spellForCast?:(state:SimState,unitId:string,spellId:string,scroll?:boolean)=>FocusedSpell};
-type Props = {onBack?:()=>void;planning?:import('../../lib/plan-trace').PlanFocus;studying?:boolean;trace?:TraceFocus;traceSelection?:string;rosterHover?:string|null;onFighterHover?:(id:string|null)=>void;covered?:ReadonlyMap<string,Point>;landingAP?:number;guide?:import('../../lib/tower-guidance').BoardGuide;frameEncounter?:boolean;teamCamera?:Ref<(points:Point[])=>void>;sharedMarks?:ReadonlyMap<string,import('../../lib/tower-intent').IntentMark>;onMarkHover?:(p:Point|null)=>void;enemyThreat?:(unitId:string)=>EnemyThreatPreview|null;previewEnemyId?:string|null;spellRules?:BattlefieldSpellRules;state:SimState;plan:TeamPlan;player:0|1;selected:string|null;kind:'move'|'cast';onCell:(q:number,r:number)=>void;onInspectUnit?:(id:string)=>void;interactive:boolean;previousState?:SimState;resolving?:boolean;onReplayChange?:(active:boolean)=>void;playback?:{phase:ResolutionPhase;active:boolean;key:number;clock?:PlaybackClockV44};onReplay?:()=>void;legalTargets?:Point[];showOrders?:boolean;spellId?:string;affectedTargets?:Point[];aimTarget?:Point;forecast?:PlanningForecast|null;onPreviewCell?:(point:Point|null)=>void;focusRequest?:number;unitPresentation?:Readonly<Record<string,{color:string;label:string;name?:string;creatureId?:string}>>;deploymentZones?:readonly {label:string;color:string;tiles:readonly Point[]}[];boardRadius?:number;presentationOnlyRules?:boolean;controllableUnitIds?:readonly string[];sharedAlliedOrders?:boolean;endgameZone?:EndgameForecast;previousEndgameZone?:EndgameForecast};
+type Props = {afterFields?:readonly Pick<SimState['cells'][number],'q'|'r'|'ttl'|'terrain'|'ice'>[];onReadMode?:(mode:'terrain'|'enemy'|undefined)=>void;decisionStep?:import('../../lib/tower-decision').DecisionStep;onBack?:()=>void;planning?:import('../../lib/plan-trace').PlanFocus;studying?:boolean;trace?:TraceFocus;traceSelection?:string;rosterHover?:string|null;onFighterHover?:(id:string|null)=>void;covered?:ReadonlyMap<string,Point>;landingAP?:number;guide?:import('../../lib/tower-guidance').BoardGuide;frameEncounter?:boolean;teamCamera?:Ref<(points:Point[])=>void>;sharedMarks?:ReadonlyMap<string,import('../../lib/tower-intent').IntentMark>;onMarkHover?:(p:Point|null)=>void;enemyThreat?:(unitId:string)=>EnemyThreatPreview|null;previewEnemyId?:string|null;spellRules?:BattlefieldSpellRules;state:SimState;plan:TeamPlan;player:0|1;selected:string|null;kind:'move'|'cast';onCell:(q:number,r:number)=>void;onInspectUnit?:(id:string)=>void;interactive:boolean;previousState?:SimState;resolving?:boolean;onReplayChange?:(active:boolean)=>void;playback?:{phase:ResolutionPhase;active:boolean;key:number;clock?:PlaybackClockV44};onReplay?:()=>void;legalTargets?:Point[];showOrders?:boolean;spellId?:string;affectedTargets?:Point[];aimTarget?:Point;forecast?:PlanningForecast|null;onPreviewCell?:(point:Point|null)=>void;focusRequest?:number;unitPresentation?:Readonly<Record<string,{color:string;label:string;name?:string;creatureId?:string}>>;deploymentZones?:readonly {label:string;color:string;tiles:readonly Point[]}[];boardRadius?:number;presentationOnlyRules?:boolean;controllableUnitIds?:readonly string[];sharedAlliedOrders?:boolean;endgameZone?:EndgameForecast;previousEndgameZone?:EndgameForecast};
 type Unit = SimState['units'][number];
 const key=(point:Point)=>`${point.q},${point.r}`;
 const same=(left:Point,right:Point)=>left.q===right.q&&left.r===right.r;
@@ -183,7 +184,7 @@ function StatusAura({unit}:{unit:Unit}) {return <g pointerEvents="none" shapeRen
   {unit.statuses.ward&&<path className="px-aura-ward" d="M-30-54v-14l30-14 30 14v14M-30-17v16L0 15 30-1v-16" fill="none" stroke="#f0dda2" strokeWidth="2" strokeDasharray="8 4"/>}
   {unit.statuses.haste&&<path className="px-aura-haste" d="M-30-2h-9v3h-8M27 5h10V2h9" fill="none" stroke="#bdeace" strokeWidth="3"/>}
 </g>}
-export default function PixelBattlefieldV16({onBack,planning,studying,trace,traceSelection,rosterHover,onFighterHover,guide,landingAP,covered,frameEncounter=false,state,plan,player,selected,kind,onCell,onInspectUnit,interactive,previousState,resolving=false,onReplayChange,playback,onReplay,legalTargets=[],showOrders=true,spellId,affectedTargets=[],aimTarget,forecast,onPreviewCell,focusRequest=0,unitPresentation,deploymentZones=[],boardRadius=9,presentationOnlyRules=false,controllableUnitIds,sharedAlliedOrders=false,teamCamera,sharedMarks,onMarkHover,endgameZone,previousEndgameZone,spellRules,enemyThreat,previewEnemyId}:Props) {
+export default function PixelBattlefieldV16({afterFields,onReadMode,decisionStep,onBack,planning,studying,trace,traceSelection,rosterHover,onFighterHover,guide,landingAP,covered,frameEncounter=false,state,plan,player,selected,kind,onCell,onInspectUnit,interactive,previousState,resolving=false,onReplayChange,playback,onReplay,legalTargets=[],showOrders=true,spellId,affectedTargets=[],aimTarget,forecast,onPreviewCell,focusRequest=0,unitPresentation,deploymentZones=[],boardRadius=9,presentationOnlyRules=false,controllableUnitIds,sharedAlliedOrders=false,teamCamera,sharedMarks,onMarkHover,endgameZone,previousEndgameZone,spellRules,enemyThreat,previewEnemyId}:Props) {
   const host='campaign' in state?state.units.find(u=>u.owner===1)?.championId:undefined;
   const land=provinceForMap(state.mapId,undefined,host?champion(host).race:undefined);
   const instance=useId().replace(/:/g,'');
@@ -216,6 +217,10 @@ export default function PixelBattlefieldV16({onBack,planning,studying,trace,trac
   const groundRims=useMemo(()=>groundEdges(state.cells),[state.cells]);
   const cellIndex=useMemo(()=>new Map(state.cells.map(cell=>[key(cell),cell])),[state.cells]);
   const previousCellIndex=useMemo(()=>new Map(previousState?.cells.map(cell=>[key(cell),cell])||[]),[previousState?.cells]);
+  const heightAt=useMemo(()=>(point:Point)=>cellIndex.get(key(point))?.height??0,[cellIndex]);
+  const faces=useMemo(()=>new Map(state.cells.map(cell=>[key(cell),{
+    floor:visibleHex(cell,heightAt),ring:visibleHex(cell,heightAt,7)
+  }])),[state.cells,heightAt]);
   const finalEdges=useMemo(()=>terrainEdges(state.cells),[state.cells]);
   const previousEdges=useMemo(()=>terrainEdges(previousState?.cells||state.cells),[previousState?.cells,state.cells]);
   const finalSolids=useMemo(()=>solidFootprints(state.cells),[state.cells]);
@@ -277,7 +282,7 @@ export default function PixelBattlefieldV16({onBack,planning,studying,trace,trac
   useEffect(()=>{setToolsOpen(false);setPanControls(false)},[state.round,viewingExchange]);
   useLayoutEffect(()=>{if(viewingExchange)setWide(false)},[viewingExchange]);
   const spellFootprint=guide?.field?interceptionFieldArea(state.cells,guide.field):forecast?.clashes?.some(clash=>selected&&clash.participants.includes(selected))?forecast.cells:affectedTargets;
-  const legal=new Set(canInteract?legalTargets.map(key):[]);
+  const legal=new Set(canInteract&&!inspecting&&!studying?legalTargets.map(key):[]);
   const affected=new Set(canInteract?spellFootprint.map(key):[]);
   const ownUnits=state.units.filter(canCommand);
   const livingUnits=state.units.filter(alive);
@@ -349,6 +354,18 @@ export default function PixelBattlefieldV16({onBack,planning,studying,trace,trac
       contextTargets:livingUnits,frameEncounter:frameEncounter||viewport.width>=650});
   }
   const forecastCells=new Map((canInteract&&showOrders?forecast?.cells:undefined)?.map(cell=>[key(cell),cell])??[]);
+  // Tower simulates revealed enemy actions as well. A projected absence is
+  // meaningful (one-shot or consumed field), not a cue to guess from radius.
+  const projected=useMemo(()=>new Map(afterFields?.map(c=>[key(c),c])),[afterFields]);
+  const forecastAt=(id:string)=>{
+    const preview=forecastCells.get(id),after=projected.get(id);
+    if(!affected.has(id))return preview;
+    if(!after)return preview;
+    if(!after.ttl)return preview?{...preview,rounds:0}:undefined;
+    const field=fieldNote(after.ice&&after.terrain==='water'?'ice':after.terrain,towerMix);
+    return {field:after.terrain,name:field.name,changed:preview?.changed??true,rounds:after.ttl,ice:!!after.ice,shortRule:field.rule,color:field.color,symbol:preview?.symbol??''};
+  };
+  const predictedTime=(rounds?:number)=>rounds===undefined?'':rounds===0?'Impact only':rounds+' turn'+(rounds===1?'':'s');
   const activeCell=state.cells.find(cell=>key(cell)===(hovered||(aimTarget?key(aimTarget):focused)));
   const activeUnit=activeCell?livingUnits.find(unit=>same(unit,activeCell)):undefined;
   const pointed=rosterHover||previewEnemyId||(studying?planning?.focus:undefined)||(hovered?activeUnit?.id:undefined);
@@ -356,18 +373,46 @@ export default function PixelBattlefieldV16({onBack,planning,studying,trace,trac
   const readUnit=readCell?livingUnits.find(u=>same(u,readCell)):undefined;
   const readNote=readCell?groundNote(readCell,towerMix):null;
   const aimedMark=readCell&&!inspecting&&sharedMarks?.get(key(readCell));
-  const toBe=readCell&&!inspecting&&forecastCells.get(key(readCell));
-  const toNote=toBe&&toBe.changed?fieldNote(toBe.ice&&toBe.field==='water'?'ice':toBe.field,towerMix):null;
+  const toBe=readCell&&!inspecting&&forecastAt(key(readCell));
+  const toNote=toBe&&(toBe.changed||toBe.rounds!==undefined)?fieldNote(toBe.ice&&toBe.field==='water'?'ice':toBe.field,towerMix):null;
   const hoveredEnemy=hovered?livingUnits.find(unit=>unit.owner!==player&&key(unit)===hovered):undefined;
   const threatId=enemyRangeSubject({kind,inspecting,viewingExchange,card:previewEnemyId,hover:hoveredEnemy?.id,focus:rangeFocus,pinned:pinnedEnemy});
   const threatUnit=livingUnits.find(unit=>unit.owner!==player&&unit.id===threatId);
   const enemyRange=useMemo(()=>threatUnit&&enemyThreat?enemyThreat(threatUnit.id):null,[enemyThreat,threatUnit?.id]);
   const selectedMovement=useMemo(()=>showOrders&&!viewingExchange?movementPreview(adviceState,player,plan,selected):null,[adviceState,player,plan,selected,showOrders,viewingExchange]);
   const legalTargetKey=legalTargets.map(key).join('|');
-  const rangeEdge=canInteract&&!inspecting&&!(enemyRange&&kind==='move')?rangeBoundaryPath(legalTargets,point=>state.cells.find(cell=>same(cell,point))?.height||0):'';
-  const effectEdge=canInteract&&!inspecting?rangeBoundaryPath(spellFootprint,point=>state.cells.find(cell=>same(cell,point))?.height||0):'';
+  const readingMode=inspecting?'terrain':enemyRange?'enemy':undefined;
+  useEffect(()=>onReadMode?.(readingMode),[onReadMode,readingMode]);
+  useEffect(()=>{
+    if(!pinnedEnemy)return;
+    const dismiss=(e:globalThis.KeyboardEvent)=>{
+      if(e.key!=='Escape')return;
+      e.preventDefault();e.stopImmediatePropagation();setPinnedEnemy(null);setRangeFocus(null);setHovered(null);
+    };
+    window.addEventListener('keydown',dismiss,true);
+    return ()=>window.removeEventListener('keydown',dismiss,true);
+  },[pinnedEnemy]);
+  const showReach=legal.size>0&&!enemyRange;
+  const showArea=canInteract&&!inspecting&&!studying&&!enemyRange&&spellFootprint.length>0;
+  const rangeEdge=showReach?rangeBoundaryPath(legalTargets,heightAt):'';
+  const shadeKey=showArea&&spellFootprint.some(c=>(forecastAt(key(c))?.rounds??0)>1)
+   ||inspecting&&!viewingExchange&&state.cells.some(c=>!!c.ttl);
+  const effectEdge=showArea?rangeBoundaryPath(spellFootprint,heightAt):'';
+  const tileAction=(point:Point)=>{
+    if(inspecting||studying||!canInteract||pinnedEnemy)return;
+    const occupant=livingUnits.find(u=>same(u,point));
+    if(decisionStep==='review')return occupant?.owner===player&&occupant.id!==selected?'Select fighter':occupant&&occupant.owner!==player&&kind==='move'?'Show enemy reach':'Plan set · Edit to change';
+    if(kind==='move'&&occupant){
+      if(occupant.owner!==player)return 'Show enemy reach';
+      if(occupant.id===selected&&decisionStep==='move')return 'Stay and aim';
+      return canCommand(occupant)?'Select fighter':'Inspect ally';
+    }
+    if(!showReach)return;
+    if(!legal.has(key(point)))return kind==='cast'?'Outside aim range':'Cannot land here';
+    return kind==='cast'?'Aim here':'Move here';
+  };
   const movementThreats=useMemo(()=>canInteract&&kind==='move'&&selected?movementRisks(adviceState,player,plan,selected,legalTargets):new Map(),[adviceState,player,plan,selected,canInteract,kind,legalTargetKey]);
-  const hoverMovement=canInteract&&!inspecting&&kind==='move'&&selectedUnit&&activeCell&&legal.has(key(activeCell))?movementPreview(adviceState,player,plan,selectedUnit.id,activeCell):null;
+  const hoverMovement=showReach&&kind==='move'&&selectedUnit&&activeCell&&legal.has(key(activeCell))?movementPreview(adviceState,player,plan,selectedUnit.id,activeCell):null;
   const movementReadout=hoverMovement?.hasMove?hoverMovement:selectedMovement?.hasMove?selectedMovement:null;
   const tileReferences=new Map<string,{point:Point;active:boolean}>();
   for(const order of orders.filter(order=>order.unitId===selected))for(const point of [order.move,order.cast])if(point)tileReferences.set(key(point),{point,active:false});
@@ -376,12 +421,12 @@ export default function PixelBattlefieldV16({onBack,planning,studying,trace,trac
   const hoverEffort=movementReadout?.effort??null;
   const cuePath=useMemo(()=>{
     const hint=guide?.cue;
-    if(!canInteract||!selectedUnit||inspecting||kind!=='move'||enemyRange||hint?.kind!=='move'||!legal.has(key(hint.at)))return;
+    if(!showReach||!selectedUnit||kind!=='move'||hint?.kind!=='move'||!legal.has(key(hint.at)))return;
     if(hovered&&!same(hint.at,activeCell??selectedUnit)&&hoverRoute)return;
     const steps=movementPath(motionState,selectedUnit.id,hint.at);
     return steps?.length?[selectedUnit,...steps].map(p=>top(p,state)):undefined;
-  },[guide?.cue,selectedUnit,motionState,kind,canInteract,inspecting,hovered,!!enemyRange,legalTargetKey]);
-  const castFocus=canInteract&&frameEncounter&&zoom&&!inspecting&&kind==='cast'&&plannedOrigin&&aimTarget&&inspectedSpell
+  },[guide?.cue,selectedUnit,motionState,kind,showReach,hovered,legalTargetKey]);
+  const castFocus=canInteract&&frameEncounter&&zoom&&!inspecting&&!studying&&!enemyRange&&kind==='cast'&&plannedOrigin&&aimTarget&&inspectedSpell
     &&(legal.has(key(aimTarget))||orders.some(o=>o.unitId===selected&&o.cast&&same(o.cast,aimTarget)))?{
      from:top(forecast?.origin||plannedOrigin,state),
      to:guide?.meeting?flightPoint(guide.meeting):top(aimTarget,state),
@@ -539,7 +584,7 @@ export default function PixelBattlefieldV16({onBack,planning,studying,trace,trac
       if(point)setLastRead(key(point));
       onFighterHover?.(point?livingUnits.find(u=>same(u,point))?.id??null:null);
     }
-    onMarkHover?.(point?{q:point.q,r:point.r}:null);setHovered(point?key(point):null);onPreviewCell?.(!inspecting&&point&&legal.has(key(point))?{q:point.q,r:point.r}:null)}
+    onMarkHover?.(point?{q:point.q,r:point.r}:null);setHovered(point?key(point):null);onPreviewCell?.(!inspecting&&!pinnedEnemy&&point&&legal.has(key(point))?{q:point.q,r:point.r}:null)}
   function focusCell(point:Point) {const id=key(point);setFocused(id);refs.current.get(id)?.focus();if(zoom){const at=top(point,state);setCamera(clampCamera({x:at.x,y:at.y-42}))}}
   function onKey(event:KeyboardEvent<SVGGElement>,point:Point) {
     if(event.altKey||event.ctrlKey||event.metaKey||event.nativeEvent.isComposing)return;
@@ -593,7 +638,7 @@ export default function PixelBattlefieldV16({onBack,planning,studying,trace,trac
     lockTeam(null);setFocused(key(point));setHovered(key(point));setInspectedNpc(null);
     const enemy=livingUnits.find(unit=>unit.owner!==player&&same(unit,point));
     if(enemyThreat&&enemy&&!viewingExchange&&kind==='move'&&!inspecting){setPinnedEnemy(current=>current===enemy.id?null:enemy.id);setRangeFocus(null);setHovered(null);onPreviewCell?.(null);return}
-    setPinnedEnemy(null);
+    if(pinnedEnemy){setPinnedEnemy(null);setRangeFocus(null);previewCell(null);return}
     if(inspecting&&!viewingExchange){const occupant=livingUnits.find(unit=>same(unit,point));setInspectedUnit(onInspectUnit?null:occupant?.id||null);if(occupant)onInspectUnit?.(occupant.id);return;}
     if(canInteract)onCell(point.q,point.r);
   }
@@ -714,12 +759,12 @@ export default function PixelBattlefieldV16({onBack,planning,studying,trace,trac
         <rect x="-35" y="-108" width="70" height="116" fill="transparent" className="px-unit-hitbox"/>
         {guarding&&<g transform="translate(29 -23)" className="px-guard"><path d="M-8-12H8V2L4 6v3H-4V6L-8 2Z" fill="#e4ca87" stroke="#2c2519" strokeWidth="2"/><path d="M-4-4v5h4V-6H4" fill="none" stroke="#74531e" strokeWidth="2"/></g>}
         <g className="px-unit-badge" style={frameEncounter?{display:'none'}:undefined} transform="translate(-30 -17)"><path d="M-7-9H7v3h3V6H7v3H-7V6h-3V-6h3Z" fill={unitColor(unit)} stroke={isSelected?'#f8e4a0':'#fff3ce'} strokeWidth="2"/><text className="px-unit-number" y="4" fill="#fff3ce">{number}</text></g>
-        {zoom&&!activeResolution&&flag&&(()=>{const all=visibleStatusStack(shown.statuses),stack=contextualStatus?all:{visible:all.visible.slice(0,1),hidden:all.hidden+Math.max(0,all.visible.length-1)};return <g data-contextual={contextualStatus} className="px-status-stack" transform={`translate(${flag.x-at.x-placement.dx} ${flag.y-at.y-placement.dy}) scale(${badgeScale})`} data-status-unit={unit.id}>{stack.visible.map(([id,status],index)=>{const meta=statusInfo(id),insight=statusInsight(id,shown.statuses[id as keyof typeof shown.statuses]);return <g key={id} transform={`translate(0 ${index*24})`} className={`px-status px-status-${id}`} data-status={id}><title>{`${meta?.name||id}: ${insight?.effect||''} ${status.turns} round${status.turns===1?'':'s'} left.`}</title><rect x="-14" y="-10" width="28" height="22" rx="2" fill="#2c2519" stroke={meta?.color||'#e5cc9a'} strokeWidth="1.2"/><text x="-5" y="5" fill={meta?.color||'#e5cc9a'}>{(meta?.symbol||id.slice(0,1)).slice(0,2)}</text><text className="px-status-duration" x="10" y="9">{status.turns}</text></g>})}{stack.hidden>0&&<g transform={`translate(0 ${stack.visible.length*24})`} className="px-status-overflow"><rect x="-11" y="-8" width="22" height="16" rx="2" fill="#fff3ce" stroke="#2c2519"/><text y="4">+{stack.hidden}</text></g>}</g>})()}
+        {zoom&&!activeResolution&&flag&&(()=>{const all=visibleStatusStack(shown.statuses),stack=contextualStatus?all:{visible:all.visible.slice(0,1),hidden:all.hidden+Math.max(0,all.visible.length-1)};return <g data-contextual={contextualStatus} className="px-status-stack" transform={`translate(${flag.x-at.x-placement.dx} ${flag.y-at.y-placement.dy}) scale(${badgeScale})`} data-status-unit={unit.id}>{stack.visible.map(([id,status],index)=>{const meta=statusInfo(id),insight=statusInsight(id,shown.statuses[id as keyof typeof shown.statuses]);return <g key={id} transform={`translate(0 ${index*24})`} className={`px-status px-status-${id}`} data-status={id} data-turns={status.turns}><title>{`${meta?.name||id}: ${insight?.effect||''} ${status.turns} round${status.turns===1?'':'s'} left.`}</title><rect x="-14" y="-10" width="28" height="22" rx="2" fill="#14202c"/><rect x="-14" y="-10" width="28" height="22" rx="2" fill={meta?.color||'#e5cc9a'} fillOpacity={status.turns===4?.54:effectOpacity(status.turns)*.37} stroke={meta?.color||'#e5cc9a'} strokeWidth="1.2"/><text x="-5" y="5" fill={meta?.color||'#e5cc9a'}>{(meta?.symbol||id.slice(0,1)).slice(0,2)}</text><text className="px-status-duration" x="10" y="9">{status.turns}</text></g>})}{stack.hidden>0&&<g transform={`translate(0 ${stack.visible.length*24})`} className="px-status-overflow"><rect x="-11" y="-8" width="22" height="16" rx="2" fill="#fff3ce" stroke="#2c2519"/><text y="4">+{stack.hidden}</text></g>}</g>})()}
       </g></g></g>
     </g>;
   }
 
-  return <div className={`px-board px-board-v7 px-board-v8 px-board-v13 px-board-v17 px-combat-life px-combat-pacing-v16 px-element-clarity-v22 px-combat-clarity-v23 px-crafted-world-v24${playback?.clock?' px-clock-owned':''}${compactWorld?' px-compact-world':''}${activeResolution?' px-resolving':''}${zoom?' px-focused':''}${tacticalOverview?' px-tactical-overview':''}`} data-read-map={frameEncounter||undefined} data-emphasis={highlight||undefined} data-reading={frameEncounter&&!viewingExchange&&inspecting||undefined} data-expanded={wide||undefined} data-battle-step={viewingExchange?phase:kind} data-guide-order={guide?'true':undefined} data-province={land.name} data-viewing-exchange={viewingExchange||undefined} data-playback-phase={activeResolution?phase:undefined} style={{'--px-text-duration':`${EVENT_TEXT_MS}ms`,'--px-impact-delay':`${PHASE_MS.impact}ms`,'--px-cast-duration':`${CAST_POSE_MS}ms`,'--px-settle-delay':`${PHASE_MS.settle}ms`} as CSSProperties}>
+  return <div className={`px-board px-board-v7 px-board-v8 px-board-v13 px-board-v17 px-combat-life px-combat-pacing-v16 px-element-clarity-v22 px-combat-clarity-v23 px-crafted-world-v24${playback?.clock?' px-clock-owned':''}${compactWorld?' px-compact-world':''}${activeResolution?' px-resolving':''}${zoom?' px-focused':''}${tacticalOverview?' px-tactical-overview':''}`} data-read-map={frameEncounter||undefined} data-reach={showReach?kind:undefined} data-preview-area={showArea||undefined} data-decision={decisionStep} data-emphasis={highlight||undefined} data-reading={frameEncounter&&!viewingExchange&&inspecting||undefined} data-expanded={wide||undefined} data-battle-step={viewingExchange?phase:kind} data-guide-order={guide?'true':undefined} data-province={land.name} data-viewing-exchange={viewingExchange||undefined} data-playback-phase={activeResolution?phase:undefined} style={{'--px-text-duration':`${EVENT_TEXT_MS}ms`,'--px-impact-delay':`${PHASE_MS.impact}ms`,'--px-cast-duration':`${CAST_POSE_MS}ms`,'--px-settle-delay':`${PHASE_MS.settle}ms`} as CSSProperties}>
     {activeResolution&&<style>{[...motions.values()].filter(Boolean).map(motion=>motion!.keyframes+motion!.facingKeyframes).join('\n')}</style>}
     <div className="px-board-toolbar" ref={panelRef} data-tools-open={frameEncounter?toolsOpen:undefined}
       onClick={e=>{const b=(e.target as Element).closest('button');if(frameEncounter&&b&&!b.closest('.hx-scale,.ff-view,.ff-reset,.px42-threat-key'))setToolsOpen(false)}}>
@@ -728,7 +773,11 @@ export default function PixelBattlefieldV16({onBack,planning,studying,trace,trac
      {wide&&<button className="ff-reset" onClick={()=>setWide(false)}>Orders</button>}
      {viewingExchange&&detached&&!toolsOpen&&<button className="ff-reset" aria-label="Follow the action" onClick={()=>setDetached(false)}>Follow</button>}
      <button type="button" className="ff-view" aria-label="Battlefield view options" aria-expanded={toolsOpen} onClick={()=>setToolsOpen(x=>!x)}>{toolsOpen?'Close':'View'}</button>
-    </>}{enemyRange&&threatUnit&&<div className="px42-threat-key" aria-label={`${unitName(threatUnit)} possible movement and spell reach`} data-tip="Possible reach from public movement, terrain, statuses and ready spells. Spell reach includes areas affected after any legal move; it is not a committed attack or guaranteed damage."><strong>{unitName(threatUnit)}</strong><span><i/>Move</span><span className="px42-threat-spell"><i/>{enemyRange.readySpells?'Spell reach':'No ready spell'}</span>{pinnedEnemy&&<span>Pick a spell to attack</span>}{pinnedEnemy&&<button type="button" aria-label="Clear enemy range" onClick={()=>{setPinnedEnemy(null);setRangeFocus(null);setHovered(null)}}>×</button>}</div>}{canInteract&&!inspecting&&!enemyRange&&<div className={`px16-range-key is-${kind}`} aria-label={kind==='move'?'Tinted area: reachable movement':'Gold edge: cast reach. Stripes: affected area'}><i/>{kind==='move'?'Move reach':'Cast reach'}{kind==='cast'&&spellFootprint.length>0&&<span><i/>Effect</span>}</div>}{!viewingExchange&&inspecting&&intents.length>0&&<div className="px-npc-tools" aria-label="Inspect elemental inhabitants">{intents.length===1?<button type="button" aria-pressed={inspectedNpc===intents[0].id} onClick={()=>inspectCreature(intents[0].id)}>{intents[0].phase==='pulse'?'◆':'◇'} {intents[0].name}</button>:<select aria-label="Inspect an elemental inhabitant" value={inspectedNpc||''} onChange={event=>event.target.value?inspectCreature(event.target.value):setInspectedNpc(null)}><option value="">Creatures · {intents.length}</option>{intents.map(intent=><option key={intent.id} value={intent.id}>{intent.name} · {intent.phase==='pulse'?'acts':'rests'}</option>)}</select>}</div>}{frameEncounter&&!viewingExchange&&<>{inspecting&&<strong className="bm-ground-mode">Ground · rounds left</strong>}<TeamKey totals={totals} locked={teamLock} focus={showTeam} toggle={lockTeam}/></>}<div className="px-camera-tools" role="group" aria-label="Battlefield view">
+    </>}{enemyRange&&threatUnit&&<div className="px42-threat-key" aria-label={`${unitName(threatUnit)} possible movement and spell reach`} data-tip="Possible reach from public movement, terrain, statuses and ready spells. Spell reach includes areas affected after any legal move; it is not a committed attack or guaranteed damage."><strong>{unitName(threatUnit)}</strong><span><i/>Move</span><span className="px42-threat-spell"><i/>{enemyRange.readySpells?'Spell reach':'No ready spell'}</span>{pinnedEnemy&&<span>Click away to close</span>}{pinnedEnemy&&<button type="button" aria-label="Clear enemy range" onClick={()=>{setPinnedEnemy(null);setRangeFocus(null);setHovered(null)}}>×</button>}</div>}{(showReach||showArea||shadeKey)&&<div className={`px16-range-key is-${kind}`} aria-label="Map key">
+       {showReach&&<span className="hx-reach-label"><i/>{kind==='move'?'Move':'Aim'}</span>}
+       {showArea&&<span className="hx-area-label"><i/>Area</span>}
+       {shadeKey&&<span className="hx-time-key" data-tip={durationGuide} aria-label="Deeper colour lasts longer">{[3,2,1].map(n=><b key={n} style={{backgroundColor:'rgba(105,215,255,'+.66*effectOpacity(n)+')'}}>{n}</b>)} turns</span>}
+     </div>}{!viewingExchange&&inspecting&&intents.length>0&&<div className="px-npc-tools" aria-label="Inspect elemental inhabitants">{intents.length===1?<button type="button" aria-pressed={inspectedNpc===intents[0].id} onClick={()=>inspectCreature(intents[0].id)}>{intents[0].phase==='pulse'?'◆':'◇'} {intents[0].name}</button>:<select aria-label="Inspect an elemental inhabitant" value={inspectedNpc||''} onChange={event=>event.target.value?inspectCreature(event.target.value):setInspectedNpc(null)}><option value="">Creatures · {intents.length}</option>{intents.map(intent=><option key={intent.id} value={intent.id}>{intent.name} · {intent.phase==='pulse'?'acts':'rests'}</option>)}</select>}</div>}{frameEncounter&&!viewingExchange&&<>{inspecting&&<strong className="bm-ground-mode">Ground · rounds left</strong>}<TeamKey totals={totals} locked={teamLock} focus={showTeam} toggle={lockTeam}/></>}<div className="px-camera-tools" role="group" aria-label="Battlefield view">
       {!viewingExchange&&<button type="button" aria-pressed={inspecting} className={frameEncounter?'bm-inspect':undefined} aria-label="Inspect terrain and characters without giving orders" data-tip={inspecting?'Return to planning':'Inspect terrain and effects · numbers show rounds left'} onClick={()=>{setInspecting(value=>!value);setInspectedNpc(null);setInspectedUnit(null);setPinnedEnemy(null);previewCell(null)}}>{frameEncounter?<><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path fill="none" stroke="currentColor" strokeWidth="1.5" d="M1 5 8 1 15 5 8 9Z M1 8 8 12 15 8 M1 11 8 15 15 11"/></svg><b>{inspecting?'Done':'Ground'}</b></>:<>⌕ <span>Inspect</span></>}</button>}
       {frameEncounter&&<div className="hx-scale"><button type="button" aria-label="Smaller hexes" data-tip="Zoom out · Mouse wheel down" disabled={!zoom} onClick={()=>magnify(1.22)}>−</button><button type="button" aria-label="Larger hexes" data-tip="Zoom in · Mouse wheel up" disabled={lens.scale<=CLOSE_SCALE} onClick={()=>magnify(1/1.22)}>+</button></div>}
       {viewingExchange&&detached&&(!frameEncounter||toolsOpen)&&<button type="button" aria-label="Follow the action" data-tip="Resume following the action" onClick={()=>setDetached(false)}>◎ Follow</button>}
@@ -752,6 +801,10 @@ export default function PixelBattlefieldV16({onBack,planning,studying,trace,trac
       }} onPointerDown={pointerDown} onPointerMove={pointerMove} data-panning={panning||undefined} data-following={viewingExchange&&!detached||undefined} onPointerUp={finishPan} onPointerCancel={finishPan} onLostPointerCapture={event=>{if(drag.current?.moved)finishPan(event)}} onClickCapture={event=>{if(dragged.current&&event.detail>0){dragged.current=false;event.stopPropagation();event.preventDefault()}}} onPointerLeave={event=>{if(!event.currentTarget.hasPointerCapture(event.pointerId)){drag.current=null;if(event.pointerType==='mouse')previewCell(null)}}}>
         <defs>
           <HighlandPaints uid={instance}/>
+          <pattern id={instance+'-blast'} width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(32)">
+            <path d="M2 0V7" stroke="#142338" strokeOpacity=".44" strokeWidth="1.7"/>
+            <path d="M2 0V7" stroke="#fff9dc" strokeOpacity=".74" strokeWidth=".94"/>
+          </pattern>
           {!frameEncounter&&Object.entries(WORLD_SURFACES).flatMap(([biome,frame])=>[0,1,2].map(phase=>(
             <pattern key={biome+phase} id={`${instance}-world-${biome}${phase||''}`} width="176" height="120"
               patternTransform={`translate(${phase*27+frame} ${phase*19+frame})`} patternUnits="userSpaceOnUse" overflow="hidden">
@@ -764,31 +817,46 @@ export default function PixelBattlefieldV16({onBack,planning,studying,trace,trac
         <path className="px24-land-shadow" aria-hidden="true" pointerEvents="none" transform="translate(12 24)" d={state.cells.map(cell=>{const at=ground(cell);return `M${hexPolygon(at.x,at.y,0).replaceAll(',','L')}Z`;}).join('')}/>
         {state.cells.slice().sort((a,b)=>ground(a).y-ground(b).y||ground(a).x-ground(b).x).map(finalCell=>{
           const cell=beforeImpact?previousCellIndex.get(key(finalCell))||finalCell:finalCell;
-          const at=top(cell,state),base=ground(cell),surface=terrainStyle(isIce(cell)?'ice':cell.terrain),substrate=biomeColors[cell.biome],field=hasField(cell),occupant=describedUnits.find(unit=>same(unit,cell)),isLegal=legal.has(key(cell))&&!(enemyRange&&kind==='move'),risk=kind==='move'?movementThreats.get(key(cell)):undefined;
+          const at=surfacePoint(cell,cell.height),surface=terrainStyle(isIce(cell)?'ice':cell.terrain),substrate=biomeColors[cell.biome],field=hasField(cell),occupant=describedUnits.find(unit=>same(unit,cell)),isLegal=showReach&&legal.has(key(cell)),risk=kind==='move'?movementThreats.get(key(cell)):undefined;
 
-          return <g key={key(cell)} data-biome={cell.biome} data-field={field?cell.terrain:undefined} data-pool={cell.ttl!==undefined&&cell.ttl>0?true:undefined}>
+          const painted=cell.ttl&&cell.ttl>0?groundNote(cell,towerMix):null;
+          const blast=showArea&&affected.has(key(cell));
+          return <g key={key(cell)} data-floor={key(cell)} data-turns={cell.ttl} data-height={cell.height} data-ground={painted?.stamp} data-biome={cell.biome} data-field={field?cell.terrain:undefined} data-pool={cell.ttl!==undefined&&cell.ttl>0?true:undefined}>
             <g aria-hidden="true" pointerEvents="none" shapeRendering="crispEdges" transform={`translate(${at.x} ${at.y}) scale(${TILE_SCALE})`}>
               {exposedCliffs(cell,state.cells).map(face=><CliffArtV24 key={face.edge} cell={cell} face={face}/>)}
               <g><polygon className="td-substrate" points={silhouette} fill={substrate.top} stroke={substrate.top} strokeWidth=".6"/><HighlandGround uid={instance} at={at} biome={cell.biome} edges={groundRims.get(key(cell))} spell={field} hex={silhouette}/>{!frameEncounter&&<><polygon className="px24-ground-texture" data-quiet={!!(isLegal||occupant||field)} points={silhouette} fill={`url(#${instance}-world-${cell.biome}${Math.abs(cell.q-cell.r*2)%3||''})`} opacity={(cell.biome==='water'?.5:cell.biome==='forest'?.42:.3)*(compactWorld?.55:1)}/>{!field&&<polygon className="hex-soil" points={silhouette} fill={land.wash} fillOpacity={cell.biome==='water'?.08:land.id===6?.35:.18}/>}<GroundDetailsV24 cell={cell} edges={groundRims.get(key(cell))} live={zoom&&!viewingExchange}/></>}<polygon points={silhouette} className="px-world-grid"/>
+                {showReach&&!isLegal&&!painted&&!blast&&<polygon className="hx-outside" points={silhouette}/>}
+                {cell.height>0&&<path d="M-44 15L0 30L44 15" className="hx-ledge"/>}
+                <g className="hx-timed-ground" opacity={cell.ttl?effectOpacity(cell.ttl):1}>
                 {field&&<polygon className="px-field-tint" points={silhouette} fill={surface.top} fillOpacity=".38" stroke={surface.mark} strokeWidth="2" strokeDasharray="4 3"/>}
-                <TerrainMaterialArt cell={cell} edges={(beforeImpact?previousEdges:finalEdges).get(key(cell))} change={activeResolution&&!beforeImpact?terrainTransition(previousCellIndex.get(key(cell)),cell):null} animate={zoom&&(activeResolution?phase==='impact'||phase==='settle':liveMaterials.has(key(cell)))}/><ElementSurface cell={cell} occupied={!!occupant} animate={zoom&&(activeResolution?phase==='impact'||phase==='settle':liveMaterials.has(key(cell)))}/>{liveMaterials.has(key(cell))&&<PlanningElementV45 cell={cell}/>}{accents.has(key(cell))&&<FieldAccent cell={cell} occupied={!!occupant} live={zoom&&!tacticalOverview}/>}<EndgameTile zone={shownEndgame} point={cell}/>
+                {painted&&<polygon className="hx-pool" points={silhouette} style={{'--material':painted.color} as CSSProperties}/>}
+                <TerrainMaterialArt cell={cell} edges={(beforeImpact?previousEdges:finalEdges).get(key(cell))} change={activeResolution&&!beforeImpact?terrainTransition(previousCellIndex.get(key(cell)),cell):null} animate={zoom&&(activeResolution?phase==='impact'||phase==='settle':liveMaterials.has(key(cell)))}/><ElementSurface cell={cell} occupied={!!occupant} animate={zoom&&(activeResolution?phase==='impact'||phase==='settle':liveMaterials.has(key(cell)))}/>{liveMaterials.has(key(cell))&&<PlanningElementV45 cell={cell}/>}{accents.has(key(cell))&&<FieldAccent cell={cell} occupied={!!occupant} live={zoom&&!tacticalOverview}/>}</g><EndgameTile zone={shownEndgame} point={cell}/>
                 {frameEncounter&&cell.biome==='forest'&&(inspecting||isLegal||!!occupant||activeCell&&same(activeCell,cell))&&<g data-forest-cover="1" pointerEvents="none" transform="translate(-29 9)"><path d="M-6-6H6V0L4 4 0 7-4 4-6 0Z" fill="#204036" stroke="#aadbaa" strokeWidth="1.4"/><path d="M-2-2H1V3" stroke="#d4ecc0" fill="none" strokeWidth="1.6"/></g>}
                 {cell.well&&(() =>{const holder=(beforeImpact&&previousState?previousState.units:state.units).find(unit=>alive(unit)&&same(unit,cell));if(frameEncounter)return !holder&&!field&&!inspecting&&!(kind==='move'&&legal.has(key(cell)))&&!(activeCell&&same(activeCell,cell))?<path d="M-1 -9H6L1 -2H6L-5 10 -2 2H-7Z" fill="#ffdf91" stroke="#674b27" strokeWidth="1.2"/>:null;
                   return <>{!holder&&!field&&<Scenery source={provinceArt(land,'stone')} index={5} size={44} ground={-8}/>}<PixelWell owner={holder?.owner} color={holder?unitColor(holder):undefined} occupied={!!holder}/></>})()}
                 {!viewingExchange&&(inspecting||activeCell&&same(activeCell,cell))&&!isIce(cell)&&cell.terrain!=='plain'&&(field||cell.biome==='earth'||cell.biome==='water')&&<g className="px-field-rune" style={{color:surface.mark}} opacity={occupant||cell.well?0.56:0.85}><PixelRune terrain={isIce(cell)?'black_ice':cell.terrain}/></g>}
                 {(!frameEncounter||inspecting)&&cell.terrain!=='plain'&&cell.ttl!==undefined&&Array.from({length:Math.min(4,cell.ttl)},(_,index)=><rect key={index} x={-3*Math.min(4,cell.ttl!)+index*6} y="27" width="4" height="2" fill={surface.mark}/>)}
-                {isLegal&&<><polygon className={`px-target px-target-${kind}`} data-landing-risk={risk?.blocked?'blocked':risk?.contested?'contested':undefined} points={silhouette} fill={risk?.blocked?'#a94230':risk?.contested?'#b07a1e':kind==='move'?'#277c79':'#efc657'} fillOpacity={risk?.blocked||risk?.contested?'.2':'.08'} stroke={risk?.blocked?'#a94230':risk?.contested?'#8a5d14':kind==='move'?'#277c79':'#9c6519'} strokeOpacity=".7" strokeWidth="1"/>{!frameEncounter&&(risk?.blocked||risk?.contested)?<text className="px-landing-risk" y="12" fill={risk.blocked?'#842d21':'#684509'}>{risk.blocked?'×':'?'}</text>:!occupant&&activeCell&&same(activeCell,cell)&&<circle className="px-range-dot" cy="8" r="3" fill={kind==='move'?'#1c5e5c':'#6b4619'} stroke="#fff3ce" strokeWidth="1.2"/>}</>}
+                {isLegal&&<polygon className={`px-target px-target-${kind}`} data-landing-risk={risk?.blocked?'blocked':risk?.contested?'contested':undefined} points={silhouette}/>}
+                {isLegal&&kind==='move'&&(risk?.blocked||risk?.contested)&&!occupant&&<g className="hx-risk" transform="translate(0 -14)">
+                  <circle r="5" fill="#351b21" stroke={risk.blocked?'#ff8b79':'#ffe285'} strokeWidth="1"/>
+                  <path d={risk.blocked?'M-2-2L2 2M2-2L-2 2':'M0-3V.5M0 2V3'} stroke={risk.blocked?'#ff8b79':'#ffe285'} strokeWidth="1.7"/>
+                </g>}
                 {!viewingExchange&&!inspecting&&sharedMarks?.has(key(cell))&&(()=>{
                   const mark=sharedMarks.get(key(cell))!;
                   const uncertain=mark.rule==='Scouted target · effect unknown';
+                  const lifetime=uncertain?undefined:projected.get(key(cell))?.ttl;
                   const stroke=uncertain?'#784106':mark.danger?'#952b21':mark.mix?'#473c23':'#23464b';
                   return <g pointerEvents="none" data-team-field={mark.name} data-team-danger={mark.danger} data-origin={intentSource(mark)}>
-                    <polygon points={silhouette} transform={frameEncounter?undefined:"scale(.89)"} fill={mark.color} fillOpacity={planning?mark.danger?.35:mark.mix?.29:.2:mark.mix?.62:.35} stroke={stroke} strokeWidth={planning&&!mark.danger?1.55:mark.mix||mark.danger?3:1.75} strokeDasharray={uncertain?'7 3':mark.mix||mark.danger?undefined:'6 4'}/>
+                    <polygon points={silhouette} data-team-rounds={lifetime} opacity={blast&&!mark.danger&&!uncertain?.16:lifetime?effectOpacity(lifetime):1} transform={frameEncounter?undefined:"scale(.89)"} fill={mark.color} fillOpacity={planning?mark.danger?.35:mark.mix?.29:.2:mark.mix?.62:.35} stroke={stroke} strokeWidth={planning&&!mark.danger?1.55:mark.mix||mark.danger?3:1.75} strokeDasharray={uncertain?'7 3':mark.mix||mark.danger?undefined:'6 4'}/>
                     {towerMix&&mark.center&&mark.mix&&mark.ingredients&&combinationFor(mark.ingredients)?<g transform="translate(-36,-7) scale(.43)"><FieldRune mix={combinationFor(mark.ingredients)!}/></g>:mark.center&&<path d="M0 -20 L9 -13 L0 -6 L-9 -13 Z" fill={mark.meeting?'#ffde72':'#fff8df'} stroke={stroke} strokeWidth="2.5"/>}
                     {mark.danger&&(!guide||occupant?.owner===player||mark.center&&!occupant)&&<g className="bm-target-alert" transform="translate(30,-9)"><circle r="10" fill={stroke}/><text textAnchor="middle" y="6" fill="#fff6e2" fontSize="18" fontWeight="bold">{uncertain?'?':'!'}</text></g>}
                   </g>
                 })()}
-                {!inspecting&&affected.has(key(cell))&&(()=>{const predicted=guide?.meeting?undefined:forecastCells.get(key(cell));return <g data-forecast-tile={formatTile(cell)} data-forecast-field={predicted?.field}><polygon className="px-area-preview" points={silhouette} fill={guide?.meeting?"#ffe68a":predicted?.color||spellColor(spellId,selectedUnit?champion(selectedUnit.championId).element:'light')} fillOpacity={focusedSpell&&aimTarget?({centre:.4,inner:.23,rim:.11,precision:.29}[focusZone(focusedSpell,aimTarget,cell)]):.29} data-focus-zone={focusedSpell&&aimTarget?focusZone(focusedSpell,aimTarget,cell):undefined} stroke="#fff3ce" strokeWidth="1.5"/>{!frameEncounter&&<polygon points={silhouette} fill={`url(#${instance}-area)`} stroke="none"/>}{!frameEncounter&&predicted&&zoom&&aimTarget&&same(aimTarget,cell)&&<g className="px-field-forecast-marker" transform={`translate(0 19) scale(${Math.max(1,screenScale/TILE_SCALE)})`}><title>{`Planned ${predicted.name}: ${predicted.shortRule}`}</title><rect x="-10" y="-8" width="20" height="16" rx="2" fill="#fff7e0" stroke="#2c2519" strokeWidth="1"/><text y="4" fill="#2c2519">{predicted.symbol}</text></g>}</g>})()}
+                {blast&&(()=>{const predicted=forecastAt(key(cell)),rounds=predicted?.rounds;return <g data-forecast-tile={formatTile(cell)} data-field-rounds={rounds} data-forecast-field={predicted?.field}><polygon className="px-area-preview" points={silhouette} opacity={rounds===undefined?1:effectOpacity(rounds)} fill={guide?.meeting?"#ffe68a":predicted?.color||spellColor(spellId,selectedUnit?champion(selectedUnit.championId).element:'light')} fillOpacity={rounds!==undefined?.62:focusedSpell&&aimTarget?({centre:.4,inner:.23,rim:.11,precision:.29}[focusZone(focusedSpell,aimTarget,cell)]):.29} data-focus-zone={focusedSpell&&aimTarget?focusZone(focusedSpell,aimTarget,cell):undefined} stroke="#fff3ce" strokeWidth="1.5"/><polygon className="hx-area-hatch" points={silhouette} fill={`url(#${instance}-blast)`} stroke="none"/>{!frameEncounter&&predicted&&zoom&&aimTarget&&same(aimTarget,cell)&&<g className="px-field-forecast-marker" transform={`translate(0 19) scale(${Math.max(1,screenScale/TILE_SCALE)})`}><title>{`Planned ${predicted.name}: ${predicted.shortRule}`}</title><rect x="-10" y="-8" width="20" height="16" rx="2" fill="#fff7e0" stroke="#2c2519" strokeWidth="1"/><text y="4" fill="#2c2519">{predicted.symbol}</text></g>}</g>})()}
+                {isLegal&&!(kind==='move'&&(occupant||risk?.blocked||risk?.contested))&&<g className="hx-reach-mark" data-mark={kind}
+                  transform={`translate(${occupant?29:0} ${occupant?-9:-19}) scale(${Math.min(1.38,Math.max(.82,screenScale*.58))})`}>
+                  {kind==='move'?<circle r="3.15"/>:<path d="M0-4.9 5 0 0 4.9-5 0Z"/>}
+                </g>}
                 {activeResolution&&castAreas.filter(cast=>cast.cells.some(point=>same(point,cell))).map(({event,spell},index)=><g key={`${event.unitId}-${index}`} className="px-spell-impact" data-playback-effect="impact" data-cast-unit={event.unitId} data-cast-spell={event.spellId} data-effect-cell={key(cell)} style={{'--px-cast-color':spellColor(event.spellId,'light'),'--px-impact-delay':`${PHASE_MS.impact}ms`} as CSSProperties}><polygon className="px-impact-fill" points={silhouette} fill="var(--px-cast-color)"/><polygon className="px-impact-edge" points={silhouette} fill="none" stroke="#fff3ce" strokeWidth="3"/>{event.to&&same(event.to,cell)?<g transform="scale(1.2)"><ElementImpact element={spell.element} ice={!!spell.freeze} branch={spell.branch}/></g>:castAccents.get(event.unitId)?.has(key(cell))?<ElementWake element={spell.element}/>:null}</g>)}
                 {activeResolution&&clashAreas.filter(clash=>clash.cells.some(point=>same(point,cell))).map(({event},index)=><g key={`clash-${index}`} className="px-spell-impact px-v16-clash-area" data-playback-effect="impact" data-clash-field={event.terrain} data-effect-cell={key(cell)} style={{'--px-cast-color':combinationFor(event.elements||[])?.color||'#d9ead4','--px-impact-delay':`${PHASE_MS.impact}ms`} as CSSProperties}><polygon className="px-impact-fill" points={silhouette} fill="var(--px-cast-color)"/><polygon className="px-impact-edge" points={silhouette} fill="none" stroke="#fff3ce"/></g>)}
               </g>
@@ -796,16 +864,27 @@ export default function PixelBattlefieldV16({onBack,planning,studying,trace,trac
 
           </g>;
         })}
-        {enemyRange&&<EnemyThreatOverlayV42 preview={enemyRange} heightAt={point=>cellIndex.get(key(point))?.height??0}/>}
-        <g className="px22-field-regions" data-active-fields={fieldsHere.length} aria-hidden="true">{(beforeImpact?previousFields:finalFields).map(region=><g key={region.id} className="px22-field-region" data-field-material={region.material} data-surface={terrainMaterial(region.cells[0])} data-field-cells={region.cells.length} style={{'--field-color':region.color} as CSSProperties}><path className="px22-field-outline" d={region.path}/><path className="px22-field-edge" d={region.path}/></g>)}</g>
-        {activeResolution&&<g key={`contours-${eventKey}`} className="px22-impact-contours" aria-hidden="true">{[...castAreas,...clashAreas].map(({event,cells},index)=>{const path=rangeBoundaryPath(cells,point=>cellIndex.get(key(point))?.height??0);return path?<g key={index} className="px22-impact-contour" data-playback-effect="impact" data-impact-outline={event.kind==='clash'?event.terrain:event.spellId} data-impact-area={cells.length}><path className="px22-field-outline" d={path}/><path className="px22-field-edge" d={path}/></g>:null})}</g>}
-        <EndgameBorders current={endgameEdges.current} next={endgameEdges.next}/>{!viewingExchange&&((!frameEncounter&&state.round===1)||inspecting)&&deploymentZones.map(zone=>{const points=zone.tiles.filter(point=>cellIndex.has(key(point)));if(!points.length)return null;const anchor=top(points[Math.floor(points.length/2)],state);return <g key={zone.label} className="px17-deployment" data-deployment-zone={zone.label} aria-hidden="true" pointerEvents="none">{points.map(point=>{const at=top(point,state);return <polygon key={key(point)} points={hexPolygon(at.x,at.y,8)} fill={zone.color} fillOpacity=".07" stroke={zone.color} strokeWidth="2" strokeDasharray="5 5"/>})}<g transform={`translate(${anchor.x} ${anchor.y+55}) scale(${Math.max(1,screenScale*.85)})`}><text y="4" fill={zone.color}>{zone.label}</text></g></g>})}
+        {enemyRange&&<EnemyThreatOverlayV42 preview={enemyRange} heightAt={heightAt}/>}
+        <g className="px22-field-regions" data-active-fields={fieldsHere.length} aria-hidden="true">
+          {fieldsHere.map((region,i)=>{
+            const cut=instance+'-pool-'+i,note=fieldNote(region.material,towerMix);
+            return <g key={region.id} className="px22-field-region" data-field-material={region.material} data-ground={note.stamp} data-surface={terrainMaterial(region.cells[0])} data-field-cells={region.cells.length} style={{'--field-color':note.color} as CSSProperties}>
+              <clipPath id={cut}>{region.cells.map(cell=><polygon key={key(cell)} points={faces.get(key(cell))?.floor}/>)}</clipPath>
+              <g clipPath={`url(#${cut})`}>
+                <path className="px22-field-outline" d={region.path}/>
+                <path className="px22-field-edge" d={region.path}/>
+              </g>
+            </g>
+          })}
+        </g>
+        {activeResolution&&<g key={`contours-${eventKey}`} className="px22-impact-contours" aria-hidden="true">{[...castAreas,...clashAreas].map(({event,cells},index)=>{const path=rangeBoundaryPath(cells,heightAt);return path?<g key={index} className="px22-impact-contour" data-playback-effect="impact" data-impact-outline={event.kind==='clash'?event.terrain:event.spellId} data-impact-area={cells.length}><path className="px22-field-outline" d={path}/><path className="px22-field-edge" d={path}/></g>:null})}</g>}
+        <EndgameBorders current={endgameEdges.current} next={endgameEdges.next}/>{!viewingExchange&&((!frameEncounter&&state.round===1)||inspecting)&&deploymentZones.map(zone=>{const points=zone.tiles.filter(point=>cellIndex.has(key(point)));if(!points.length)return null;const anchor=top(points[Math.floor(points.length/2)],state);return <g key={zone.label} className="px17-deployment" data-deployment-zone={zone.label} aria-hidden="true" pointerEvents="none">{points.map(point=>{const at=top(point,state);return <polygon key={key(point)} points={visibleHex(point,heightAt,8)} fill={zone.color} fillOpacity=".07" stroke={zone.color} strokeWidth="2" strokeDasharray="5 5"/>})}<g transform={`translate(${anchor.x} ${anchor.y+55}) scale(${Math.max(1,screenScale*.85)})`}><text y="4" fill={zone.color}>{zone.label}</text></g></g>})}
         {rangeEdge&&<g className={`px16-range-boundary is-${kind}`} aria-hidden="true" pointerEvents="none" data-range-boundary={kind}><path className="px16-range-shadow" d={rangeEdge}/><path className="px16-range-edge" d={rangeEdge}/></g>}
         {effectEdge&&(!planning?.contact||spellFootprint.length!==planning.cells.length)&&<g className="px16-effect-boundary" aria-hidden="true" pointerEvents="none" data-effect-boundary={spellFootprint.length}><path className="px16-range-shadow" d={effectEdge}/><path className="px16-effect-edge" d={effectEdge}/></g>}
-        {focusedSpell&&aimTarget&&<FocusedAreaV42 spell={focusedSpell} aim={aimTarget} cells={spellFootprint.map(point=>({...point,height:cellIndex.get(key(point))?.height??0}))}/>}
+        {showArea&&focusedSpell&&aimTarget&&<FocusedAreaV42 heightAt={heightAt} spell={focusedSpell} aim={aimTarget} cells={spellFootprint.map(point=>({...point,height:cellIndex.get(key(point))?.height??0}))}/>}
         {activeResolution&&<g key={`contacts-${eventKey}`} aria-hidden="true" pointerEvents="none">{contacts.map(contact=>{const at=top(contact.point,state);return <g key={contact.id} className={`px-ground-contact is-${contact.material}`} data-ground-contact={contact.material} data-contact-unit={contact.unitId} data-contact-at={contact.atMs} transform={`translate(${at.x} ${at.y+2}) scale(${contact.weight})`} style={{'--contact-delay':`${contact.atMs}ms`} as CSSProperties}>{contact.material==='water'&&<ellipse className="px-contact-ring" rx="22" ry="8"/>}{[-1,1].flatMap((side)=>[0,1].map(index=><path key={`${side}-${index}`} className="px-contact-particle" d={contact.material==='leaf'?'M-3 0 1-3 4-2 1 2-2 3Z':contact.material==='ice'?'M0-4 2 0 0 3-2 0Z':'M-2-3H2V1H-2Z'} style={{'--contact-x':`${side*(17+index*11)}px`,'--contact-y':`${-7-index*6}px`,'--contact-spin':`${side*(contact.material==='leaf'?45:12)}deg`} as CSSProperties}/>))}</g>;})}</g>}
         {cuePath&&<TravelMarks route={cuePath}/>}
-        {!inspecting&&hoverRoute&&selectedUnit&&!cuePath&&<g aria-hidden="true" pointerEvents="none" data-route-effort={hoverEffort} data-route-hexes={hoverRoute.length}><polyline className="px-v8-route-hover" points={[selectedUnit,...hoverRoute].map(point=>{const p=top(point,state);return `${p.x},${p.y}`}).join(' ')}/><polyline className="px-v8-route-ink" points={[selectedUnit,...hoverRoute].map(point=>{const p=top(point,state);return `${p.x},${p.y}`}).join(' ')}/>{hoverRoute.some(isIce)&&(()=>{const p=top(hoverRoute[hoverRoute.length-1],state);return <path className="px-v8-slide-stop" transform={`translate(${p.x} ${p.y})`} d="M-9-6H9V6H-9ZM-4-9V9M4-9V9"/>})()}</g>}
+        {showReach&&hoverRoute&&selectedUnit&&!cuePath&&<g aria-hidden="true" pointerEvents="none" data-route-effort={hoverEffort} data-route-hexes={hoverRoute.length}><polyline className="px-v8-route-hover" points={[selectedUnit,...hoverRoute].map(point=>{const p=top(point,state);return `${p.x},${p.y}`}).join(' ')}/><polyline className="px-v8-route-ink" points={[selectedUnit,...hoverRoute].map(point=>{const p=top(point,state);return `${p.x},${p.y}`}).join(' ')}/>{hoverRoute.some(isIce)&&(()=>{const p=top(hoverRoute[hoverRoute.length-1],state);return <path className="px-v8-slide-stop" transform={`translate(${p.x} ${p.y})`} d="M-9-6H9V6H-9ZM-4-9V9M4-9V9"/>})()}</g>}
         {/* Intent lines are ground ink. A teammate crossing the line must keep a clear silhouette. */}
         <g className="px-orders" data-show-trail={castFocus?.locked||undefined} aria-hidden="true" pointerEvents="none">{orders.map(order=>{const unit=livingUnits.find(entry=>entry.id===order.unitId);if(!unit)return null;const destination=top(order.move||unit,state),number=state.units.filter(entry=>entry.owner===unit.owner).findIndex(entry=>entry.id===unit.id)+1,color=spellColor(order.spellId,champion(unit.championId).element),isSelected=unit.id===selected,related=forecast?.clashes?.some(clash=>!!selected&&clash.participants.includes(selected)&&clash.participants.includes(unit.id));const route=[unit,...(order.move?movementPath(motionState,unit.id,order.move)||[order.move]:[])].map(point=>top(point,state));return <g key={unit.id} className={`px-queued-order${isSelected?' is-selected':related?' is-related':' is-secondary'}${isSelected&&selectedMovement?.blocked?' is-blocked':isSelected&&selectedMovement?.contested?' is-contested':''}`} data-order-unit={unit.id} data-order-control={canCommand(unit)?'local':'ally'}>
           {order.move&&<><polyline className="px-move-path-shadow" points={route.map(point=>`${point.x},${point.y}`).join(' ')}/><polyline className="px-move-path" points={route.map(point=>`${point.x},${point.y}`).join(' ')}/><g transform={`translate(${destination.x} ${destination.y})`}><path d="M-20-4-10-10h20l10 6v8l-10 6h-20l-10-6Z" fill="#fff3ce" fillOpacity=".4" stroke="#1c5e5c" strokeWidth="2" strokeDasharray="4 3"/><text className="px-order-number" y="4">{number}</text></g></>}
@@ -825,10 +904,10 @@ export default function PixelBattlefieldV16({onBack,planning,studying,trace,trac
         {planning&&!viewingExchange&&!inspecting&&showOrders&&<g data-plan-layer={planning.focus??''} aria-hidden="true" pointerEvents="none">
          {planning.cells.length>0&&(planning.contact||studying||planning.focus!==selected)&&(()=>{
            const c=planning.contact,tint=c?fieldNote(c.id,true).color:planning.card?.actor.spell?groundColors[planning.card.actor.spell.element]:'#c7e9ff';
-           const outline=rangeBoundaryPath(planning.cells,p=>cellIndex.get(key(p))?.height??0);
+           const outline=rangeBoundaryPath(planning.cells,heightAt);
            return <g data-plan-field={c?.id??'aim'} data-plan-cells={planning.cells.length}>
             <path d={outline} fill="none" stroke="#142631" vectorEffect="non-scaling-stroke" strokeWidth="5"/>
-            <path d={outline} fill={tint} fillOpacity=".095" stroke={tint} vectorEffect="non-scaling-stroke" strokeWidth="2.6" strokeDasharray="9 4" strokeLinejoin="round"/>
+            <path d={outline} fill="none" stroke={tint} vectorEffect="non-scaling-stroke" strokeWidth="2.6" strokeDasharray="9 4" strokeLinejoin="round"/>
            </g>;
          })()}
          {planning.actors.filter(a=>a.side!=='foe').map(a=>{
@@ -869,8 +948,8 @@ export default function PixelBattlefieldV16({onBack,planning,studying,trace,trac
         </g>}
         {showTraces&&trace&&zoom&&<g data-trace-paths={trace.contact?.kind??'single'} aria-hidden="true" pointerEvents="none">
           {tracedTiles.map(tile=>{
-            const p=top(tile,state),centre=trace.contact?.center??trace.actors[0]?.stop;
-            return <polygon key={key(tile)} points={hexPolygon(p.x,p.y,5)} fill="#fff5a8" fillOpacity=".08" stroke="#fff4bc" strokeWidth={centre&&same(centre,tile)?5:1.35} vectorEffect="non-scaling-stroke" strokeDasharray={centre&&same(centre,tile)?undefined:'4 5'}/>;
+            const centre=trace.contact?.center??trace.actors[0]?.stop;
+            return <polygon key={key(tile)} points={visibleHex(tile,heightAt,5)} fill="#fff5a8" fillOpacity=".08" stroke="#fff4bc" strokeWidth={centre&&same(centre,tile)?5:1.35} vectorEffect="non-scaling-stroke" strokeDasharray={centre&&same(centre,tile)?undefined:'4 5'}/>;
           })}
           {trace.actors.filter(a=>trace.actors.length<=3||a.id===trace.focus||a.meeting).sort((a,b)=>Number(a.id===trace.focus)-Number(b.id===trace.focus)).map(actor=>{
             const source=top(actor.release,state),origin=top(actor.origin,state),team=SIDES[actor.side];
@@ -891,7 +970,7 @@ export default function PixelBattlefieldV16({onBack,planning,studying,trace,trac
             </g>
           })}
         </g>}
-        {!viewingExchange&&<g aria-hidden="true" pointerEvents="none">{intents.filter(intent=>inspectedNpc?intent.id===inspectedNpc:intent.phase==='pulse').flatMap(intent=>intent.area.map(point=>{const at=top(point,state);return <polygon key={`${intent.id}-${key(point)}`} className={`px-npc-telegraph${intent.phase==='pulse'?' is-pulse':''}`} data-inhabitant-footprint={intent.id} points={hexPolygon(at.x,at.y,7)}/>;}))}</g>}
+        {!viewingExchange&&<g aria-hidden="true" pointerEvents="none">{intents.filter(intent=>inspectedNpc?intent.id===inspectedNpc:intent.phase==='pulse').flatMap(intent=>intent.area.map(point=>{const at=top(point,state);return <polygon key={`${intent.id}-${key(point)}`} className={`px-npc-telegraph${intent.phase==='pulse'?' is-pulse':''}`} data-inhabitant-footprint={intent.id} points={visibleHex(point,heightAt,7)}/>;}))}</g>}
         {labels.length>0&&<GroundLabels items={labels} scale={screenScale} inspect={inspecting}/>}
         {planning?.contact?.meeting&&!guide?.meeting&&!inspecting&&(()=>{
           const center=flightPoint(planning.contact.meeting);
@@ -938,7 +1017,7 @@ export default function PixelBattlefieldV16({onBack,planning,studying,trace,trac
           return <g className={`px-selected-landing${blocked?' is-blocked':contested?' is-contested':''}`} data-selected-landing={formatTile(selectedMovement.target)} data-movement-effort={selectedMovement.effort} data-movement-budget={selectedMovement.budget} transform={`translate(${at.x+align*screenScale} ${at.y+screenScale*(conflict?-28:23)}) scale(${screenScale})`} aria-hidden="true" pointerEvents="none"><title>{`${formatTile(selectedMovement.target)}: ${selectedMovement.effort}/${selectedMovement.budget} movement${selectedMovement.slide?', includes Ice slide':''}. ${movementText(selectedMovement.reason||selectedMovement.contestedReason,selectedMovement.target)||'Queued landing.'}`}</title><rect x="-46" y="-10" width="92" height="20" rx="3"/><text y="4">{blocked?'× ':contested?'? ':selectedMovement.slide?'↠ ':''}{formatTile(selectedMovement.target)} · {landingAP===undefined?`${selectedMovement.effort}/${selectedMovement.budget}`:`${landingAP} AP`}</text>{selectedMovement.slide&&<path className="px-queued-slide-stop" transform={`translate(0 ${-23+10/screenScale})`} d="M-6-4H6V4H-6ZM-2-7V7M2-7V7"/>}</g>})()}
         {canInteract&&!inspecting&&!guide?.meeting&&forecast?.clashes?.map((clash,index)=>{const center=flightPoint(clash.meeting),compound=combinationFor(clash.elements);return <g key={index} data-planned-clash={compound?.name||clash.terrain} transform={`translate(${center.x} ${center.y})`} className="px16-planned-clash" aria-hidden="true" pointerEvents="none"><title>{`${compound?.name||'Elemental'} collision: these allied spells meet here before their aims.`}</title><path d="M0-20 26 0 0 20-26 0Z"/><path d="M-10-6 10 6M10-6-10 6"/><g transform={`translate(0 ${-27*screenScale}) scale(${screenScale})`}><rect x="-41" y="-10" width="82" height="19" rx="3"/><text y="3">{compound?.name||'Collision'}</text></g></g>})}
         {canInteract&&!inspecting&&kind==='cast'&&plannedOrigin&&(()=>{const at=top(forecast?.origin||plannedOrigin,state),moved=selectedUnit&&!same(selectedUnit,forecast?.origin||plannedOrigin);return <g data-cast-origin={formatTile(forecast?.origin||plannedOrigin)} className={`px16-cast-origin${moved?' is-planned':''}`} transform={`translate(${at.x} ${at.y+8})`} aria-hidden="true" pointerEvents="none"><title>{`Cast from ${formatTile(forecast?.origin||plannedOrigin)}${moved?' after moving':''}`}</title><ellipse rx="35" ry="15"/><path d="M-39 0h8M39 0h-8M0-20v8M0 20v-8"/></g>})()}
-        {canInteract&&aimTarget&&!guide?.meeting&&(!guide?.cue||!castFocus?.actor)&&!castFocus?.locked&&<g className="px-aim-reticle" aria-hidden="true" pointerEvents="none" transform={`translate(${top(aimTarget,state).x} ${top(aimTarget,state).y})`}><path d="M-31-6v-11h14M31-6v-11H17M-31 6v11h14M31 6v11H17" fill="none" stroke="#fff3ce" strokeWidth="7"/><path d="M-31-6v-11h14M31-6v-11H17M-31 6v11h14M31 6v11H17" fill="none" stroke="#2c2519" strokeWidth="3"/><path d="M-6 0H6M0-5V5" stroke="#2c2519" strokeWidth="2"/></g>}
+        {showArea&&aimTarget&&!guide?.meeting&&(!guide?.cue||!castFocus?.actor)&&!castFocus?.locked&&<g className="px-aim-reticle" aria-hidden="true" pointerEvents="none" transform={`translate(${top(aimTarget,state).x} ${top(aimTarget,state).y})`}><path d="M-31-6v-11h14M31-6v-11H17M-31 6v11h14M31 6v11H17" fill="none" stroke="#fff3ce" strokeWidth="7"/><path d="M-31-6v-11h14M31-6v-11H17M-31 6v11h14M31 6v11H17" fill="none" stroke="#2c2519" strokeWidth="3"/><path d="M-6 0H6M0-5V5" stroke="#2c2519" strokeWidth="2"/></g>}
         {activeResolution&&<g key={`effects-${eventKey}`} className="px-resolution" aria-hidden="true" pointerEvents="none">{feedbackEvents.map((event,index)=>{
           const point=eventCell(event,state,previousState);if(!point)return null;const at=top(point,state),unit=state.units.find(entry=>entry.id===event.unitId),element=event.spellId?getSpell(event.spellId).element:event.elements?.[0]||unit&&champion(unit.championId).element||'light',color=elementColors[element]||'#ead4a0';
           const style={'--px-event-delay':`${healthEventSet.has(event)?0:eventDelayMs(event,events)}ms`,'--px-effect':color} as CSSProperties;
@@ -1035,7 +1114,7 @@ export default function PixelBattlefieldV16({onBack,planning,studying,trace,trac
              <g transform={`translate(${meet.x} ${meet.y}) scale(${Math.min(2.4,screenScale)})`}><path d="M0 -19L6 -8 17 -13 11 -3 20 1 8 6 12 16 1 10 -10 17 -8 6 -20 2 -10 -4 -16 -14 -5 -8Z" fill="#ffda59" stroke="#432624" strokeWidth="2.7"/><path d="M-5 -5L5 5M-5 5L5 -5" stroke="#503320" strokeWidth="4"/></g>
             </g>
           })()}
-          {canInteract&&guide.cue&&!guide.meeting&&legal.has(key(guide.cue.at))&&(guide.cue.kind!=='move'||(!enemyRange&&(!hoverRoute||!!cuePath)))&&(()=>{
+          {showReach&&guide.cue&&!guide.meeting&&legal.has(key(guide.cue.at))&&(guide.cue.kind!=='move'||(!enemyRange&&(!hoverRoute||!!cuePath)))&&(()=>{
            const cue=guide.cue,at=top(cue.at,state),walk=cue.kind==='move';
            const tone=walk?'#6dffdd':cue.kind==='aid'?'#d8ff80':'#ffdf67';
            const near=walk&&cueSlot&&Math.hypot(cueSlot.x-at.x,cueSlot.y-at.y)<TILE_STEP_X*.26?cueSlot:at;
@@ -1096,29 +1175,30 @@ export default function PixelBattlefieldV16({onBack,planning,studying,trace,trac
         })}</g>
         <g className="px-cell-interactions">{state.cells.slice().sort((a,b)=>ground(a).y-ground(b).y||ground(a).x-ground(b).x).map(finalCell=>{
           const cell=beforeImpact?previousCellIndex.get(key(finalCell))||finalCell:finalCell;
-          const at=top(cell,state),occupant=describedUnits.find(unit=>same(unit,cell)),isLegal=legal.has(key(cell)),teamField=sharedMarks?.get(key(cell)),predicted=forecastCells.get(key(cell)),movementRisk=movementThreats.get(key(cell));
+          const face=faces.get(key(cell))!,occupant=describedUnits.find(unit=>same(unit,cell)),isLegal=showReach&&legal.has(key(cell)),teamField=sharedMarks?.get(key(cell)),predicted=forecastAt(key(cell)),movementRisk=movementThreats.get(key(cell));
           const cellStatuses=occupant?statusEntries(occupant).map(([id,status])=>`${statusInfo(id)?.name||id}, ${status?.turns} rounds`).join('; '):'';
           const note=groundNote(cell,towerMix);
           const tip=frameEncounter?[
+            tileAction(cell),
             occupant&&ownerName(occupant)+' · '+unitName(occupant)+' · '+occupant.hp+'/'+occupant.maxHp+' health · '+occupant.flux+' Flux',
             occupant&&activeStatusInsights(occupant.statuses).map(status=>status.name+' '+status.turns+'r · '+status.effect).join('\n'),
-            formatTile(cell)+' · '+note.name+(note.rounds?' · '+duration(note.rounds):'')+(note.rule?' · '+note.rule:''),
+            formatTile(cell)+' · '+note.name+(cell.height&&note.name!=='High ground'?' · High ground':'')+(note.rounds?' · '+duration(note.rounds):'')+(note.rule?' · '+note.rule:''),
             cell.well&&'Spring · +'+wellValue(cell)+' Flux',
             cell.ttl&&towerMix&&fieldCounter(note.id),
-            predicted?.changed&&'Planned · '+predicted.name+' · '+predicted.shortRule,
-            teamField&&intentSource(teamField)+' · '+teamField.name,
+            predicted&&['Planned',predicted.name,predictedTime(predicted.rounds),predicted.shortRule].filter(Boolean).join(' · '),
+            teamField&&(!predicted||teamField.danger||teamField.meeting||teamField.name!==predicted.name)&&[intentSource(teamField),teamField.name,!predicted&&teamField.rule!=='Scouted target · effect unknown'&&predictedTime(projected.get(key(cell))?.ttl)].filter(Boolean).join(' · '),
             movementRisk?.reason?movementText(movementRisk.reason,cell):movementRisk?.contestedReason?movementText(movementRisk.contestedReason,cell):'',
             endgameCellDescription(shownEndgame,cell)
           ].filter(Boolean).join('\n'):undefined;
-          const label=`${formatTile(cell)}. ${BIOME_NAMES[cell.biome]}. ${frameEncounter&&(cell.ttl||isCellSolid(cell))?note.rule:biomeRule(cell)}.${endgameCellDescription(shownEndgame,cell)?' '+endgameCellDescription(shownEndgame,cell):''}${surfaceTraits(cell).map(trait=>` ${trait.name}: ${trait.description}`).join('')}${hasField(cell)?` Field: ${fieldName(cell)}${cell.ttl?`, ${cell.ttl} round${cell.ttl===1?'':'s'}`:''}.`:''}${towerMix&&cell.ttl&&fieldHint(cell.terrain)?' '+fieldHint(cell.terrain):''}${cell.well?` Flux spring: +${wellValue(cell)} Flux if occupied after the exchange, up to the character's maximum.`:''}${cell.barrier?` Barrier ${cell.barrier}. Blocks movement and sight.`:''}${occupant?` ${unitName(occupant)}, ${unitLabel(occupant)}, ${occupant.hp} of ${occupant.maxHp} health, ${occupant.flux} Flux.${cellStatuses?' '+cellStatuses+'.':''}`:''}${isLegal?` Available ${kind} target.`:''}${movementRisk?.reason?` ${movementText(movementRisk.reason,cell)}`:movementRisk?.contestedReason?` ${movementText(movementRisk.contestedReason,cell)}`:''}${guide?.cue&&same(cell,guide.cue.at)?' '+guide.cue.label+'. '+guide.cue.why+'.':''} ${teamField?`${intentSource(teamField)}: ${teamField.name}. ${teamField.rule}.`:''}${predicted?` Planned field: ${predicted.name}. ${predicted.shortRule}. Rival orders may change it.`:''}`;
-          return <g key={key(cell)} ref={node=>{if(node)refs.current.set(key(cell),node);else refs.current.delete(key(cell))}} role="button" data-tile={formatTile(cell)} tabIndex={focused===key(cell)?0:-1} aria-label={label} data-tip={viewingExchange?undefined:tip??label} data-effect={note.rounds?note.id:undefined} aria-disabled={viewingExchange||(!canInteract&&!inspecting)} className="px-cell-hit" onKeyDown={event=>onKey(event,cell)} onFocus={event=>{setFocused(key(cell));setRangeFocus(event.currentTarget.matches(':focus-visible')&&occupant&&occupant.owner!==player?occupant.id:null);previewCell(cell)}} onBlur={()=>{setRangeFocus(null);previewCell(null)}} onPointerEnter={event=>{if(event.pointerType==='mouse'&&!drag.current?.moved)previewCell(cell)}} onClick={()=>choose(cell)}><polygon points={hexPolygon(at.x,at.y)} fill="transparent"/><polygon className="px-focus-ring" points={hexPolygon(at.x,at.y,3)} fill="none"/></g>;
+          const label=`${formatTile(cell)}. ${BIOME_NAMES[cell.biome]}. ${frameEncounter&&(cell.ttl||isCellSolid(cell))?note.rule:biomeRule(cell)}.${endgameCellDescription(shownEndgame,cell)?' '+endgameCellDescription(shownEndgame,cell):''}${surfaceTraits(cell).map(trait=>` ${trait.name}: ${trait.description}`).join('')}${hasField(cell)?` Field: ${fieldName(cell)}${cell.ttl?`, ${cell.ttl} round${cell.ttl===1?'':'s'}`:''}.`:''}${towerMix&&cell.ttl&&fieldHint(cell.terrain)?' '+fieldHint(cell.terrain):''}${cell.well?` Flux spring: +${wellValue(cell)} Flux if occupied after the exchange, up to the character's maximum.`:''}${cell.barrier?` Barrier ${cell.barrier}. Blocks movement and sight.`:''}${occupant?` ${unitName(occupant)}, ${unitLabel(occupant)}, ${occupant.hp} of ${occupant.maxHp} health, ${occupant.flux} Flux.${cellStatuses?' '+cellStatuses+'.':''}`:''}${isLegal?` Available ${kind} target.`:''}${movementRisk?.reason?` ${movementText(movementRisk.reason,cell)}`:movementRisk?.contestedReason?` ${movementText(movementRisk.contestedReason,cell)}`:''}${guide?.cue&&same(cell,guide.cue.at)?' '+guide.cue.label+'. '+guide.cue.why+'.':''} ${teamField?`${intentSource(teamField)}: ${teamField.name}. ${teamField.rule}.`:''}${predicted?` Planned field: ${predicted.name}. ${predictedTime(predicted.rounds)} ${predicted.shortRule}. Rival orders may change it.`:''}`;
+          return <g key={key(cell)} ref={node=>{if(node)refs.current.set(key(cell),node);else refs.current.delete(key(cell))}} role="button" data-hex={key(cell)} data-pick={isLegal?kind:undefined} data-tile={formatTile(cell)} tabIndex={focused===key(cell)?0:-1} aria-label={label} data-tip={viewingExchange?undefined:tip??label} data-effect={note.rounds?note.id:undefined} aria-disabled={viewingExchange||(!canInteract&&!inspecting)} className="px-cell-hit" onKeyDown={event=>onKey(event,cell)} onFocus={event=>{setFocused(key(cell));setRangeFocus(event.currentTarget.matches(':focus-visible')&&occupant&&occupant.owner!==player?occupant.id:null);previewCell(cell)}} onBlur={()=>{setRangeFocus(null);previewCell(null)}} onPointerEnter={event=>{if(event.pointerType==='mouse'&&!drag.current?.moved)previewCell(cell)}} onClick={()=>choose(cell)}><polygon points={face.floor} fill="transparent"/><polygon className="px-focus-ring" pointerEvents="none" points={face.ring} fill="none"/></g>;
         })}</g>
         {frameEncounter&&!viewingExchange&&<g className="hx-body-targets" aria-hidden="true">
           {visibleUnits.map(unit=>{
             const p=places.get(unit.id)!,at=top(unit,state),x=at.x+p.dx,y=at.y+p.dy;
-            const aim=kind==='cast'&&!inspecting;
+            const action=tileAction(unit);
             const tip=unitName(unit)+' · '+unit.hp+'/'+unit.maxHp+' HP · '+unit.flux+'/'+unit.maxFlux+' Flux'+
-              (inspecting?' · Inspect':aim?' · Aim here':unit.owner!==player?' · Show reach':canCommand(unit)?' · Select':' · Inspect ally');
+              (inspecting?' · Inspect':action?' · '+action:'');
             return <rect key={unit.id} data-pick-fighter={unit.id} x={x-p.size*.29} y={y-p.size*.67}
               width={p.size*.58} height={p.size*.68} rx={p.size*.12} fill="transparent" pointerEvents="all"
               data-tip={tip} onPointerEnter={ev=>{if(ev.pointerType==='mouse'&&!drag.current?.moved)previewCell(unit)}}
@@ -1140,6 +1220,7 @@ export default function PixelBattlefieldV16({onBack,planning,studying,trace,trac
       <BattleInsight className="px24-tile-insight" color={frameEncounter?readNote.color:undefined} title={`${formatTile(readCell)} · ${frameEncounter?readNote.name:hasField(readCell)?fieldName(readCell):BIOME_NAMES[readCell.biome]}`} label={frameEncounter?<><b>{formatTile(readCell)}</b>
         {(readNote.rounds||readNote.stamp!=='plain')&&<GroundIcon note={readNote}/>}
         <strong style={{color:readNote.color}}>{readNote.name}</strong>
+        {!!readCell.height&&readNote.name!=='High ground'&&<small>High ground</small>}
         {readNote.rounds&&<small>{duration(readNote.rounds)}</small>}
         {readCell.well&&<small className="bm-flux">+{wellValue(readCell)} Flux</small>}
         {readNote.rule&&<span className="bm-explain">{readNote.rule}</span>}</>:<><b>{formatTile(readCell)}</b><span>{frameEncounter?readNote.name:hasField(readCell)?fieldName(readCell):BIOME_NAMES[readCell.biome]}</span>{readCell.well&&<small>+{wellValue(readCell)} Flux</small>}{isCellSolid(readCell)&&<small>Blocked</small>}{hasField(readCell)&&readCell.ttl&&<small>{readCell.ttl}r</small>}</>}>
@@ -1160,12 +1241,12 @@ export default function PixelBattlefieldV16({onBack,planning,studying,trace,trac
         <CombatVitals unit={readUnit}/><p>{unitLineage(readUnit)} · {unitLabel(readUnit)}</p><ul className="px24-condition-details">{activeStatusInsights(readUnit.statuses).map(status=><li key={status.id}><strong>{status.symbol} {status.name} <small>{status.turns}r</small></strong><p>{status.effect}</p></li>)}</ul>
       </BattleInsight>}
       {aimedMark&&(aimedMark.danger||aimedMark.rule==='Enemy support')&&<span className="bm-incoming" data-risk={aimedMark.danger} data-tip={intentSource(aimedMark)+' · '+aimedMark.name}>{intentSource(aimedMark)} · {aimedMark.name}</span>}
-      {canInteract&&!inspecting&&forecast&&forecast.groups.length>0&&<BattleInsight className="px24-forecast-insight" title="Planned fields" label={toNote?<><small className="bm-plan">Planned</small><GroundIcon note={toNote}/><strong style={{color:toNote.color}}>{toNote.name}</strong><span className="bm-explain">{toNote.rule}</span></>:<><span aria-hidden="true">◇</span><span>{forecast.groups.map(group=>group.name).join(' + ')}</span></>}>
+      {canInteract&&!inspecting&&forecast&&forecast.groups.length>0&&<BattleInsight className="px24-forecast-insight" title="Planned fields" label={toNote?<><small className="bm-plan">Planned</small><GroundIcon note={toNote}/><strong style={{color:toNote.color}}>{toNote.name}</strong>{toBe&&toBe.rounds!==undefined&&<small>{predictedTime(toBe.rounds)}</small>}<span className="bm-explain">{toNote.rule}</span></>:<><span aria-hidden="true">◇</span><span>{forecast.groups.map(group=>group.name).join(' + ')}</span></>}>
         {toNote&&<p><b>{formatTile(readCell)} · {readNote.name} → {toNote.name}</b></p>}
         {forecast.groups.map(group=><p key={group.id}><strong>{group.symbol} {group.name}{group.count>1?` ×${group.count}`:''}</strong><br/>{group.shortRule}{towerMix&&group.elements.length>1&&<> · {fieldCounter(combinationFor(group.elements)?.id??group.id)}</>}</p>)}
         <p className="b24-insight-counter">Rival orders can change this result.</p>
       </BattleInsight>}
     </div>}
-    <p className="px-sr-only">{frameEncounter?'Teal shields are yours. Blue flags are teammates. Red diamonds are enemies. The number is current health. Ground shows active effects and rounds remaining.':unitPresentation?'Each player has a distinct colour and a named deployment area.':`Your team is ${player===0?'teal':'rust'}; rivals are ${player===0?'rust':'teal'}.`} Team bars show health; gold bars show Flux. A teal boundary marks reachable movement; a dashed gold boundary marks casting reach. Striped hexes are the affected area; brackets mark aim; the ring marks the casting origin after planned movement. Dashed paths show planned moves; straight lines show spell flights. Spells that meet at the same moment combine at the meeting point. All teams act together: targets can move and landings can be blocked. Champion details show status durations. In Move or Inspect mode, hover or focus an enemy to see amber movement and dashed rose spell reach after moving; these are possibilities, not revealed orders. In Move mode, tap an enemy to keep its range visible; Escape or Clear enemy range dismisses it.</p>
+    <p className="px-sr-only">{frameEncounter?'Teal shields are yours. Blue flags are teammates. Red diamonds are enemies. The number is current health. Ground shows active effects and rounds remaining.':unitPresentation?'Each player has a distinct colour and a named deployment area.':`Your team is ${player===0?'teal':'rust'}; rivals are ${player===0?'rust':'teal'}.`} Team bars show health; gold bars show Flux. Teal dots mark reachable tiles. Gold diamonds mark legal spell targets. Striped hexes are the affected area; brackets mark aim; the ring marks the casting origin after planned movement. Dashed paths show planned moves; straight lines show spell flights. Spells that meet at the same moment combine at the meeting point. All teams act together: targets can move and landings can be blocked. Champion details show status durations. In Move or Inspect mode, hover or focus an enemy to see amber movement and dashed rose spell reach after moving; these are possibilities, not revealed orders. In Move mode, tap an enemy to keep its range visible; Escape or Clear enemy range dismisses it.</p>
   </div>;
 }

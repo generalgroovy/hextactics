@@ -15,6 +15,7 @@ function material(cell:SimCell){
 /** Connected temporary fields receive one outside contour. Natural biomes keep
  * their own art; expired fields and internal hex seams never create FX borders. */
 export function fieldRegions(cells:readonly SimCell[]):FieldRegion[]{
+ const heights=new Map(cells.map(cell=>[key(cell),cell.height]));
  const active=new Map(cells.filter(cell=>cell.ttl!==undefined&&cell.ttl>0).map(cell=>[key(cell),cell])),seen=new Set<string>(),regions:FieldRegion[]=[];
  for(const first of active.values()){
   if(seen.has(key(first)))continue;
@@ -24,7 +25,7 @@ export function fieldRegions(cells:readonly SimCell[]):FieldRegion[]{
    for(const direction of neighbours){const id=key({q:current.q+direction.q,r:current.r+direction.r}),next=active.get(id);if(next&&!seen.has(id)&&material(next)===kind){seen.add(id);queue.push(next);}}
   }
   const combination=fieldCombination(first),element=combination?.elements[0]??(first.terrain in ELEMENT_PALETTES?first.terrain as Element:'light');
-  regions.push({id:`${kind}:${key(first)}`,material:kind,name:kind==='ice'?'Ice':combination?.name??kind,color:kind==='ice'?'#a2e0e9':combination?.elements.length&&combination.elements.length>1?combination.color:ELEMENT_PALETTES[element].light,elements:[...(combination?.elements??[element])],cells:group,path:rangeBoundaryPath(group,point=>active.get(key(point))?.height??0)});
+  regions.push({id:`${kind}:${key(first)}`,material:kind,name:kind==='ice'?'Ice':combination?.name??kind,color:kind==='ice'?'#a2e0e9':combination?.elements.length&&combination.elements.length>1?combination.color:ELEMENT_PALETTES[element].light,elements:[...(combination?.elements??[element])],cells:group,path:rangeBoundaryPath(group,point=>heights.get(key(point))??0)});
  }
  return regions;
 }

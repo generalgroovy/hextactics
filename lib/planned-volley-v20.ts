@@ -1,4 +1,4 @@
-import {profileSpell} from './spell-profile-v42.ts';
+import {profileSpell,CURRENT_SPELL_MODEL,type FocusedSpell} from './spell-profile-v42.ts';
 import {isAlive,legalCasts,spellArea,combinationFor,type SimState,type TeamPlan,type Player,type Point} from './tactics-v20.ts';
 import {effectiveSpell,spellElements,type Spell} from './spells-v20.ts';
 import {projectAlliedMovement} from './movement-preview-v16.ts';
@@ -36,7 +36,7 @@ export function projectedVolley(state:SimState,player:Player,plan:TeamPlan,stati
   .map(clash=>{const elements=[...new Set(casts.filter(cast=>clash.participants.includes(cast.unitId)).flatMap(cast=>spellElements(cast.spell)))];return {...clash,elements,terrain:combinationFor(elements)!.id}});
  const intercepted=new Set(clashes.flatMap(clash=>clash.participants));
  const activeCasts=casts.filter(cast=>!intercepted.has(cast.unitId));
- const fields:VisibleCast[]=[...activeCasts.flatMap(cast=>spellElements(cast.spell).map(element=>({element,area:cast.area,freeze:!!cast.spell.freeze}))),
-  ...clashes.flatMap(clash=>clash.elements.map(element=>({element,area:interceptionFieldArea(state.cells,clash),freeze:casts.some(cast=>clash.participants.includes(cast.unitId)&&cast.spell.freeze),canCounter:false})))];
+ const fields:VisibleCast[]=[...activeCasts.flatMap(cast=>spellElements(cast.spell).map(element=>({element,area:cast.area,...((cast.spell as FocusedSpell).lingers?{centre:cast.target}:{}),freeze:!!cast.spell.freeze}))),
+  ...clashes.flatMap(clash=>clash.elements.map(element=>({element,...(state.spellModel===CURRENT_SPELL_MODEL?{centre:{q:clash.q,r:clash.r}}:{}),area:interceptionFieldArea(state.cells,clash),freeze:casts.some(cast=>clash.participants.includes(cast.unitId)&&cast.spell.freeze),canCounter:false})))];
  return {casts,activeCasts,clashes,intercepted,positions,movements,fields};
 }

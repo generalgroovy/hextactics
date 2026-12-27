@@ -16,6 +16,7 @@ Start with Water. Add Fire and **[Steam](#steam)** halves incoming spell damage 
 
 - **Ingredients.** Natural Earth and Water count for mixing even before they have a timed effect. A spell paints its whole area, including a weak burst rim. An interception can paint the meeting point instead. A result stays for this resolution and the following one unless refreshed or changed. Worldseed clears after one resolution.
 - **Damage.** A damaging hostile shot aimed directly at an occupant can earn **one extra damage** against an existing timed field missing the shot’s element. Two damaging hostile shots of different elements aimed there can also earn that point together. These bonuses never stack. A grazed tile can still form a field.
+- **Duration.** In a new fight, a burst leaves three turns of colour at its centre, two on the next ring and one at the edge. The fill fades each turn. The outline keeps its element colour. Collisions count from the meeting hex. Repeated hits keep the longest timer for the same field. Single-use fields disappear after impact.
 - **Timing.** The new field protects, heals or taxes the occupant where the exchange happens. Forced movement follows. Landing elsewhere can apply statuses or cleanse again. It cannot repeat the spell-phase heal. Check the final tile for hazards, springs and Penumbra’s extra AP.
 - **Protection.** Forest and field cover use whichever is stronger. Piercing ignores cover and Ward but still faces damage halving and Guard. Only Steam itself blocks sight among the mixtures. Strike ignores cover and halving, though Ward and Guard can still absorb damage.
 - **Movement.** Slow or Flood costs 2 effort on entry or exit. A current adds one movement effort when starting there, up to the same bonus as Haste. A slide crosses connected ice in a straight line for 1 effort. Frozen pure Water loses its Wet effect. Mixed fields follow their own ice rules.
@@ -128,17 +129,17 @@ Fresh **Clarity** stops incoming control straight away. Newly cast **Ward** and 
 
 | Status | Duration | Effect |
 | --- | --- | --- |
-| ♨ **Burn** | 1–2 rounds | Take 1 damage per power at the next exchange. Wet or cleansing removes Burn before it deals damage. |
-| ≈ **Wet** | 1–3 rounds | Removes existing and incoming Burn. Enables bonus damage from spells that require Wet. Magical liquid Water grants Wet for one round. Ice does not. |
+| ♨ **Burn** | 1–4 rounds | Take 1 damage per power at the next exchange. Wet or cleansing removes Burn before it deals damage. |
+| ≈ **Wet** | 1–4 rounds | Removes existing and incoming Burn. Enables bonus damage from spells that require Wet. Magical liquid Water grants Wet for one round. Ice does not. |
 | ❄ **Chilled** | 1 round | Movement drops from 4 to 3 effort next round. Casting is unaffected. |
 | ⌘ **Rooted** | 1 round | No movement next round. Casting and Guard still work. Grants Resolve against repeated control. |
 | ✦ **Concussed** | 1 round | Spells cost 1 extra Flux next round. Movement and Guard are unaffected. |
 | ◌ **Blind** | 1 round | Spell reach drops by 1 next round, to a minimum of 1. Self-targeted spells remain self-targeted. |
-| ◇ **Ward** | 1–2 rounds | Absorbs ordinary spell damage and then any Strike damage using the same pool. A hit consumes it. Piercing spells bypass it. A new Ward starts next round. |
-| ☼ **Clarity** | 1–3 rounds | Blocks new Blind, Rooted, Chilled and Concussed, including this round. Does not remove existing effects. |
-| ▰ **Anchored** | 1–3 rounds | Blocks pushes and pulls. You can still move voluntarily. New Anchored starts next round. |
-| » **Haste** | 1–3 rounds | Gain 1 movement effort next round. Rooted still prevents movement. Chilled plus Haste gives 4 effort. |
-| † **Wither** | 1–3 rounds | Reduce total healing received by 1 per power, starting next round. Cleansing removes it before healing is calculated. |
+| ◇ **Ward** | 1–4 rounds | Absorbs ordinary spell damage and then any Strike damage using the same pool. A hit consumes it. Piercing spells bypass it. A new Ward starts next round. |
+| ☼ **Clarity** | 1–4 rounds | Blocks new Blind, Rooted, Chilled and Concussed, including this round. Does not remove existing effects. |
+| ▰ **Anchored** | 1–4 rounds | Blocks pushes and pulls. You can still move voluntarily. New Anchored starts next round. |
+| » **Haste** | 1–4 rounds | Gain 1 movement effort next round. Rooted still prevents movement. Chilled plus Haste gives 4 effort. |
+| † **Wither** | 1–4 rounds | Reduce total healing received by 1 per power, starting next round. Cleansing removes it before healing is calculated. |
 | ◆ **Resolve** | 2 rounds | Blocks new Blind, Rooted, Chilled and Concussed after receiving control. Does not remove the current effect. |
 
 <!-- end -->

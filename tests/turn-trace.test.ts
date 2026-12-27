@@ -22,7 +22,7 @@ test('first shot uses the moved origin, the guarded total, and the actual HP swi
  assert.equal(foe.kind,'guard');
  assert.deepEqual([foe.before,foe.after,foe.blocked],[4,1,1]);
  assert.match(foe.detail,/Water Jet 4 − 1 blocked = 3 damage/);
- assert.deepEqual(foe.status,['Wet 2r']);
+ assert.deepEqual(foe.status,['Wet 3r']); // direct hit at the centre
  // An incidental one-cell edge mixture does not replace the target result.
  assert.equal(inspectedPlay(trace).contact,undefined);
  assert.ok(trace.contacts.some(c=>c.kind==='ground'&&c.people.length===1));

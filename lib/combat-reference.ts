@@ -3,7 +3,7 @@ import type {Element} from './game.ts';
 import {ALL_SPELLS,STATUS_DEFINITIONS,ELEMENT_BRANCHES,effectiveSpell,spellAccess,spellOrigin,spellFootprintDescription,type Spell,type StatusId} from './spells-v20.ts';
 import {COMBINATIONS,ELEMENT_ORDER,type CombinationDefinition} from './combinations-v16.ts';
 import {ADVANCED_AFFINITY_THRESHOLD,MAX_AFFINITY_LEVEL,type AffinityAllocation} from './roster-v13.ts';
-import {profileSpell,type SpellModel} from './spell-profile-v42.ts';
+import {profileSpell,CURRENT_SPELL_MODEL,statusTurnLimit,type SpellModel} from './spell-profile-v42.ts';
 import {profiledEffectLabel,profiledSpellDescription} from './spell-profile-label-v42.ts';
 import {getCreature} from './campaign-creatures-v20.ts';
 import {STATUS_TIMING} from './combat-consequence-v44.ts';
@@ -55,7 +55,10 @@ const CLEAR_RULES:Record<StatusId,string>={
 };
 const CONTROL=new Set<StatusId>(['rooted','chilled','concussed','blind']);
 /** Resolver validation and affinity scaling bound durations; refreshing takes the longer duration. */
-export const REFERENCE_STATUSES=STATUS_DEFINITIONS.map(status=>({...status,clearRule:CLEAR_RULES[status.id],duration:CONTROL.has(status.id)?'1 round':status.id==='resolve'?'2 rounds':status.id==='ward'||status.id==='burn'?'1–2 rounds':'1–3 rounds'}));
+export function statusDuration(id:StatusId,model?:SpellModel){
+ return CONTROL.has(id)?'1 round':id==='resolve'?'2 rounds':'1–'+statusTurnLimit(model,id)+' rounds';
+}
+export const REFERENCE_STATUSES=STATUS_DEFINITIONS.map(status=>({...status,clearRule:CLEAR_RULES[status.id],duration:statusDuration(status.id,CURRENT_SPELL_MODEL)}));
 const STATUS_CHOICES:Record<StatusId,{effect:string;answer:string}>={
  burn:{effect:'Later: lose HP equal to power.',answer:'Wet or cleanse before the tick.'},
  wet:{effect:'Now: extinguish Burn. Later: enables Wet bonuses.',answer:'Wait for expiry; avoid marked-target attacks.'},
@@ -138,7 +141,7 @@ const PRESSURE_PLAYS:Readonly<Record<string,string>>=Object.freeze({
  worldseed:'Use its one-exchange shelter to cleanse, advance, and fund the next volley.',
 });
 /** Uses and cautions follow the complete recipe, never add constituent pair effects. */
-export function referenceMixtureTactics(field:CombinationDefinition){
+export function referenceMixtureTactics(field:CombinationDefinition,model?:SpellModel){
  const m=field.mechanics,purposes:ReferencePurpose[]=[],cautions:string[]=[];
  if(m.cover||m.damageScale||m.statuses?.some(s=>['ward','clarity','anchored'].includes(s.id)))purposes.push('shelter');
  if(m.heal||m.cleanse)purposes.push('recovery');
@@ -156,7 +159,7 @@ export function referenceMixtureTactics(field:CombinationDefinition){
  if(m.statuses?.some(s=>s.id==='wither'))cautions.push('Wither weakens later healing.');
  if(m.statuses?.some(s=>CONTROL.has(s.id)))cautions.push('Clarity / Resolve blocks its control.');
  if(!cautions.length)cautions.push(m.wellBonus?'The spring bonus only helps an occupant.':'Either side can use its benefit.');
- return {purposes,pressure:PRESSURE_PLAYS[field.id]??'Shape the ground, then use its movement or status to set up a focused spell.',caution:cautions[0],details:cautions.slice(1),duration:field.mechanics.consume?'Disperses after this exchange.':'Formed fields last this exchange and the next unless changed or refreshed.'};
+ return {purposes,pressure:PRESSURE_PLAYS[field.id]??'Shape the ground, then use its movement or status to set up a focused spell.',caution:cautions[0],details:cautions.slice(1),duration:field.mechanics.consume?'Disperses after this exchange.':model===CURRENT_SPELL_MODEL?'Lasts up to 3 turns after impact. Stronger colour means more turns left.':'Formed fields last this exchange and the next unless changed or refreshed.'};
 }
 
 export type ReferenceForm=Spell['shape']|'self';

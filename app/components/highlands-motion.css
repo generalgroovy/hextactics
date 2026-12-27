@@ -63,20 +63,9 @@
  .px-board .px-v16-clash-name .px22-recipe-plus{font-size:10px!important}
  .px-board [data-pool=true] .px-v8-material,
  .px-board [data-pool=true] .px45-planning-life{display:none!important}
- .px-board [data-pool=true] .px17-terrain-art{opacity:.21!important}
- .px-board [data-pool=true] .px-field-tint{fill-opacity:.38!important;stroke:none!important}
+ /* Terrain colour, duration and edges live in terrain-reach.css. */
  .px-board [data-pool=true] .hx-material{opacity:.3!important}
  .px-board [data-pool-art=steam]{opacity:.81}
- .px-board .px22-field-region .px22-field-edge{stroke-opacity:.96!important;stroke-width:2px!important}
- .px-board .px22-field-region .px22-field-outline{stroke:#112636!important;stroke-width:4px!important;stroke-opacity:.76!important}
- .px-board .px22-field-region:is([data-field-material=water],[data-surface=flooded]) .px22-field-edge{stroke:#3299ff!important}
- .px-board .px22-field-region:is([data-field-material=fire],[data-field-material=magma]) .px22-field-edge{stroke:#ff623d!important}
- .px-board .px22-field-region[data-field-material=steam] .px22-field-edge{stroke:#def7ff!important;stroke-dasharray:7 4!important}
- .px-board .px22-field-region[data-field-material=ice] .px22-field-edge{stroke:#83f2ff!important;stroke-dasharray:13 3!important}
- .px-board .px22-field-region[data-field-material=dark] .px22-field-edge{stroke:#cea4ff!important}
- .px-board .px22-field-region[data-field-material=light] .px22-field-edge{stroke:#ffe57c!important}
- .px-board .px22-field-region[data-field-material=air] .px22-field-edge{stroke:#b0f99b!important}
- .px-board .px22-field-region[data-field-material=earth] .px22-field-edge{stroke:#ffba72!important}
  .px-board:not([data-read-map=true]) .px24-ground-texture{opacity:.12!important}
  .px-board .px24-ground-texture+.hex-soil{opacity:.27!important}
  .px-board .px-spell-impact .px-impact-edge{stroke-opacity:.14!important}

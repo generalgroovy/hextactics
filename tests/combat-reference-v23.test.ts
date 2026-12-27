@@ -123,6 +123,8 @@ test('purpose filters cover every actual recipe without adding constituent effec
  assert.deepEqual(referenceMixtureTactics(steam).purposes,['shelter']);assert.match(referenceMixtureTactics(steam).caution,/shelters enemies/);
  assert.ok(!filterReferenceInteractions({purpose:'pressure'}).includes(steam));assert.ok(filterReferenceInteractions({purpose:'pressure'}).includes(magma));
  assert.match(referenceMixtureTactics(worldseed).duration,/after this exchange/);assert.match(referenceMixtureTactics(steam).duration,/this exchange and the next/);
+ assert.match(referenceMixtureTactics(steam,CURRENT_SPELL_MODEL).duration,/3 turns after impact/);
+ assert.equal(REFERENCE_STATUSES.find(s=>s.id==='burn')!.duration,'1–4 rounds');
  assert.match(referenceMixtureTactics(combinationFor(['fire','air'])!).caution,/does not retrigger/);
 });
 

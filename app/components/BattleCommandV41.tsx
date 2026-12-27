@@ -25,8 +25,9 @@ export type BattleCommandProps={
  spells:BattleCommandSpell[];selectedSpellId?:string;kind:'move'|'cast';movement:number;disabled:boolean;locked?:boolean;
  guardDetail?:string;stamina?:ReactNode;melee?:ReactNode;strikeName?:string;
  order?:{strike?:string;move?:Point;cast?:Point;spellId?:string;guard?:boolean};formatPoint:(point:Point)=>string;spellName:(id:string)=>string;
+ decision?:import('../../lib/tower-decision').TowerDecision;onEditAction?:()=>void;
  onInspect:()=>void;onMove:()=>void;onGuard:()=>void;onSpell:(id:string)=>void;onCancelMove:()=>void;onClear:()=>void;onNext:()=>void;
- onUndo:()=>void;onRedo?:()=>void;canUndo:boolean;canRedo?:boolean;canNext:boolean;nextActor?:string;onCommit:()=>void;commitLabel:string;commitNote:string;
+ onUndo:()=>void;onRedo?:()=>void;canUndo:boolean;canRedo?:boolean;canNext:boolean;nextActor?:string;onCommit:()=>void;commitDisabled?:boolean;commitLabel:string;commitNote:string;
  aim?:Point;areaCount?:number;friendlyNames?:string[];outcome?:ReactNode;impact?:TargetImpactPreview|null;forecast?:ReactNode;extra?:ReactNode;spellModel?:SpellModel;
 };
 
@@ -67,7 +68,10 @@ export default function BattleCommandV41(props:BattleCommandProps){
  const choices=props.spells.map(choice=>({...choice,spell:profileSpell(choice.spell,props.spellModel)}));
  const selected=choices.find(choice=>choice.spell.id===props.selectedSpellId),spell=selected?.spell;
  const regular=orderReadout(props.order,props.spellName,props.formatPoint),readout=props.strikeName?{...regular,queued:true,action:'Strike → '+props.strikeName}:regular,hasOrder=!!(props.order?.strike||props.order?.move||props.order?.cast||props.order?.guard);
- const cannotMove=props.movement===0;
+ const settled=props.decision?.step==='review'||!!(props.locked&&props.decision&&hasOrder);
+ const moveLabel=props.order?.move?props.formatPoint(props.order.move):'Stay';
+ const cannotMove=props.movement===0||props.decision?.step==='act'&&props.kind==='move';
+ const choosing=props.decision?.step==='act';
  const stopReason=props.unit.statuses.rooted?'Rooted prevents movement this round.':'No movement available this round.';
  const compactTitle=props.strikeName?readout.action:props.locked?'Orders locked':props.kind==='move'?cannotMove?'Cannot move this round':`Move · ${props.movement} effort`:spell?.name??'Choose a spell';
  const compactDetail=props.strikeName?'2 damage · stay adjacent':props.locked?readout.action:props.kind==='move'?cannotMove?'Choose a spell or Guard.':hasOrder?`${readout.movement} · ${readout.action}`:'Choose a teal landing, then aim a spell':!selected?.available?selected?.reason??'Unavailable this turn':props.friendlyNames?.length&&!props.impact?.cancelled?`Friendly fire · ${props.friendlyNames.join(', ')}`:compactImpactReadout(props.impact)??(spell?profiledEffectLabel(spell):'Choose a spell');
@@ -108,17 +112,26 @@ export default function BattleCommandV41(props:BattleCommandProps){
   </div>
   <StatusChips statuses={props.unit.statuses} label={`${props.name} conditions`}/>
   {props.stamina}
+  {settled?<div className="hx-plan-review" aria-label="Planned order">
+   <button type="button" disabled={props.disabled||cannotMove} onClick={props.onMove} data-tip="Choose a new starting tile and action.">
+    <span>{props.order?.move?'Move to '+moveLabel:'Stay here'}</span>{!props.disabled&&!cannotMove&&<b>Edit</b>}
+   </button>
+   <button type="button" className="hx-edit-shot" disabled={props.disabled} onClick={props.onEditAction} data-tip="Keep your move and choose a new action.">
+    <span>{ink(readout.action)}</span>{!props.disabled&&<b>Edit</b>}
+   </button>
+  </div>:<>
   <div className="bc41-actions">
-   <button disabled={props.disabled||cannotMove} aria-pressed={!cannotMove&&props.kind==='move'} onClick={props.onMove}
+   <button disabled={props.disabled||cannotMove} aria-pressed={!settled&&!cannotMove&&props.kind==='move'} onClick={props.onMove}
     data-tip={cannotMove?stopReason+' Choose a spell or Guard.':'Choose a landing. Rough ground costs extra movement. Everyone moves before casting.'}>
-    <b>Move</b><small>{cannotMove?props.unit.statuses.rooted?'Rooted':'Unavailable':props.stamina?'1–2 AP':props.movement}</small>
+    <b>{props.decision&&props.order?.move?'Edit move':'Move'}</b><small>{props.order?.move&&props.decision?moveLabel:cannotMove?props.unit.statuses.rooted?'Rooted':'Unavailable':props.stamina?'1–2 AP':props.movement}</small>
    </button>
    <button disabled={props.disabled} aria-pressed={!!props.order?.guard} onClick={props.onGuard} data-tip={props.guardDetail??definitions.Guard}><b>Guard</b><small>{props.stamina?'0 AP':'Recover · resist'}</small></button>
   </div>
   {props.melee}
-  <div className="s18-spells bc41-spells" data-count={choices.length} aria-label="Spells">{choices.map(({spell,cost,available,reason,recovery,ap},index)=><button type="button" key={spell.id} disabled={props.disabled} aria-pressed={props.kind==='cast'&&props.selectedSpellId===spell.id} className={available?'':'is-unready'} style={{'--element':ELEMENT_STYLE[spell.element].color} as CSSProperties} aria-label={`${index+1}. ${spell.name}. ${cost} Flux. ${spell.range?`${spell.range} reach`:'Self'}. ${SHAPE_NAME[spell.shape]} area. ${profiledEffectLabel(spell)}. ${reason??''}`} data-tip={[reason,ap&&ap+' AP · '+cost+' Flux · '+(spell.range?spell.range+' reach':'Self'),profiledEffectLabel(spell),elementGuide[spell.element]].filter(Boolean).join('\n')} onClick={()=>props.onSpell(spell.id)}>
+  <div className="s18-spells bc41-spells" data-count={choices.length} aria-label="Spells">{choices.map(({spell,cost,available,reason,recovery,ap},index)=><button type="button" key={spell.id} disabled={props.disabled} aria-pressed={!choosing&&props.kind==='cast'&&props.selectedSpellId===spell.id} className={available?'':'is-unready'} style={{'--element':ELEMENT_STYLE[spell.element].color} as CSSProperties} aria-label={`${index+1}. ${spell.name}. ${cost} Flux. ${spell.range?`${spell.range} reach`:'Self'}. ${SHAPE_NAME[spell.shape]} area. ${profiledEffectLabel(spell)}. ${reason??''}`} data-tip={[reason,ap&&ap+' AP · '+cost+' Flux · '+(spell.range?spell.range+' reach':'Self'),profiledEffectLabel(spell),elementGuide[spell.element]].filter(Boolean).join('\n')} onClick={()=>props.onSpell(spell.id)}>
    <ElementIcon element={spell.element} spell={spell} size={22}/><strong>{ink(spell.name)}</strong><SpellFootprint shape={spell.shape}/>{ap?<small className="fs-price">{recovery?recovery+'r recovery':<><span>{ap} AP</span><span>{cost} Flux</span></>}</small>:<small>{recovery?`${recovery}r recovery`:`${cost} Flux`} · {spell.range?`${spell.range} reach`:'Self'}</small>}<span className="bc41-spell-effect" data-purpose={ap?true:undefined}>{ap?spellReadout(spell):spellProfileLabel(spell)||spellEffectLabel(spell)}</span>
   </button>)}</div>
+  </>}
   <div className="bc41-mobile-preview" data-show={!!(props.kind==='cast'||hasOrder||props.locked||!props.stamina)}>
    <BattleInsight className={props.kind==='cast'&&(!selected?.available||props.friendlyNames?.length&&!props.impact?.cancelled)?'bc41-compact-warning':''} ariaLabel={`${compactTitle}. ${compactDetail}. Inspect action and queued order.`} title={compactTitle} label={<span><strong>{compactTitle}{props.kind==='cast'&&props.aim?` · ${props.formatPoint(props.aim)}`:''}<b aria-hidden="true">ⓘ</b></strong><small>{ink(compactDetail)}</small></span>}>
     {props.kind==='cast'&&spell?<><p>{selected?.cost} Flux · {spell.range?`${spell.range} reach`:'Self'} · {spellProfileLabel(spell)||SHAPE_NAME[spell.shape]}</p><SpellProfile spell={spell}/><p>{profiledSpellDescription(spell)}</p>{!selected?.available&&<p className="bc41-warning">{selected?.reason}</p>}{props.friendlyNames?.length&&!props.impact?.cancelled?<p className="bc41-warning">Friendly fire · {props.friendlyNames.join(', ')}</p>:null}{props.impact&&<TargetReadout preview={props.impact} formatPoint={props.formatPoint}/>}</>:<p>{cannotMove?stopReason+' Choose a spell or Guard.':'Choose a teal landing. Movement happens before every fighter casts.'}</p>}
@@ -127,23 +140,23 @@ export default function BattleCommandV41(props:BattleCommandProps){
    </BattleInsight>
   </div>
   <div className="bc41-preview s18-aim-summary" data-kind={props.kind} aria-live="polite">
-   {props.outcome??(props.strikeName?<strong>{ink(readout.action)}</strong>:props.locked?<strong>{props.commitLabel==='Ready'?'Waiting for friends':props.commitLabel}</strong>:props.kind==='move'?<><strong>{cannotMove?'Cannot move this round':'Choose a landing'}</strong><small>{cannotMove?'Choose a spell or Guard.':'Teal hexes · then aim your spell'}</small></>:spell&&<>
+   {props.outcome??(settled?<strong>{ink(readout.action)}</strong>:choosing?<strong>Choose an action or Guard</strong>:props.strikeName?<strong>{ink(readout.action)}</strong>:props.locked?<strong>{props.commitLabel==='Ready'?'Waiting for friends':props.commitLabel}</strong>:props.kind==='move'?<><strong>{cannotMove?'Cannot move this round':'Choose a landing'}</strong><small>{cannotMove?'Choose a spell or Guard.':'Teal dots · choose a spell to stay'}</small></>:spell&&<>
     <div className="bc41-spell-heading"><SpellFootprint shape={spell.shape}/><strong>{ink(spell.name)}</strong><small>{SHAPE_NAME[spell.shape]}</small></div>
     <SpellProfile spell={spell}/>
     <small className="bc41-selected-effect">{profiledEffectLabel(spell)}</small>
-    {!selected?.available?<strong className="bc41-warning">{selected?.reason??'Unavailable this turn'}</strong>:<small>{props.aim?`${props.areaCount??0} hexes · ${props.formatPoint(props.aim)}`:'Choose a target · gold reach, striped area'}</small>}
+    {!selected?.available?<strong className="bc41-warning">{selected?.reason??'Unavailable this turn'}</strong>:<small>{props.aim?`${props.areaCount??0} hexes · ${props.formatPoint(props.aim)}`:'Aim at a gold diamond · stripes show the area'}</small>}
     {props.friendlyNames?.length&&!props.impact?.cancelled?<strong className="bc41-warning">Friendly fire · {props.friendlyNames.join(', ')}</strong>:null}
     {props.impact&&<TargetReadout preview={props.impact} formatPoint={props.formatPoint}/>}
    </>)}
    {props.forecast}
   </div>
-  {hasOrder&&<div className="bc41-queued" data-ready={readout.queued} aria-label="Queued order"><span>{readout.movement}</span><strong>{ink(readout.action)}</strong></div>}
-  {props.extra}
-  {hasOrder&&<div className="bc41-order-tools">{props.order?.move&&<button disabled={props.disabled} onClick={props.onCancelMove}>Cancel move</button>}<button disabled={props.disabled} onClick={props.onClear}>Clear order</button></div>}
+  {hasOrder&&!props.decision&&<div className="bc41-queued" data-ready={readout.queued} aria-label="Queued order"><span>{readout.movement}</span><strong>{ink(readout.action)}</strong></div>}
+  {!settled&&props.extra}
+  {hasOrder&&(!props.decision||settled)&&!props.locked&&<div className="bc41-order-tools">{props.order?.move&&<button disabled={props.disabled} onClick={props.onCancelMove}>{props.decision?'Stay here':'Cancel move'}</button>}<button disabled={props.disabled} onClick={props.onClear}>{props.decision?'Clear':'Clear order'}</button></div>}
   <div className="bc41-footer s18-command-dock">
    <div className="bc41-history"><button disabled={props.disabled||!props.canUndo} onClick={props.onUndo} aria-label="Undo order" data-tip="Undo · U">↶</button>{props.onRedo&&<button disabled={props.disabled||!props.canRedo} onClick={props.onRedo} aria-label="Redo order" data-tip="Redo">↷</button>}</div>
    {props.canNext&&<button disabled={props.disabled} className="bc41-next" data-pending={!!props.nextActor} aria-label={props.nextActor??'Next fighter'} data-tip={props.nextActor?'Next · '+props.nextActor:'Next fighter'} onClick={props.onNext}>{props.stamina?'Next':(props.nextActor??'Next fighter')+' →'}</button>}
-   <button className="s18-primary bc41-commit" disabled={props.disabled} onClick={props.onCommit}>{props.commitLabel}{props.commitNote&&<small>{props.commitNote}</small>}</button>
+   <button className="s18-primary bc41-commit" disabled={props.disabled||props.commitDisabled} data-tip={props.commitDisabled?'Choose an action or Guard to finish your plan.':props.commitNote||undefined} onClick={props.onCommit}>{props.commitLabel}{props.commitNote&&<small>{props.commitNote}</small>}</button>
   </div>
  </section>;
 }

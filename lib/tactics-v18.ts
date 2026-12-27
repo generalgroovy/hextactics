@@ -2,7 +2,7 @@ import {friendlyStatusValue} from './support-value-v44.ts';
 import {planningGeometry} from './planning-geometry-v44.ts';
 import {jointLandings,barrierRouteValue,type ScoredLanding} from './joint-planning-v44.ts';
 import {combatBreakdown,validateCombatBreakdown,type CombatBreakdown,type ConsequenceSource} from './combat-consequence-v44.ts';
-import {arrivalStatuses,CURRENT_SPELL_MODEL,isFocusedSpellModel,forceOrigin,profileSpell,spellAtCell,focusZone,type SpellModel} from './spell-profile-v42.ts';
+import {arrivalStatuses,castCentres,timedField,statusTurnLimit,hasCombatLedger,CURRENT_SPELL_MODEL,isFocusedSpellModel,forceOrigin,profileSpell,spellAtCell,focusZone,type SpellModel} from './spell-profile-v42.ts';
 /** Rules 18: simultaneous elimination with a visible, bounded contracting battlefield. */
 import { PLAYABLE_CHAMPIONS as CHAMPIONS, getChampion } from './roster-v13.ts';
 import {validateCharacterBuild,canonicalBuild} from './character-creation-v17.ts';
@@ -478,7 +478,8 @@ export function resolveRound(state:SimState,plans:TeamPlan[],rules?:ExchangeRule
       if(new Set(here.map(c=>c.spell.element)).size>=2)rules.onSpringMix();
     }
     const previous=fieldCombination(cell),previouslyIce=isIce(cell),previouslyFlooded=isFlooded(cell);
-    Object.assign(cell,previewField(cell,[...arrivals.map(cast=>cast.spell.element),...creatureArrivals.flatMap(pulse=>pulse.elements),...clashArrivals.flatMap(clash=>clash.elements)],arrivals.some(cast=>cast.spell.freeze)||clashArrivals.some(clash=>clash.freeze)));
+    const formed=previewField(cell,[...arrivals.map(cast=>cast.spell.element),...creatureArrivals.flatMap(pulse=>pulse.elements),...clashArrivals.flatMap(clash=>clash.elements)],arrivals.some(cast=>cast.spell.freeze)||clashArrivals.some(clash=>clash.freeze));
+    Object.assign(cell,state.spellModel===CURRENT_SPELL_MODEL?timedField(cell,formed,castCentres(arrivals,clashArrivals)):formed);
     // Object.assign cannot remove an old icy property when a transformation thaws it.
     const combination=fieldCombination(cell)!;
     if(combination.mechanics.movement!=='ice'&&combination.id!=='water')delete cell.ice;
@@ -526,7 +527,7 @@ export function resolveRound(state:SimState,plans:TeamPlan[],rules?:ExchangeRule
     if (total > 0) delete next.units.find((entry) => entry.id === unit.id)!.statuses.ward;
     heals.set(unit.id, friendly.reduce((sum, cast) => sum + cast.spell.heal, 0) + (effects.heal??0));
     gains.set(unit.id, friendly.reduce((sum, cast) => sum + (cast.spell.recharge ?? 0), 0)+(effects.flux??0));
-    if(state.spellModel===CURRENT_SPELL_MODEL){
+    if(hasCombatLedger(state.spellModel)){
       damageSources.set(unit.id,[...harmful.map(cast=>({kind:'spell' as const,unitId:cast.caster.id,spellId:cast.spell.id,amount:hit(cast)})),{kind:'burn',amount:burn},...releasedCasts.filter(cast=>cast.caster.id===unit.id&&cast.spell.selfDamage).map(cast=>({kind:'recoil' as const,unitId:unit.id,spellId:cast.spell.id,amount:cast.spell.selfDamage!}))]);
       healingSources.set(unit.id,[...friendly.filter(cast=>cast.spell.heal>0).map(cast=>({kind:'spell' as const,unitId:cast.caster.id,spellId:cast.spell.id,amount:cast.spell.heal})),{kind:'field',amount:effects.heal??0}]);
     }
@@ -538,7 +539,7 @@ export function resolveRound(state:SimState,plans:TeamPlan[],rules?:ExchangeRule
   for (const cast of casts.filter((entry) => entry.spell.drain)) {
     const victims = snapshot.units.filter((unit) => isAlive(unit) && !areAllies(snapshot,unit.owner,cast.caster.owner) && cast.area.some((cell) => same(cell, unit)) && (spellDamages.get(unit.id) ?? 0) > 0);
     heals.set(cast.caster.id, (heals.get(cast.caster.id) ?? 0) + victims.length * cast.spell.drain!);
-    if(state.spellModel===CURRENT_SPELL_MODEL)healingSources.get(cast.caster.id)?.push({kind:'drain',unitId:cast.caster.id,spellId:cast.spell.id,amount:victims.length*cast.spell.drain!});
+    if(hasCombatLedger(state.spellModel))healingSources.get(cast.caster.id)?.push({kind:'drain',unitId:cast.caster.id,spellId:cast.spell.id,amount:victims.length*cast.spell.drain!});
   }
   for (const unit of snapshot.units.filter(isAlive)) heals.set(unit.id, Math.max(0, (heals.get(unit.id) ?? 0) - (cleansed.has(unit.id) ? 0 : unit.statuses.wither?.power ?? 0)));
   // Equal competing theft requests share only the Flux available after all spell costs; remainder stays.
@@ -549,8 +550,8 @@ export function resolveRound(state:SimState,plans:TeamPlan[],rules?:ExchangeRule
   }
   for (const unit of sortedUnits(next.units.filter(isAlive))) {
     const before = snapshot.units.find((entry) => entry.id === unit.id)!; const hurt = damages.get(unit.id) ?? 0; const heal = heals.get(unit.id) ?? 0;
-    const damageDetail=state.spellModel===CURRENT_SPELL_MODEL?combatBreakdown(damageSources.get(unit.id)??[],hurt):undefined;
-    const healingDetail=state.spellModel===CURRENT_SPELL_MODEL?combatBreakdown(healingSources.get(unit.id)??[],heal):undefined;
+    const damageDetail=hasCombatLedger(state.spellModel)?combatBreakdown(damageSources.get(unit.id)??[],hurt):undefined;
+    const healingDetail=hasCombatLedger(state.spellModel)?combatBreakdown(healingSources.get(unit.id)??[],heal):undefined;
     unit.hp = Math.max(0, Math.min(unit.maxHp, unit.hp + heal - hurt));
     if (hurt||damageDetail?.sources.length) emit(next, { kind: 'damage',...(damageDetail?{breakdown:damageDetail}:{}), unitId: unit.id, owner: unit.owner, q: unit.q, r: unit.r, amount: hurt, ...(criticalDamage.has(unit.id)?{critical:true as const}:{}), text: `${name(unit)} takes ${hurt} damage in the exchange.` });
     if (heal||healingDetail?.sources.length) emit(next, { kind: 'heal',...(healingDetail?{breakdown:healingDetail}:{}), unitId: unit.id, owner: unit.owner, q: unit.q, r: unit.r, amount: heal, ...(heal>0&&criticalHealing.has(unit.id)?{critical:true as const}:{}), text: `${name(unit)} receives ${heal} healing in the exchange.` });
@@ -731,7 +732,7 @@ function fieldValue(cell:SimCell,unit:SimUnit,origin:Point=unit,previous?:SimCel
 export function chooseAIPlan(state: SimState, player: Player): TeamPlan {
   if (state.rulesVersion !== RULES_VERSION || state.winner !== null) return { orders: [] };
   const original=state;
-  const joint=state.spellModel===CURRENT_SPELL_MODEL,landingScores=new Map<string,ScoredLanding<SimCell>[]>();
+  const joint=hasCombatLedger(state.spellModel),landingScores=new Map<string,ScoredLanding<SimCell>[]>();
   const geometry=planningGeometry(state.cells,state.units,(unit,id)=>profileSpell(effectiveSpell(unit.championId,id,unit.affinities),state.spellModel),(id,spell,target,from)=>spellArea(state,id,spell,target,from),(id,spell,from)=>legalCasts(state,id,from,spell));
   const aiSpell=geometry.spell;
   const aiClashes=(plan:TeamPlan):ProjectileClash[]=>{
@@ -963,7 +964,7 @@ export function restoreSimState(input: unknown): SimState {
     if (cell.barrier !== undefined && (!Number.isInteger(cell.barrier) || (cell.barrier as number) < 1 || (cell.barrier as number) > 2 || cell.well || cell.biome === 'ruins')) throw new Error('Invalid barrier.');
     if (cell.ttl === undefined) { if (cell.terrain !== baseTerrainAt(at.q, at.r, value.mapId as string) || cell.elements !== undefined || cell.reactions !== undefined || cell.ice !== undefined) throw new Error('Base terrain changed.'); }
     else {
-      if (!Number.isInteger(cell.ttl) || (cell.ttl as number) < 1 || (cell.ttl as number) > 2 || !Array.isArray(cell.elements) || !cell.elements.length || new Set(cell.elements).size !== cell.elements.length || cell.elements.some((element) => !ELEMENT_ORDER.includes(element)) || !Array.isArray(cell.reactions)) throw new Error('Invalid chemistry.');
+      if (!Number.isInteger(cell.ttl) || (cell.ttl as number) < 1 || (cell.ttl as number) > (value.spellModel===CURRENT_SPELL_MODEL?3:2) || !Array.isArray(cell.elements) || !cell.elements.length || new Set(cell.elements).size !== cell.elements.length || cell.elements.some((element) => !ELEMENT_ORDER.includes(element)) || !Array.isArray(cell.reactions)) throw new Error('Invalid chemistry.');
       if (JSON.stringify(cell.elements) !== JSON.stringify(ELEMENT_ORDER.filter((element) => (cell.elements as Element[]).includes(element))) || JSON.stringify(cell.reactions) !== JSON.stringify(reactionsFor(cell.elements as Element[])) || cell.terrain !== (cell.reactions[0] ?? cell.elements[0])) throw new Error('Inconsistent chemistry.');
       const base = baseTerrainAt(at.q, at.r, value.mapId as string);
       if (base !== 'plain' && !(cell.elements as Element[]).includes(base)) throw new Error('Field is missing its natural substrate.');
@@ -989,7 +990,7 @@ export function restoreSimState(input: unknown): SimState {
     const cooldowns = object(unit.cooldowns, ownedSpells, 'Cooldowns');
     for (const [id, remaining] of Object.entries(cooldowns)) if (!Number.isInteger(remaining) || (remaining as number) < 1 || (remaining as number) > getSpell(id).cooldown) throw new Error('Invalid spell cooldown.');
     const statuses = object(unit.statuses, STATUS_DEFINITIONS.map((status) => status.id), 'Statuses');
-    for (const [id,rawStatus] of Object.entries(statuses)) { const status = object(rawStatus, ['turns', 'power'], 'Status'); const maxTurns=CONTROL.includes(id as StatusId)?1:['resolve','burn','ward'].includes(id)?2:3,maxPower=id==='ward'?5:1; if (!Number.isInteger(status.turns) || (status.turns as number) < 1 || (status.turns as number) > maxTurns || !Number.isInteger(status.power) || (status.power as number) < 1 || (status.power as number) > maxPower) throw new Error('Invalid status duration or power.'); }
+    for (const [id,rawStatus] of Object.entries(statuses)) { const status = object(rawStatus, ['turns', 'power'], 'Status'); const maxTurns=statusTurnLimit(value.spellModel,id as StatusId),maxPower=id==='ward'?5:1; if (!Number.isInteger(status.turns) || (status.turns as number) < 1 || (status.turns as number) > maxTurns || !Number.isInteger(status.power) || (status.power as number) < 1 || (status.power as number) > maxPower) throw new Error('Invalid status duration or power.'); }
     if(unit.hp===0&&(unit.flux!==0||unit.guard!==undefined||Object.keys(statuses).length||Object.keys(cooldowns).length))throw new Error('Defeated champion condition is inconsistent.');
     return { ...unit, affinities,loadout } as SimUnit;
   });
@@ -1002,7 +1003,7 @@ export function restoreSimState(input: unknown): SimState {
     const entry = object(raw, ['kind', 'breakdown', 'critical', 'text', 'unitId', 'owner', 'from', 'to', 'q', 'r', 'amount', 'elements', 'terrain', 'spellId', 'status', 'speciesId', 'interrupted','participants','meeting','flightFraction','radius','cause'], 'Event');
     if (!['move', 'bounce', 'cast', 'clash', 'reaction', 'damage', 'heal', 'push', 'defeat', 'respawn', 'score', 'guard', 'fizzle', 'surface', 'inhabitant'].includes(entry.kind as string) || typeof entry.text !== 'string' || entry.text.length > 1000) throw new Error('Invalid event.');
     if(entry.kind==='score'||entry.kind==='respawn')throw new Error('Unsupported elimination event.');
-    if(entry.breakdown!==undefined&&value.spellModel!==CURRENT_SPELL_MODEL)throw new Error('Combat explanation requires current rules.');
+    if(entry.breakdown!==undefined&&!hasCombatLedger(value.spellModel))throw new Error('Combat explanation requires current rules.');
     validateCombatBreakdown(entry.breakdown,entry as {kind:unknown;amount?:unknown},new Set(units.map(unit=>unit.id)),new Set(ALL_SPELLS.map(spell=>spell.id)));
     if (entry.owner !== undefined && (!Number.isInteger(entry.owner)||Number(entry.owner)<0||Number(entry.owner)>=playerCount)) throw new Error('Invalid event owner.');
     if (entry.unitId !== undefined && !units.some((unit) => unit.id === entry.unitId)) throw new Error('Invalid event champion.');

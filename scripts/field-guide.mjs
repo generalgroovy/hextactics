@@ -14,7 +14,7 @@ import { COMBINATIONS, ELEMENT_ORDER, combinationFor } from '../lib/combinations
 import { PROVINCES, homeland } from '../lib/lands.ts';
 import { CHARMS } from '../lib/moontrail.ts';
 import { PLAYABLE_CHAMPIONS as heroes, getChampion } from '../lib/roster-v13.ts';
-import { CURRENT_SPELL_MODEL, focusZone, spellProfileBands } from '../lib/spell-profile-v42.ts';
+import { CURRENT_SPELL_MODEL, focusZone, spellProfileBands, spellAtCell } from '../lib/spell-profile-v42.ts';
 import { PLAYABLE_SPELLS as spells, STATUS_DEFINITIONS, getSpell, getSignature, spellAccess,
   spellElements, TEACHABLE_SPELLS } from '../lib/spells-v20.ts';
 import { battleSpell, distance, spellArea } from '../lib/tactics-v22.ts';
@@ -69,18 +69,25 @@ const statuses = new Map(STATUS_DEFINITIONS.map(s => [s.id, s.name]));
 function effects(spell) {
   const bands = spellProfileBands(spell);
   const scale = key => bands ? [bands.centre, bands.inner, bands.rim].map(s => s[key]).join('/') : spell[key];
-  const marks = list => (list ?? []).map(s => statuses.get(s.id) +
-    (s.id === 'ward' || s.power > 1 ? ' ' + s.power : '') + ' (' + s.turns + ')');
+  const hit = distance => spellAtCell(spell, {q:0,r:0}, {q:distance,r:0});
+  const marks = channel => (spell[channel] ?? []).map(s => {
+    const cells = channel === 'self' || !spell.lingers ? [spell] :
+      bands ? [bands.centre, bands.inner, bands.rim] :
+      Array.from({length:Math.min(3, spell.shape === 'sweep' ? spell.radius + 1 : spell.range)}, (_, i) => hit(i));
+    const turns = cells.map(c => c[channel]?.find(t => t.id === s.id)?.turns ?? '–');
+    const duration = new Set(turns).size === 1 ? turns[0] : turns.join('/');
+    return statuses.get(s.id) + (s.id === 'ward' || s.power > 1 ? ' ' + s.power : '') + ' (' + duration + ')';
+  });
   const who = spell.harm === 'enemy' ? 'Rivals' : 'All';
   const force = spell.forceFromCaster || !['ring','burst'].includes(spell.shape) ? 'caster' : 'centre';
   const aid = spell.range === 0 && spell.shape === 'hex' ? 'Self' : 'Allies';
   return [
     spell.damage && `${who} −${scale('damage')} HP${spell.pierce ? ' piercing' : ''}`,
     spell.bonus && `+${scale('bonusDamage')} damage vs ${statuses.get(spell.bonus) ?? spell.bonus}`,
-    spell.harmful?.length && who + ' gain ' + marks(spell.harmful).join(', '),
+    spell.harmful?.length && who + ' gain ' + marks('harmful').join(', '),
     spell.cleanse && 'Cleanse ' + aid.toLowerCase(),
     spell.heal && aid + ' +' + scale('heal') + ' HP',
-    spell.friendly?.length && (aid === 'Self' ? 'Self gains ' : 'Allies gain ') + marks(spell.friendly).join(', '),
+    spell.friendly?.length && (aid === 'Self' ? 'Self gains ' : 'Allies gain ') + marks('friendly').join(', '),
     spell.recharge && aid + ' +' + spell.recharge + ' Flux',
     spell.push && (spell.push > 0 ? 'Push ' : 'Pull ') + Math.abs(spell.push) + (spell.push > 0 ? ' from ' : ' toward ') + force,
     spell.freeze && spellElements(spell).length === 1 && 'Freeze pure Water',
@@ -88,7 +95,7 @@ function effects(spell) {
     spell.steal && 'Steal up to ' + spell.steal + ' Flux per rival',
     spell.drain && 'Drain ' + spell.drain + ' HP per rival',
     spell.selfDamage && 'Self −' + spell.selfDamage + ' HP',
-    spell.self?.length && 'Self gains ' + marks(spell.self).join(', '),
+    spell.self?.length && 'Self gains ' + marks('self').join(', '),
   ].filter(Boolean).join(' · ');
 }
 function footprint({shape, radius:r}) {

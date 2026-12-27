@@ -1,6 +1,7 @@
 /** Deterministic presentation only. Decoration never changes simulation geometry. */
 import type {Point,Element} from './game.ts';
 import type {Biome} from './arena-v7.ts';
+import {timedField} from './spell-profile-v42.ts';
 import {previewField,type SimCell} from './tactics-v20.ts';
 import type {InhabitantIntent} from './inhabitants-v16.ts';
 
@@ -32,12 +33,13 @@ export function worldProps(cells:readonly WorldCell[]):WorldProp[]{
     return [{cell,frame,x:cell.biome==='forest'?(seed%3-1)*14:cell.biome==='plain'?32:0,y:cell.biome==='forest'?-5:cell.biome==='plain'?12:2,size:cell.biome==='forest'?142:cell.biome==='ruins'?118:cell.biome==='plain'?43:cell.biome==='marsh'?64:57,canopy:cell.biome==='forest',motion:cell.biome==='forest'||cell.biome==='marsh'||cell.biome==='plain'?'leaf' as const:'none' as const}];
   });
 }
-export type VisibleCast={element:Element;area:readonly Point[];freeze?:boolean;canCounter?:boolean};
+export type VisibleCast={centre?:Point;element:Element;area:readonly Point[];freeze?:boolean;canCounter?:boolean};
 /** Public creature intentions and known spells share the resolver's exact chemistry.
  * A hidden enemy order can still change the outcome; this is a planning forecast. */
 export function visibleFieldForecast(cell:SimCell,casts:readonly VisibleCast[],intents:readonly InhabitantIntent[]):SimCell {
   const at=(left:Point,right:Point)=>left.q===right.q&&left.r===right.r;
   const arrivals=casts.filter(cast=>cast.area.some(point=>at(point,cell)));
   const pulses=intents.filter(intent=>intent.phase==='pulse'&&intent.area.some(point=>at(point,cell))&&!casts.some(cast=>cast.canCounter!==false&&cast.element===intent.counterElement&&cast.area.some(point=>at(point,intent.anchor))));
-  return previewField(cell,[...arrivals.map(cast=>cast.element),...pulses.flatMap(intent=>intent.elements)],arrivals.some(cast=>cast.freeze));
+  const formed=previewField(cell,[...arrivals.map(cast=>cast.element),...pulses.flatMap(intent=>intent.elements)],arrivals.some(cast=>cast.freeze));
+  return timedField(cell,formed,arrivals.flatMap(cast=>cast.centre?[cast.centre]:[]));
 }

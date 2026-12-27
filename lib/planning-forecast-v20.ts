@@ -8,7 +8,7 @@ import {visibleFieldForecast,type VisibleCast} from './living-world-v20.ts';
 import {projectedVolley,type VolleyOptions} from './planned-volley-v20.ts';
 import {interceptionFieldArea} from './projectile-interception-v16.ts';
 
-export type ForecastCell=Point&{field:string;name:string;shortRule:string;elements:Element[];changed:boolean;ice:boolean;symbol:string;color:string};
+export type ForecastCell=Point&{rounds?:number;field:string;name:string;shortRule:string;elements:Element[];changed:boolean;ice:boolean;symbol:string;color:string};
 export type ForecastGroup={id:string;name:string;shortRule:string;count:number;elements:Element[];symbol:string;color:string};
 export type PlanningForecast={unitId:string;spellId:string;aim:Point;origin:Point;cells:ForecastCell[];groups:ForecastGroup[];allies:{id:string;name:string}[];blocked:boolean;landingDependent:boolean;clashes:ReturnType<typeof projectedVolley>['clashes']};
 const key=(point:Point)=>`${point.q},${point.r}`;
@@ -66,7 +66,7 @@ export function planningForecast(state:SimState,player:Player,input:TeamPlan,sel
     const id=description.field+(description.ice?':ice':'');
     const group=groups.get(id);
     if(group)group.count++;else groups.set(id,{id,name:description.name,shortRule:description.shortRule,count:1,elements:[...description.elements],symbol:description.symbol,color:description.color});
-    return {...at(cell),...description,changed:before?.id!==description.field||isIce(cell)!==description.ice};
+    return {...at(cell),...description,rounds:Math.max(0,(after.ttl??1)-1),changed:before?.id!==description.field||isIce(cell)!==description.ice};
   });
   result.groups=[...groups.values()].sort((a,b)=>b.count-a.count||a.id.localeCompare(b.id));
   const spell=selectedCast.spell;

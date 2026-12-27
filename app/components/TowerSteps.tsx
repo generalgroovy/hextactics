@@ -33,7 +33,7 @@ export type GuidedPlan={opening?:{stay?:import('../../lib/opening-choice').Openi
 export function TowerTurns(props:BattleCommandProps&{guide?:GuidedPlan}){
  const g=props.guide!;
  const {order,locked,disabled,spells,selectedSpellId,kind,unit}=props;
- const canMove=props.movement!==0;
+ const canMove=props.movement!==0&&!(props.decision?.step==='act'&&kind==='move');
  const done=!!(order?.cast||order?.guard||order?.strike),move=!done&&kind==='move',step=done?2:move&&canMove?0:1;
  const pick=spells.find(c=>c.spell.id===selectedSpellId);
  const cue=move&&!canMove?undefined:g.cue;
@@ -55,7 +55,7 @@ export function TowerTurns(props:BattleCommandProps&{guide?:GuidedPlan}){
   <StatusChips statuses={unit.statuses} label={props.name+' conditions'}/>
   {props.stamina}
   {!locked&&<ol className="tt-steps" aria-label="Your turn">
-   {[!canMove||!move&&!order?.move?'Stay':'Move',order?.guard?'Guard':order?.strike?'Strike':'Aim',g.cooperative?'Ready':'Play'].map((label,i)=>
+   {[!canMove||!move&&!order?.move?'Stay':'Move',order?.guard?'Guard':order?.strike?'Strike':props.decision?.step==='act'?'Act':'Aim',g.cooperative?'Ready':'Play'].map((label,i)=>
     <li key={i} aria-current={i===step?'step':undefined} data-past={i<step}>
      {i<step&&(i!==0||canMove)?<button type="button" disabled={disabled} onClick={()=>g.reopen(i===0?'move':'action')}
        aria-label={i===0?'Change your move':'Change your action'} data-tip={i===0?'Pick a different tile or stay here.':'Keep the move and change your action.'}>✓ {label}</button>:label}
@@ -96,7 +96,7 @@ export function TowerTurns(props:BattleCommandProps&{guide?:GuidedPlan}){
   </button>}
   {props.melee}
   {!done&&<>
-   {!move&&pick?.available&&g.noTarget&&<small className="tc-why">No rival in reach. {canMove?'Change your move or Guard.':'Try another spell or Guard.'}</small>}
+   {!move&&props.decision?.step!=='act'&&pick?.available&&g.noTarget&&<small className="tc-why">No rival in reach. {canMove?'Change your move or Guard.':'Try another spell or Guard.'}</small>}
    <button type="button" className="tc-secondary" disabled={disabled} onClick={props.onGuard} data-tip={props.guardDetail??"Block 1 damage, resist a push and recover 1 extra Flux."}><StepIcon kind="guard"/> {ink("Guard")} <small>Block 1 · 0 AP</small></button>
   </>}
   {(g.moment||g.changes)&&<section className="fs-forecast" data-warning={warning} aria-label="Turn forecast">

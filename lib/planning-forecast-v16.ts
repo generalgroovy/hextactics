@@ -7,7 +7,7 @@ import {visibleFieldForecast,type VisibleCast} from './living-world-v16.ts';
 import {projectedVolley} from './planned-volley-v16.ts';
 import {interceptionFieldArea} from './projectile-interception-v16.ts';
 
-export type ForecastCell=Point&{field:string;name:string;shortRule:string;elements:Element[];changed:boolean;ice:boolean;symbol:string;color:string};
+export type ForecastCell=Point&{rounds?:number;field:string;name:string;shortRule:string;elements:Element[];changed:boolean;ice:boolean;symbol:string;color:string};
 export type ForecastGroup={id:string;name:string;shortRule:string;count:number;elements:Element[];symbol:string;color:string};
 export type PlanningForecast={unitId:string;spellId:string;aim:Point;origin:Point;cells:ForecastCell[];groups:ForecastGroup[];allies:{id:string;name:string}[];blocked:boolean;landingDependent:boolean;clashes:ReturnType<typeof projectedVolley>['clashes']};
 const key=(point:Point)=>`${point.q},${point.r}`;

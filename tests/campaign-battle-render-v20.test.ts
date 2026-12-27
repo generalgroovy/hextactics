@@ -36,6 +36,8 @@ const Highlights=reviewSource.PhaseHighlights as ComponentType<{state:SimState;p
 const Outcomes=reviewSource.OutcomeCards as ComponentType<{previous:SimState;state:SimState;onInspect:(id:string)=>void}>;
 const Board=loadSource(fileURLToPath(new URL('../app/components/PixelBattlefieldV16.tsx',import.meta.url))).default as ComponentType<Record<string,unknown>>;
 const markup=(component:ComponentType<any>,props:Record<string,unknown>)=>renderToStaticMarkup(createElement(component,props)).replaceAll('&#x27;',"'").replaceAll('&amp;','&');
+// Combat keywords have their own formatting even within a sentence.
+const eventText=(html:string)=>html.replace(/<\/?strong\b[^>]*>/g,'');
 const empty=():TeamPlan=>({orders:[]});
 function mixedCast(){
  const late=validateCampaignProfile({...readCampaignProfile(null),defeated:CHAMPIONS.slice(0,20).map(hero=>hero.id)});
@@ -58,7 +60,7 @@ test('the complete round report keeps every character, every action, actual reso
  assert.equal((html.match(/<th scope="row">/g)??[]).length,state.units.length);
  assert.ok(html.includes('5 → 6'));assert.ok(html.includes('Burn ended'));assert.ok(html.includes(learned.name));assert.ok(html.includes('Knowledge is kept even if the rest of this battle is lost.'));
  const guardText=state.lastResolution.find(event=>event.kind==='guard'&&event.unitId==='0-hero')!.text;
- assert.equal(html.split(guardText).length-1,2,'The two Oh Tipis retain separate action rows');
+ assert.equal(eventText(html).split(guardText).length-1,2,'The two Oh Tipis retain separate action rows');
  const highlights=markup(Highlights,{state,phase:'impact'});assert.ok(highlights.includes('more in the round report'));assert.ok(!highlights.includes(details[14]),'The brief summary is bounded while the full report is complete');
 });
 
@@ -66,12 +68,14 @@ test('duplicate creatures remain unambiguous in cards, table rows and events wit
  const before=createCampaignGame(readCampaignProfile(null),'field:creature-fire-cinder'),state=resolveRound(before,[empty(),empty()]),savedEvents=structuredClone(state.lastResolution);
  const cinders=state.units.filter(unit=>unit.creatureId==='creature-fire-cinder');assert.ok(cinders.some(unit=>unit.owner===0));assert.ok(cinders.some(unit=>unit.owner===1));
  const guard=state.lastResolution.find(event=>event.kind==='guard'&&event.unitId===cinders[0].id)!.text;
- const report=markup(Review,{previous:before,state}),cards=markup(Outcomes,{previous:before,state,onInspect:()=>{}});
+ // Outcome cards only appear for changes. Make both names visible.
+ for(const unit of cinders)unit.hp-=1;
+ const report=eventText(markup(Review,{previous:before,state})),cards=markup(Outcomes,{previous:before,state,onInspect:()=>{}});
  assert.ok(report.includes(`<li>Your party · ${guard}</li>`));assert.ok(report.includes(`<li>Enemy · ${guard}</li>`));
  assert.ok(report.includes('<th scope="row">Cinder<span class="c20-side-badge" data-side="ally"> Your party</span></th>'));
  assert.ok(report.includes('<th scope="row">Cinder<span class="c20-side-badge" data-side="enemy"> Enemy</span></th>'));
  assert.ok(cards.includes('aria-label="Your party · Cinder.'));assert.ok(cards.includes('aria-label="Enemy · Cinder.'));
- assert.equal((cards.match(/class="c20-side-badge"/g)??[]).length,state.units.length);
+ assert.equal((cards.match(/class="c20-side-badge"/g)??[]).length,cinders.length);
  const highlights=markup(Highlights,{state,phase:'cast'});assert.ok(highlights.includes('Your party · '));
  assert.deepEqual(state.lastResolution,savedEvents,'Attribution is presentation-only and never changes persistent replay events');
 });

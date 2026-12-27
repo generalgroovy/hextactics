@@ -20,8 +20,9 @@ export function endgameCellDescription(zone:EndgameForecast|undefined,point:Poin
  * targets or spell range, and never draws internal grid lines. */
 export function endgameBoundaries(zone:EndgameForecast|undefined,cells:readonly SimCell[]):{current:string;next:string} {
   if(!zone||zone.phase==='calm')return {current:'',next:''};
-  const height=(point:Point)=>cells.find(cell=>cell.q===point.q&&cell.r===point.r)?.height||0;
-  const current=zone.damage>0?rangeBoundaryPath(cells.filter(cell=>distance(cell,zone.centre)<=zone.safeRadius),height):'';
-  const next=zone.nextChangeRound!==null&&zone.nextSafeRadius<zone.safeRadius?rangeBoundaryPath(cells.filter(cell=>distance(cell,zone.centre)<=zone.nextSafeRadius),height):'';
+  const levels=new Map(cells.map(cell=>[cell.q+','+cell.r,cell.height]));
+  const height=(point:Point)=>levels.get(point.q+','+point.r)??0;
+  const current=zone.damage>0?rangeBoundaryPath(cells.filter(cell=>distance(cell,zone.centre)<=zone.safeRadius),height,true):'';
+  const next=zone.nextChangeRound!==null&&zone.nextSafeRadius<zone.safeRadius?rangeBoundaryPath(cells.filter(cell=>distance(cell,zone.centre)<=zone.nextSafeRadius),height,true):'';
   return {current,next};
 }

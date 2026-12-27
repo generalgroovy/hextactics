@@ -1,0 +1,110 @@
+/* One visual language across Tower, campaign and the arena.
+   Ground is inside the lip, reach is on its edge, and a forecast is hatched. */
+.px-board.px-board-v17 {
+ --walk:#66ffe1;
+ --aim:#ffd362;
+ --impact:#fff6dd;
+ --ink:#0b202e;
+}
+.px-board .hx-outside {fill:#071824;fill-opacity:.32;stroke:none}
+.px-board .hx-ledge {fill:none;stroke:#ffd69b;stroke-width:1.55;stroke-opacity:.8}
+.px-board .hx-reach-mark,.px-board .hx-risk {pointer-events:none;shape-rendering:geometricPrecision}
+.px-board .hx-reach-mark {stroke:#0a2b33;stroke-width:1.55;fill:var(--walk);stroke-linejoin:round}
+.px-board .hx-reach-mark[data-mark=cast] {stroke:#452c0c;fill:var(--aim)}
+.px-board [data-forecast-tile]~.hx-reach-mark {opacity:.78}
+.px-board .hx-pool {fill:var(--material);fill-opacity:.36;stroke:none}
+.px-board [data-ground=fire] .hx-pool {fill:#fa3c20;fill-opacity:.52}
+.px-board [data-ground=water] .hx-pool {fill:#0753d6;fill-opacity:.57}
+.px-board [data-ground=ice] .hx-pool {fill:#82ddff;fill-opacity:.52}
+.px-board [data-ground=steam] .hx-pool {fill:#e2edfa;fill-opacity:.36}
+.px-board [data-ground=earth] .hx-pool {fill:#b36a31;fill-opacity:.52}
+.px-board [data-ground=dark] .hx-pool {fill:#793dba;fill-opacity:.54}
+.px-board [data-ground=air] .hx-pool {fill:#68c452;fill-opacity:.44}
+.px-board [data-ground=light] .hx-pool {fill:#ffcb35;fill-opacity:.42}
+.px-board [data-pool=true] .hx-pool {mix-blend-mode:normal}
+.px-board .hx-area-hatch{opacity:.83;pointer-events:none;shape-rendering:geometricPrecision}
+.px-board [data-focus-zone=rim]+.hx-area-hatch{opacity:.54}
+.px-board [data-focus-zone=centre]+.hx-area-hatch{opacity:1}
+.px-board .px16-range-boundary path,.px-board .px16-effect-boundary path,.px-board .focus42-area :is(.focus42-centre,.focus42-inner){
+ vector-effect:non-scaling-stroke;shape-rendering:geometricPrecision;stroke-linecap:round;
+}
+:is(#battle,body) .px-board.px-board-v17{
+ & [data-floor] .px-target.px-target-move:not([data-landing-risk]){fill:#13c3aa!important;fill-opacity:.29!important;stroke:#9dfbe0!important}
+ & [data-floor] .px-target.px-target-cast:not([data-landing-risk]){fill:#f4b433!important;fill-opacity:.22!important;stroke:#ffdd85!important}
+ & [data-floor] .px-target:not([data-landing-risk]){stroke-width:.7!important;stroke-opacity:.62!important}
+ & [data-floor] .px-target[data-landing-risk]{fill:#eb9227;fill-opacity:.24;stroke:#ffd375;stroke-width:1.1}
+ & [data-floor] .px-target[data-landing-risk=blocked]{fill:#ba392a;stroke:#ff7761}
+ & [data-pool] .px-target.px-target:not([data-landing-risk]){fill-opacity:.025!important;stroke-opacity:.15!important}
+ & [data-pool=true] .px-field-tint{fill-opacity:.16!important;stroke:none!important}
+ & [data-pool=true] .px17-terrain-art{opacity:.48!important}
+ & .px16-range-boundary{opacity:1!important}
+ & .px16-range-boundary .px16-range-shadow,& .px16-effect-boundary .px16-range-shadow{
+   stroke:var(--ink)!important;stroke-opacity:1!important;opacity:.96;stroke-width:5.7px!important
+ }
+ & .px16-range-boundary.is-move .px16-range-edge{stroke:var(--walk)!important;stroke-width:3px!important;stroke-dasharray:none!important}
+ & .px16-range-boundary.is-cast .px16-range-edge{stroke:var(--aim)!important;stroke-width:3px!important;stroke-dasharray:10 6!important}
+ & .px16-effect-boundary .px16-effect-edge{stroke:var(--impact)!important;stroke-width:3px!important;stroke-dasharray:none!important}
+ & .px-area-preview{stroke:var(--impact)!important;stroke-width:.75!important;stroke-opacity:.63!important}
+ & .focus42-centre{stroke:#fff8da;stroke-width:3px;filter:drop-shadow(0 1px 1px #211d12)}
+ & .focus42-inner{stroke:#fff8da;stroke-width:1.6px;stroke-opacity:.82;stroke-dasharray:4 5}
+ & .px-cell-hit:is(:hover,:focus-visible) .px-focus-ring{pointer-events:none;stroke:#fffefa!important;stroke-width:3px!important;filter:drop-shadow(0 1px 1px #0a1626)}
+ & .px-cell-hit[data-pick]{cursor:pointer}
+ & .px22-field-region .px22-field-outline{stroke:#0a1f2c!important;stroke-width:10px!important;stroke-opacity:.95!important}
+ & .px22-field-region[data-ground] .px22-field-edge{stroke:var(--bank,var(--field-color))!important;stroke-width:6.5px!important;stroke-opacity:1!important}
+ & .px22-field-region[data-ground=steam] .px22-field-edge{stroke-dasharray:7 4!important}
+ & .px22-field-region[data-ground=ice] .px22-field-edge{stroke-dasharray:13 3!important}
+ & .px22-field-region[data-ground=water]{--bank:#1981ff}
+ & .px22-field-region[data-ground=fire]{--bank:#ff4936}
+ & .px22-field-region[data-ground=ice]{--bank:#adf3ff}
+ & .px22-field-region[data-ground=steam]{--bank:#f3f5ff}
+ & .px22-field-region[data-ground=earth]{--bank:#e7a25f}
+ & .px22-field-region[data-ground=air]{--bank:#a1f274}
+ & .px22-field-region[data-ground=dark]{--bank:#d09cff}
+ & .px22-field-region[data-ground=light]{--bank:#ffe377}
+ & .px22-field-region[data-field-material=black_ice]{--bank:#c6a9ff}
+ & .px22-field-region[data-field-material=rimeveil]{--bank:#84efff}
+ & .px42-enemy-threat .px42-spell-fill{fill:#fe3454;fill-opacity:.18}
+ & .px42-enemy-threat .px42-move-fill{fill:#ff9e38;fill-opacity:.35}
+ & .px42-range-under{stroke:#231525;stroke-width:5.6px;stroke-opacity:.92}
+ & .px42-spell-edge{stroke:#ff8f9b;stroke-width:3;stroke-dasharray:7 5}
+ & .px42-move-edge{stroke:#ffc27b;stroke-width:2.8}
+}
+/* Keep the key by the existing View control. Only the current action appears. */
+#battle .px-board .px-board-toolbar[data-tools-open=false]>.px16-range-key,
+.px-board.px-board-v17 .px-board-toolbar .px16-range-key{
+ display:inline-flex!important;align-items:center;gap:12px;min-height:31px;color:#f1fff8!important;
+ padding:5px 10px!important;background:#0d2332f5!important;border:1px solid #365464;border-radius:4px;
+ font:650 14px/1.1 var(--readable,system-ui)!important;
+}
+.px-board.px-board-v17 .px-board-toolbar .px16-range-key{
+ & span {display:inline-flex!important;gap:6px;align-items:center;color:#fff4db!important;white-space:nowrap;margin:0}
+ & i {display:block;width:9px;height:9px;background:var(--walk)!important;border:none!important;border-radius:100%}
+ &.is-cast .hx-reach-label i{background:var(--aim)!important;border-radius:1px;transform:rotate(45deg)}
+ & .hx-area-label i{border:1px solid #fff4d7!important;border-radius:1px;width:14px;height:12px;background:repeating-linear-gradient(120deg,#fffcdf 0 1.6px,transparent 1.6px 4px)!important}
+}
+#battle .px-board:has(.px16-range-key) .px24-readout{max-width:calc(100% - 243px)}
+#battle .hx-plan-review{display:grid;gap:6px;min-width:0}
+#battle .hx-plan-review button{
+ display:flex;align-items:center;justify-content:space-between;gap:6px;width:100%;min-height:44px;
+ font:650 15px/1.25 var(--readable,system-ui);background:#193241;color:#fffbdf;border:1px solid #507381;
+ padding:8px;text-align:left;
+}
+#battle .hx-plan-review b{color:#85f3dd;font-size:14px}
+#battle .hx-plan-review button:hover:enabled{background:#234952;border-color:#6ce3cb}
+#battle[data-decision] .s18-orders .bc41-footer{position:static!important;flex-shrink:0;margin-top:auto}
+#battle[data-decision] .s18-orders .bc41-footer .bc41-commit:disabled{background:#213948!important;color:#aec4d0!important;opacity:1}
+#battle[data-decision] .s18-orders .bc41-order-tools{display:flex;gap:5px}
+#battle[data-decision] .s18-orders .bc41-order-tools button{flex:1;background:#172e3c;color:#c7e4f0;border:1px solid #385464}
+#battle[data-decision=aim] .s18-orders .bc41-command{gap:5px}
+#battle[data-decision] .s18-orders .bc41-command{padding-bottom:3px}
+#battle:has(.px42-threat-key) .s18-orders .bc41-preview,
+#battle:has([data-reading=true]) .s18-orders .bc41-preview {display:none!important}
+#battle .bc41-order-tools button{font-size:14px;min-width:0}
+/* Only the coloured wash fades. Keep rims, hazard marks and text legible. */
+#battle .px-board .px16-range-key .hx-time-key,.px-board .px16-range-key span.hx-time-key{
+ gap:2px!important;font-variant-numeric:tabular-nums;
+ & b{min-width:18px;text-align:center;padding:2px;color:#fff;text-shadow:0 1px 2px #071725;border-radius:2px}
+ & b:last-child{margin-right:3px}
+}
+#battle .px-board:has(.hx-time-key) .px24-readout{max-width:calc(100% - 355px)}
+#battle .px-board [data-field-rounds] .px-area-preview{fill-opacity:.62!important;animation:none!important}

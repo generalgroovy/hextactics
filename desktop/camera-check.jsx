@@ -16,7 +16,7 @@ import '../app/components/field-signs.css';
 import '../app/components/tower-focus.css';
 import '../app/components/highlands.css';
 import {PLAYABLE_CHAMPIONS} from '../lib/roster-v13.ts';
-import {TILE_STEP_X} from '../lib/battlefield-geometry.ts';
+import {TILE_STEP_X,surfacePoint,ELEVATION_STEP,TILE_HALF_HEIGHT} from '../lib/battlefield-geometry.ts';
 import {createSharedTowerBattle,sharedControlledActorIds} from '../lib/tower-shared-battle-v23.ts';
 import {towerRoomChoices,createTowerRun,towerHeroStart,chooseTowerRoom,towerBattleConfig} from '../lib/tower-v23.ts';
 import {chooseAIPlan,previewField,resolveRound,createTowerBattle} from '../lib/tactics-v22.ts';
@@ -128,7 +128,77 @@ async function tryChoices(){
  expect(info().includes('2 Flux · reach 5')&&!saved[0]&&!saved[1],'learn-only kept old swap');
  record('reward compare, recipient, actual slot, learn-only reset');
 }
+async function checkRidge(){
+ const scene=createTowerBattle({...towerBattleConfig(chooseTowerRoom(createTowerRun('FIRE',towerHeroStart()),'floor-1-0')),training:2});
+ delete scene.tower.training;
+ const at=(q,r)=>scene.cells.find(c=>c.q===q&&c.r===r);
+ for(const [q,r] of [[-1,0],[-1,1],[0,1],[1,0],[2,0],[3,-2]]){
+  Object.assign(at(q,r),{biome:'earth',height:1,terrain:'earth',well:false});
+ }
+ for(const [q,r,els] of [[-1,-1,['water']],[-2,-1,['water']],[0,1,['fire']],[1,1,['fire']],[2,-1,['fire','water']]]){
+  const c=at(q,r);
+  Object.assign(c,previewField({...c,terrain:'plain',elements:[],biome:'plain',well:false},els),{ttl:2});
+ }
+ let draft={orders:[]};
+ const display=()=>root.render(<><TowerBattle key="ridge" battle={scene} plan={draft} title="Ridge" onChange={(_,orders)=>{draft=orders;display()}} onExit={noop} onFinish={noop}/><Hints/></>);
+ const event=async (q,kind='click')=>{
+   const el=get(q);expect(el,'missing '+q);
+   el.dispatchEvent(new PointerEvent(kind,{bubbles:true,pointerType:'mouse',button:0}));await pause(320);
+ };
+ const hex=id=>'[data-hex="'+id+'"]';
+ const floor=id=>'[data-floor="'+id+'"]';
+ const reaches=(id,kind)=>{
+  expect(get(hex(id))?.dataset.pick===kind&&get(floor(id)+' [data-mark="'+kind+'"]'),'mark disagrees with '+kind+' on '+id);
+  const c=at(...id.split(',').map(Number)),atWorld=surfacePoint(c,c.height);
+  const ring=get(hex(id)+' polygon').points;
+  expect(ring[0].y===atWorld.y-TILE_HALF_HEIGHT,'hit face fell off raised ground');
+  const fill=get(floor(id)+' .px-target');
+  expect(fill&&fill.parentElement.parentElement.transform.baseVal.getItem(0).matrix.f===atWorld.y,'range fill fell off ground');
+  const matrix=get('.px-battlefield').getScreenCTM();
+  const top=new DOMPoint(atWorld.x,atWorld.y-12).matrixTransform(matrix);
+  expect(document.elementFromPoint(top.x,top.y)?.closest('[data-hex]')?.dataset.hex===id,'rim picked the wrong surface '+id);
+  const key=get('.px16-range-key');
+  expect(key?.getClientRects().length&&getComputedStyle(key).visibility!=='hidden','map key hidden');
+ };
+ display();await pause(1050);
+ reaches('-1,0','move');
+ // The rear plain tile loses its front-right face to the raised tile.
+ const back=get(hex('-1,-1')+' polygon').points;
+ expect(back[3].y===surfacePoint(at(-1,-1),0).y+TILE_HALF_HEIGHT-ELEVATION_STEP,'back hex paints through the ridge');
+ await frame('ridge');
+ await event('[data-pick-fighter="enemy-0"]');
+ expect(get('[data-enemy-range-boundary]')&&!get('[data-range-boundary]')&&!get('[data-pick]'),'enemy range overlaps move');
+ await frame('enemy-ridge');
+ await event(hex('-1,0'));
+ expect(!draft.orders.length&&get('[data-reach=move]'),'closing enemy range moved the fighter');
+ await event(hex('-1,0'));
+ expect(draft.orders[0]?.move?.q===-1&&get('main[data-decision=aim]'),'move did not enter aim');
+ reaches('1,0','cast');
+ expect(get('.bc41-commit').disabled,'an unplaced preview could be submitted');
+ await frame('aim-ridge');
+ await event(hex('1,0'),'pointerover');
+ expect(get('[data-effect-boundary]')&&get(floor('1,0')+' .hx-area-hatch')&&!draft.orders[0].cast,'missing local area or preview committed');
+ const tones=[3,2,1].map(t=>get('[data-field-rounds="'+t+'"] .px-area-preview'));
+ expect(tones.every(Boolean)&&get('.hx-time-key'),'forecast missing field durations');
+ const graded=items=>items.every((x,i)=>+getComputedStyle(x).opacity>0&&(!i||+getComputedStyle(x).opacity<+getComputedStyle(items[i-1]).opacity));
+ expect(graded(tones),'forecast shading does not track expiry');
+ await frame('area');
+ await event(hex('1,0'));
+ const kept=JSON.stringify(draft);
+ expect(get(hex('1,0')).getAttribute('data-tip').includes('3 turns'),'locked centre tooltip missing');
+ await event(hex('2,0'),'pointerover');
+ expect(get('[data-decision=review]')&&!get('[data-pick]')&&!get('[data-range-boundary]')&&kept===JSON.stringify(draft)&&draft.orders[0].cast.q===1,'review changed the aim');
+ const edit=get('.hx-edit-shot'),commit=get('.bc41-commit');
+ expect(edit&&commit&&!commit.disabled&&edit.getBoundingClientRect().bottom<=commit.getBoundingClientRect().top,'order tools overlap or cannot confirm');
+ await frame('review-aim');
+ await event('.hx-edit-shot');
+ expect(!draft.orders[0].cast&&draft.orders[0].move.q===-1&&get('[data-reach=cast]'),'edit did not keep landing');
+ await event('.bc41-actions button:nth-child(2)');
+ expect(draft.orders[0].guard&&!get('[data-pick]')&&!get('[data-effect-boundary]'),'Guard kept stale spell or movement');
+ record('high ground hit testing, pinned reach, move, aim, preview, confirm, edit, Guard');
+}
 async function run(){
+ await checkRidge();
  await tryChoices();
  const entries=Array.from({length:8},(_,seat)=>{
   const run=createTowerRun('FIRE',towerHeroStart(PLAYABLE_CHAMPIONS[seat].id),8);
@@ -675,7 +745,7 @@ async function run(){
    Object.assign(c,previewField({...c,terrain:'plain',elements:[],biome:'plain',height:0,well:false},els),{ttl:t});
  };
  patch(-1,0,['water','dark']);patch(-1,1,['water','air','dark']);patch(-2,1,['water','air','dark']);
- patch(1,0,['fire']);patch(2,0,['fire']);patch(1,-1,['water'],1);patch(2,-1,['water'],1);
+ patch(1,0,['fire'],3);patch(2,0,['fire']);patch(1,-1,['water'],1);patch(2,-1,['water'],1);
  patch(0,-1,['fire','water']);patch(1,-2,['fire','water']);patch(0,1,['earth','water']);
  const inspectScene=()=>root.render(<><TowerBattle key="ink" battle={scene} plan={{orders:[]}} title="Meadow" onChange={noop} onExit={noop} onFinish={noop}/><Hints/></>);
  inspectScene();await pause(800);
@@ -684,6 +754,12 @@ async function run(){
  if(fore)record(['warning',getComputedStyle(fore).backgroundColor,getComputedStyle(fore.querySelector('span')).color]);
  const kit=get('.td-enemy-kit');
  if(kit)expect(kit.getBoundingClientRect().height<=get('.s18-header').getBoundingClientRect().height,'enemy spells cropped');
+ for(const [id,colour] of [['fire','rgb(255, 73, 54)'],['water','rgb(25, 129, 255)']]){
+  const edge=getComputedStyle(get('[data-field-material="'+id+'"] .px22-field-edge'));
+  expect(parseFloat(edge.strokeWidth)>=6&&edge.stroke===colour,id+' outline overridden: '+edge.strokeWidth+' '+edge.stroke);
+ }
+ const fields=[3,2,1].map(t=>get('[data-floor][data-turns="'+t+'"] .hx-timed-ground'));
+ expect(fields.every(Boolean)&&+getComputedStyle(fields[0]).opacity>+getComputedStyle(fields[1]).opacity&&+getComputedStyle(fields[1]).opacity>+getComputedStyle(fields[2]).opacity,'timed fields look identical');
  await frame('fields');
  const hoverIce=get('.px-cell-hit[data-tip*="Black Ice"]');
  hoverIce.dispatchEvent(new PointerEvent('pointerover',{pointerType:'mouse',bubbles:true}));await pause(230);
