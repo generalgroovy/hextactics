@@ -54,7 +54,7 @@ A scroll is consumed **when the cast releases**. A blocked landing that makes th
 
 ## Recovery choices
 
-A Tower victory restores 1 HP to each party member up to their maximum, so a fallen fighter comes back at 1 HP. Wounds carry over. When offered, **Catch your breath** restores up to 3 HP per fighter and **Bandages & biscuits** at camp restores up to 4. These take effect on selection. A school event costs the first fighter 2 HP on entry and requires at least 3 HP.
+Each opening duel restores 1 HP per fighter after victory. From floor 4, a win restores 2 HP per fighter and raises anyone still below 3 HP to 3, including knocked out allies. Recovery always stops at maximum HP. Older party climbs keep +1 HP. Wounds carry over. When offered, **Catch your breath** restores up to 3 HP per fighter and **Bandages & biscuits** at camp restores up to 4. These take effect on selection. A school event costs the first fighter 2 HP on entry and requires at least 3 HP.
 
 ## Moontrail charms
 

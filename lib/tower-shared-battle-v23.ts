@@ -1,7 +1,7 @@
 import {carryTowerSupplies} from './tower-supplies-v45.ts';
 /** One battlefield per chosen door; progression remains owned by each squad. */
 import {createTowerBattle,restoreSimState,validateTowerDraft,type SimState,type TeamPlan,type TowerController} from './tactics-v22.ts';
-import {towerBattleConfig,validateTowerRun,TOWER_FLOORS,type TowerRun} from './tower-v23.ts';
+import {towerBattleConfig,victoryHp,validateTowerRun,TOWER_FLOORS,type TowerRun} from './tower-v23.ts';
 import {teachingForEnemy} from './spells-v20.ts';
 
 export type SharedTowerBattle={openingRead?:string;id:string;seats:number[];battle:SimState;previous?:SimState;enemyPlan:TeamPlan;readySeats:number[]};
@@ -31,6 +31,6 @@ export function finishSharedTowerBattle(run:TowerRun,input:SimState,seat:number)
  const own=current.party.map(actor=>({actor,unit:battle.units.find(unit=>unit.id===sharedActorId(seat,actor.id)&&battle.tower.controllers?.[unit.id]===seat)}));
  if(own.some(entry=>!entry.unit))throw new Error('Your squad is missing from this battle.');
  const won=battle.winner===0,learnedSpells=[...new Set([...current.learnedSpells,...battle.units.filter(unit=>unit.owner===1&&unit.hp===0).map(unit=>teachingForEnemy(unit).id)])].sort();
- const party=own.map(({actor,unit})=>({...carryTowerSupplies(actor,unit!.spentScroll),hp:won?Math.min(actor.maxHp??8,unit!.hp+1):unit!.hp}));
+ const party=own.map(({actor,unit})=>({...carryTowerSupplies(actor,unit!.spentScroll),hp:won?victoryHp(current,unit!.hp,actor.maxHp):unit!.hp}));
  return validateTowerRun({...current,party,learnedSpells,phase:won?(current.floor===TOWER_FLOORS?'won':'reward'):'lost',...(won&&current.floor===TOWER_FLOORS?{history:[...current.history,room]}:{})});
 }

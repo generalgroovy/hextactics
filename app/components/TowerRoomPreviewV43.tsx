@@ -70,8 +70,12 @@ export default function TowerRoomPreviewV43({room,run,doubleScout,regroup,splitO
  const baselineClues=!confirmed?[]:intel.clues.filter(clue=>clue.label!=='Spotted'&&!(event&&clue.label==='Cost'));
  const land=known&&provinceId(room.mapId)!==undefined?provinceForMap(room.mapId):undefined;
  const routes=cooperative&&run.variation===1&&room.floor>1;
- const benefit=routes&&(regroup?'Regroup · reveal enemy plan':splitOption?'Split · extra clues next floor':undefined);
- const rule=regroup?'After clearing different paths, fight together to reveal one enemy plan in round 1. Meeting at camp keeps this benefit.':'Clear different rooms. Next floor, the first scout of each fight uncovers two clues. Regroup for one free enemy plan.';
+ const alone=routes&&splitOption&&partyNames.length===Number(chosen);
+ const soloWarning=alone&&(!known||!service);
+ const fullRecovery=run.fixedRooms&&run.floor>2;
+ const recovery=fullRecovery?'After a win everyone heals 2 HP, up to maximum. Anyone still below 3 HP returns at 3 or their maximum.':'After a win everyone recovers 1 HP.';
+ const benefit=routes&&(regroup?'Regroup · reveal enemy plan':soloWarning?'Only your squad · extra clues':splitOption?'Split · extra clues next floor':undefined);
+ const rule=soloWarning?'No friend has picked this door yet. Join a friend to fight together. Clear different rooms to scout two clues in the next fight.':regroup?'After clearing different paths, fight together to reveal one enemy plan in round 1. Meeting at camp keeps this benefit.':'Clear different rooms. Next floor, the first scout of each fight uncovers two clues. Regroup for one free enemy plan.';
  const primaryLabel=chosen?'Chosen':!canPay?'Requires 3 HP':actionLabel??(cooperative?'Choose path':known?'Enter':'Enter path '+pathLetter);
  return <article className="trp43" data-kind={!known?'hidden':room.floor===9?'boss':room.kind} data-chosen={chosen} aria-label={`${title} room preview`}>
   <header className="trp43-heading">
@@ -118,7 +122,7 @@ export default function TowerRoomPreviewV43({room,run,doubleScout,regroup,splitO
    })}</div>
    {!champions.length&&<small>Champions can scout.</small>}
   </section>}
-  {known&&<div className="trp43-reward" tabIndex={0} data-tip={prize?prize.description+' · '+intel.reward:teaching?room.description:intel.reward}><strong>{service?'Offer':prize?'Choice':'Reward'}</strong> <span>{prize?prize.name+(room.kind==='elite'?' · double training':' · or train'):teaching?run.fixedRooms&&room.kind==='elite'?'3 recruits · pick 1 · +1 HP':'New ally · +1 health':room.kind==='recruit'?'Recruit':event?run.fixedRooms?'Spell or training':'Spell, training or recruit':room.kind==='camp'?run.fixedRooms?((room.floor===3||room.floor===6)&&run.party.length<3?'Rest, train or recruit':'Rest, train or learn'):'Rest, training, spell or recruit':room.floor===9?'Victory':room.kind==='elite'?'Spell loot · +1 HP · better training':'Spell loot · +1 HP · pick one reward'}</span></div>}
+  {known&&<div className="trp43-reward" tabIndex={0} data-tip={service||room.floor===9?intel.reward:[prize?.description,teaching?room.description:intel.reward,!teaching&&recovery].filter(Boolean).join(' ')}><strong>{service?'Offer':prize?'Choice':'Reward'}</strong> <span>{prize?prize.name+(room.kind==='elite'?' · double training':' · or train'):teaching?run.fixedRooms&&room.kind==='elite'?'3 recruits · pick 1 · +1 HP':'New ally · +1 health':room.kind==='recruit'?'Recruit':event?run.fixedRooms?'Spell or training':'Spell, training or recruit':room.kind==='camp'?run.fixedRooms?((room.floor===3||room.floor===6)&&run.party.length<3?'Rest, train or recruit':'Rest, train or learn'):'Rest, training, spell or recruit':room.floor===9?'Victory':room.kind==='elite'?'Spell loot · better training':'Spell loot · pick a reward'}{!service&&!teaching&&room.floor<9&&(fullRecovery?' · +2 HP':' · +1 HP')}</span></div>}
   {known&&event&&<p className="trp43-cost" data-blocked={!canPay}><strong>2 HP · {actorName(payer)}</strong><span>{canPay?`${payer.hp} → ${payer.hp-2} HP`:`${payer.hp} HP · needs 3`}</span></p>}
   <button type="button" className="t22-primary trp43-enter" data-together={cooperative&&!chosen&&partyNames.length>0&&canPay} data-tip={known?undefined:tollFloor?'An event costs 2 health.':'Enter without scouting.'} disabled={disabled||chosen||!canPay} aria-label={!known&&!cooperative?primaryLabel:`${primaryLabel} · ${title}`} onClick={()=>onChoose(room.id)}>{primaryLabel}{chosen&&<span aria-hidden="true">✓</span>}</button>
  </article>;

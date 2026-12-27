@@ -24,7 +24,7 @@ export function routeMapLayout(lanes:number){
 }
 const roomPath=(id:string)=>String.fromCharCode(65+Number(id.match(/-(\d+)$/)?.[1]??0));
 const ROOM_LEGEND=[
- {kind:'combat',label:'Battle',detail:'Defeat every enemy. Each defeated enemy type teaches its spell; after victory, choose one reward and recover 1 HP per ally.'},
+ {kind:'combat',label:'Battle',detail:'Defeat every enemy. Each defeated enemy type teaches its spell. Victory restores HP and lets you pick a reward.'},
  {kind:'elite',label:'Elite',detail:'A stronger fight. Training rewards, when offered, give up to 2 affinity. Inspect or scout the room before committing.'},
  {kind:'camp',label:'Rest',detail:'No fight or entry cost. Choose one available benefit; recovery restores up to 4 HP to each fighter.'},
  {kind:'recruit',label:'Recruit',detail:'Choose a champion or creature. Keep up to three fighters; at capacity, replace a recruit or creature. Starting champions stay.'},

@@ -50,7 +50,7 @@ export function towerRoomIntel(room:TowerRoom):TowerRoomIntel {
  const result:TowerRoomIntel={
   profile,heading:{elements:'Element traces',sighting:'Sighting',terrain:'Ground report'}[profile],
   risk:boss?'Final battle':room.kind==='elite'?'Elite battle':'Battle',
-  reward:boss?'Defeat the entire enemy team to clear the tower. Learn defeated foes’ spells.':`Learn defeated foes’ spells; choose one eligible reward. ${room.kind==='elite'?'Training, when offered, grants up to 2 affinity. ':''}Each ally recovers 1 HP after victory.`,
+  reward:boss?'Defeat the entire enemy team to clear the tower. Learn defeated foes’ spells.':`Learn defeated foes’ spells and pick a reward. ${room.kind==='elite'?'Training grants up to 2 affinity. ':''}Everyone heals after victory.`,
   enemyCount:room.enemies.length,clues:[],unknowns:[],
  };
  const motif=towerMotifFromMapId(room.mapId);

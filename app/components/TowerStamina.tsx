@@ -1,10 +1,10 @@
-import {staminaLeft,staminaNext,staminaProfile} from '../../lib/tower-stamina';
+import {scoutCost,staminaLeft,staminaNext,staminaProfile} from '../../lib/tower-stamina';
 import type {SimUnit} from '../../lib/tactics-v22';
 
 // Count only orders the player has actually placed. Hover costs belong to the tile.
 export function TowerStamina({unit,move=0,action=0}:{unit:SimUnit;move?:number;action?:number}){
  const {max,refresh,stride}=staminaProfile(unit),now=staminaLeft(unit),spent=move+action,left=now-spent,next=staminaNext(unit,spent);
- const tip=['AP · stamina for this fighter','Green is available · gold is reserved',move+' move + '+action+' action'+(unit.scouted?' · 1 spent scouting':''),
+ const tip=['AP · stamina for this fighter','Green is available · gold is reserved',move+' move + '+action+' action'+(unit.scouted?' · '+scoutCost(unit.scoutMode)+' spent scouting':''),
   'Move up to '+stride+' effort for 1 AP. Longer moves cost 2 AP.',
   'Scout 1–2 · strike or scroll 1 · Guard 0 · spells 2–3',
   'Recover '+refresh+' each round, up to '+max+'.'].join('\n');

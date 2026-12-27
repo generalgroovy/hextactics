@@ -7,7 +7,7 @@ import {fileURLToPath} from 'node:url';
 import {createElement,type ComponentType,type ReactElement} from 'react';
 import {renderToStaticMarkup} from 'react-dom/server';
 import ts from 'typescript';
-import {createTowerRun,towerChampion,towerRoomChoices,type TowerRun,type TowerStart,type TowerMemberInput} from '../lib/tower-v23.ts';
+import {towerHeroStart,createTowerRun,towerChampion,towerRoomChoices,type TowerRun,type TowerStart,type TowerMemberInput} from '../lib/tower-v23.ts';
 import {scoutFactsForRoom} from '../lib/tower-scouting-state.ts';
 import {scoutTowerRoom} from '../lib/tower-scouting-actions.ts';
 import {towerRoomIntel} from '../lib/tower-scouting.ts';
@@ -115,4 +115,17 @@ test('service rooms show the actual tuition payer and health consequence only af
  const blocked=html({...props(injured),room,scoutReports});assert.match(blocked,/2 HP · needs 3/);assert.match(button(blocked,'Requires 3 HP'),/disabled/);
  const three={...run,party:run.party.map((actor,index)=>index?actor:{...actor,hp:3})};
  const safe=html({...props(three),room,scoutReports});assert.ok(text(safe).includes('3 → 1 HP'));assert.doesNotMatch(button(safe,'Enter:'),/disabled/);
+});
+
+test('a lone squad sees the split risk without disclosing an unscouted door',()=>{
+ const run={...createTowerRun('PREVIEW-PARTY',towerHeroStart(),2),floor:4};
+ const room=towerRoomChoices(run)[0],base={...props(run),room,cooperative:true,splitOption:true};
+ const blind=html(base);
+ assert.match(blind,/Only your squad/);
+ assert.ok(!blind.includes(room.name));assert.doesNotMatch(blind,/trp43-reward|trp43-threats/);
+ const withAlly=html({...base,partyNames:['Cato'],regroup:true});
+ assert.doesNotMatch(withAlly,/Only your squad/);assert.match(withAlly,/Regroup · reveal enemy plan/);
+ const known=html({...base,scoutReports:scoutFactsForRoom(run,room)});
+ assert.match(known,/\+2 HP/);assert.match(known,/below 3 HP/);
+ assert.doesNotMatch(known,/Spell loot · \+1 HP/);
 });

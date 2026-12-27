@@ -11,7 +11,10 @@
 .px-board .hx-reach-mark,.px-board .hx-risk {pointer-events:none;shape-rendering:geometricPrecision}
 .px-board .hx-reach-mark {stroke:#0a2b33;stroke-width:1.55;fill:var(--walk);stroke-linejoin:round}
 .px-board .hx-reach-mark[data-mark=cast] {stroke:#452c0c;fill:var(--aim)}
-.px-board [data-forecast-tile]~.hx-reach-mark {opacity:.78}
+.px-board [data-forecast-tile]~.hx-reach-mark {display:none}
+#battle [data-landing-preview]{font-variant-numeric:tabular-nums;color:#cfeef5}
+#battle [data-landing-preview] b{color:#93ebd1}
+#battle [data-landing-preview][data-danger=true] b{color:#ffb29c}
 .px-board .hx-pool {fill:var(--material);fill-opacity:.36;stroke:none}
 .px-board [data-ground=fire] .hx-pool {fill:#fa3c20;fill-opacity:.52}
 .px-board [data-ground=water] .hx-pool {fill:#0753d6;fill-opacity:.57}

@@ -208,7 +208,7 @@ function roomAt(run:EncounterRun,lane:number,kind:TowerRoom['kind']):TowerRoom{
  const flavor=boss?'They have complained about every floor below.':scene.flavor;
  const environment:TowerRoom['environment']=battle&&!(isHeroClimb(run)&&run.floor<=2)?(['flooded','embers','draft','plain'] as const)[(hash(`${run.seed}:weather:${run.floor}`)+lane)%4]:'plain';
  const ground={plain:'',flooded:' Six central hexes begin flooded for two exchanges: slower passage, ready for freezing or steam.',embers:' Six central hexes burn for two exchanges: hazardous footing, ready for an elemental mix.',draft:' Six central hexes carry a two-exchange current: extra movement when starting there.'}[environment];
- const description=isHeroClimb(run)&&run.floor===1?'Defeat your rival. Pick a boost for the next fight.':isHeroClimb(run)&&run.floor===2?(run.fixedRooms&&kind==='elite'?'Choose from three allies after victory. Everyone recovers 1 health.':'Defeat your rival to recruit an ally. Everyone recovers 1 health.'):(boss?'Defeat the entire opposing party to clear the tower.':kind==='elite'?'Hard fight. Choose a spell, up to 2 affinity, or recovery after victory.':kind==='combat'?'Win a spell, affinity, or recovery. All allies recover 1 health after victory.':kind==='recruit'?'Invite a champion or creature. Party limit: 3.':kind==='camp'?(run.fixedRooms&&run.floor===3?'Rest, study or recruit a lesser elemental.':run.floor===6?'Recover health, train, or recruit a sturdier elemental companion.':'Recover health, train an affinity, or study a spell.'):'Spend 2 HP for a spell or up to 2 affinity. Requires 3 HP.')+ground;
+ const description=isHeroClimb(run)&&run.floor===1?'Defeat your rival. Pick a boost for the next fight.':isHeroClimb(run)&&run.floor===2?(run.fixedRooms&&kind==='elite'?'Choose from three allies after victory. Everyone recovers 1 health.':'Defeat your rival to recruit an ally. Everyone recovers 1 health.'):(boss?'Defeat the entire opposing party to clear the tower.':kind==='elite'?'Hard fight. Choose a spell, up to 2 affinity, or recovery after victory.':kind==='combat'?(run.fixedRooms?'Win a spell, affinity, or recovery. Everyone heals 2 HP to at least 3.':'Win a spell, affinity, or recovery. All allies recover 1 health after victory.'):kind==='recruit'?'Invite a champion or creature. Party limit: 3.':kind==='camp'?(run.fixedRooms&&run.floor===3?'Rest, study or recruit a lesser elemental.':run.floor===6?'Recover health, train, or recruit a sturdier elemental companion.':'Recover health, train an affinity, or study a spell.'):'Spend 2 HP for a spell or up to 2 affinity. Requires 3 HP.')+ground;
   const motif=run.encounterModel==='motifs44'?TOWER_MOTIFS[(hash(`${run.seed}:motif:${run.floor}`)+lane)%TOWER_MOTIFS.length]:undefined;
   const district=motif&&run.atlas===1?towerProvince(motif,hash(run.seed+':province:'+run.floor)+Math.floor(lane/3)):undefined;
   const site=district?.sites[(run.floor+lane)%3];
@@ -241,13 +241,19 @@ export function towerBattleConfig(run:TowerRun):TowerBattleConfig{
  if(run.phase!=='battle'||!run.currentRoom?.enemies.length)throw new Error('This room has no battle.');
  return validateTowerBattleConfig({...(run.fixedRooms?{fixed:true}:{}),...(run.variation?{variation:run.variation}:{}),id:`tower:${run.seed}:${run.currentRoom.id}`,mapId:run.currentRoom.mapId,allies:clone(run.party),enemies:clone(run.currentRoom.enemies),learnedSpells:runLibrary(run),mode:run.mode,...(isHeroClimb(run)&&run.floor<=2?{training:run.floor}:{}),controllers:Object.fromEntries(run.party.map(actor=>[actor.id,towerController(run,actor.id)])),encounter:run.floor===9?'boss':run.currentRoom.kind==='elite'?'elite':'combat',environment:run.currentRoom.environment});
 }
+/** Extra field ticks should not turn a knockout into a chain of one-HP
+ * starts. The opening duels and historic party saves retain +1 recovery. */
+export function victoryHp(run:Pick<TowerRun,'floor'|'fixedRooms'>,hp:number,max=8){
+ const fullBattle=run.fixedRooms&&run.floor>2;
+ return Math.min(max,fullBattle?Math.max(3,hp+2):hp+1);
+}
 export function finishTowerBattle(run:TowerRun,input:unknown):TowerRun{
  const current=validateTowerRun(run),battle=restoreSimState(input);
  if(current.phase!=='battle'||JSON.stringify(battle.tower)!==JSON.stringify(towerBattleConfig(current)))throw new Error('That battle does not belong to this room.');
  if(battle.winner===null)throw new Error('The battle is still in progress.');
  const learnedSpells=[...new Set([...current.learnedSpells,...battle.units.filter(unit=>unit.owner===1&&unit.hp===0).map(unit=>teachingForEnemy(unit).id)])].sort();
  if(battle.winner!==0)return {...current,learnedSpells,party:current.party.map(actor=>({...carryTowerSupplies(actor,battle.units.find(unit=>unit.owner===0&&unit.id===actor.id)!.spentScroll),hp:battle.units.find(unit=>unit.owner===0&&unit.id===actor.id)!.hp})),phase:'lost'};
- const party=current.party.map(actor=>{const unit=battle.units.find(candidate=>candidate.id===actor.id&&candidate.owner===0);if(!unit)throw new Error('A party member is missing from this battle.');return {...carryTowerSupplies(actor,unit.spentScroll),hp:Math.min(actor.maxHp??8,unit.hp+1)};});
+ const party=current.party.map(actor=>{const unit=battle.units.find(candidate=>candidate.id===actor.id&&candidate.owner===0);if(!unit)throw new Error('A party member is missing from this battle.');return {...carryTowerSupplies(actor,unit.spentScroll),hp:victoryHp(current,unit.hp,actor.maxHp)};});
  return {...current,party,learnedSpells,phase:current.floor===TOWER_FLOORS?'won':'reward',...(current.floor===TOWER_FLOORS?{history:[...current.history,current.currentRoom!]}:{})};
 }
 function trainingRewards(run:TowerRun,count:number):TowerReward[]{

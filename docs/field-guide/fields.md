@@ -144,7 +144,7 @@ Fresh **Clarity** stops incoming control straight away. Newly cast **Ward** and 
 
 <!-- end -->
 
-**Cleanse** removes Burn, Wither and the four control effects. It blocks incoming ailments in that exchange except Cauterize’s deliberate Burn. Wet can still prevent that Burn. An existing Wither reduces aggregate healing once. Healing also falls by 1 from round 6 and by 2 from round 9.
+**Cleanse** removes Burn, Wither and the four control effects. It blocks incoming ailments in that exchange except Cauterize’s deliberate Burn. Wet can still prevent that Burn. An existing Wither reduces aggregate healing once. In full Tower fights healing falls by 1 from round 5, by 2 from round 7 and by 3 from round 10. Subtract it once per fighter across all healing sources. Opening duels and earlier saves in progress keep −1 on round 6 and −2 on round 9.
 
 **Firefly Flash** can Blind a rival in the centre or inner ring before its own fresh Light supplies Clarity. Light already there, friendly Light, Clarity, Resolve or a cleanse can still protect the rival. Its outer rim cannot apply direct Blind.
 

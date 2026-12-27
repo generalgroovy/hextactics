@@ -1,4 +1,5 @@
 import {holdsFast,shotWard,towerEffects,towerReach,towerRule} from './tower-elements.ts';
+import {hazardHits,stayingValue,followThrough} from './tower-field-time.ts';
 import {comboAt,guardCover} from './tower-reactions.ts';
 import {towerCharm,validTowerScroll,towerScrollSpell,openingCharmStatus,type TowerCharmId} from './tower-supplies-v45.ts';
 import {friendlyStatusValue} from './support-value-v44.ts';
@@ -48,7 +49,9 @@ export const MAX_FLUX = 6;
 export const MAX_HP = 8;
 export const TERRAIN_DURATION = 2;
 /** Public, symmetric pressure: prevents indefinite heal/Guard loops without a timeout winner. */
-export const towerHealingTax=(state:Pick<SimState,'round'>):number=>state.round>=9?2:state.round>=6?1:0;
+export const towerHealingTax=(state:Pick<SimState,'round'|'pace'>):number=>state.pace
+  ? state.round>=10?3:state.round>=7?2:state.round>=5?1:0
+  : state.round>=9?2:state.round>=6?1:0;
 export type SimCell = Point & { well: boolean; terrain: string; biome: Biome; height: 0 | 1; ttl?: number; elements?: Element[]; reactions?: ReactionId[]; barrier?: number; ice?: true };
 export type Cell = SimCell;
 export type SimUnit = Point & {
@@ -68,7 +71,7 @@ export type TowerActor = {id:string;championId:string;creatureId?:string;display
 // player count separate from co-op ownership.
 export type TowerController=Player|6|7;
 export type TowerBattleConfig = {variation?:1;fixed?:true;training?:1|2;id:string;mapId:string;allies:TowerActor[];enemies:TowerActor[];learnedSpells:string[];mode?:'solo'|'coop';controllers?:Record<string,TowerController>;encounter?:'combat'|'elite'|'boss';environment?:'plain'|'flooded'|'embers'|'draft'};
-export type SimState = { rulesVersion: 22;spellModel?:SpellModel;projectileModel?:'volume';retirements?:{unitId:string;round:number}[];tower:TowerBattleConfig; version: number; mapId: string; playerCount:PlayerCount;mode:MatchMode;teams:number[];boardRadius:number; round: number; scores: number[]; learnedSignatures:string[][]; units: SimUnit[]; cells: SimCell[]; inhabitants?:Inhabitant[]; log: string[]; winner: Player | 'draw' | null; lastResolution: SimEvent[] };
+export type SimState = { rulesVersion: 22;pace?:1;spellModel?:SpellModel;projectileModel?:'volume';retirements?:{unitId:string;round:number}[];tower:TowerBattleConfig; version: number; mapId: string; playerCount:PlayerCount;mode:MatchMode;teams:number[];boardRadius:number; round: number; scores: number[]; learnedSignatures:string[][]; units: SimUnit[]; cells: SimCell[]; inhabitants?:Inhabitant[]; log: string[]; winner: Player | 'draw' | null; lastResolution: SimEvent[] };
 const CONTROL: StatusId[] = ['rooted', 'chilled', 'concussed', 'blind'];
 const AILMENTS: StatusId[] = ['burn', 'wither', ...CONTROL];
 const DIRS: Point[] = [{ q: 1, r: 0 }, { q: 1, r: -1 }, { q: 0, r: -1 }, { q: -1, r: 0 }, { q: -1, r: 1 }, { q: 0, r: 1 }];
@@ -257,7 +260,7 @@ export function createTowerBattle(input:TowerBattleConfig):SimState {
  if(!tower.fixed)paint();
  const indexes=[0,0],hp=new Map([...tower.allies,...tower.enemies].map(actor=>[actor.id,actor.hp]));
  const units=towerActorDefinitions(tower).map((actor):SimUnit=>({...actor,...starts[actor.owner][indexes[actor.owner]++],hp:hp.get(actor.id)!,flux:actor.maxFlux,cooldowns:{},statuses:openingCharmStatus(actor.charmId),stamina:staminaProfile(actor).max}));
- return {rulesVersion:RULES_VERSION,spellModel:CURRENT_SPELL_MODEL,projectileModel:'volume',tower,version:1,mapId,playerCount:2,mode:'free-for-all',teams:[0,1],boardRadius:arenaRadius(mapId),round:1,scores:[0,0],learnedSignatures:[[...tower.learnedSpells],[]],cells,units,winner:null,log:[],lastResolution:[]};
+ return {rulesVersion:RULES_VERSION,spellModel:CURRENT_SPELL_MODEL,...(tower.fixed&&!tower.training?{pace:1 as const}:{}),projectileModel:'volume',tower,version:1,mapId,playerCount:2,mode:'free-for-all',teams:[0,1],boardRadius:arenaRadius(mapId),round:1,scores:[0,0],learnedSignatures:[[...tower.learnedSpells],[]],cells,units,winner:null,log:[],lastResolution:[]};
 }
 export const createSimGame=createTowerBattle;
 export function availableUnitSpellIds(state:Pick<SimState,'units'|'learnedSignatures'>&Partial<Pick<SimState,'tower'>>,unitId:string):string[]{
@@ -936,7 +939,7 @@ export function resolveRound(state:SimState,plans:TeamPlan[],options:{preview?:b
   for (const unit of sortedUnits(next.units.filter(isAlive))) {
     const cell = getCell(next, unit.q, unit.r)!;
     const effects=towerEffects(cell,fieldEffects(cell),!!state.tower.fixed),old=state.units.find(previous=>previous.id===unit.id)!;
-    const hurt=effects.hazard==='always'||effects.hazard==='formed'&&formedFields.has(key(cell))||effects.hazard==='moved'&&!same(old,unit);
+    const hurt=hazardHits(effects,old,unit,formedFields.has(key(cell)));
     if(hurt&&!impacts.has(unit.id)){
       const combination=fieldCombination(cell)!;
       unit.hp=Math.max(0,unit.hp-1);emit(next,{kind:'surface',unitId:unit.id,owner:unit.owner,q:unit.q,r:unit.r,amount:1,terrain:combination.id,text:`${combination.name} hurts ${name(unit)} for 1 (environmental cap).`});
@@ -1048,7 +1051,7 @@ export function fieldValue(cell:SimCell,unit:SimUnit,origin:Point=unit,previous?
     if(status.id==='wet'&&unit.statuses.burn&&!unit.statuses.wet)score+=1.5;
     if(status.id==='haste'||status.id==='clarity'||status.id==='anchored')score+=.4;
   }
-  const hazard=effects.hazard==='always'||effects.hazard==='moved'&&!same(origin,cell)||effects.hazard==='formed'&&fieldCombination(previous??cell)?.id!==fieldCombination(cell)?.id;
+  const hazard=hazardHits(effects,origin,cell,fieldCombination(previous??cell)?.id!==fieldCombination(cell)?.id);
   if(hazard)score-=unit.hp<=1?100:3;
   return score;
 }
@@ -1074,7 +1077,9 @@ export function towerOpeningIntent(state:SimState):TeamPlan{
  });
  return {orders};
 }
-export function chooseAIPlan(state: SimState, player: Player): TeamPlan {
+/** The shorter horizon is useful for measuring a rules change against an
+ * unchanged pilot. Opponents and normal play use the full public field clock. */
+export function chooseAIPlan(state: SimState, player: Player, horizon:'impact'|'field'='field'): TeamPlan {
   // Solo reconstructs the enemy plan from the board at round start, before any AP purchases.
   if(player===1&&state.units.some(u=>u.scouted))state={...state,units:state.units.map(u=>{
     if(!u.scouted)return u;
@@ -1083,7 +1088,11 @@ export function chooseAIPlan(state: SimState, player: Player): TeamPlan {
   })};
   if(player===1&&state.tower?.training&&state.winner===null)return towerOpeningIntent(state);
   const tax=towerHealingTax(state);
-  const scoreField=(cell:SimCell,unit:SimUnit,origin:Point=unit,previous?:SimCell,includeHealing=true)=>fieldValue(cell,unit,origin,previous,includeHealing,tax);
+  const readsClock=horizon==='field'&&state.spellModel===CURRENT_SPELL_MODEL;
+  const future=(cell:SimCell,unit:SimUnit)=>!readsClock||!cell.ttl||cell.ttl<=1?0:
+    stayingValue(cell,towerEffects(cell,fieldEffects(cell)),unit,towerHealingTax({round:state.round+1,pace:state.pace}));
+  const scoreField=(cell:SimCell,unit:SimUnit,origin:Point=unit,previous?:SimCell,includeHealing=true)=>
+    fieldValue(cell,unit,origin,previous,includeHealing,tax)+future(cell,unit);
   const scoreHealing=(unit:SimUnit,amount:number,cleanse=false)=>effectiveHealing(unit,Math.max(0,amount-tax),cleanse);
   if (state.rulesVersion !== RULES_VERSION || state.winner !== null) return { orders: [] };
   const original=state;
@@ -1120,6 +1129,14 @@ export function chooseAIPlan(state: SimState, player: Player): TeamPlan {
   // last round's Guard flag and the sealed rival plan are never consulted.
   const enemyReadySpells=new Map(enemies.map(enemy=>[enemy.id,availableUnitSpellIds(state,enemy.id).filter(id=>castAvailability(state,enemy.id,id).available)]));
   const enemyGuardWeight=new Map(enemies.map(enemy=>[enemy.id,enemyReadySpells.get(enemy.id)!.length ? 0.35 : 1]));
+  // A different element can cash in a prepared tile immediately, even
+  // on its final turn. Only consider visible, affordable lines of fire.
+  const exposed=(cell:SimCell)=>readsClock&&!!cell.ttl&&!!cell.elements?.length&&publicDamageThreats.some(({enemy,spell})=>{
+    if(cell.elements!.includes(spell.element)||spell.shape==='ring'||!spell.range)return false;
+    const origin=sightCells.get(key(enemy))!;
+    return distance(cell,enemy)<=resolvedSpellRange(enemy,spell,origin,cell)
+      &&(!['sweep','wall'].includes(spell.shape)||aimDirection(enemy,cell)>=0)&&aiSight(origin,cell);
+  });
   const publicPulses=inhabitantPulses(state);
   const forecast=new Map(state.cells.map(cell=>[key(cell),previewField(cell,publicPulses.filter(pulse=>pulse.area.some(point=>same(point,cell))).flatMap(pulse=>pulse.elements))]));
   type LandingForecast={cell:SimCell;weight:number};
@@ -1265,7 +1282,7 @@ export function chooseAIPlan(state: SimState, player: Player): TeamPlan {
       const shelter=tactical&&cell.biome==='forest'&&publicDamageThreats.some(({enemy,spell})=>
         !spell.pierce&&distance(enemy,cell)<=spell.range+spell.radius&&aiSight(sightCells.get(key(enemy))!,cell))
         ?unit.hp<=3?3.5:1:0;
-      const score=endgamePositionValue(state,cell,unit.hp)+pressure+cleanCentre+proximity+spring+shelter+bondValue+angleValue-clusterRisk+cell.height*.5+scoreField(forecast.get(key(cell))!,unit,unit,cell)+(same(unit,cell)&&targets.length&&(!isFocusedSpellModel(state.spellModel)||cleanCentre||ready.some(spell=>focusZone(spell,cell,cell)!=='centre')) ? 1.75 : 0)
+      const score=endgamePositionValue(state,cell,unit.hp)-(exposed(cell)?unit.hp<=2?2.3:.85:0)+pressure+cleanCentre+proximity+spring+shelter+bondValue+angleValue-clusterRisk+cell.height*.5+scoreField(forecast.get(key(cell))!,unit,unit,cell)+(same(unit,cell)&&targets.length&&(!isFocusedSpellModel(state.spellModel)||cleanCentre||ready.some(spell=>focusZone(spell,cell,cell)!=='centre')) ? 1.75 : 0)
         - (!same(unit, cell) && contested.has(key(cell)) ? 1.5 : 0) - retryPenalty;
       if(joint){
         const support=Math.max(0,...state.units.filter(ally=>isAlive(ally)&&areAllies(state,ally.owner,player)&&ally.hp<ally.maxHp).flatMap(ally=>supportSpells.map(spell=>distance(cell,ally)<=spell.range+spell.radius?Math.min(ally.maxHp-ally.hp,spellAtCell(spell,{q:0,r:0},{q:Math.max(0,distance(cell,ally)-spell.range),r:0}).heal)*3:0)));
@@ -1287,6 +1304,10 @@ export function chooseAIPlan(state: SimState, player: Player): TeamPlan {
     const positions=state.tower.fixed?ranked.slice(0,own.length>3?1:2):ranked;
     const baselineScore=scored.find(candidate=>same(candidate.cell,baseline))?.score??0;
     for(const candidate of positions.length?positions:[{cell:getCell(state,baseline.q,baseline.r)!,score:baselineScore,support:0}]){
+      // A promising angle must not send a one-HP caster onto lethal embers
+      // when the selected safe landing exists. Formation-only damage is spent.
+      if(readsClock&&unit.hp<=1&&hazardHits(towerEffects(candidate.cell,fieldEffects(candidate.cell)),unit,candidate.cell)
+         &&!hazardHits(towerEffects(sightCells.get(key(baseline))!,fieldEffects(sightCells.get(key(baseline))!)),unit,baseline))continue;
       if(joint&&collapseDamageAt(state,candidate.cell)>=unit.hp&&collapseDamageAt(state,baseline)<unit.hp)continue;
       if(joint&&orders.some(other=>other.unitId!==unit.id&&other.spellId&&other.cast&&threatensAlly(aiSpell(own.find(ally=>ally.id===other.unitId)!,other.spellId))&&aiArea(other.unitId,other.spellId,other.cast,other.move).some(cell=>same(cell,candidate.cell))))continue;
       if(same(candidate.cell,unit))delete order.move;else order.move=point(candidate.cell);
@@ -1307,7 +1328,10 @@ export function chooseAIPlan(state: SimState, player: Player): TeamPlan {
     const priorField=(point:Point,pulses= pendingPulses)=>{
       let fields=priorFields.get(pulses);if(!fields){fields=new Map();priorFields.set(pulses,fields);}const cached=fields.get(key(point));if(cached)return cached;
       const arrivals=priorCasts.filter(cast=>cast.area.some(cell=>same(cell,point)));
-      const result=previewField(getCell(state,point.q,point.r)!,[...pulses.filter(pulse=>pulse.area.some(cell=>same(cell,point))).flatMap(pulse=>pulse.elements),...arrivals.flatMap(cast=>cast.elements),...priorClashFields.filter(clash=>clash.area.some(cell=>same(cell,point))).flatMap(clash=>clash.elements)],arrivals.some(cast=>cast.freeze)||priorClashFields.some(clash=>clash.freeze&&clash.area.some(cell=>same(cell,point))));fields.set(key(point),result);return result;
+      const base=sightCells.get(key(point))!,meetings=priorClashFields.filter(clash=>clash.area.some(c=>same(c,point)));
+      const raw=previewField(base,[...pulses.filter(pulse=>pulse.area.some(cell=>same(cell,point))).flatMap(pulse=>pulse.elements),...arrivals.flatMap(c=>c.elements),...meetings.flatMap(c=>c.elements)],arrivals.some(c=>c.freeze)||meetings.some(c=>c.freeze));
+      const result=readsClock?timedField(base,raw,castCentres(arrivals,meetings)):raw;
+      fields.set(key(point),result);return result;
     };
     const remainingAP=staminaLeft(unit)-(staminaLeft(unit)<5?movementAP(state,unit,order.move):0);
     for (const spellId of availableUnitSpellIds(state,unit.id)) {
@@ -1360,7 +1384,13 @@ export function chooseAIPlan(state: SimState, player: Player): TeamPlan {
         const survivingPulses=countered.length?pendingPulses.filter(pulse=>!countered.includes(pulse)):pendingPulses;
         const resultAt=(point:Point)=>{
           const base=priorField(point,survivingPulses);
-          return previewField(base,[...priorCasts.filter(cast=>cast.area.some(cell=>same(cell,point))).flatMap(cast=>cast.elements),...spellElements(spell)],spell.freeze);
+          const raw=previewField(base,spellElements(spell),spell.freeze);
+          if(!readsClock)return raw;
+          // Recompute lifespan from the original terrain and every arrival.
+          // Adding an element to an ally's shot must not discard their centre.
+          const arrivals=priorCasts.filter(c=>c.area.some(p=>same(point,p)));
+          const meetings=priorClashFields.filter(c=>c.area.some(p=>same(point,p)));
+          return timedField(sightCells.get(key(point))!,raw,castCentres([...arrivals,{target,spell}],meetings));
         };
         if(countered.length){
           // Score a release once, only where interrupting it protects a planned
@@ -1398,6 +1428,7 @@ export function chooseAIPlan(state: SimState, player: Player): TeamPlan {
           }
           if(tactical&&!surviving)continue;
           score += (tactical?surviving:1)*harmfulStatusValue(enemy,targetSpell,fieldEffects(field),earlier) + availableTheft(enemy,spell.steal??0,earlier);
+          if(readsClock)score+=surviving*followThrough(enemy,targetSpell,towerEffects(field,fieldEffects(field)),earlier);
           if(spell.push&&!enemy.statuses.anchored){
             const beforeForce=prior.reduce((sum,cast)=>addForce(sum,spellForce(enemy,cast.origin,cast.spell,cast.target)),{q:0,r:0});
             const afterForce=addForce(beforeForce,spellForce(enemy,order.move??unit,spell,target));
@@ -1413,6 +1444,19 @@ export function chooseAIPlan(state: SimState, player: Player): TeamPlan {
             score+=(impactValue(afterForce,true)-impactValue(beforeForce,true))*.7+(impactValue(afterForce,false)-impactValue(beforeForce,false))*.3;
             const collapseDelta=(force:Point,guard:boolean)=>collapseDamageAt(state,previewDisplacement(state,enemy.id,force,guard).landing);
             score+=3*((collapseDelta(afterForce,true)-collapseDelta(beforeForce,true))*.7+(collapseDelta(afterForce,false)-collapseDelta(beforeForce,false))*.3);
+            if(readsClock){
+              // A push resolves after casting. Price the *final* contact,
+              // including newly painted ground, only if the route stays clear.
+              const landingRisk=(force:Point,guard:boolean,after:boolean)=>{
+                const route=previewDisplacement(state,enemy.id,force,guard);
+                if(route.impact||same(route.landing,enemy)||route.path.some(p=>state.units.some(u=>u.hp&&u.id!==enemy.id&&same(u,p))))return 0;
+                const cell=after&&area.some(p=>same(p,route.landing))?resultAt(route.landing):priorField(route.landing);
+                const fx=towerEffects(cell,fieldEffects(cell));
+                return (hazardHits(fx,enemy,cell,cell.terrain!==sightCells.get(key(cell))?.terrain)?3:0)-future(cell,enemy);
+              };
+              const gain=(guard:boolean)=>landingRisk(afterForce,guard,true)-landingRisk(beforeForce,guard,false);
+              score+=surviving*(gain(true)*guardWeight+gain(false)*(1-guardWeight));
+            }
             // Breaking a protective pocket is useful even when a ward blocks this volley.
             const shelter=(force:Point,guard:boolean)=>{
               const landing=previewDisplacement(state,enemy.id,force,guard).landing,cell=getCell(state,landing.q,landing.r)!;
@@ -1437,6 +1481,7 @@ export function chooseAIPlan(state: SimState, player: Player): TeamPlan {
               value+=weight*volleyGain(forecastEnemy.hp,beforeDamage,afterDamage);
               if(spell.drain&&afterDamage>0)drainPotential+=landing.weight*weight*spell.drain;
             }
+            if(readsClock)value+=followThrough(forecastEnemy,targetSpell,towerEffects(field,fieldEffects(field)),earlier);
             value+=harmfulStatusValue(forecastEnemy,targetSpell,fieldEffects(field),earlier)+availableTheft(forecastEnemy,spell.steal??0,earlier);
             const previous=getCell(state,landing.cell.q,landing.cell.r)!;
             value-=scoreField(field,forecastEnemy,enemy,previous)-scoreField(priorField(landing.cell),forecastEnemy,enemy,previous);
@@ -1486,10 +1531,11 @@ export function chooseAIPlan(state: SimState, player: Player): TeamPlan {
 }
 
 export function restoreSimState(input: unknown): SimState {
-  const value = object(input, ['rulesVersion','spellModel','projectileModel','retirements', 'tower','version', 'mapId', 'playerCount','mode','teams','boardRadius','round', 'scores', 'learnedSignatures', 'units', 'cells', 'inhabitants', 'log', 'winner', 'lastResolution'], 'Saved match');
+  const value = object(input, ['rulesVersion','pace','spellModel','projectileModel','retirements', 'tower','version', 'mapId', 'playerCount','mode','teams','boardRadius','round', 'scores', 'learnedSignatures', 'units', 'cells', 'inhabitants', 'log', 'winner', 'lastResolution'], 'Saved match');
   if(value.spellModel!==undefined&&!isFocusedSpellModel(value.spellModel))throw new Error('Unknown spell area rules.');
   if(value.projectileModel!==undefined&&value.projectileModel!=='volume')throw new Error('Unknown projectile rules.');
   const tower=validateTowerBattleConfig(value.tower),expectedActors=towerActorDefinitions(tower);
+  if(value.pace!==undefined&&(value.pace!==1||!tower.fixed||tower.training||value.spellModel!==CURRENT_SPELL_MODEL))throw new Error('Unknown overtime rules.');
   const playerCount=validatePlayerCount(value.playerCount),teams=seatTeams(playerCount,value.mode as MatchMode);
   if(playerCount!==2||value.mode!=='free-for-all'||value.mapId!==tower.mapId||value.inhabitants!==undefined)throw new Error('Tower battlefield configuration changed.');
   if(JSON.stringify(value.teams)!==JSON.stringify(teams)||typeof value.mapId!=='string'||tower.mode!=='coop'&&arenaPlayerCount(value.mapId)!==playerCount||value.boardRadius!==arenaRadius(value.mapId))throw new Error('Saved arena configuration changed.');

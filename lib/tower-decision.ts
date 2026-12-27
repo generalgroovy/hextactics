@@ -1,5 +1,7 @@
 import type {Point} from './game.ts';
-import {availableUnitSpellIds,castAvailability,castIssue,getCell,isAlive,isCellSolid,legalCasts,legalMoves,movementAP,movementBudget,strikeChoices,type Order,type SimCell,type SimState,type SimUnit} from './tactics-v22.ts';
+import {hazardHits} from './tower-field-time.ts';
+import {towerEffects} from './tower-elements.ts';
+import {fieldEffects,availableUnitSpellIds,castAvailability,castIssue,getCell,isAlive,isCellSolid,legalCasts,legalMoves,movementAP,movementBudget,strikeChoices,type Order,type SimCell,type SimState,type SimUnit} from './tactics-v22.ts';
 import {staminaLeft} from './tower-stamina.ts';
 import {hasAction} from './tower-plan-ui.ts';
 
@@ -68,4 +70,27 @@ export function explainTile(game:SimState,unit:SimUnit,order:Order|undefined,dec
  if(Number.isFinite(price)&&price>staminaLeft(unit))return 'Move costs '+price+' AP · '+staminaLeft(unit)+' left.';
  if(!movementBudget(unit,game))return 'Rooted · choose an action or Guard.';
  return 'Beyond this turn’s movement. Choose a marked tile.';
+}
+
+/** Use the exact public draft, including team spells, displacement and the
+ * closing edge. The player's unpicked action and hidden orders stay empty. */
+export function landingPreview(game:SimState,unit:SimUnit,to:Point,release:Point|undefined,after:SimState|undefined){
+ const price=movementAP(game,unit,to),left=staminaLeft(unit)-price;
+ const start=getCell(game,to.q,to.r);
+ const blocked=!!release&&!same(release,to);
+ const end=after?.units.find(u=>u.id===unit.id);
+ const cell=end&&after?getCell(after,end.q,end.r):start;
+ const shifted=!!end&&!same(end,to)&&!blocked;
+ const hp=end?.hp??unit.hp;
+ const harmful=!!cell?.ttl&&hazardHits(towerEffects(cell,fieldEffects(cell)),unit,cell);
+ const expires=!!start?.ttl&&!!end&&!shifted&&!blocked&&!cell?.ttl;
+ const field=cell?.ttl?cell:expires?start:undefined;
+ const wet=!!end?.statuses.wet&&!unit.statuses.wet;
+ const burn=!!end?.statuses.burn&&!unit.statuses.burn;
+ const effect=blocked?'Move blocked':!hp?'KO':hp!==unit.hp?unit.hp+' → '+hp+' HP':
+  shifted?'Pushed':burn?'Burn':wet&&unit.statuses.burn?'Burn cleared':wet?'Wet':
+  harmful?'Danger next turn':undefined;
+ const danger=blocked||!hp||hp<unit.hp||burn||harmful;
+ const rounds=cell?.ttl??0;
+ return {price,left,effect,danger,field,rounds,blocked,shifted,hp};
 }

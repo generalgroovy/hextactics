@@ -4,7 +4,7 @@
 
 **Defeat the enemy team and climb nine floors.** Everyone moves at once, then everyone casts at once. Aim where your target will land. An incoming fireball can become cover if you meet it with water.
 
-[First turn](#your-first-turn) · [Elements](#change-the-ground) · [Co-op](#climb-with-friends) · [Champions](#pick-a-champion) · [Spells](#build-a-spellbook) · [Rewards](#choose-your-prize) · [Modes](#play-another-way)
+[First turn](#your-first-turn) · [Elements](#change-the-ground) · [Co-op](#climb-with-friends) · [Champions](#pick-a-champion) · [Spells](#build-a-spellbook) · [Rewards](#choose-your-prize) · [Modes](#play-another-way) · [Test climbs](#tower-test-climbs)
 
 | Illustrated field guide | What you can compare |
 | --- | --- |
@@ -32,11 +32,27 @@ Choose **Oh Tipi** in Tower. In the first battle, find the enemy’s red mark an
 | --- | --- | --- |
 | **AP** | Move 1–2 · cast 2–3 · Strike 1 · scout 1–2 · Guard 0 | A fixed amount per fighter each exchange. Save unused points up to your cap. |
 | **Flux** | The energy cost shown beside a spell | +2 each round. Guard and ordinary springs each add 1. |
-| **HP** | Wounds carry into the next room. | Victory restores 1 to every fighter, bringing a fallen ally back at 1 HP. |
+| **HP** | Wounds carry into the next room. | +1 after the opening duels. From floor 4 a win gives everyone +2 HP and brings anyone still below 3 up to 3, capped at their maximum. |
 
 **Strike** hits an adjacent target for 2 with a 5% chance of +1. It bypasses cover and Steam. **Guard** blocks 1 damage, resists one point of forced movement and restores extra Flux. Guard is useful even with a full spellbook.
 
 **Reading the board.** Ranges follow the top of each hex. On a slope, the ledge between two reachable tiles stays visible. A shield marks your fighter, a blue banner marks an ally and a red diamond marks a rival. Check the HP number underneath. Hover a rival to inspect their maximum movement and attack reach. Red warnings show danger. Scout to learn which option the rival actually picked.
+
+### Read a move before you spend it
+
+| On the board | Your decision |
+| --- | --- |
+| Teal dot | Hover to see the cost, AP left and the most important landing consequence. Try a nearer tile if you would lose the AP needed to cast. |
+| Gold diamond | Aim at this hex. The gold border limits the **centre**. The striped area can extend past that border. A striped tile can still be a legal centre. |
+| Red enemy reach | A possible attack. Scout the rival to find out what they chose. Aiming at the current hex only works if it stays occupied. |
+| HP arrow or **KO** | The public draft changes HP. Check the cause before locking in. A shove can take someone out of a heal or into Fire. |
+| **If rivals stay** | The forecast includes allies’ visible drafts and revealed orders. Unrevealed rivals stand still for the estimate. A move preview leaves your next action open. |
+| **Move blocked** | Another order takes the landing. Pick another tile or change who moves. A blocked caster may still fire from the actual landing if the target is legal. |
+| **Effects only** | Two stronger hostile spell hits already count. Keep the third for a push, a status or a field, or retarget it. |
+
+**Example with Oh Tipi.** Start on 6 AP. Scout the full plan for 2, spend 1 to move up to three effort and 2 to cast Water Jet. That leaves 1 AP. Recover 3 to start the next exchange with 4. A longer move costs a second point. If a friend already scouted the same rival, use their report instead.
+
+**Change your mind.** Edit the action to keep the route. Edit the move to rethink the landing. Undo reverses a draft edit. A purchased scout already gave you information and keeps its cost. Guard is free. Check any fighters left without actions before using **Guard rest**.
 
 ### When the turn plays
 
@@ -46,6 +62,19 @@ Choose **Oh Tipi** in Tower. In the first battle, find the enemy’s red mark an
 4. **Review** · Select a fighter to see who hit them, which spell contributed, what was blocked and how HP changed. Replay or plan again.
 
 In full Tower battles only the **two strongest hostile spell hits** per fighter deal direct damage each round. An **Effects only** cast can still push, apply a status or change a field. Redirecting it to a second rival may be worth more.
+
+### When the fight runs long
+
+Each fighter pays the healing reduction **once per turn** across spells, ground and creature bonds. Both teams follow the same clock. A 2 HP heal plus a 1 HP spring on round 7 restores at most **1 HP**. Wither can reduce this further. Cleanse can remove Wither. Overtime always applies.
+
+| Round in a full fight | Healing lost per fighter | Positioning |
+| --- | ---: | --- |
+| 1–4 | 0 | Choose a lane and keep an exit from any persistent field. |
+| 5–6 | 1 | Normal rooms begin closing on 6. Check the outlined edge before taking cover. |
+| 7–9 | 2 | The boss arena begins closing on 8. Force a rival out or save enough AP to escape. |
+| 10 onward | 3 | Compare recovery with Guard, Strike or a shove. A small isolated heal can do nothing. |
+
+The boundary contracts every two rounds. Outside damage rises through **1, 2, 3, 8**. Only the centre remains safe on round 12 in ordinary rooms and 14 in the boss fight. The check happens after displacement. Guard and Ward cannot absorb the boundary. Victory still requires defeating the opposition. The opening duels and full fights saved before this update keep their earlier healing clock of −1 on 6 and −2 on 9.
 
 ## Change the ground
 
@@ -65,6 +94,29 @@ In full Tower battles only the **two strongest hostile spell hits** per fighter 
 | ![Wind spiral](docs/guide/air.gif) | **Air → Storm** | A current gives +1 movement effort from that tile. | Push someone out of cover or set up a longer move next turn. |
 | ![Sun lance](docs/guide/light.gif) | **Light → Radiance** | Clarity stops new control effects. | Keep an ally mobile when a rival threatens Rooted. |
 | ![Dark orb](docs/guide/dark.gif) | **Dark → Void** | Wither reduces healing. | Deny recovery before committing a second attack. |
+
+### A cast has two clocks
+
+![Oh Tipi’s Water Jet meets Earth. The striped hexes show the blast, the sidebar shows Quagmire for 1–3 turns and the bottom-right key shows the three shades.](docs/guide/field-durations.png)
+
+**Read this shot.** Oh Tipi will take 1 damage from the edge of the blast. Steezo will take 3. Both get Wet. The white rim shows the area and the stripes fade with duration. Moving the centre one tile can spare Oh Tipi, but it may also move Steezo onto a weaker ring.
+
+**The ground stays where it landed.** Fighters can leave. **A status travels with its fighter.** Check their portrait even after they leave the patch. A field acts as it forms, then its number tells you how many future exchanges it can affect. Hover the tile for the exact rule.
+
+| Water Jet on open ground | Centre | One hex out | Outer edge |
+| --- | ---: | ---: | ---: |
+| Opening damage before protection | 4 | 3 | 1 |
+| New Wet on a normal hit | 3 | 2 | 1 |
+| Water left at the next planning step | 3 | 2 | 1 |
+| One exchange later, untouched | 2 | 1 | Gone |
+| Two exchanges later, untouched | 1 | Gone | Gone |
+
+The colour wash fades from **100% → 70% → 40%** of its starting strength. Symbols and edges stay legible. The key only shows durations present in the footprint or inspected ground. In a move preview **ends now** means the last tick still happens. **Impact only** means the reaction leaves no field at the next planning step.
+
+- **Refresh** the same field on its last tick to keep it. A weak rim hit cannot cut an existing field short. Two centres covering the same tile use the longer timer, never the sum.
+- **Transform** a field with a new ingredient. The new recipe takes its own duration from the arriving casts. Natural terrain remains under it.
+- **Intercept** an opposing shot in flight. Its meeting point becomes the centre. Check where the cloud forms because both original targets can be spared.
+- **Separate control from duration.** A trained status can gain another turn on a strong hit. Hard control lasts one turn. Some fields hurt every turn, others only on formation or after a move.
 
 ### Build a field, then change it again
 
@@ -89,7 +141,7 @@ The order of ingredients does not matter. The final mixture replaces the earlier
 - **Movement** · Normally you have 4 effort. Follow an ice slide straight to its last open hex. Push and pull combine for up to two steps before any slide. Hitting a wall can cause damage and Concussed.
 - **Damage** · Wet prevents Burn. Ward absorbs ordinary damage. Piercing bypasses cover and Ward but still faces Guard and halving.
 - **Control** · Blind cuts reach, Chilled cuts movement, Rooted stops movement and Concussed adds 1 Flux to your next spell. Clarity prevents new control. Resolve protects against immediate repetition.
-- **Timing** · Fresh Ward and Anchored start next round. Haste adds 1 movement effort. Wither weakens healing. From rounds 6 and 9 healing drops by 1 and 2 respectively. Safe ground eventually shrinks.
+- **Timing** · Fresh Ward and Anchored start next round. Haste adds 1 movement effort. Wither weakens healing. [Overtime](#when-the-fight-runs-long) reduces healing across both teams. Watch the safe edge.
 
 [All statuses and durations](docs/field-guide/fields.md#statuses)
 
@@ -112,6 +164,41 @@ The order of ingredients does not matter. The final mixture replaces the earlier
 **Combat scouting uses AP.** Spend 1 to learn an enemy’s movement, spell or target. A teammate can finish the report for 1 more. Pay 2 yourself to reveal everything. Hover a suggested response to preview it. Selecting it drafts an order you can still change.
 
 **Try this with two players.** One friend checks where the enemy will stand. The other completes the report. If Ember threatens your back line, cross it with Water Jet. If you both have a clean shot on the same enemy, compare the cost of halving spell damage with Steam against using a different pair.
+
+### A route through nine floors
+
+Your reachable doors depend on the seed and the path you took. The table shows the kinds of rooms that can appear. A scout reveals a clue about a particular door. It costs no combat AP. Once you enter, only battle scouting spends stamina.
+
+| Floor | What can happen | Decision to make |
+| ---: | --- | --- |
+| 1 | Opening duel against a 4 HP rival. Your first spell is ready. | Move to a clean line or shoot now. Check the rival’s marked aim. Pick a boost or recover if hurt. |
+| 2 | Duel against a 5 HP rival, 6 in an elite room. A second spell opens. | Pick a partner who can do something your first champion cannot. Elite victory offers three recruits instead of two. |
+| 3 | Camps or tuition. The spellbook opens. | A camp can offer a lesser creature. Tuition costs the first fighter 2 HP and requires at least 3. Decide whether you need a third body or a stronger spell. |
+| 4 | First full battle. One champion and a creature. A charm can appear. | Aim separately if two shots would give a rival cover. Save a way out of the next field. |
+| 5 | Battle, elite or recruitment. A combat prize can be a scroll. | An elite can bring a third fighter. If you have an empty slot, check the recruitment route. |
+| 6 | Camp, recruitment or tuition. | Compare the wounds across the party. A rest heals several fighters. A replacement can change which creature bonds activate. |
+| 7 | A stronger champion and two creatures. Another chance at a charm. | Inspect the enemy bonds. Pull one creature away or focus it down before the end of the turn. |
+| 8 | Combat, elite or a final camp. | Check remaining scrolls and HP. Take the safe route if the party needs recovery. |
+| 9 | Two champions and a creature share the final room. | Regroup. Cover the approach, conserve a push for the closing edge and eliminate every rival. |
+
+### How to divide a party
+
+- **Two players.** Stay together for the first full fight if either squad relies on a single damage spell. A pair of solo doors can leave a wounded champion with no backup. Splitting on a service floor avoids that particular risk.
+- **Three or four.** Compare who can actually finish a room alone. Give the weaker route a partner who can protect or displace. Trade a spare scroll while you still share a room.
+- **Five to eight.** Start by covering two routes. Send a durable front line and a reliable damage source to each. In a shared fight, check the two strongest hits before adding a third attack. More casters can mean more interceptions and friendly fire.
+
+**One callout is usually enough.** Mark the enemy you are scouting. As the second player, wait for the clue to arrive, complete it if necessary and aim at the revealed landing. Check the live preview again after a friend edits a route. A free opening report after regrouping saves those AP for your own turn.
+
+### What enemies can see
+
+After the opening duels, rivals compare reachable landings, affordable shots and visible terrain. They consider how long protection, healing and hazards will last. They see public cooldowns and whether your spell could combine with the ground. They can try to move you into a hazard after a hit. They cannot read a private order. A purchased scout does not reroll their move.
+
+| If a rival… | Try this |
+| --- | --- |
+| Stays in a long-lived Steam field | Strike up close, or mix in Earth to open sight. A Hot Spring can heal the occupant, so time the change. |
+| Steps out of Fire with low HP | Scout movement. Aim at the exit, or push them back while the patch still has time left. |
+| Keeps healing in cover | Deny the spring, apply Wither or force them to move as overtime starts. Avoid adding Water to an enemy who is already burning. |
+| Is ready to change your tile | Preview the recipe before committing. A field that protects you now may be an ingredient for the other team. |
 
 ## Pick a champion
 
@@ -167,7 +254,7 @@ At a reward, check the **recipient** first. A fragile caster might benefit more 
 
 | Choice | When to take it |
 | --- | --- |
-| **Rest** | A fighter came back with 1 HP and the next door could be dangerous. |
+| **Rest** | A fighter is still hurt and the next door looks dangerous. Check what automatic recovery already covered. |
 | **Train** | A rank adds needed reach, discounts a regular cast or unlocks a technique. |
 | **Learn** | A new shape or ingredient fills a gap in your team. Check rank before equipping. |
 | **Recruit** | Add another angle of attack or activate a companion bond. Each player can field three fighters. |
@@ -207,6 +294,45 @@ The numbers above describe current Tower battles. Other modes and older saves ha
 
 **Wheel** zooms · **drag** pans · **View** fits the battlefield · **Ctrl + Z** undoes a draft edit. Open **Guide** for effects and counters. Resume from the same browser or Windows profile. [Back up or transfer a save](https://hex.onetruepath.chatgpt.site/saves). Keep exported files private because they can include access to matches.
 
+## Tower test climbs
+
+[Results by seed, squad and door](docs/tower-duration-v76.csv) · [Simulation code](scripts/tower-expeditions.mjs) · [Online checks](tests/http-tower-steps.mjs)
+
+The duration balance pass used **63 automated expeditions, 379 battles and 1,745 exchanges** on the revised rules. Every expedition ran until the final victory or a real defeat. No retries. These are deterministic examples. They measure the chosen routes and automated decisions. Human win rates and play time remain open questions.
+
+| Decision under test | Outcome |
+| --- | --- |
+| Solo, train or recover on floor 3 | 4 of 16 cleared, up from 3 of 16 on the previous build. Of 45 fights after the opening duels, 6 lasted at least 12 rounds, down from 9. The median stayed at 7. |
+| Solo, take a companion if offered on floor 3 | 5 of 16 cleared. Some starters did better with the extra body. Others lost a fight they had won with training. |
+| Stay together, 2–8 players | All 14 groups cleared. Six to eight players often won in two exchanges after the duels. This is the easiest route in this sample. |
+| Keep splitting, 2–3 players | 7 of 15 players finished across six climbs. All six groups lost at least one squad. |
+| Split early, meet for floor 4, keep choosing a shared path | 15 of 15 players finished on the same six starts. The routes give different fights and prizes, so the extra opening report alone cannot explain the difference. |
+
+### Results by party size
+
+Numbers in the first two columns are **total exchanges across the nine floors** for groups staying together. The final column counts players who reached victory on a different seed using separate paths when possible. A team can still finish after a squad falls.
+
+| Players | FIRE together | MOSS together | PEARL split |
+| ---: | ---: | ---: | ---: |
+| 2 | 28 | 17 | 0 of 2 |
+| 3 | 17 | 16 | 2 of 3 |
+| 4 | 19 | 16 | 4 of 4 |
+| 5 | 18 | 20 | 5 of 5 |
+| 6 | 13 | 14 | 6 of 6 |
+| 7 | 16 | 14 | 7 of 7 |
+| 8 | 13 | 11 | 8 of 8 |
+
+<details>
+<summary><strong>How the comparison works and what to read in the data</strong></summary>
+
+- The comparison uses the same eight solo leaders on FIRE and MOSS. Oh Tipi cleared all four solo variants. S. Wayne, Treevor and Oll’ I cleared none of their four. S. Wayne and Oll’ I took the more aggressive elite route by design. These runs mix hero, recruit and route decisions. They cannot rank the roster.
+- Both sides use only public combat information. The player pilot keeps the earlier immediate-effect evaluation for a common baseline. The live enemy evaluates lingering fields. For a separate experiment, set the environment variable `HEX_PILOT` to `field` to give the simulated player the same horizon.
+- The script chooses recruits, recovery and training by a fixed policy. It validates each seat’s orders and carries wounds, rewards and learned spells upstairs. It does not imitate human scouting, trades or live communication. The HTTP checks below exercise separate seats over the network.
+- The CSV includes 37 prior-build comparisons and 63 revised runs. In the last column, **4B-2-5-W** means floor 4, path B, two squads, five exchanges, victory. **L** records a loss and **S** a service room. Exchanges in simultaneous rooms count separately.
+- A field expiry counts a one-turn tile that disappears at cleanup. A field hit is a resolved one-point terrain hit on either team. The two hazard columns track rival positions against the **previous** board. A spell may transform that ground before it hurts anyone.
+
+</details>
+
 ## Run locally
 
 Use Node 24 from the repository root. Start with a fresh local database. Use `npm.cmd` in PowerShell if needed.
@@ -234,8 +360,13 @@ npm run assets:check
 Run deterministic climbs in process, then verify private seats against the running local server.
 
 ```sh
-node --experimental-strip-types scripts/tower-expeditions.mjs 1,2,4,6,8 party FIRE
-node --experimental-strip-types scripts/tower-expeditions.mjs 2,4,6,8 split FIRE
+node --experimental-strip-types scripts/tower-expeditions.mjs 1 rotation FIRE MOSS
+node --experimental-strip-types scripts/tower-expeditions.mjs 1 companions FIRE MOSS
+node --experimental-strip-types scripts/tower-expeditions.mjs 2,3,4,5,6,7,8 party FIRE MOSS
+node --experimental-strip-types scripts/tower-expeditions.mjs 2,3,4,5,6,7,8 split PEARL
+node --experimental-strip-types scripts/tower-expeditions.mjs 2,3 split FIRE MOSS
+node --experimental-strip-types scripts/tower-expeditions.mjs 2,3 regroup FIRE MOSS
+node --experimental-strip-types scripts/tower-expeditions.mjs 2,3 regroup PEARL
 node --experimental-strip-types tests/http-tower-steps.mjs 5173 2 full
 node --experimental-strip-types tests/http-tower-steps.mjs 5173 4 split
 ```

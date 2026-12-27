@@ -1,0 +1,101 @@
+build,seed,policy,pilot,players,first_lead,players_won,last_floor_reached,battles,exchanges,post_opening_battles,fights_12_plus,longest,expired_cells,field_hits,ending_on_prior_hazard,left_prior_hazard,team_KOs,floor_lane_seats_turns_result
+v75,FIRE,rotation,impact,1,oh_tipi,0,5,4,23,2,1,12,184,1,0,0,2,1A-1-3-W 2A-1-3-W 3A-1-0-S 4A-1-5-W 5A-1-12-L
+v75,FIRE,rotation,impact,1,steezo,0,9,6,40,4,2,12,420,16,3,2,6,1A-1-1-W 2A-1-2-W 3A-1-0-S 4A-1-12-W 5A-1-2-W 6B-1-0-S 7C-1-12-W 8C-1-0-S 9A-1-11-L
+v75,FIRE,rotation,impact,1,s_wayne,0,4,3,13,1,0,7,107,4,0,1,2,1A-1-3-W 2B-1-3-W 3C-1-0-S 4B-1-7-L
+v75,FIRE,rotation,impact,1,treevor_mason,0,4,3,14,1,0,9,120,2,0,0,2,1A-1-2-W 2A-1-3-W 3A-1-0-S 4A-1-9-L
+v75,FIRE,rotation,impact,1,red_baron,0,9,6,40,4,2,14,419,18,5,1,5,1A-1-1-W 2A-1-2-W 3A-1-0-S 4A-1-5-W 5A-1-6-W 6B-1-0-S 7C-1-12-W 8C-1-0-S 9A-1-14-L
+v75,FIRE,rotation,impact,1,oll_i,0,9,7,33,5,0,8,314,20,8,0,3,1A-1-2-W 2B-1-3-W 3C-1-0-S 4B-1-6-W 5B-1-4-W 6B-1-0-S 7B-1-3-W 8B-1-7-W 9A-1-8-L
+v75,FIRE,rotation,impact,1,wa_bidi,0,9,6,31,4,0,7,313,11,2,1,3,1A-1-1-W 2A-1-2-W 3A-1-0-S 4A-1-7-W 5A-1-7-W 6B-1-0-S 7C-1-7-W 8C-1-0-S 9A-1-7-L
+v75,FIRE,rotation,impact,1,ha_rekt,1,9,6,39,4,0,11,377,6,0,0,1,1A-1-3-W 2A-1-3-W 3A-1-0-S 4A-1-10-W 5A-1-7-W 6B-1-0-S 7C-1-5-W 8C-1-0-S 9A-1-11-W
+v75,MOSS,rotation,impact,1,oh_tipi,1,9,6,40,4,0,11,426,3,0,1,0,1A-1-3-W 2A-1-3-W 3A-1-0-S 4A-1-8-W 5A-1-9-W 6B-1-0-S 7C-1-6-W 8C-1-0-S 9A-1-11-W
+v75,MOSS,rotation,impact,1,steezo,0,5,4,21,2,1,12,179,10,3,1,2,1A-1-1-W 2A-1-2-W 3A-1-0-S 4A-1-6-W 5A-1-12-L
+v75,MOSS,rotation,impact,1,s_wayne,0,4,3,18,1,1,12,145,2,0,0,2,1A-1-3-W 2B-1-3-W 3C-1-0-S 4B-1-12-L
+v75,MOSS,rotation,impact,1,treevor_mason,0,5,4,29,2,1,12,287,12,0,2,3,1A-1-3-W 2A-1-3-W 3A-1-0-S 4A-1-12-W 5A-1-11-L
+v75,MOSS,rotation,impact,1,red_baron,0,5,4,14,2,0,6,124,6,1,0,2,1A-1-1-W 2A-1-2-W 3A-1-0-S 4A-1-6-W 5A-1-5-L
+v75,MOSS,rotation,impact,1,oll_i,0,7,5,33,3,0,10,380,15,5,1,3,1A-1-3-W 2B-1-3-W 3C-1-0-S 4B-1-9-W 5B-1-8-W 6B-1-0-S 7B-1-10-L
+v75,MOSS,rotation,impact,1,wa_bidi,1,9,6,28,4,0,9,301,13,4,2,1,1A-1-1-W 2A-1-2-W 3A-1-0-S 4A-1-4-W 5A-1-7-W 6B-1-0-S 7C-1-5-W 8C-1-0-S 9A-1-9-W
+v75,MOSS,rotation,impact,1,ha_rekt,0,5,4,22,2,1,12,190,11,2,1,3,1A-1-3-W 2A-1-3-W 3A-1-0-S 4A-1-12-W 5A-1-4-L
+v75,FIRE,party,impact,2,oh_tipi,2,9,6,25,4,0,7,324,5,2,1,0,1A-2-1-W 2A-2-2-W 3A-2-0-S 4A-2-7-W 5A-2-4-W 6B-2-0-S 7C-2-5-W 8C-2-0-S 9A-2-6-W
+v75,FIRE,party,impact,3,oh_tipi,3,9,6,22,4,0,8,244,7,3,0,0,1A-3-1-W 2A-3-1-W 3A-3-0-S 4A-3-5-W 5A-3-8-W 6B-3-0-S 7C-3-2-W 8C-3-0-S 9A-3-5-W
+v75,FIRE,party,impact,4,oh_tipi,4,9,6,17,4,0,6,241,3,0,0,0,1A-4-1-W 2A-4-1-W 3A-4-0-S 4A-4-4-W 5A-4-6-W 6B-4-0-S 7C-4-2-W 8C-4-0-S 9A-4-3-W
+v75,FIRE,party,impact,5,oh_tipi,5,9,6,17,4,0,6,213,3,0,0,0,1A-5-1-W 2A-5-1-W 3A-5-0-S 4A-5-5-W 5A-5-6-W 6B-5-0-S 7C-5-2-W 8C-5-0-S 9A-5-2-W
+v75,FIRE,party,impact,6,oh_tipi,6,9,6,16,4,0,5,285,2,0,0,0,1A-6-1-W 2A-6-1-W 3A-6-0-S 4A-6-4-W 5A-6-3-W 6B-6-0-S 7C-6-2-W 8C-6-0-S 9A-6-5-W
+v75,FIRE,party,impact,7,oh_tipi,7,9,6,13,4,0,4,218,5,1,0,0,1A-7-1-W 2A-7-1-W 3A-7-0-S 4A-7-4-W 5A-7-3-W 6B-7-0-S 7C-7-2-W 8C-7-0-S 9A-7-2-W
+v75,FIRE,party,impact,8,oh_tipi,8,9,6,13,4,0,4,230,2,1,0,0,1A-8-1-W 2A-8-1-W 3A-8-0-S 4A-8-4-W 5A-8-2-W 6B-8-0-S 7C-8-3-W 8C-8-0-S 9A-8-2-W
+v75,MOSS,party,impact,2,steezo,2,9,6,22,4,0,10,224,9,0,0,1,1A-2-1-W 2A-2-1-W 3A-2-0-S 4A-2-3-W 5A-2-3-W 6B-2-0-S 7C-2-10-W 8C-2-0-S 9A-2-4-W
+v75,MOSS,party,impact,3,steezo,3,9,6,19,4,0,6,244,14,1,2,0,1A-3-1-W 2A-3-1-W 3A-3-0-S 4A-3-1-W 5A-3-4-W 6B-3-0-S 7C-3-6-W 8C-3-0-S 9A-3-6-W
+v75,MOSS,party,impact,4,steezo,4,9,6,19,4,0,9,281,30,4,2,0,1A-4-1-W 2A-4-1-W 3A-4-0-S 4A-4-1-W 5A-4-3-W 6B-4-0-S 7C-4-9-W 8C-4-0-S 9A-4-4-W
+v75,MOSS,party,impact,5,steezo,5,9,6,18,4,0,5,268,11,0,2,0,1A-5-1-W 2A-5-1-W 3A-5-0-S 4A-5-3-W 5A-5-4-W 6B-5-0-S 7C-5-4-W 8C-5-0-S 9A-5-5-W
+v75,MOSS,party,impact,6,steezo,6,9,6,15,4,0,4,224,12,1,0,0,1A-6-1-W 2A-6-1-W 3A-6-0-S 4A-6-3-W 5A-6-3-W 6B-6-0-S 7C-6-3-W 8C-6-0-S 9A-6-4-W
+v75,MOSS,party,impact,7,steezo,7,9,6,13,4,0,4,197,8,2,0,0,1A-7-1-W 2A-7-1-W 3A-7-0-S 4A-7-2-W 5A-7-2-W 6B-7-0-S 7C-7-4-W 8C-7-0-S 9A-7-3-W
+v75,MOSS,party,impact,8,steezo,8,9,6,11,4,0,3,156,4,1,0,0,1A-8-1-W 2A-8-1-W 3A-8-0-S 4A-8-2-W 5A-8-2-W 6B-8-0-S 7C-8-2-W 8C-8-0-S 9A-8-3-W
+v75,PEARL,split,impact,2,oh_tipi,0,9,11,73,8,2,12,830,37,9,8,12,1A-2-1-W 2A-1-3-W 2B-1-2-W 3A-1-0-S 3C-1-0-S 4A-1-8-W 4B-1-11-W 5A-1-12-W 5B-1-4-W 6B-1-0-S 6A-1-0-S 7C-1-12-W 7B-1-9-W 8C-1-0-S 8B-1-7-L 9A-1-4-L
+v75,PEARL,split,impact,3,oh_tipi,2,9,11,65,8,1,12,747,31,5,6,10,1A-3-1-W 2A-2-1-W 2B-1-2-W 3A-2-0-S 3C-1-0-S 4A-2-6-W 4B-1-11-W 5A-2-12-W 5B-1-4-W 6B-2-0-S 6A-1-0-S 7C-2-2-W 7B-1-9-W 8C-2-0-S 8B-1-7-L 9A-2-10-W
+v75,PEARL,split,impact,4,oh_tipi,4,9,11,58,8,1,12,788,35,1,1,9,1A-4-1-W 2A-2-1-W 2B-2-1-W 3A-2-0-S 3C-2-0-S 4A-2-6-W 4B-2-7-W 5A-2-12-W 5B-2-10-W 6B-2-0-S 6A-2-0-S 7C-2-2-W 7B-2-7-W 8C-2-0-S 8B-2-5-W 9A-4-6-W
+v75,PEARL,split,impact,5,oh_tipi,5,9,11,58,8,0,10,832,32,0,1,4,1A-5-1-W 2A-3-1-W 2B-2-1-W 3A-3-0-S 3C-2-0-S 4A-3-2-W 4B-2-7-W 5A-3-6-W 5B-2-10-W 6B-3-0-S 6A-2-0-S 7C-3-10-W 7B-2-7-W 8C-3-0-S 8B-2-5-W 9A-5-8-W
+v75,PEARL,split,impact,6,oh_tipi,6,9,11,39,8,0,10,512,26,4,1,0,1A-6-1-W 2A-3-1-W 2B-3-1-W 3A-3-0-S 3C-3-0-S 4A-3-2-W 4B-3-3-W 5A-3-6-W 5B-3-3-W 6B-3-0-S 6A-3-0-S 7C-3-10-W 7B-3-3-W 8C-3-0-S 8B-3-4-W 9A-6-5-W
+v75,PEARL,split,impact,7,oh_tipi,7,9,11,40,8,0,8,574,31,3,2,0,1A-7-1-W 2A-4-1-W 2B-3-1-W 3A-4-0-S 3C-3-0-S 4A-4-2-W 4B-3-3-W 5A-4-8-W 5B-3-3-W 6B-4-0-S 6A-3-0-S 7C-4-7-W 7B-3-3-W 8C-4-0-S 8B-3-4-W 9A-7-7-W
+v75,PEARL,split,impact,8,oh_tipi,8,9,11,39,8,0,8,573,22,1,2,2,1A-8-1-W 2A-4-1-W 2B-4-1-W 3A-4-0-S 3C-4-0-S 4A-4-2-W 4B-4-3-W 5A-4-8-W 5B-4-4-W 6B-4-0-S 6A-4-0-S 7C-4-7-W 7B-4-3-W 8C-4-0-S 8B-4-6-W 9A-8-3-W
+v76,FIRE,rotation,impact,1,oh_tipi,1,9,6,32,4,0,7,324,9,2,0,1,1A-1-3-W 2A-1-3-W 3A-1-0-S 4A-1-7-W 5A-1-7-W 6B-1-0-S 7C-1-7-W 8C-1-0-S 9A-1-5-W
+v76,FIRE,rotation,impact,1,steezo,1,9,6,40,4,1,13,420,15,2,2,1,1A-1-1-W 2A-1-2-W 3A-1-0-S 4A-1-11-W 5A-1-9-W 6B-1-0-S 7C-1-4-W 8C-1-0-S 9A-1-13-W
+v76,FIRE,rotation,impact,1,s_wayne,0,4,3,13,1,0,7,107,0,0,0,2,1A-1-3-W 2B-1-3-W 3C-1-0-S 4B-1-7-L
+v76,FIRE,rotation,impact,1,treevor_mason,0,4,3,13,1,0,8,116,2,0,0,2,1A-1-2-W 2A-1-3-W 3A-1-0-S 4A-1-8-L
+v76,FIRE,rotation,impact,1,red_baron,0,9,6,30,4,0,9,347,25,2,3,4,1A-1-1-W 2A-1-2-W 3A-1-0-S 4A-1-5-W 5A-1-5-W 6B-1-0-S 7C-1-8-W 8C-1-0-S 9A-1-9-L
+v76,FIRE,rotation,impact,1,oll_i,0,5,4,18,2,0,8,171,13,3,0,2,1A-1-2-W 2B-1-3-W 3C-1-0-S 4B-1-5-W 5B-1-8-L
+v76,FIRE,rotation,impact,1,wa_bidi,0,9,6,38,4,0,10,395,20,3,4,5,1A-1-1-W 2A-1-2-W 3A-1-0-S 4A-1-9-W 5A-1-10-W 6B-1-0-S 7C-1-10-W 8C-1-0-S 9A-1-6-L
+v76,FIRE,rotation,impact,1,ha_rekt,0,9,6,34,4,0,11,344,6,1,0,4,1A-1-3-W 2A-1-3-W 3A-1-0-S 4A-1-5-W 5A-1-7-W 6B-1-0-S 7C-1-11-W 8C-1-0-S 9A-1-5-L
+v76,MOSS,rotation,impact,1,oh_tipi,1,9,6,35,4,1,14,315,4,0,0,2,1A-1-3-W 2A-1-3-W 3A-1-0-S 4A-1-3-W 5A-1-7-W 6B-1-0-S 7C-1-5-W 8C-1-0-S 9A-1-14-W
+v76,MOSS,rotation,impact,1,steezo,0,9,6,32,4,0,11,379,17,5,2,4,1A-1-1-W 2A-1-2-W 3A-1-0-S 4A-1-5-W 5A-1-6-W 6B-1-0-S 7C-1-11-W 8C-1-0-S 9A-1-7-L
+v76,MOSS,rotation,impact,1,s_wayne,0,5,4,20,2,0,7,194,6,1,2,3,1A-1-3-W 2B-1-3-W 3C-1-0-S 4B-1-7-W 5B-1-7-L
+v76,MOSS,rotation,impact,1,treevor_mason,0,5,4,30,2,2,12,272,9,2,0,3,1A-1-3-W 2A-1-3-W 3A-1-0-S 4A-1-12-W 5A-1-12-L
+v76,MOSS,rotation,impact,1,red_baron,0,5,4,17,2,0,10,133,7,1,0,2,1A-1-1-W 2A-1-2-W 3A-1-0-S 4A-1-4-W 5A-1-10-L
+v76,MOSS,rotation,impact,1,oll_i,0,4,3,15,1,0,9,114,3,2,0,2,1A-1-3-W 2B-1-3-W 3C-1-0-S 4B-1-9-L
+v76,MOSS,rotation,impact,1,wa_bidi,1,9,6,33,4,1,12,329,23,3,4,1,1A-1-1-W 2A-1-2-W 3A-1-0-S 4A-1-4-W 5A-1-7-W 6B-1-0-S 7C-1-7-W 8C-1-0-S 9A-1-12-W
+v76,MOSS,rotation,impact,1,ha_rekt,0,5,4,28,2,1,12,242,9,2,1,3,1A-1-3-W 2A-1-3-W 3A-1-0-S 4A-1-12-W 5A-1-10-L
+v76,FIRE,party,impact,2,oh_tipi,2,9,6,28,4,0,8,320,5,0,2,0,1A-2-1-W 2A-2-2-W 3A-2-0-S 4A-2-5-W 5A-2-8-W 6B-2-0-S 7C-2-6-W 8C-2-0-S 9A-2-6-W
+v76,FIRE,party,impact,3,oh_tipi,3,9,6,17,4,0,5,208,6,0,3,0,1A-3-1-W 2A-3-1-W 3A-3-0-S 4A-3-4-W 5A-3-4-W 6B-3-0-S 7C-3-5-W 8C-3-0-S 9A-3-2-W
+v76,FIRE,party,impact,4,oh_tipi,4,9,6,19,4,0,6,264,5,1,1,0,1A-4-1-W 2A-4-1-W 3A-4-0-S 4A-4-5-W 5A-4-6-W 6B-4-0-S 7C-4-2-W 8C-4-0-S 9A-4-4-W
+v76,FIRE,party,impact,5,oh_tipi,5,9,6,18,4,0,7,234,7,0,0,0,1A-5-1-W 2A-5-1-W 3A-5-0-S 4A-5-5-W 5A-5-7-W 6B-5-0-S 7C-5-2-W 8C-5-0-S 9A-5-2-W
+v76,FIRE,party,impact,6,oh_tipi,6,9,6,13,4,0,4,186,8,0,0,0,1A-6-1-W 2A-6-1-W 3A-6-0-S 4A-6-4-W 5A-6-3-W 6B-6-0-S 7C-6-2-W 8C-6-0-S 9A-6-2-W
+v76,FIRE,party,impact,7,oh_tipi,7,9,6,16,4,0,7,266,4,0,0,0,1A-7-1-W 2A-7-1-W 3A-7-0-S 4A-7-7-W 5A-7-3-W 6B-7-0-S 7C-7-2-W 8C-7-0-S 9A-7-2-W
+v76,FIRE,party,impact,8,oh_tipi,8,9,6,13,4,0,5,221,4,0,0,0,1A-8-1-W 2A-8-1-W 3A-8-0-S 4A-8-5-W 5A-8-2-W 6B-8-0-S 7C-8-2-W 8C-8-0-S 9A-8-2-W
+v76,MOSS,party,impact,2,steezo,2,9,6,17,4,0,4,188,5,2,0,1,1A-2-1-W 2A-2-1-W 3A-2-0-S 4A-2-4-W 5A-2-3-W 6B-2-0-S 7C-2-4-W 8C-2-0-S 9A-2-4-W
+v76,MOSS,party,impact,3,steezo,3,9,6,16,4,0,5,181,19,3,2,0,1A-3-1-W 2A-3-1-W 3A-3-0-S 4A-3-1-W 5A-3-5-W 6B-3-0-S 7C-3-5-W 8C-3-0-S 9A-3-3-W
+v76,MOSS,party,impact,4,steezo,4,9,6,16,4,0,6,245,26,3,2,0,1A-4-1-W 2A-4-1-W 3A-4-0-S 4A-4-1-W 5A-4-3-W 6B-4-0-S 7C-4-4-W 8C-4-0-S 9A-4-6-W
+v76,MOSS,party,impact,5,steezo,5,9,6,20,4,0,7,316,13,1,5,0,1A-5-1-W 2A-5-1-W 3A-5-0-S 4A-5-3-W 5A-5-4-W 6B-5-0-S 7C-5-7-W 8C-5-0-S 9A-5-4-W
+v76,MOSS,party,impact,6,steezo,6,9,6,14,4,0,5,203,9,0,1,0,1A-6-1-W 2A-6-1-W 3A-6-0-S 4A-6-2-W 5A-6-2-W 6B-6-0-S 7C-6-5-W 8C-6-0-S 9A-6-3-W
+v76,MOSS,party,impact,7,steezo,7,9,6,14,4,0,5,208,10,3,0,0,1A-7-1-W 2A-7-1-W 3A-7-0-S 4A-7-2-W 5A-7-2-W 6B-7-0-S 7C-7-5-W 8C-7-0-S 9A-7-3-W
+v76,MOSS,party,impact,8,steezo,8,9,6,11,4,0,3,161,4,2,1,0,1A-8-1-W 2A-8-1-W 3A-8-0-S 4A-8-2-W 5A-8-2-W 6B-8-0-S 7C-8-2-W 8C-8-0-S 9A-8-3-W
+v76,PEARL,split,impact,2,oh_tipi,0,7,7,51,4,2,12,504,13,4,2,8,1A-2-1-W 2A-1-3-W 2B-1-2-W 3A-1-0-S 3C-1-0-S 4A-1-11-W 4B-1-10-L 5A-1-12-W 6B-1-0-S 7C-1-12-L
+v76,PEARL,split,impact,3,oh_tipi,2,9,8,50,5,1,12,579,13,6,1,9,1A-3-1-W 2A-2-1-W 2B-1-2-W 3A-2-0-S 3C-1-0-S 4A-2-7-W 4B-1-10-L 5A-2-12-W 6B-2-0-S 7C-2-10-W 8C-2-0-S 9A-2-7-W
+v76,PEARL,split,impact,4,oh_tipi,4,9,11,61,8,1,12,800,27,3,4,8,1A-4-1-W 2A-2-1-W 2B-2-1-W 3A-2-0-S 3C-2-0-S 4A-2-7-W 4B-2-4-W 5A-2-12-W 5B-2-6-W 6B-2-0-S 6A-2-0-S 7C-2-10-W 7B-2-7-W 8C-2-0-S 8B-2-6-W 9A-4-6-W
+v76,PEARL,split,impact,5,oh_tipi,5,9,11,49,8,0,10,655,26,3,5,3,1A-5-1-W 2A-3-1-W 2B-2-1-W 3A-3-0-S 3C-2-0-S 4A-3-2-W 4B-2-4-W 5A-3-10-W 5B-2-6-W 6B-3-0-S 6A-2-0-S 7C-3-6-W 7B-2-7-W 8C-3-0-S 8B-2-6-W 9A-5-5-W
+v76,PEARL,split,impact,6,oh_tipi,6,9,11,42,8,0,10,551,29,4,0,0,1A-6-1-W 2A-3-1-W 2B-3-1-W 3A-3-0-S 3C-3-0-S 4A-3-2-W 4B-3-3-W 5A-3-10-W 5B-3-6-W 6B-3-0-S 6A-3-0-S 7C-3-6-W 7B-3-5-W 8C-3-0-S 8B-3-2-W 9A-6-5-W
+v76,PEARL,split,impact,7,oh_tipi,7,9,11,38,8,0,7,536,32,6,0,0,1A-7-1-W 2A-4-1-W 2B-3-1-W 3A-4-0-S 3C-3-0-S 4A-4-2-W 4B-3-3-W 5A-4-6-W 5B-3-6-W 6B-4-0-S 6A-3-0-S 7C-4-4-W 7B-3-5-W 8C-4-0-S 8B-3-2-W 9A-7-7-W
+v76,PEARL,split,impact,8,oh_tipi,8,9,11,35,8,0,6,522,28,3,1,0,1A-8-1-W 2A-4-1-W 2B-4-1-W 3A-4-0-S 3C-4-0-S 4A-4-2-W 4B-4-3-W 5A-4-6-W 5B-4-5-W 6B-4-0-S 6A-4-0-S 7C-4-4-W 7B-4-3-W 8C-4-0-S 8B-4-3-W 9A-8-6-W
+v76,FIRE,companions,impact,1,oh_tipi,1,9,6,30,4,0,7,345,9,0,2,0,1A-1-3-W 2A-1-3-W 3A-1-0-S 4A-1-5-W 5A-1-6-W 6B-1-0-S 7C-1-7-W 8C-1-0-S 9A-1-6-W
+v76,FIRE,companions,impact,1,steezo,1,9,6,34,4,0,11,384,18,2,4,1,1A-1-1-W 2A-1-2-W 3A-1-0-S 4A-1-11-W 5A-1-8-W 6B-1-0-S 7C-1-5-W 8C-1-0-S 9A-1-7-W
+v76,FIRE,companions,impact,1,s_wayne,0,5,4,17,2,0,7,168,8,0,1,3,1A-1-3-W 2B-1-3-W 3C-1-0-S 4B-1-4-W 5B-1-7-L
+v76,FIRE,companions,impact,1,treevor_mason,0,7,5,34,3,1,12,455,7,1,0,5,1A-1-2-W 2A-1-3-W 3A-1-0-S 4A-1-9-W 5A-1-8-W 6B-1-0-S 7C-1-12-L
+v76,FIRE,companions,impact,1,red_baron,0,4,3,15,1,1,12,165,9,2,3,3,1A-1-1-W 2A-1-2-W 3A-1-0-S 4A-1-12-L
+v76,FIRE,companions,impact,1,oll_i,0,5,4,16,2,0,6,185,12,3,3,3,1A-1-2-W 2B-1-3-W 3C-1-0-S 4B-1-5-W 5B-1-6-L
+v76,FIRE,companions,impact,1,wa_bidi,0,7,5,23,3,0,8,292,15,1,1,3,1A-1-1-W 2A-1-2-W 3A-1-0-S 4A-1-5-W 5A-1-7-W 6B-1-0-S 7C-1-8-L
+v76,FIRE,companions,impact,1,ha_rekt,1,9,6,40,4,0,10,349,4,1,0,3,1A-1-3-W 2A-1-3-W 3A-1-0-S 4A-1-7-W 5A-1-10-W 6B-1-0-S 7C-1-8-W 8C-1-0-S 9A-1-9-W
+v76,MOSS,companions,impact,1,oh_tipi,1,9,6,38,4,1,14,379,12,1,1,2,1A-1-3-W 2A-1-3-W 3A-1-0-S 4A-1-6-W 5A-1-5-W 6B-1-0-S 7C-1-7-W 8C-1-0-S 9A-1-14-W
+v76,MOSS,companions,impact,1,steezo,0,9,6,35,4,1,12,382,14,5,3,6,1A-1-1-W 2A-1-2-W 3A-1-0-S 4A-1-6-W 5A-1-12-W 6B-1-0-S 7C-1-7-W 8C-1-0-S 9A-1-7-L
+v76,MOSS,companions,impact,1,s_wayne,0,4,3,18,1,1,12,118,1,0,0,3,1A-1-3-W 2B-1-3-W 3C-1-0-S 4B-1-12-L
+v76,MOSS,companions,impact,1,treevor_mason,0,9,6,40,4,2,12,410,15,3,1,8,1A-1-3-W 2A-1-3-W 3A-1-0-S 4A-1-12-W 5A-1-12-W 6B-1-0-S 7C-1-2-W 8C-1-0-S 9A-1-8-L
+v76,MOSS,companions,impact,1,red_baron,1,9,6,28,4,0,8,308,12,2,2,0,1A-1-1-W 2A-1-2-W 3A-1-0-S 4A-1-7-W 5A-1-5-W 6B-1-0-S 7C-1-5-W 8C-1-0-S 9A-1-8-W
+v76,MOSS,companions,impact,1,oll_i,0,4,3,18,1,1,12,134,3,2,0,3,1A-1-3-W 2B-1-3-W 3C-1-0-S 4B-1-12-L
+v76,MOSS,companions,impact,1,wa_bidi,0,5,4,17,2,0,9,186,7,1,1,4,1A-1-1-W 2A-1-2-W 3A-1-0-S 4A-1-5-W 5A-1-9-L
+v76,MOSS,companions,impact,1,ha_rekt,0,4,3,17,1,0,11,130,4,2,0,3,1A-1-3-W 2A-1-3-W 3A-1-0-S 4A-1-11-L
+v76,FIRE,split,impact,2,oh_tipi,1,9,10,70,7,2,13,831,39,8,5,7,1A-2-1-W 2A-1-3-W 2B-1-2-W 3A-1-0-S 3C-1-0-S 4A-1-5-W 4B-1-12-W 5A-1-6-W 5B-1-11-W 6B-1-0-S 6A-1-0-S 7C-1-8-W 7B-1-9-L 8C-1-0-S 9A-1-13-W
+v76,FIRE,split,impact,3,oh_tipi,2,9,10,56,7,1,12,629,30,8,4,6,1A-3-1-W 2A-2-1-W 2B-1-2-W 3A-2-0-S 3C-1-0-S 4A-2-5-W 4B-1-12-W 5A-2-3-W 5B-1-11-W 6B-2-0-S 6A-1-0-S 7C-2-8-W 7B-1-9-L 8C-2-0-S 9A-2-4-W
+v76,MOSS,split,impact,2,steezo,0,9,8,50,5,2,12,491,14,5,3,9,1A-2-1-W 2A-1-2-W 2B-1-3-W 3A-1-0-S 3C-1-0-S 4A-1-6-W 4B-1-12-L 5A-1-12-W 6B-1-0-S 7C-1-7-W 8C-1-0-S 9A-1-7-L
+v76,MOSS,split,impact,3,steezo,2,9,8,36,5,1,12,327,23,4,3,4,1A-3-1-W 2A-2-1-W 2B-1-3-W 3A-2-0-S 3C-1-0-S 4A-2-3-W 4B-1-12-L 5A-2-6-W 6B-2-0-S 7C-2-4-W 8C-2-0-S 9A-2-6-W
+v76,FIRE,regroup,impact,2,oh_tipi,2,9,6,22,3,0,9,248,12,2,1,0,1A-2-1-W 2A-1-3-W 2B-1-2-W 3A-1-0-S 3C-1-0-S 4B-2-2-W 5C-2-0-S 6B-2-0-S 7C-2-5-W 8C-2-0-S 9A-2-9-W
+v76,FIRE,regroup,impact,3,oh_tipi,3,9,6,16,3,0,5,154,12,1,2,0,1A-3-1-W 2A-2-1-W 2B-1-2-W 3A-2-0-S 3C-1-0-S 4B-3-4-W 5C-3-0-S 6B-3-0-S 7C-3-5-W 8C-3-0-S 9A-3-3-W
+v76,MOSS,regroup,impact,2,steezo,2,9,6,23,3,0,7,241,7,1,2,1,1A-2-1-W 2A-1-2-W 2B-1-3-W 3A-1-0-S 3C-1-0-S 4B-2-5-W 5C-2-0-S 6B-2-0-S 7C-2-7-W 8C-2-0-S 9A-2-5-W
+v76,MOSS,regroup,impact,3,steezo,3,9,6,21,3,0,6,264,7,2,2,1,1A-3-1-W 2A-2-1-W 2B-1-3-W 3A-2-0-S 3C-1-0-S 4B-3-6-W 5C-3-0-S 6B-3-0-S 7C-3-4-W 8C-3-0-S 9A-3-6-W
+v76,PEARL,regroup,impact,2,oh_tipi,2,9,6,27,3,0,8,338,15,1,3,3,1A-2-1-W 2A-1-3-W 2B-1-2-W 3A-1-0-S 3C-1-0-S 4B-2-7-W 5C-2-0-S 6B-2-0-S 7C-2-6-W 8C-2-0-S 9A-2-8-W
+v76,PEARL,regroup,impact,3,oh_tipi,3,9,6,18,3,0,7,276,7,1,1,0,1A-3-1-W 2A-2-1-W 2B-1-2-W 3A-2-0-S 3C-1-0-S 4B-3-3-W 5C-3-0-S 6B-3-0-S 7C-3-4-W 8C-3-0-S 9A-3-7-W

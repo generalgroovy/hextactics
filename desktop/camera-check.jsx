@@ -165,6 +165,9 @@ async function checkRidge(){
  // The rear plain tile loses its front-right face to the raised tile.
  const back=get(hex('-1,-1')+' polygon').points;
  expect(back[3].y===surfacePoint(at(-1,-1),0).y+TILE_HALF_HEIGHT-ELEVATION_STEP,'back hex paints through the ridge');
+ await event(hex('-1,0'),'pointerover');
+ expect(get('[data-landing-preview]')?.textContent.includes('AP')&&!draft.orders.length,'hover must price the landing without moving');
+ expect(!get(hex('-1,0')).getAttribute('data-tip'),'duplicate ordinary movement tooltip');
  await frame('ridge');
  await event('[data-pick-fighter="enemy-0"]');
  expect(get('[data-enemy-range-boundary]')&&!get('[data-range-boundary]')&&!get('[data-pick]'),'enemy range overlaps move');
@@ -178,6 +181,9 @@ async function checkRidge(){
  await frame('aim-ridge');
  await event(hex('1,0'),'pointerover');
  expect(get('[data-effect-boundary]')&&get(floor('1,0')+' .hx-area-hatch')&&!draft.orders[0].cast,'missing local area or preview committed');
+ const hiddenMark=get(floor('1,0')+' .hx-reach-mark');
+ expect(!hiddenMark||getComputedStyle(hiddenMark).display==='none','cast diamond obscures forecast');
+ expect(get('.pt-result .pt-rule')?.textContent.includes('1–3 turns'),'the field summary should span the actual rings');
  const tones=[3,2,1].map(t=>get('[data-field-rounds="'+t+'"] .px-area-preview'));
  expect(tones.every(Boolean)&&get('.hx-time-key'),'forecast missing field durations');
  const graded=items=>items.every((x,i)=>+getComputedStyle(x).opacity>0&&(!i||+getComputedStyle(x).opacity<+getComputedStyle(items[i-1]).opacity));

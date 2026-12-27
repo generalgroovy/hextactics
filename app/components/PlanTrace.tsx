@@ -76,15 +76,25 @@ export function PlanSignal({view,play,cycle,following}:{view:PlanView;play:PlanF
 export function PlanResult({view,play}:{view:PlanView;play:PlanFocus}){
  const c=play.contact,rule=c?.rule??play.card?.actor.field?.rule;
  const list=play.impact;
+ // An interaction group can span several rings. Its replay focus may
+ // be a struck fighter on the rim, so it cannot stand for the whole field.
+ const fieldId=c?.id??play.card?.actor.field?.id;
+ const footprint=new Set(play.cells.map(p=>p.q+','+p.r));
+ const clocks=fieldId?view.after.cells.filter(t=>t.ttl&&footprint.has(t.q+','+t.r)
+  &&(t.terrain===fieldId||fieldId==='ice'&&t.ice)).map(t=>t.ttl!):[];
+ const low=Math.min(...clocks),high=Math.max(...clocks);
+ const time=clocks.length?(low===high?String(low):low+'–'+high)+' turn'+(high===1?'':'s')
+  :fieldId&&footprint.size?'Impact only':'';
+ const name=c?.name??play.card?.actor.field?.name;
  if(!list.length&&!rule&&!play.warning)return null;
- const explanation=[estimate(view),...list.map(a=>a.label+' · '+outcome(a)+' '+a.status.join(' · ')+'\n'+a.detail)].join('\n');
+ const explanation=[estimate(view),...(rule?[name+' · '+time+' · '+rule]:[]),...list.map(a=>a.label+' · '+outcome(a)+' '+a.status.join(' · ')+'\n'+a.detail)].join('\n');
  return <section className="pt-result" aria-label="Expected outcome" data-tip={explanation} tabIndex={0}>
-  <strong>{view.trial?'Preview':view.uncertain?'If rivals stay':'Expected'}</strong>
+  <strong>{view.uncertain?'If rivals stay':view.trial?'Preview':'Expected'}</strong>
   {list.slice(0,3).map(a=><div key={a.id} data-outcome={a.id} data-risk={a.side!=='foe'&&a.before>a.after}>
     <SideBadge side={a.side}/><span>{a.label}</span><b>{a.before!==a.after?a.before+' → '+(a.after?a.after+' HP':'KO'):outcome(a)}</b>
     {a.effectsOnly?.length?<small>2 hits · {a.effectsOnly.length} effects only</small>:a.status[0]&&a.before!==a.after&&<small>{ink(a.status[0])}</small>}
   </div>)}
   {list.length>3&&<small>+{list.length-3} more</small>}
-  {rule&&<div className="pt-rule">{ink(c?.name??play.card?.actor.field?.name)} · {ink(rule)}</div>}
+  {rule&&<div className="pt-rule">{ink(name)}{time&&' · '+time} · {ink(rule)}</div>}
  </section>;
 }
