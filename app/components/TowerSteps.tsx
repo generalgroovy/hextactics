@@ -33,14 +33,15 @@ export type GuidedPlan={opening?:{stay?:import('../../lib/opening-choice').Openi
 export function TowerTurns(props:BattleCommandProps&{guide?:GuidedPlan}){
  const g=props.guide!;
  const {order,locked,disabled,spells,selectedSpellId,kind,unit}=props;
- const done=!!(order?.cast||order?.guard||order?.strike),move=!done&&kind==='move',step=done?2:move?0:1;
+ const canMove=props.movement!==0;
+ const done=!!(order?.cast||order?.guard||order?.strike),move=!done&&kind==='move',step=done?2:move&&canMove?0:1;
  const pick=spells.find(c=>c.spell.id===selectedSpellId);
- const cue=g.cue;
+ const cue=move&&!canMove?undefined:g.cue;
  const watch=(action:'move'|'stay')=>({
   onPointerEnter:()=>g.compare?.(action),onPointerLeave:()=>g.compare?.(),
   onFocus:()=>g.compare?.(action),onBlur:()=>g.compare?.()
  });
- const opening=move?g.opening:undefined;
+ const opening=move&&canMove?g.opening:undefined;
  const moveLine=opening?.move?.label??cue?.why;
  const stayLine=opening?.stay?.label??(opening?.move?'Out of reach':undefined);
  const effects=Object.entries(g.life??{}).sort(([,a],[,b])=>Number(b.friendly&&b.delta<0)-Number(a.friendly&&a.delta<0)||Math.abs(b.delta)-Math.abs(a.delta));
@@ -53,8 +54,14 @@ export function TowerTurns(props:BattleCommandProps&{guide?:GuidedPlan}){
   </button>
   <StatusChips statuses={unit.statuses} label={props.name+' conditions'}/>
   {props.stamina}
-  {!locked&&<ol className="tt-steps" aria-label="Your turn">{[!move&&!order?.move?'Stay':'Move',order?.guard?'Guard':order?.strike?'Strike':'Aim',g.cooperative?'Ready':'Play'].map((label,i)=><li key={i} aria-current={i===step?'step':undefined} data-past={i<step}>{i<step?'✓ ':''}{label}</li>)}</ol>}
-  {!move&&<div className="fx-order" aria-label="Planned move">
+  {!locked&&<ol className="tt-steps" aria-label="Your turn">
+   {[!canMove||!move&&!order?.move?'Stay':'Move',order?.guard?'Guard':order?.strike?'Strike':'Aim',g.cooperative?'Ready':'Play'].map((label,i)=>
+    <li key={i} aria-current={i===step?'step':undefined} data-past={i<step}>
+     {i<step&&(i!==0||canMove)?<button type="button" disabled={disabled} onClick={()=>g.reopen(i===0?'move':'action')}
+       aria-label={i===0?'Change your move':'Change your action'} data-tip={i===0?'Pick a different tile or stay here.':'Keep the move and change your action.'}>✓ {label}</button>:label}
+    </li>)}
+  </ol>}
+  {canMove&&!move&&<div className="fx-order" aria-label="Planned move">
    <button type="button" disabled={disabled} onClick={()=>g.reopen('move')} data-tip="Choose a new starting tile for this turn.">
     <StepIcon kind="move"/><span>{order?.move?'Move '+props.formatPoint(order.move):'Stay here'}{g.moveCost>0&&<small>{g.moveCost} AP</small>}</span>{!locked&&<b>Edit</b>}
    </button>
@@ -79,7 +86,7 @@ export function TowerTurns(props:BattleCommandProps&{guide?:GuidedPlan}){
    const compare=opening&&selectedSpellId===spell.id?stayLine:undefined;
    return <button type="button" key={spell.id} {...(compare?watch('stay'):{})} aria-pressed={!move&&selectedSpellId===spell.id} onClick={()=>props.onSpell(spell.id)} disabled={disabled||!available}
     data-tip={compare?undefined:reason??profiledSpellDescription(resolved)} aria-label={spell.name+' · '+(move?'Cast from here':'Aim')+' · '+ap+' AP · '+cost+' Flux · '+detail+(compare?' · '+compare:'')}>
-    <ElementIcon spell={spell} size={24}/><div><strong>{ink(spell.name)}</strong><small className="hx-effect">{detail}</small>{(!available||intercept||compare)&&<small>{ink(!available?reason:intercept?'Intercept · '+counter.result:compare)}</small>}</div>
+    <ElementIcon spell={spell} size={24}/><div>{compare&&<span className="tc-stay">Stay here</span>}<strong>{ink(spell.name)}</strong><small className="hx-effect">{detail}</small>{(!available||intercept||compare)&&<small>{ink(!available?reason:intercept?'Intercept · '+counter.result:compare)}</small>}</div>
     <small>{ap&&<>{ap} AP<br/></>}{cost} {ink("Flux")}</small>
    </button>
   })}</div>}
@@ -89,11 +96,11 @@ export function TowerTurns(props:BattleCommandProps&{guide?:GuidedPlan}){
   </button>}
   {props.melee}
   {!done&&<>
-   {!move&&pick?.available&&g.noTarget&&<small className="tc-why">No rival in reach. Change your move or Guard.</small>}
-   <button type="button" className="tc-secondary" disabled={disabled} onClick={props.onGuard} data-tip={props.guardDetail??"Block 1 damage, resist a push and recover 1 extra Flux."}><StepIcon kind="guard"/> {ink("Guard")} <small>0 AP</small></button>
+   {!move&&pick?.available&&g.noTarget&&<small className="tc-why">No rival in reach. {canMove?'Change your move or Guard.':'Try another spell or Guard.'}</small>}
+   <button type="button" className="tc-secondary" disabled={disabled} onClick={props.onGuard} data-tip={props.guardDetail??"Block 1 damage, resist a push and recover 1 extra Flux."}><StepIcon kind="guard"/> {ink("Guard")} <small>Block 1 · 0 AP</small></button>
   </>}
   {(g.moment||g.changes)&&<section className="fs-forecast" data-warning={warning} aria-label="Turn forecast">
-   <div className="fs-forecast-title" data-tip="An estimate for the whole turn. A friend changing orders can change the outcome.">{warning?'Allies at risk':g.suggested?'Preview':'Planned'}</div>
+   <div className="fs-forecast-title" data-tip="What happens if everyone keeps this plan. A friend can still change their move.">{warning?'Allies at risk':g.suggested?'Preview':'Planned'}</div>
    {effects.length>0?<div className="fs-swings" role="status" data-tip={g.changes}>{effects.slice(0,3).map(([id,c])=>
     <div key={id} data-loss={c.delta<0} data-own={c.friendly}>
      <span>{g.names?.[id]??id}</span>
@@ -105,7 +112,7 @@ export function TowerTurns(props:BattleCommandProps&{guide?:GuidedPlan}){
   </section>}
   {done&&!locked&&<button type="button" className="s18-primary tc-play" disabled={disabled} onClick={props.onCommit}><StepIcon kind="play"/>{props.commitLabel}</button>}
   {!locked&&(props.canUndo||props.canRedo)&&<div className="tc-history" role="group" aria-label="Edit orders">
-   {props.canUndo&&<button type="button" disabled={disabled} onClick={props.onUndo} data-tip="Undo last order · Ctrl+Z">Undo</button>}
+   {props.canUndo&&<button type="button" disabled={disabled} onClick={props.onUndo} data-tip="Go back one step · Ctrl+Z">Undo</button>}
    {props.canRedo&&<button type="button" disabled={disabled} onClick={props.onRedo} data-tip="Restore order · Ctrl+Shift+Z">Redo</button>}
   </div>}
   {locked&&<p className="tc-hold" role="status">{props.commitLabel==='Ready'?'Waiting for friends':props.commitLabel}</p>}

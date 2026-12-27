@@ -1,4 +1,4 @@
-import {surfacePoint} from './battlefield-geometry.ts';
+import {surfacePoint,TILE_HALF_WIDTH,TILE_HALF_HEIGHT} from './battlefield-geometry.ts';
 import {fieldCombination,isIce,type SimCell} from './tactics-v16.ts';
 export const PLANNING_MATERIAL_BUDGET=18;
 /** Animate a bounded, deterministic spread of on-screen fields. Off-screen
@@ -8,7 +8,7 @@ export function planningMaterialCells(cells:readonly SimCell[],view:{x:number;y:
  for(const cell of cells){
   if(cell.ttl===undefined||cell.ttl<=0)continue;
   const point=surfacePoint(cell,cell.height??0);
-  if(Math.abs(point.x-view.x)>view.width/2+88||Math.abs(point.y-view.y)>view.height/2+60)continue;
+  if(Math.abs(point.x-view.x)>view.width/2+TILE_HALF_WIDTH||Math.abs(point.y-view.y)>view.height/2+TILE_HALF_HEIGHT)continue;
   const material=isIce(cell)?'ice':fieldCombination(cell)?.id??cell.terrain;
   groups.set(material,[...(groups.get(material)??[]),cell]);
  }

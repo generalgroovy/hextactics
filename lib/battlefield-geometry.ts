@@ -3,7 +3,9 @@ export type HexPoint = {q:number;r:number};
 export type ScreenPoint = {x:number;y:number};
 export type ViewSize = {width:number;height:number};
 export type BattlefieldBounds = {left:number;right:number;top:number;bottom:number};
-export const TILE_SCALE = 2;
+// The art stays in atlas units. This is the physical pitch used by ground,
+// elevation, wall faces, targeting, projectile intersections and unit spacing.
+export const TILE_SCALE = 2.5;
 export const TILE_HALF_WIDTH = 44*TILE_SCALE;
 export const TILE_HALF_HEIGHT = 30*TILE_SCALE;
 export const TILE_STEP_X = TILE_HALF_WIDTH*2;

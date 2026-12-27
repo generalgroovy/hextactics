@@ -81,7 +81,7 @@
 #battle .tc-turn .fx-order button>b{display:inline!important;font:inherit!important;font-size:14px!important;color:#9be5df!important}
 #battle .tc-turn .tc-example[data-cue=move] small{display:block!important;line-height:1.28;color:#b1efe1!important;font-size:14px!important}
 #battle .tc-turn .tc-history{display:flex;justify-content:center;gap:12px}
-#battle .tc-turn .tc-history button{min-height:26px;padding:3px 8px;color:#b8d2dc;border:0;background:none;font:inherit;font-size:14px;cursor:pointer}
+#battle .tc-turn .tc-history button{min-height:36px;padding:4px 14px;color:#d4e9f1;border:1px solid #416574;border-radius:4px;background:#152f40;font:inherit;font-size:15px;cursor:pointer}
 #battle .tc-turn .tc-history button:is(:hover,:focus-visible){color:#fff;background:#244759!important}
 #battle .tc-turn .fx-order button::after{content:''}
 #battle .tc-turn :is(.tc-secondary,.tc-attacks button:not([aria-pressed=true]),.fx-order button) {background:#172f3d!important;border-color:transparent!important}
@@ -216,7 +216,7 @@
 #battle .pt-strip .pt-name b {font-weight:550}
 #battle .pt-strip .pt-name {font-size:14px}
 #battle .s18-orders .bc41-footer .bc41-history:has(button:disabled):not(:has(button:enabled)){display:none!important}
-#battle .px-board .px-bars .hx-life[data-compact=true] rect{display:none!important}
+#battle .px-board .px-bars .hx-life[data-compact=true] rect{display:inline!important}
 #battle .px-board .px-world-actors [data-foot] path[fill]:nth-child(2){fill-opacity:.55}
 #battle .px-board .px-world-actors [data-foot=ally] path:last-child:nth-child(3){display:none}
 #battle .bc41-phase-header .bc41-phase-flow,#battle .s18-orders .bc41-footer{background:transparent!important;box-shadow:none!important;border:none!important}
@@ -307,4 +307,46 @@
 @media(max-width:1120px){
  #battle .s18-header:has(.pt-watch) .pt-mix .tt-pair-name {display:none!important}
  #battle .s18-header .tt-rail[data-dense=true] button.tt-actor :is(strong,span:last-child){font-size:13px!important}
+}
+/* Navigation, actions and information share the same focus treatment. */
+#battle .tc-turn .tt-steps li{display:grid;align-items:center;min-height:33px;padding:0!important;font-size:15px!important}
+#battle .tc-turn .tt-steps li button{
+ display:block;width:100%;height:100%;padding:4px 0;background:#142f3e;
+ color:#a0ecde;border:0;border-radius:4px 4px 0 0;font:inherit;cursor:pointer
+}
+#battle .tc-turn .tt-steps li button:hover{background:#245060;color:white}
+#battle .tc-turn .tc-stay{display:block;color:#a6d9eb;font-weight:600;line-height:1.3;font-size:14px}
+#battle .hx-stamina{font:inherit;display:flex;align-items:baseline;gap:5px;color:#bfe7d4;font-size:13px}
+#battle .hx-stamina strong{font-weight:750;color:#a2ffcb;font-size:15px}
+#battle .tc-turn .tc-secondary small{font-size:14px!important;white-space:nowrap;color:#c2dfe9!important}
+#battle .tc-turn button:focus-visible,#battle .s18-orders .bc41-command button:focus-visible,
+#battle .px-board-toolbar button:focus-visible{outline:3px solid #ffe6a4!important;outline-offset:1px}
+#battle .px-board-toolbar :is(.ff-view,.ff-reset){min-height:36px!important;min-width:55px}
+#battle .hx-body-targets rect{cursor:pointer}
+#battle .px-board[data-battle-step=cast] .hx-body-targets rect{cursor:crosshair}
+#battle .px-board[data-panning=true] .hx-body-targets rect{cursor:grabbing}
+#battle .hx-life text{font-weight:800;fill:#fff;paint-order:stroke;stroke:#0b1c28;stroke-width:1.4px}
+#battle .hx-turn-key{display:grid;gap:7px;margin:12px 0 18px;font-size:16px;line-height:1.35}
+#battle .hx-turn-key div{display:grid;align-items:center;grid-template-columns:28px 62px minmax(0,1fr);gap:10px;padding:10px;background:#173545;color:#e3f2f5;border-radius:5px}
+#battle .hx-turn-key :is(strong,svg){color:#9df2dd}
+#battle .hx-turn-key div:nth-child(2) :is(strong,svg){color:#ffe18c}
+#battle .hx-turn-key svg{width:24px;height:24px}
+@media(max-height:710px){
+ #battle .tc-turn .tt-steps li{min-height:28px}
+ #battle .tc-turn .tc-history button{min-height:31px}
+}
+#battle .hx-how{
+ flex:none;min-width:34px;min-height:32px;padding:0 6px;border-radius:5px;border:1px solid #47707f;
+ color:#c6ecf5;background:#162f40;font:700 18px/1 var(--readable);cursor:pointer
+}
+#battle .hx-how:is(:hover,:focus-visible){color:#fff4c4;outline:2px solid #ffdc7f}
+#battle .hx-more {margin:10px 0;border:1px solid #426471;border-radius:6px;background:#132b38;padding:0 12px;color:#dbeef1}
+#battle .hx-more summary {cursor:pointer;color:#afebde;padding:12px 0;font-weight:650}
+#battle .hx-more summary:focus-visible {outline:2px solid #ffdc7f}
+#battle .hx-back-tip{font-size:15px;line-height:1.4;color:#ecdeac}
+#battle .tc-turn[data-step="0"] .tc-attacks button .hx-effect{font-size:14px!important;line-height:1.35}
+@media(min-height:715px){
+ #battle .tc-turn .tc-attacks button strong,#battle .tc-turn .tc-example strong{font-size:16px!important;line-height:1.28}
+ #battle .tc-turn .tc-attacks button>small,#battle .tc-turn .tc-example>b{font-size:14px!important;line-height:1.3}
+ #battle .tc-turn .tc-secondary {min-height:40px}
 }

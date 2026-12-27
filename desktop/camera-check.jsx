@@ -198,6 +198,32 @@ async function run(){
  })));
  const spots=[[-1,0],[-2,1],[0,-1],[2,0]];
  closeFight.units.forEach((unit,i)=>{[unit.q,unit.r]=spots[i]});
+ // Directional frames are 100px cells, anchored at 81.25. Exclude
+ // transparent padding, measure badges and callouts from the actual DOM.
+ const checkSpacing=scene=>{
+  const svg=get('.px-battlefield');
+  const bounds=[];
+  for(const sprite of svg.querySelectorAll('[data-folio-size]')){
+   const b=sprite.getBoundingClientRect();
+   const id=sprite.closest('[data-actor-id]')?.dataset.actorId;
+   bounds.push({left:b.left+.06*b.width,right:b.right-.06*b.width,top:b.top,bottom:b.top+b.height*.884,id:'model '+id});
+  }
+  for(const badge of svg.querySelectorAll('.hx-life,.px-status-stack,[data-combat-callout],.fs-target')){
+   const b=badge.getBoundingClientRect();
+   if(!b.width||!b.height||getComputedStyle(badge).visibility==='hidden')continue;
+   if(badge.dataset.unit&&['three players','surrounded, high ground','eight players'].includes(scene)){
+    const area=svg.getBoundingClientRect();
+    expect(b.left>=area.left&&b.right<=area.right&&b.top>=area.top&&b.bottom<=area.bottom,scene+' clipped health for '+badge.dataset.unit);
+   }
+   bounds.push({left:b.left,right:b.right,top:b.top,bottom:b.bottom,id:badge.dataset.unit||badge.dataset.statusUnit||badge.textContent});
+  }
+  for(let i=0;i<bounds.length;i++)for(let j=i+1;j<bounds.length;j++){
+   const a=bounds[i],b=bounds[j];
+   expect(Math.min(a.right,b.right)-Math.max(a.left,b.left)<1||Math.min(a.bottom,b.bottom)-Math.max(a.top,b.top)<1,
+    scene+' overlap: '+JSON.stringify([a,b]));
+  }
+  record(['spacing',scene,bounds.length]);
+ };
  const measureFormation=()=>{
   const svg=get('.px-battlefield'), edge=svg.getBoundingClientRect();
   const hex=TILE_STEP_X*svg.getScreenCTM().a;
@@ -214,6 +240,9 @@ async function run(){
   plan={{orders:[]}} title="Shared" onChange={noop} onFinish={noop} onLockPlan={noop} onExit={noop}/><Hints/></>);
  await pause(900);
  const compact=measureFormation();
+ checkSpacing('three players');
+ const hit=get('[data-pick-fighter="enemy-0"]').getBoundingClientRect();
+ expect(document.elementFromPoint(hit.x+hit.width/2,hit.y+hit.height*.22)?.dataset.pickFighter==='enemy-0','click above the feet selected the tile behind');
  const widths=closeFight.units.map(u=>compact.bodies.find(([id])=>id===u.id)?.[2]);
  const hint=get('[data-play-cue="move"]').getBoundingClientRect(),playArea=get('.px-battlefield').getBoundingClientRect();
  expect(hint.left>=playArea.left&&hint.right<=playArea.right,'move hint clipped at the edge');
@@ -221,6 +250,16 @@ async function run(){
  expect(compact.hex>=Math.min(210,get('.px-battlefield').clientWidth/5.35),'compact hex size');
  await frame('atlas');
  const battle=createSharedTowerBattle(entries),controlledActorIds=sharedControlledActorIds(battle,0);
+ const packed=structuredClone(battle);
+ const cluster=[[0,0],[1,0],[1,-1],[0,-1],[-1,0],[-1,1],[0,1],[1,1],[2,0]];
+ packed.units.forEach((unit,i)=>{[unit.q,unit.r]=cluster[i]});
+ packed.cells.forEach(c=>{if(Math.abs(c.r)<=1&&Math.abs(c.q)<=2)c.height=c.r===1?1:0});
+ root.render(<><TowerBattle key="crowd" battle={packed} controlledActorIds={controlledActorIds} plan={{orders:[]}}
+  title="Shared" onChange={noop} onFinish={noop} onLockPlan={noop} onExit={noop}/><Hints/></>);
+ await pause(950);
+ checkSpacing('surrounded, high ground');
+ expect(document.querySelectorAll('.hx-life').length===9,'missing health in crowded scene');
+ await frame('packed');
  const next=resolveRound(battle,[chooseAIPlan(battle,0),chooseAIPlan(battle,1)]);
  const count=kind=>next.lastResolution.filter(e=>e.kind===kind).length;
  record(['orders',count('move'),count('cast')]);
@@ -232,6 +271,7 @@ async function run(){
  const box=()=>field.getAttribute('viewBox'),original=box();
  record(['board',field.clientWidth,field.clientHeight,original]);
  expect(measureFormation().bodies.length===battle.units.length,'missing actor in a full room');
+ checkSpacing('eight players');
  const logBox=q=>{const el=get(q);if(!el)return;const d=el.getBoundingClientRect(),sty=getComputedStyle(el);record([q,d.x,d.y,d.width,d.height,sty.display,sty.visibility,sty.color,sty.opacity,el.textContent.slice(0,55)])};
  ['.bc41-phase-header','.bc41-phase-flow','.bc41-phase-caption','.pt-face','.s18-header','.pt-act'].forEach(logBox);
  await frame('orders');
@@ -241,6 +281,11 @@ async function run(){
  expect(!get('.px-world-prop,.px24-distant-woods,.px24-ground-texture,.px-world-surface'),'scenery on playable hexes');
  expect(!get('.px-camera-tools').getClientRects().length&&!get('.s18-opponents').getClientRects().length,'tools obscured the field');
  const tap=(q)=>{const a=get(q);expect(a&&a.getClientRects().length,'hidden control '+q);a.click()};
+ tap('.hx-how');await waitFor('.hx-turn-key');await pause(230);
+ expect(get('dialog[open] .hx-turn-key')&&document.querySelectorAll('.hx-turn-key .tc-glyph').length===3,'turn help missing');
+ await frame('howto');
+ window.dispatchEvent(new KeyboardEvent('keydown',{key:'?',bubbles:true,cancelable:true}));await pause(230);
+ expect(!get('dialog[open]'),'question shortcut did not close help');
  tap('.ff-menu summary');await pause(100);expect(get('.ff-menu nav button').getClientRects().length,'options missing');
  window.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape'}));await pause(180);expect(!get('details.ff-menu').open,'options stayed open');
  tap('.ff-view');await pause(190);await frame('view');
@@ -301,7 +346,7 @@ async function run(){
    await pause(300);
    const name=get('.px-board').dataset.playbackPhase;
    expect(name===phase,'expected '+phase+', saw '+name);
-   record([name,box()]);await frame(name);
+   record([name,box()]);await frame(name);checkSpacing(name);
    if(phase==='cast'){
     expect(document.querySelectorAll('.tt-actor').length===9,'missing live actions');
     expect(document.querySelectorAll('[data-release]').length===count('cast'),'one cast emblem per release');
@@ -480,12 +525,16 @@ async function run(){
  await press('.tc-example');
  expect(draft.orders[0].cast&&budget()==='3 AP','shot cost');
  expect(get('.tt-steps [aria-current=step]')?.textContent==='Play'&&get('.fs-flight[data-planned=true]'),'committed order not evident');
- await press('.fx-order[aria-label="Planned action"] button');
+ await press('.tt-steps [aria-label="Change your action"]');
  expect(draft.orders[0].move===destination&&!draft.orders[0].cast&&budget()==='5 AP','lost move or charged for cancelled shot');
  await press('.tc-secondary');
  expect(draft.orders[0].guard&&draft.orders[0].move===destination&&budget()==='5 AP','guard after retarget');
  await press('.fx-order[aria-label="Planned move"] button');
  expect(!draft.orders.length&&budget()==='6 AP','move edit');
+ await press('.tc-attacks button');
+ get('.px-battlefield').dispatchEvent(new MouseEvent('contextmenu',{bubbles:true,cancelable:true}));
+ await pause(270);
+ expect(get('.tc-example[data-cue=move]')&&!draft.orders.length&&budget()==='6 AP','right click should cancel aim');
  await press('.tc-attacks button');
  expect(get('.tc-attacks [aria-pressed=true]')&&!draft.orders.length&&budget()==='6 AP','aim from current tile');
  window.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true,cancelable:true}));await pause(190);
@@ -570,7 +619,7 @@ async function run(){
  expect([...document.querySelectorAll('.pt-seat')].every(b=>b.getBoundingClientRect().height>=27),'seat collapsed');
  expect(document.querySelectorAll('[data-plan-from]').length<=3,'too many simultaneous paths');
  logBox('[data-plan-field]');logBox('[data-plan-field] path:last-child');
- await frame('plan-eight');
+ checkSpacing('shared spell preview');await frame('plan-eight');
  showParty(true);await pause(500);
  expect(get('.t22-network-status button')&&get('[data-plan-layer]')&&get('[data-hp-preview]'),'locking hid the decision');
  await frame('plan-locked');

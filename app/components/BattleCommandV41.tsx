@@ -68,6 +68,7 @@ export default function BattleCommandV41(props:BattleCommandProps){
  const selected=choices.find(choice=>choice.spell.id===props.selectedSpellId),spell=selected?.spell;
  const regular=orderReadout(props.order,props.spellName,props.formatPoint),readout=props.strikeName?{...regular,queued:true,action:'Strike → '+props.strikeName}:regular,hasOrder=!!(props.order?.strike||props.order?.move||props.order?.cast||props.order?.guard);
  const cannotMove=props.movement===0;
+ const stopReason=props.unit.statuses.rooted?'Rooted prevents movement this round.':'No movement available this round.';
  const compactTitle=props.strikeName?readout.action:props.locked?'Orders locked':props.kind==='move'?cannotMove?'Cannot move this round':`Move · ${props.movement} effort`:spell?.name??'Choose a spell';
  const compactDetail=props.strikeName?'2 damage · stay adjacent':props.locked?readout.action:props.kind==='move'?cannotMove?'Choose a spell or Guard.':hasOrder?`${readout.movement} · ${readout.action}`:'Choose a teal landing, then aim a spell':!selected?.available?selected?.reason??'Unavailable this turn':props.friendlyNames?.length&&!props.impact?.cancelled?`Friendly fire · ${props.friendlyNames.join(', ')}`:compactImpactReadout(props.impact)??(spell?profiledEffectLabel(spell):'Choose a spell');
  if(props.lesson){
@@ -86,7 +87,7 @@ export default function BattleCommandV41(props:BattleCommandProps){
    <div className="th-order-title"><b>{props.locked?'Waiting for friends':done?'Plan ready':moving?'1 · Move':'2 · Aim'}</b>
     <p>{note}</p>
    </div>
-   {!done&&<small data-danger={props.lesson.danger} className="th-rival">{props.lesson.danger?'Move out of red tiles before spells land.':'The enemy guards this turn and takes less damage.'}</small>}
+   {!done&&<small data-danger={props.lesson.danger} className="th-rival">{props.lesson.danger?cannotMove?'Red tiles will be hit. Guard to take less damage.':'Move out of red tiles before spells land.':'The enemy guards this turn and takes less damage.'}</small>}
    {moving?<button type="button" disabled={props.disabled||!first} onClick={()=>props.onSpell(first.spell.id)}>Stay here</button>:!done?<>
     {choices.map(({spell,available,cost,reason})=><button type="button" className="th-spell" key={spell.id}
      onClick={()=>props.onSpell(spell.id)} disabled={props.disabled||!available} aria-pressed={props.selectedSpellId===spell.id} data-tip={reason??profiledSpellDescription(spell)}>
@@ -108,7 +109,10 @@ export default function BattleCommandV41(props:BattleCommandProps){
   <StatusChips statuses={props.unit.statuses} label={`${props.name} conditions`}/>
   {props.stamina}
   <div className="bc41-actions">
-   <button disabled={props.disabled} aria-pressed={props.kind==='move'} onClick={props.onMove} data-tip="Choose a landing. Rough ground costs extra movement. Everyone moves before casting."><b>Move</b><small>{props.stamina?'1–2 AP':props.movement}</small></button>
+   <button disabled={props.disabled||cannotMove} aria-pressed={!cannotMove&&props.kind==='move'} onClick={props.onMove}
+    data-tip={cannotMove?stopReason+' Choose a spell or Guard.':'Choose a landing. Rough ground costs extra movement. Everyone moves before casting.'}>
+    <b>Move</b><small>{cannotMove?props.unit.statuses.rooted?'Rooted':'Unavailable':props.stamina?'1–2 AP':props.movement}</small>
+   </button>
    <button disabled={props.disabled} aria-pressed={!!props.order?.guard} onClick={props.onGuard} data-tip={props.guardDetail??definitions.Guard}><b>Guard</b><small>{props.stamina?'0 AP':'Recover · resist'}</small></button>
   </div>
   {props.melee}
@@ -117,13 +121,13 @@ export default function BattleCommandV41(props:BattleCommandProps){
   </button>)}</div>
   <div className="bc41-mobile-preview" data-show={!!(props.kind==='cast'||hasOrder||props.locked||!props.stamina)}>
    <BattleInsight className={props.kind==='cast'&&(!selected?.available||props.friendlyNames?.length&&!props.impact?.cancelled)?'bc41-compact-warning':''} ariaLabel={`${compactTitle}. ${compactDetail}. Inspect action and queued order.`} title={compactTitle} label={<span><strong>{compactTitle}{props.kind==='cast'&&props.aim?` · ${props.formatPoint(props.aim)}`:''}<b aria-hidden="true">ⓘ</b></strong><small>{ink(compactDetail)}</small></span>}>
-    {props.kind==='cast'&&spell?<><p>{selected?.cost} Flux · {spell.range?`${spell.range} reach`:'Self'} · {spellProfileLabel(spell)||SHAPE_NAME[spell.shape]}</p><SpellProfile spell={spell}/><p>{profiledSpellDescription(spell)}</p>{!selected?.available&&<p className="bc41-warning">{selected?.reason}</p>}{props.friendlyNames?.length&&!props.impact?.cancelled?<p className="bc41-warning">Friendly fire · {props.friendlyNames.join(', ')}</p>:null}{props.impact&&<TargetReadout preview={props.impact} formatPoint={props.formatPoint}/>}</>:<p>{cannotMove?`${props.unit.statuses.rooted?'Rooted prevents movement this round.':'No movement available this round.'} Choose a spell or Guard.`:'Choose a teal landing. Movement happens before every fighter casts.'}</p>}
+    {props.kind==='cast'&&spell?<><p>{selected?.cost} Flux · {spell.range?`${spell.range} reach`:'Self'} · {spellProfileLabel(spell)||SHAPE_NAME[spell.shape]}</p><SpellProfile spell={spell}/><p>{profiledSpellDescription(spell)}</p>{!selected?.available&&<p className="bc41-warning">{selected?.reason}</p>}{props.friendlyNames?.length&&!props.impact?.cancelled?<p className="bc41-warning">Friendly fire · {props.friendlyNames.join(', ')}</p>:null}{props.impact&&<TargetReadout preview={props.impact} formatPoint={props.formatPoint}/>}</>:<p>{cannotMove?stopReason+' Choose a spell or Guard.':'Choose a teal landing. Movement happens before every fighter casts.'}</p>}
     {props.forecast}
     {hasOrder&&<><p><strong>{readout.movement}</strong><br/>{ink(readout.action)}</p><div className="bc41-insight-order-tools">{props.order?.move&&<button disabled={props.disabled} onClick={props.onCancelMove}>Cancel move</button>}<button disabled={props.disabled} onClick={props.onClear}>Clear order</button></div></>}
    </BattleInsight>
   </div>
   <div className="bc41-preview s18-aim-summary" data-kind={props.kind} aria-live="polite">
-   {props.outcome??(props.strikeName?<strong>{ink(readout.action)}</strong>:props.locked?<strong>{props.commitLabel}</strong>:props.kind==='move'?<><strong>{cannotMove?'Cannot move this round':'Choose a landing'}</strong><small>{cannotMove?'Choose a spell or Guard.':'Teal hexes · then aim your spell'}</small></>:spell&&<>
+   {props.outcome??(props.strikeName?<strong>{ink(readout.action)}</strong>:props.locked?<strong>{props.commitLabel==='Ready'?'Waiting for friends':props.commitLabel}</strong>:props.kind==='move'?<><strong>{cannotMove?'Cannot move this round':'Choose a landing'}</strong><small>{cannotMove?'Choose a spell or Guard.':'Teal hexes · then aim your spell'}</small></>:spell&&<>
     <div className="bc41-spell-heading"><SpellFootprint shape={spell.shape}/><strong>{ink(spell.name)}</strong><small>{SHAPE_NAME[spell.shape]}</small></div>
     <SpellProfile spell={spell}/>
     <small className="bc41-selected-effect">{profiledEffectLabel(spell)}</small>

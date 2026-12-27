@@ -33,10 +33,10 @@ export function planningCamera({viewport,origin,landing,legalTargets,cells,conte
   // Tower sprites have a tight painted silhouette. Give their feet and
   // weapons a safe margin and spend the remaining space on playable hexes.
   const tight=close&&viewport.width>=650&&viewport.height>=320;
-  const side=tight?(crowded?122:106):150;
-  const head=tight?(crowded?182:210):286;
-  // Only reserve extra space for the cue when it extends below the front row.
-  const foot=tight?Math.max(52,landing?position(landing).y+72-front:0):96;
+  const side=tight?(crowded?140:124):150;
+  const head=tight?(crowded?194:212):286;
+  // Allow for a complete badge and its foot offset even on the front row.
+  const foot=tight?(crowded?108:94):122;
   const across=Math.max(5.6,Math.min(10.3,(span+310)/(TILE_HALF_WIDTH*2)));
   // Aim for a readable local range. The actual formation below takes
   // priority over this target on long lanes and multi-row deployments.

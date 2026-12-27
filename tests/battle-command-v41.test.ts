@@ -61,15 +61,18 @@ test('only meaningful cancellation controls exist, and they invoke the intended 
 });
 
 test('locked online orders cannot be changed through the shared action tray',()=>{
- const tree=Command({...defaults,disabled:true,locked:true,order:{guard:true}}),buttons=nodes(tree,node=>node.type==='button');
+ const tree=Command({...defaults,disabled:true,locked:true,commitLabel:'Ready',order:{guard:true}}),buttons=nodes(tree,node=>node.type==='button');
  assert.ok(buttons.length>6);for(const button of buttons.filter(node=>node.props['aria-label']!=='Inspect Oh Tipi'))assert.equal(button.props.disabled,true);
- assert.ok(html(tree).includes('Orders locked · waiting for players'));
+ const markup=html(tree);
+ assert.match(markup,/Orders locked/);assert.match(markup,/<strong>Waiting for friends<\/strong>/);
+ const sending=html(createElement(Command,{...defaults,disabled:true,locked:true,commitLabel:'Sending…'}));
+ assert.match(sending,/Sending…/);assert.doesNotMatch(sending,/Waiting for friends/);
 });
 
 test('target preview labels conditional damage rather than promising final health',()=>{
  const markup=html(createElement(Impact,{preview:{targets:[{id:'enemy',name:'Baron',ally:false,damage:{min:2,max:4},healing:0,statuses:['Wet']},{id:'ally',name:'Tipi',ally:true,damage:{min:0,max:0},healing:2,statuses:[]}],allyCount:1,enemyCount:1,cancelled:true,collisionName:'Steam',conditional:true,blocked:false}}));
- assert.ok(markup.includes('Known volley · if targets stay'));assert.ok(markup.includes('2–4'));assert.ok(markup.includes('spell dmg'));assert.ok(markup.includes('Steam'));assert.ok(markup.includes('Tipi · ally'));assert.ok(markup.includes('+2'));assert.ok(markup.includes('recovery'));assert.ok(markup.includes('Wet'));assert.doesNotMatch(markup,/remaining HP|guaranteed/);
- assert.match(markup,/<details class="bc44-preview-assumptions"><summary[^>]*>Known volley · if targets stay<\/summary>/);
+ assert.ok(markup.includes('If targets stay'));assert.ok(markup.includes('2–4'));assert.ok(markup.includes('spell dmg'));assert.ok(markup.includes('Steam'));assert.ok(markup.includes('Tipi · ally'));assert.ok(markup.includes('+2'));assert.ok(markup.includes('recovery'));assert.ok(markup.includes('Wet'));assert.doesNotMatch(markup,/remaining HP|guaranteed/);
+ assert.match(markup,/<details class="bc44-preview-assumptions"><summary[^>]*>If targets stay<\/summary>/);
  assert.match(markup,/Uses your current orders and shared allied drafts\. Enemy movement and spells can change the result\./);
  assert.match(markup,/Recovery is before the health cap/);
 });
@@ -89,6 +92,21 @@ test('Rooted fighters receive a usable action choice instead of an impossible mo
  assert.ok(markup.includes('Cannot move this round'));assert.ok(markup.includes('Choose a spell or Guard.'));
  assert.ok(!markup.includes('Choose a teal landing'));assert.ok(!markup.includes('Choose a landing'));
  assert.ok(markup.includes('aria-label="Spells"'));
+ assert.match(markup,/<button disabled="" aria-pressed="false" data-tip="Rooted prevents movement this round\. Choose a spell or Guard\.">/);
+ assert.doesNotMatch(markup,/1–2 AP/);
+});
+
+test('the first Tower turns skip movement while rooted and still let you change your action',()=>{
+ const Guided=loadSource(fileURLToPath(new URL('../app/components/TowerSteps.tsx',import.meta.url))).TowerTurns as ComponentType<any>;
+ const guide={moveCost:0,actionCost:0,noTarget:true,cooperative:true,reopen:noop,choose:noop};
+ const props={...defaults,guide,movement:0,unit:{...defaults.unit,statuses:{rooted:{turns:1,power:1}}}};
+ const move=html(createElement(Guided,{...props,kind:'move',guide:{...guide,cue:{kind:'move',label:'Walk here'}}}));
+ assert.match(move,/aria-current="step"[^>]*>Aim</);assert.doesNotMatch(move,/Walk here|Change your move|Pick a different tile/);
+ assert.match(move,/Cast from here/);
+ const aim=html(createElement(Guided,props));
+ assert.match(aim,/Try another spell or Guard/);assert.doesNotMatch(aim,/Change your move|Choose a new starting tile/);
+ const done=html(createElement(Guided,{...props,order:{guard:true}}));
+ assert.match(done,/Change your action/);assert.doesNotMatch(done,/Change your move/);
 });
 
 test('force previews show readable landing and alternative enemy Guard cases without promising survival',()=>{
@@ -109,15 +127,15 @@ test('phone action preview shows actual target consequence and a cancelled proje
 
 test('new combat profiles expose exact centre, inner and rim strength while saved legacy profiles stay precise',()=>{
  const focused=html(createElement(Command,{...defaults,spellModel:'focused'})),legacy=html(createElement(Command,defaults));
- assert.match(focused,/Radius 2 · centre crit/);assert.match(focused,/Centre crit/);assert.match(focused,/Inner ring/);assert.match(focused,/Rim/);
+ assert.match(focused,/Radius 2 · centre bonus/);assert.match(focused,/Centre bonus/);assert.match(focused,/Inner ring/);assert.match(focused,/Rim/);
  assert.match(focused,/Centre 4 · inner 3 · rim 1 damage/);
  assert.match(focused,/Radius 2/);assert.doesNotMatch(focused,/One precise hex/);
- assert.doesNotMatch(legacy,/centre crit|19-hex burst/);
+ assert.doesNotMatch(legacy,/centre bonus|centre crit|19-hex burst/);
 });
 
 test('a capped pure control effect labels the centre without promising a stronger critical hit',()=>{
  const rootSpell:Spell={...water,damage:0,heal:0,harmful:[{id:'rooted',turns:1}],friendly:undefined};
  const markup=html(createElement(Command,{...defaults,spells:[{spell:rootSpell,cost:rootSpell.cost,available:true}],spellModel:'focused'}));
  assert.match(markup,/>Centre<\/strong>/);assert.match(markup,/Rooted 1r/);
- assert.doesNotMatch(markup,/Centre crit|centre crit/);
+ assert.doesNotMatch(markup,/centre (bonus|crit)/i);
 });

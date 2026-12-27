@@ -10,7 +10,7 @@ export function TowerStamina({unit,move=0,action=0}:{unit:SimUnit;move?:number;a
   'Recover '+refresh+' each round, up to '+max+'.'].join('\n');
  return <div className="fs-energy" tabIndex={0} data-tip={tip} data-short={left<0}
   aria-label={left+' action points left, '+next+' next round. '+tip}>
-   <strong>{left} AP</strong>
+   <b className="hx-stamina">Stamina <strong>{left} AP</strong></b>
    <span aria-hidden="true">{Array.from({length:max},(_,i)=><i key={i} data-charge={i<left?'ready':i<now?'held':'spent'}/>)}</span>
    <small>{spent?'Next '+next:'+'+refresh+' / turn'}</small>
  </div>;

@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {CLOSE_SCALE,frameExchange,wholeBoard,zoomAt,wheelFactor,panBy,zoomRoute,ROUTE_FIT,routeView,type Lens,type Subject} from '../lib/tactical-camera.ts';
-import {focusViewSize,TILE_STEP_X,FOCUS_HEX_PIXELS} from '../lib/battlefield-geometry.ts';
+import {focusViewSize,TILE_STEP_X,FOCUS_HEX_PIXELS,surfacePoint} from '../lib/battlefield-geometry.ts';
 import {planningCamera} from '../lib/planning-camera-v16.ts';
 
 const viewport={width:1092,height:510};
@@ -78,7 +78,7 @@ test('the opening shot includes the back and front ranks of an eight-player part
  const result=planningCamera({viewport:screen,origin:contextTargets[0],legalTargets:[],cells:[],contextTargets,frameEncounter:true});
  const size=focusViewSize(screen,result.scale);
  for(const {q,r} of contextTargets){
-  const x=450+176*(q+r*.5),y=318+90*r;
+  const {x,y}=surfacePoint({q,r});
   assert.ok(Math.abs(x-result.center.x)+150<size.width/2);
   assert.ok(y-285>result.center.y-size.height/2&&y+93<result.center.y+size.height/2);
  }

@@ -45,7 +45,8 @@ import {BIOME_NAMES,biomeElement,type Biome} from '../../lib/arena-v7';
 import {RESOLUTION_MS,PHASE_MS,CAST_POSE_MS,CAST_ANTICIPATION_MS,EVENT_TEXT_MS,eventDelayMs,projectileMeetingMs,type ResolutionPhase} from '../../lib/feedback-v16';
 import PixelChampion,{type PixelAction} from './PixelChampion';
 import {provinceForMap,provinceArt,provinceId,peopleOf} from '../../lib/lands';
-import {formation,Scenery} from './FolioArt';
+import {Scenery} from './FolioArt';
+import {arrangeFighters,calloutSpace,trackMovingFigures,type Fighter,type Rect} from '../../lib/battlefield-layout';
 import ChampionFrames from './ChampionFrames';
 import CombatCreature from './CombatCreatureV19';
 import {getCreature} from '../../lib/campaign-creatures-v19';
@@ -67,7 +68,7 @@ import {interceptionFieldArea} from '../../lib/projectile-interception-v16';
 import {battlefieldMotion} from '../../lib/battlefield-motion-v16';
 import {canonicalMotionSnapshot,movementAdviceText,resolutionActorIds} from '../../lib/battlefield-presentation-v17';
 import {formatTile as boardTile} from '../../lib/board-labels-v17';
-import {TILE_SCALE,TILE_STEP_X,TILE_STEP_Y,SPRITE_SIZE,battlefieldModelSize,ACTION_HEX_PIXELS,groundPoint,surfacePoint,battlefieldBounds,hexPolygon,focusViewSize,clampCamera as clampView,fitEffect,type ScreenPoint} from '../../lib/battlefield-geometry';
+import {TILE_SCALE,TILE_STEP_X,TILE_STEP_Y,SPRITE_SIZE,ACTION_HEX_PIXELS,groundPoint,surfacePoint,battlefieldBounds,hexPolygon,focusViewSize,clampCamera as clampView,fitEffect,type ScreenPoint} from '../../lib/battlefield-geometry';
 import {solidFootprints,terrainEffectDescription,groundEdges,worldFringe,sceneryOpacity} from '../../lib/world-readability-v24';
 import {GroundDetailsV24,SolidTerrainV24,CliffArtV24} from './CraftedWorldV24';
 import {statusInsight,activeStatusInsights} from '../../lib/battle-inspection-v24';
@@ -84,7 +85,7 @@ import CharacterSpeechV45 from './CharacterSpeechV45';
 import PlanningElementV45 from './PlanningElementV45';
 
 export type BattlefieldSpellRules={getSpell:typeof baseGetSpell;effectiveSpell:typeof baseEffectiveSpell;spellArea:typeof baseSpellArea;projectedVolley:typeof baseProjectedVolley;spellForCast?:(state:SimState,unitId:string,spellId:string,scroll?:boolean)=>FocusedSpell};
-type Props = {planning?:import('../../lib/plan-trace').PlanFocus;studying?:boolean;trace?:TraceFocus;traceSelection?:string;rosterHover?:string|null;onFighterHover?:(id:string|null)=>void;covered?:ReadonlyMap<string,Point>;landingAP?:number;guide?:import('../../lib/tower-guidance').BoardGuide;frameEncounter?:boolean;teamCamera?:Ref<(points:Point[])=>void>;sharedMarks?:ReadonlyMap<string,import('../../lib/tower-intent').IntentMark>;onMarkHover?:(p:Point|null)=>void;enemyThreat?:(unitId:string)=>EnemyThreatPreview|null;previewEnemyId?:string|null;spellRules?:BattlefieldSpellRules;state:SimState;plan:TeamPlan;player:0|1;selected:string|null;kind:'move'|'cast';onCell:(q:number,r:number)=>void;onInspectUnit?:(id:string)=>void;interactive:boolean;previousState?:SimState;resolving?:boolean;onReplayChange?:(active:boolean)=>void;playback?:{phase:ResolutionPhase;active:boolean;key:number;clock?:PlaybackClockV44};onReplay?:()=>void;legalTargets?:Point[];showOrders?:boolean;spellId?:string;affectedTargets?:Point[];aimTarget?:Point;forecast?:PlanningForecast|null;onPreviewCell?:(point:Point|null)=>void;focusRequest?:number;unitPresentation?:Readonly<Record<string,{color:string;label:string;name?:string;creatureId?:string}>>;deploymentZones?:readonly {label:string;color:string;tiles:readonly Point[]}[];boardRadius?:number;presentationOnlyRules?:boolean;controllableUnitIds?:readonly string[];sharedAlliedOrders?:boolean;endgameZone?:EndgameForecast;previousEndgameZone?:EndgameForecast};
+type Props = {onBack?:()=>void;planning?:import('../../lib/plan-trace').PlanFocus;studying?:boolean;trace?:TraceFocus;traceSelection?:string;rosterHover?:string|null;onFighterHover?:(id:string|null)=>void;covered?:ReadonlyMap<string,Point>;landingAP?:number;guide?:import('../../lib/tower-guidance').BoardGuide;frameEncounter?:boolean;teamCamera?:Ref<(points:Point[])=>void>;sharedMarks?:ReadonlyMap<string,import('../../lib/tower-intent').IntentMark>;onMarkHover?:(p:Point|null)=>void;enemyThreat?:(unitId:string)=>EnemyThreatPreview|null;previewEnemyId?:string|null;spellRules?:BattlefieldSpellRules;state:SimState;plan:TeamPlan;player:0|1;selected:string|null;kind:'move'|'cast';onCell:(q:number,r:number)=>void;onInspectUnit?:(id:string)=>void;interactive:boolean;previousState?:SimState;resolving?:boolean;onReplayChange?:(active:boolean)=>void;playback?:{phase:ResolutionPhase;active:boolean;key:number;clock?:PlaybackClockV44};onReplay?:()=>void;legalTargets?:Point[];showOrders?:boolean;spellId?:string;affectedTargets?:Point[];aimTarget?:Point;forecast?:PlanningForecast|null;onPreviewCell?:(point:Point|null)=>void;focusRequest?:number;unitPresentation?:Readonly<Record<string,{color:string;label:string;name?:string;creatureId?:string}>>;deploymentZones?:readonly {label:string;color:string;tiles:readonly Point[]}[];boardRadius?:number;presentationOnlyRules?:boolean;controllableUnitIds?:readonly string[];sharedAlliedOrders?:boolean;endgameZone?:EndgameForecast;previousEndgameZone?:EndgameForecast};
 type Unit = SimState['units'][number];
 const key=(point:Point)=>`${point.q},${point.r}`;
 const same=(left:Point,right:Point)=>left.q===right.q&&left.r===right.r;
@@ -182,7 +183,7 @@ function StatusAura({unit}:{unit:Unit}) {return <g pointerEvents="none" shapeRen
   {unit.statuses.ward&&<path className="px-aura-ward" d="M-30-54v-14l30-14 30 14v14M-30-17v16L0 15 30-1v-16" fill="none" stroke="#f0dda2" strokeWidth="2" strokeDasharray="8 4"/>}
   {unit.statuses.haste&&<path className="px-aura-haste" d="M-30-2h-9v3h-8M27 5h10V2h9" fill="none" stroke="#bdeace" strokeWidth="3"/>}
 </g>}
-export default function PixelBattlefieldV16({planning,studying,trace,traceSelection,rosterHover,onFighterHover,guide,landingAP,covered,frameEncounter=false,state,plan,player,selected,kind,onCell,onInspectUnit,interactive,previousState,resolving=false,onReplayChange,playback,onReplay,legalTargets=[],showOrders=true,spellId,affectedTargets=[],aimTarget,forecast,onPreviewCell,focusRequest=0,unitPresentation,deploymentZones=[],boardRadius=9,presentationOnlyRules=false,controllableUnitIds,sharedAlliedOrders=false,teamCamera,sharedMarks,onMarkHover,endgameZone,previousEndgameZone,spellRules,enemyThreat,previewEnemyId}:Props) {
+export default function PixelBattlefieldV16({onBack,planning,studying,trace,traceSelection,rosterHover,onFighterHover,guide,landingAP,covered,frameEncounter=false,state,plan,player,selected,kind,onCell,onInspectUnit,interactive,previousState,resolving=false,onReplayChange,playback,onReplay,legalTargets=[],showOrders=true,spellId,affectedTargets=[],aimTarget,forecast,onPreviewCell,focusRequest=0,unitPresentation,deploymentZones=[],boardRadius=9,presentationOnlyRules=false,controllableUnitIds,sharedAlliedOrders=false,teamCamera,sharedMarks,onMarkHover,endgameZone,previousEndgameZone,spellRules,enemyThreat,previewEnemyId}:Props) {
   const host='campaign' in state?state.units.find(u=>u.owner===1)?.championId:undefined;
   const land=provinceForMap(state.mapId,undefined,host?champion(host).race:undefined);
   const instance=useId().replace(/:/g,'');
@@ -611,22 +612,69 @@ export default function PixelBattlefieldV16({planning,studying,trace,traceSelect
         const t=Math.max(0,Math.min(1,((at.x-a.x)*dx+(at.y-a.y)*dy)/(dx*dx+dy*dy||1)));
         return Math.hypot(at.x-a.x-dx*t,at.y-a.y-dy*t)<22*screenScale;
       })):[];
-  const markers=new Map<string,{side:number;shift:number;name:boolean}>();
-  if(frameEncounter){
-    const feet=(activeResolution&&phase!=='settle'?describedUnits:visibleUnits).map(unit=>({unit,...top(unit,state)}));
-    for(const a of feet){
-      let left=false,right=false,name=true,stacked=false;
-      for(const b of feet){
-        if(a===b)continue;
-        const dx=b.x-a.x,dy=b.y-a.y;
-        if(Math.abs(dx)<TILE_STEP_X*.8&&dy<0&&dy>-SPRITE_SIZE*1.1)name=false;
-        if(Math.abs(dx)>TILE_STEP_X*.7||dy<=0||dy>SPRITE_SIZE*1.03)continue;
-        if(Math.abs(dx)<TILE_STEP_X*.18){stacked=true;continue}
-        if(dx<0)left=true;
-        if(dx>0)right=true;
-      }
-      markers.set(a.unit.id,{side:left&&!right?1:-1,shift:stacked?(left&&!right?84:-84):left===right?0:left?58:-58,name});
+  // Lay out the visible phase, never the positions a hidden order will reach.
+  const fighters:Fighter[]=visibleUnits.map(unit=>{
+    const point=describedUnits.find(actor=>actor.id===unit.id)??unit;
+    const at=top(point,phase==='move'&&beforeResults&&previousState?previousState:state);
+    const creature=unitPresentation?.[unit.id]?.creatureId;
+    const focus=unit.id===(studying?planning?.focus:selected)&&!viewingExchange;
+    return {...at,id:unit.id,body:creature?getCreature(creature).strengthClass:champion(unit.championId).body,
+      compact:frameEncounter&&visibleUnits.length>4&&!focus&&!guide?.life?.[unit.id]&&!covered?.has(unit.id),
+      cover:!!covered?.has(unit.id)};
+  });
+  const places=arrangeFighters(fighters,screenScale);
+  useLayoutEffect(()=>{
+    if(activeResolution&&phase!=='settle'&&svgRef.current?.querySelectorAll){
+      return trackMovingFigures(svgRef.current,fighters,places,screenScale);
     }
+  },[activeResolution,phase,eventKey,screenScale,state]);
+  const frame={left:viewCenter.x-extent.width/2,right:viewCenter.x+extent.width/2,
+    top:viewCenter.y-extent.height/2,bottom:viewCenter.y+extent.height/2};
+  const obstacles:Rect[]=[...places.values()];
+  const book=calloutSpace(frame,obstacles);
+  const notices=new Map<string,ScreenPoint>();
+  const badgeScale=Math.max(.88,Math.min(2.4,screenScale*.93));
+  const resultScale=Math.max(.88,Math.min(2.1,screenScale*.87));
+  const reserve=(id:string,label:string,key:string)=>{
+    const slot=places.get(id);if(!slot)return;
+    const x=(slot.left+slot.right)/2;
+    const anchor=book({x,y:slot.top-29*resultScale},Math.max(83,26+label.length*9)*resultScale,57*resultScale);
+    if(anchor){notices.set(key+id,{x:anchor.x,y:anchor.y+5*resultScale});obstacles.push(anchor.rect)}
+  };
+  if(activeResolution&&phase==='settle'){
+    for(const [id,value] of health)reserve(id,value.label,'health');
+    for(const id of blockedFighters)reserve(id,'Blocked','block');
+    for(const [id,change] of conditions)reserve(id,(statusInfo(change.id)?.name??change.id)+(change.added?'':' ended'),'status');
+  }
+  const cueAt=guide?.cue?.kind==='move'?top(guide.cue.at,state):undefined;
+  const cueScale=Math.max(.93,Math.min(1.7,screenScale*.92));
+  const cueSlot=cueAt&&!viewingExchange&&kind==='move'?book(cueAt,102*cueScale,107*cueScale):undefined;
+  const flags=new Map<string,ScreenPoint>();
+  if(!activeResolution&&zoom)for(const unit of visibleUnits){
+    const stack=visibleStatusStack(unit.statuses);
+    if(!stack.visible.length)continue;
+    const box=places.get(unit.id)!;
+    const lines=stack.visible.length+Number(!!stack.hidden);
+    const tag=book({x:box.right+20*badgeScale,y:(box.top+box.bottom)/2},34*badgeScale,lines*24*badgeScale+4,true);
+    if(tag)flags.set(unit.id,{x:tag.x,y:tag.rect.top+13*badgeScale});
+  }
+  let activeTag:ScreenPoint|undefined;
+  const leader=visibleUnits.find(u=>u.id===(studying?planning?.focus:selected));
+  if(leader&&!viewingExchange&&castFocus?.actor?.id!==leader.id){
+    const box=places.get(leader.id)!;
+    const center=(box.left+box.right)/2;
+    const behind=fighters.some(other=>other.id!==leader.id&&Math.abs(other.x-center)<TILE_STEP_X*.76&&other.y<box.bottom-64&&other.y>box.top-118);
+    if(!behind){
+      const size=Math.max(15,13*screenScale);
+      const above={x:center,y:box.top-size};
+      const anchor=book(above,(unitName(leader).length*.74+1.3)*size,size*1.6);
+      if(anchor&&Math.abs(anchor.x-center)<18&&Math.abs(anchor.y-above.y)<30)activeTag=anchor;
+    }
+  }
+  const markers=new Map([...places].map(([id,p])=>[id,{shift:p.dx,side:p.dx>0?1:-1}]));
+  function resultPosition(key:string){
+    const p=notices.get(key);
+    return p?`translate(${p.x} ${p.y}) scale(${resultScale})`:undefined;
   }
   function unitFigure(unit:Unit) {
     const at=top(unit,state),old=previousState?.units.find(entry=>entry.id===unit.id&&alive(entry)),before=old&&previousState?top(old,previousState):at;
@@ -635,18 +683,11 @@ export default function PixelBattlefieldV16({planning,studying,trace,traceSelect
     const mid=move?.to?top(move.to,state):push?.from?top(push.from,state):at;
     const damaged=events.some(event=>event.kind==='damage'&&event.unitId===unit.id&&(event.amount??0)>0),healed=health.get(unit.id)?.kind==='heal',bounced=events.some(event=>event.kind==='bounce'&&event.unitId===unit.id);
     const isSelected=unit.id===(studying?planning?.focus:selected)&&!viewingExchange,order=orders.find(entry=>entry.unitId===unit.id),guarding=activeResolution?unit.guard:unit.owner===player&&showOrders&&!!order?.guard;
-    const marker=markers.get(unit.id);
-    // Keep occupied hex centres, projected movement and targeting identical while
-    // opening space on the free side of a close formation.
-    const poseAt=viewingExchange&&phase==='move'&&old?old:unit;
-    const poseNeighbours=viewingExchange&&phase==='move'&&previousState?previousState.units.filter(alive):visibleUnits;
-    const fit=formation(poseAt,poseNeighbours.filter(b=>b.id!==unit.id));
-    const staggered=poseNeighbours.some(n=>n.id!==unit.id&&Math.abs(n.r-poseAt.r)<=2&&Math.abs((n.q-poseAt.q)+(n.r-poseAt.r)/2)<.55);
-    const hero=champion(unit.championId);
+    const placement=places.get(unit.id)!;
     const creatureId=unitPresentation?.[unit.id]?.creatureId;
-    const body=creatureId?getCreature(creatureId).strengthClass:hero.body;
-    const figureSize=battlefieldModelSize(body,fit.factor,staggered);
-    const offset=fit.nudge*TILE_STEP_X;
+    const body=creatureId?getCreature(creatureId).strengthClass:champion(unit.championId).body;
+    const figureSize=placement.size,offset=0;
+    const flag=flags.get(unit.id);
     const contextualStatus=visibleUnits.length<=4||isSelected||activeUnit?.id===unit.id;
     const number=state.units.filter(entry=>entry.owner===unit.owner).findIndex(entry=>entry.id===unit.id)+1;
     const direction=activeResolution?resolutionFacing(phase,old||unit,motions.get(unit.id)?.movePath||[],cast,unit.owner===0?2:6):order?.cast?facing(order.move||unit,order.cast,unit.owner===0?2:6):order?.move?facing(unit,order.move,unit.owner===0?2:6):unit.owner===0?1:7;
@@ -656,25 +697,25 @@ export default function PixelBattlefieldV16({planning,studying,trace,traceSelect
     const motion={'--px-static-x':`${staticAt.x-at.x}px`,'--px-static-y':`${staticAt.y-at.y}px`,'--px-dx':`${before.x-at.x}px`,'--px-dy':`${before.y-at.y}px`,'--px-mid-dx':`${mid.x-at.x}px`,'--px-mid-dy':`${mid.y-at.y}px`} as CSSProperties;
     const side=relation(unit),lit=frameEncounter&&(viewingExchange?!!(traceSelection||reviewing)&&trace?.focus===unit.id:highlight?highlight===side:pointed===unit.id||!!planning?.contact?.people.includes(unit.id));
     const edge=frameEncounter?{'--trace-edge':SIDES[side].ink,'--trace-width':Math.min(3,Math.max(1.6,screenScale*1.35))+'px'} as CSSProperties:undefined;
-    return <g key={unit.id} data-pose={action} data-body={body} style={edge} data-actor-id={frameEncounter?unit.id:undefined} data-relation={frameEncounter?side:undefined} data-lit={lit||undefined} transform={`translate(${at.x},${at.y-1})`} className={`px-unit${isSelected?' px-unit-selected':''}`} aria-hidden="true" onClick={()=>choose(unit)} onPointerEnter={event=>{if(event.pointerType==='mouse')previewCell(unit)}}>
+    return <g key={unit.id} data-pose={action} data-body={body} style={edge} data-actor-id={frameEncounter?unit.id:undefined} data-relation={frameEncounter?side:undefined} data-lit={lit||undefined} transform={`translate(${at.x},${at.y})`} className={`px-unit${isSelected?' px-unit-selected':''}`} aria-hidden="true" onClick={()=>choose(unit)} onPointerEnter={event=>{if(event.pointerType==='mouse')previewCell(unit)}}>
       <title>{`${unitName(unit)} · ${unitLabel(unit)} · ${shown.hp}/${shown.maxHp} health · ${shown.flux}/${shown.maxFlux} Flux${activeStatusInsights(shown.statuses).map(status=>` · ${status.name}: ${status.effect} ${status.durationLabel}.`).join('')}`}</title>
-      <g key={eventKey} className={`px-unit-motion${activeResolution&&(move||push)?' px-unit-moving':''}`} style={activeResolution?{...motion,...motions.get(unit.id)?.style}:undefined}><g className={activeResolution&&bounced?'px-unit-bounce':undefined} style={activeResolution&&bounced?{animationDelay:`${eventDelayMs(events.find(event=>event.kind==='bounce'&&event.unitId===unit.id)!,events)}ms`}:undefined}>
+      <g key={eventKey} className={`px-unit-motion${activeResolution&&(move||push)?' px-unit-moving':''}`} style={activeResolution?{...motion,...motions.get(unit.id)?.style}:undefined}><g data-figure-place={unit.id} transform={`translate(${placement.dx} ${placement.dy})`}><g className={activeResolution&&bounced?'px-unit-bounce':undefined} style={activeResolution&&bounced?{animationDelay:`${eventDelayMs(events.find(event=>event.kind==='bounce'&&event.unitId===unit.id)!,events)}ms`}:undefined}>
         {action==='walk'&&<g transform={'translate('+offset+' 0)'} className="hx-footfalls" data-wet={cellIndex.has(key(unit))&&isFlooded(cellIndex.get(key(unit))!)}>
           <path d="M-30 4h-12l-6-4h13m2-5h-7" /><path d="M27 6h13l6-4H34m-3-6h9"/>
         </g>}
-        <ellipse cx={offset} cy="1" rx={figureSize*.27} ry="18" fill="#141308" opacity=".39"/>
-        {frameEncounter?<Footing side={side} offset={offset} width={Math.min(83,figureSize*.29)} chosen={isSelected} lit={lit}/>:<><ellipse className="folio-groundring" cx={offset} cy="0" rx={figureSize*.257} ry="21" fill="none" stroke={isSelected?'#ffe177':unitColor(unit)} strokeWidth={isSelected?6:4}/>
+        <ellipse cx={offset} cy="1" rx={figureSize*.27} ry="12" fill="#141308" opacity=".39"/>
+        {frameEncounter?<g transform="scale(1 .60)"><Footing side={side} offset={offset} width={figureSize*.30} chosen={isSelected} lit={lit}/></g>:<><ellipse className="folio-groundring" cx={offset} cy="0" rx={figureSize*.257} ry="21" fill="none" stroke={isSelected?'#ffe177':unitColor(unit)} strokeWidth={isSelected?6:4}/>
         <path d="M-28 0v5l12 7M28 0v5l-12 7" fill="none" stroke="#fff3ce" strokeWidth={isSelected?6:4}/>
         <path d="M-28 0v5l12 7M28 0v5l-12 7" fill="none" stroke={unitColor(unit)} strokeWidth={isSelected?3:2}/></>}
         {!frameEncounter&&isSelected&&<><path d="M-31-1-16-11h32l15 10v8l-15 9h-32l-15-9Z" fill="none" stroke="#2c2519" strokeWidth="1.5"/><path className="px-selection-arrow" d="M-7-117H7v5H3v5H-3v-5H-7Z" fill="#efc657" stroke="#2c2519" strokeWidth="1.5"/></>}
-        {isSelected&&marker?.name!==false&&castFocus?.actor?.id!==unit.id&&<text className="px-active-name" y={-Math.round(figureSize*.8+9)} style={frameEncounter&&zoom?{fontSize:Math.max(15,13*screenScale),strokeWidth:Math.max(4,3.2*screenScale)}:undefined}>{unitName(unit)}</text>}
+        {isSelected&&(!frameEncounter||activeTag)&&castFocus?.actor?.id!==unit.id&&<text className="px-active-name" y={activeTag?activeTag.y-at.y-placement.dy+5:-Math.round(figureSize*.8+9)} style={frameEncounter&&zoom?{fontSize:Math.max(15,13*screenScale),strokeWidth:Math.max(4,3.2*screenScale)}:undefined}>{unitName(unit)}</text>}
         <foreignObject data-folio-size={figureSize} x={offset-figureSize/2} y={-figureSize*.8125} width={figureSize} height={figureSize} pointerEvents="none" className={activeResolution&&healed?'px-heal-glow':''}>{creatureId?<CombatCreature creatureId={creatureId} key={`${unit.id}-${eventKey}-${phase}-${action}`} action={action} facing={direction} releaseMs={CAST_ANTICIPATION_MS} size={figureSize} idleMotion={frameEncounter&&zoom&&!viewingExchange}/>:ANIMATED_CHARACTER_IDS.includes(unit.championId)?<ChampionFrames key={unit.id} id={unit.championId} action={action} facing={direction} size={figureSize} releaseMs={CAST_ANTICIPATION_MS}/>:<PixelChampion id={unit.championId} action={action} facing={direction} size={figureSize} motion="quiet" castLeadMs={CAST_ANTICIPATION_MS}/>}</foreignObject>
         <StatusAura unit={shown}/>
         <rect x="-35" y="-108" width="70" height="116" fill="transparent" className="px-unit-hitbox"/>
         {guarding&&<g transform="translate(29 -23)" className="px-guard"><path d="M-8-12H8V2L4 6v3H-4V6L-8 2Z" fill="#e4ca87" stroke="#2c2519" strokeWidth="2"/><path d="M-4-4v5h4V-6H4" fill="none" stroke="#74531e" strokeWidth="2"/></g>}
-        <g className="px-unit-badge" style={frameEncounter?{display:'none'}:undefined} transform={frameEncounter&&zoom?`translate(${(marker?.side??-1)*60} -9) scale(${Math.max(1,Math.min(2.6,screenScale*.7))})`:"translate(-30 -17)"}><path d="M-7-9H7v3h3V6H7v3H-7V6h-3V-6h3Z" fill={unitColor(unit)} stroke={isSelected?'#f8e4a0':'#fff3ce'} strokeWidth="2"/><text className="px-unit-number" y="4" fill="#fff3ce">{number}</text></g>
-        {zoom&&!activeResolution&&(()=>{const all=visibleStatusStack(shown.statuses),stack=contextualStatus?all:{visible:all.visible.slice(0,1),hidden:all.hidden+Math.max(0,all.visible.length-1)};return <g data-contextual={contextualStatus} className="px-status-stack" transform={`translate(${frameEncounter?offset+(marker?.side??1)*(Math.min(figureSize*.36,95)+screenScale*6):48+screenScale*9} -88) scale(${Math.max(1,screenScale*.8)})`} data-status-unit={unit.id}>{stack.visible.map(([id,status],index)=>{const meta=statusInfo(id),insight=statusInsight(id,shown.statuses[id as keyof typeof shown.statuses]);return <g key={id} transform={`translate(0 ${index*24})`} className={`px-status px-status-${id}`} data-status={id}><title>{`${meta?.name||id}: ${insight?.effect||''} ${status.turns} round${status.turns===1?'':'s'} left.`}</title><rect x="-14" y="-10" width="28" height="22" rx="2" fill="#2c2519" stroke={meta?.color||'#e5cc9a'} strokeWidth="1.2"/><text x="-5" y="5" fill={meta?.color||'#e5cc9a'}>{(meta?.symbol||id.slice(0,1)).slice(0,2)}</text><text className="px-status-duration" x="10" y="9">{status.turns}</text></g>})}{stack.hidden>0&&<g transform={`translate(0 ${stack.visible.length*24})`} className="px-status-overflow"><rect x="-11" y="-8" width="22" height="16" rx="2" fill="#fff3ce" stroke="#2c2519"/><text y="4">+{stack.hidden}</text></g>}</g>})()}
-      </g></g>
+        <g className="px-unit-badge" style={frameEncounter?{display:'none'}:undefined} transform="translate(-30 -17)"><path d="M-7-9H7v3h3V6H7v3H-7V6h-3V-6h3Z" fill={unitColor(unit)} stroke={isSelected?'#f8e4a0':'#fff3ce'} strokeWidth="2"/><text className="px-unit-number" y="4" fill="#fff3ce">{number}</text></g>
+        {zoom&&!activeResolution&&flag&&(()=>{const all=visibleStatusStack(shown.statuses),stack=contextualStatus?all:{visible:all.visible.slice(0,1),hidden:all.hidden+Math.max(0,all.visible.length-1)};return <g data-contextual={contextualStatus} className="px-status-stack" transform={`translate(${flag.x-at.x-placement.dx} ${flag.y-at.y-placement.dy}) scale(${badgeScale})`} data-status-unit={unit.id}>{stack.visible.map(([id,status],index)=>{const meta=statusInfo(id),insight=statusInsight(id,shown.statuses[id as keyof typeof shown.statuses]);return <g key={id} transform={`translate(0 ${index*24})`} className={`px-status px-status-${id}`} data-status={id}><title>{`${meta?.name||id}: ${insight?.effect||''} ${status.turns} round${status.turns===1?'':'s'} left.`}</title><rect x="-14" y="-10" width="28" height="22" rx="2" fill="#2c2519" stroke={meta?.color||'#e5cc9a'} strokeWidth="1.2"/><text x="-5" y="5" fill={meta?.color||'#e5cc9a'}>{(meta?.symbol||id.slice(0,1)).slice(0,2)}</text><text className="px-status-duration" x="10" y="9">{status.turns}</text></g>})}{stack.hidden>0&&<g transform={`translate(0 ${stack.visible.length*24})`} className="px-status-overflow"><rect x="-11" y="-8" width="22" height="16" rx="2" fill="#fff3ce" stroke="#2c2519"/><text y="4">+{stack.hidden}</text></g>}</g>})()}
+      </g></g></g>
     </g>;
   }
 
@@ -687,7 +728,7 @@ export default function PixelBattlefieldV16({planning,studying,trace,traceSelect
      {wide&&<button className="ff-reset" onClick={()=>setWide(false)}>Orders</button>}
      {viewingExchange&&detached&&!toolsOpen&&<button className="ff-reset" aria-label="Follow the action" onClick={()=>setDetached(false)}>Follow</button>}
      <button type="button" className="ff-view" aria-label="Battlefield view options" aria-expanded={toolsOpen} onClick={()=>setToolsOpen(x=>!x)}>{toolsOpen?'Close':'View'}</button>
-    </>}{enemyRange&&threatUnit&&<div className="px42-threat-key" aria-label={`${unitName(threatUnit)} possible movement and spell reach`} data-tip="Possible reach from public movement, terrain, statuses and ready spells. Spell reach includes areas affected after any legal move; it is not a committed attack or guaranteed damage."><strong>{unitName(threatUnit)}</strong><span><i/>Move</span><span className="px42-threat-spell"><i/>{enemyRange.readySpells?'Spell reach':'No ready spell'}</span>{pinnedEnemy&&<button type="button" aria-label="Clear enemy range" onClick={()=>{setPinnedEnemy(null);setRangeFocus(null);setHovered(null)}}>×</button>}</div>}{canInteract&&!inspecting&&!enemyRange&&<div className={`px16-range-key is-${kind}`} aria-label={kind==='move'?'Tinted area: reachable movement':'Gold edge: cast reach. Stripes: affected area'}><i/>{kind==='move'?'Move reach':'Cast reach'}{kind==='cast'&&spellFootprint.length>0&&<span><i/>Effect</span>}</div>}{!viewingExchange&&inspecting&&intents.length>0&&<div className="px-npc-tools" aria-label="Inspect elemental inhabitants">{intents.length===1?<button type="button" aria-pressed={inspectedNpc===intents[0].id} onClick={()=>inspectCreature(intents[0].id)}>{intents[0].phase==='pulse'?'◆':'◇'} {intents[0].name}</button>:<select aria-label="Inspect an elemental inhabitant" value={inspectedNpc||''} onChange={event=>event.target.value?inspectCreature(event.target.value):setInspectedNpc(null)}><option value="">Creatures · {intents.length}</option>{intents.map(intent=><option key={intent.id} value={intent.id}>{intent.name} · {intent.phase==='pulse'?'acts':'rests'}</option>)}</select>}</div>}{frameEncounter&&!viewingExchange&&<>{inspecting&&<strong className="bm-ground-mode">Ground · rounds left</strong>}<TeamKey totals={totals} locked={teamLock} focus={showTeam} toggle={lockTeam}/></>}<div className="px-camera-tools" role="group" aria-label="Battlefield view">
+    </>}{enemyRange&&threatUnit&&<div className="px42-threat-key" aria-label={`${unitName(threatUnit)} possible movement and spell reach`} data-tip="Possible reach from public movement, terrain, statuses and ready spells. Spell reach includes areas affected after any legal move; it is not a committed attack or guaranteed damage."><strong>{unitName(threatUnit)}</strong><span><i/>Move</span><span className="px42-threat-spell"><i/>{enemyRange.readySpells?'Spell reach':'No ready spell'}</span>{pinnedEnemy&&<span>Pick a spell to attack</span>}{pinnedEnemy&&<button type="button" aria-label="Clear enemy range" onClick={()=>{setPinnedEnemy(null);setRangeFocus(null);setHovered(null)}}>×</button>}</div>}{canInteract&&!inspecting&&!enemyRange&&<div className={`px16-range-key is-${kind}`} aria-label={kind==='move'?'Tinted area: reachable movement':'Gold edge: cast reach. Stripes: affected area'}><i/>{kind==='move'?'Move reach':'Cast reach'}{kind==='cast'&&spellFootprint.length>0&&<span><i/>Effect</span>}</div>}{!viewingExchange&&inspecting&&intents.length>0&&<div className="px-npc-tools" aria-label="Inspect elemental inhabitants">{intents.length===1?<button type="button" aria-pressed={inspectedNpc===intents[0].id} onClick={()=>inspectCreature(intents[0].id)}>{intents[0].phase==='pulse'?'◆':'◇'} {intents[0].name}</button>:<select aria-label="Inspect an elemental inhabitant" value={inspectedNpc||''} onChange={event=>event.target.value?inspectCreature(event.target.value):setInspectedNpc(null)}><option value="">Creatures · {intents.length}</option>{intents.map(intent=><option key={intent.id} value={intent.id}>{intent.name} · {intent.phase==='pulse'?'acts':'rests'}</option>)}</select>}</div>}{frameEncounter&&!viewingExchange&&<>{inspecting&&<strong className="bm-ground-mode">Ground · rounds left</strong>}<TeamKey totals={totals} locked={teamLock} focus={showTeam} toggle={lockTeam}/></>}<div className="px-camera-tools" role="group" aria-label="Battlefield view">
       {!viewingExchange&&<button type="button" aria-pressed={inspecting} className={frameEncounter?'bm-inspect':undefined} aria-label="Inspect terrain and characters without giving orders" data-tip={inspecting?'Return to planning':'Inspect terrain and effects · numbers show rounds left'} onClick={()=>{setInspecting(value=>!value);setInspectedNpc(null);setInspectedUnit(null);setPinnedEnemy(null);previewCell(null)}}>{frameEncounter?<><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path fill="none" stroke="currentColor" strokeWidth="1.5" d="M1 5 8 1 15 5 8 9Z M1 8 8 12 15 8 M1 11 8 15 15 11"/></svg><b>{inspecting?'Done':'Ground'}</b></>:<>⌕ <span>Inspect</span></>}</button>}
       {frameEncounter&&<div className="hx-scale"><button type="button" aria-label="Smaller hexes" data-tip="Zoom out · Mouse wheel down" disabled={!zoom} onClick={()=>magnify(1.22)}>−</button><button type="button" aria-label="Larger hexes" data-tip="Zoom in · Mouse wheel up" disabled={lens.scale<=CLOSE_SCALE} onClick={()=>magnify(1/1.22)}>+</button></div>}
       {viewingExchange&&detached&&(!frameEncounter||toolsOpen)&&<button type="button" aria-label="Follow the action" data-tip="Resume following the action" onClick={()=>setDetached(false)}>◎ Follow</button>}
@@ -701,7 +742,14 @@ export default function PixelBattlefieldV16({planning,studying,trace,traceSelect
       {zoom&&<button type="button" className="px-pan-toggle" aria-label="Show battlefield pan controls" aria-expanded={panControls} data-tip="Pan · Drag the field or use arrow controls" onClick={()=>{if(viewingExchange)setDetached(true);setPanControls(value=>!value)}}>✥ <span>Pan</span></button>}
     </div></div>
     <div className="px-stage">
-      <svg ref={svgRef} className="px-battlefield" viewBox={view} role="group" aria-label={`Battlefield. References run left to right and top to bottom across ${boardRadius*2+1} rows. Arrow keys and Q/E move focus; Enter selects a hex. Wheel to zoom. Drag to pan. Overview shows the map; Fit spell shows its full area.`} onPointerDown={pointerDown} onPointerMove={pointerMove} data-panning={panning||undefined} data-following={viewingExchange&&!detached||undefined} onPointerUp={finishPan} onPointerCancel={finishPan} onLostPointerCapture={event=>{if(drag.current?.moved)finishPan(event)}} onClickCapture={event=>{if(dragged.current&&event.detail>0){dragged.current=false;event.stopPropagation();event.preventDefault()}}} onPointerLeave={event=>{if(!event.currentTarget.hasPointerCapture(event.pointerId)){drag.current=null;if(event.pointerType==='mouse')previewCell(null)}}}>
+      <svg ref={svgRef} className="px-battlefield" viewBox={view} role="group" aria-label={`Battlefield. References run left to right and top to bottom across ${boardRadius*2+1} rows. Arrow keys and Q/E move focus; Enter selects a hex. Wheel to zoom. Drag to pan. Overview shows the map; Fit spell shows its full area.`} onContextMenu={event=>{
+        if(!frameEncounter||viewingExchange)return;
+        if(!inspecting&&!toolsOpen&&!pinnedEnemy&&!onBack)return;
+        event.preventDefault();
+        if(inspecting||toolsOpen){setInspecting(false);setToolsOpen(false);setInspectedUnit(null);setInspectedNpc(null)}
+        else if(pinnedEnemy){setPinnedEnemy(null);setRangeFocus(null);setHovered(null)}
+        else onBack?.();
+      }} onPointerDown={pointerDown} onPointerMove={pointerMove} data-panning={panning||undefined} data-following={viewingExchange&&!detached||undefined} onPointerUp={finishPan} onPointerCancel={finishPan} onLostPointerCapture={event=>{if(drag.current?.moved)finishPan(event)}} onClickCapture={event=>{if(dragged.current&&event.detail>0){dragged.current=false;event.stopPropagation();event.preventDefault()}}} onPointerLeave={event=>{if(!event.currentTarget.hasPointerCapture(event.pointerId)){drag.current=null;if(event.pointerType==='mouse')previewCell(null)}}}>
         <defs>
           <HighlandPaints uid={instance}/>
           {!frameEncounter&&Object.entries(WORLD_SURFACES).flatMap(([biome,frame])=>[0,1,2].map(phase=>(
@@ -729,7 +777,7 @@ export default function PixelBattlefieldV16({planning,studying,trace,traceSelect
                   return <>{!holder&&!field&&<Scenery source={provinceArt(land,'stone')} index={5} size={44} ground={-8}/>}<PixelWell owner={holder?.owner} color={holder?unitColor(holder):undefined} occupied={!!holder}/></>})()}
                 {!viewingExchange&&(inspecting||activeCell&&same(activeCell,cell))&&!isIce(cell)&&cell.terrain!=='plain'&&(field||cell.biome==='earth'||cell.biome==='water')&&<g className="px-field-rune" style={{color:surface.mark}} opacity={occupant||cell.well?0.56:0.85}><PixelRune terrain={isIce(cell)?'black_ice':cell.terrain}/></g>}
                 {(!frameEncounter||inspecting)&&cell.terrain!=='plain'&&cell.ttl!==undefined&&Array.from({length:Math.min(4,cell.ttl)},(_,index)=><rect key={index} x={-3*Math.min(4,cell.ttl!)+index*6} y="27" width="4" height="2" fill={surface.mark}/>)}
-                {isLegal&&<><polygon className={`px-target px-target-${kind}`} data-landing-risk={risk?.blocked?'blocked':risk?.contested?'contested':undefined} points={silhouette} fill={risk?.blocked?'#a94230':risk?.contested?'#b07a1e':kind==='move'?'#277c79':'#efc657'} fillOpacity={risk?.blocked||risk?.contested?'.2':'.08'} stroke={risk?.blocked?'#a94230':risk?.contested?'#8a5d14':kind==='move'?'#277c79':'#9c6519'} strokeOpacity=".7" strokeWidth="1"/>{risk?.blocked||risk?.contested?<text className="px-landing-risk" y="12" fill={risk.blocked?'#842d21':'#684509'}>{risk.blocked?'×':'?'}</text>:!occupant&&activeCell&&same(activeCell,cell)&&<circle className="px-range-dot" cy="8" r="3" fill={kind==='move'?'#1c5e5c':'#6b4619'} stroke="#fff3ce" strokeWidth="1.2"/>}</>}
+                {isLegal&&<><polygon className={`px-target px-target-${kind}`} data-landing-risk={risk?.blocked?'blocked':risk?.contested?'contested':undefined} points={silhouette} fill={risk?.blocked?'#a94230':risk?.contested?'#b07a1e':kind==='move'?'#277c79':'#efc657'} fillOpacity={risk?.blocked||risk?.contested?'.2':'.08'} stroke={risk?.blocked?'#a94230':risk?.contested?'#8a5d14':kind==='move'?'#277c79':'#9c6519'} strokeOpacity=".7" strokeWidth="1"/>{!frameEncounter&&(risk?.blocked||risk?.contested)?<text className="px-landing-risk" y="12" fill={risk.blocked?'#842d21':'#684509'}>{risk.blocked?'×':'?'}</text>:!occupant&&activeCell&&same(activeCell,cell)&&<circle className="px-range-dot" cy="8" r="3" fill={kind==='move'?'#1c5e5c':'#6b4619'} stroke="#fff3ce" strokeWidth="1.2"/>}</>}
                 {!viewingExchange&&!inspecting&&sharedMarks?.has(key(cell))&&(()=>{
                   const mark=sharedMarks.get(key(cell))!;
                   const uncertain=mark.rule==='Scouted target · effect unknown';
@@ -843,18 +891,6 @@ export default function PixelBattlefieldV16({planning,studying,trace,traceSelect
             </g>
           })}
         </g>}
-        <g className="px-world-actors">{[
-          ...props.filter(prop=>prop.cell.biome!=='ruins').map(prop=>{
-            const cell=(beforeImpact?previousCellIndex:cellIndex).get(key(prop.cell))||cellIndex.get(key(prop.cell))!,at=top(cell,state),x=at.x+prop.x,y=at.y+prop.y,size=prop.size*(prop.canopy?(frameEncounter?.94:1.03):(frameEncounter?1.08:1.34))*(compactWorld?.9:1),material=terrainMaterial(cell);
-            const opacity=crossesLine(x,y,size)?.16:sceneryOpacity({x,y,size,canopy:prop.canopy},scenerySubjects,compactWorld);
-            const variation=Math.abs(cell.q*11+cell.r*7);
-            const natural=prop.frame===0?[0,11,0,7,9][variation%5]:prop.frame===1?[1,8,10,12][variation%4]:prop.frame===3?[3,13,14][variation%3]:prop.frame;
-            return {key:`prop-${key(prop.cell)}`,depth:y,figure:<g transform={`translate(${x} ${y})`} className={`px-world-prop${opacity<1?' is-canopy-hidden':''}`} style={{opacity,'--scenery-alpha':opacity} as CSSProperties} data-world-prop={prop.frame} data-prop-material={material} data-scenery-opacity={opacity}>{prop.canopy&&<path d="M-47 -5h72v7h31v8h22v11H61v9H-4v-8h-33V9h-10Z" fill="#192d31" opacity=".29"/>}<ellipse cy="0" rx={size*.23} ry={size*.07} fill="#293e27" opacity=".16"/>{material==='scorched'&&prop.canopy?<Scenery index={17} size={size}/>:prop.canopy?<Scenery index={natural} source={provinceArt(land,'tree')} size={size}/>:<AtlasProp frame={natural} size={size}/>}{zoom&&!viewingExchange&&prop.canopy&&opacity>.65&&variation%3===0&&<g className="folio-leaffall" style={{animationDelay:-variation%8+'s'}}><path d="M-18 -81h11l-3 6h-8z" fill={land.leaf}/><path d="M23 -122h8l6 8H23z" fill="#f3d87c"/></g>}{(material==='frozen'||material==='scorched')&&<g className={`px17-prop-material is-${material}`}><path d={material==='frozen'?'M-18 0v-8h4v-6h3v12h4v4M14 1v-9h4v-5h3v15Z':'M-17 0h7v-5h4v7H5v-6h5V0h8v3H-17Z'}/></g>}</g>};
-          }),
-          ...[...(beforeImpact?previousSolids:finalSolids)].map(([id,footprint])=>{const cell=(beforeImpact?previousCellIndex:cellIndex).get(id)||cellIndex.get(id)!,at=top(cell,state);return {key:`solid-${id}`,depth:at.y+TILE_SCALE*15,figure:<g transform={`translate(${at.x} ${at.y}) scale(${TILE_SCALE})`}><polygon points={silhouette} stroke="#322c26" fill="#4a4134" strokeWidth="3.5"/><SolidTerrainV24 cell={cell} footprint={footprint} texture={frameEncounter?`${instance}-floor-rock`:`${instance}-world-ruins`}/>{!frameEncounter&&cell.biome==='ruins'&&<g opacity={Math.max(.25,sceneryOpacity({...at,size:152,canopy:true},scenerySubjects,compactWorld))}><Scenery source={provinceArt(land,'wall')} index={5} size={72} ground={9-footprint.lift}/></g>}</g>};}),
-          ...visibleUnits.map(unit=>({key:unit.id,depth:top(unit,state).y+1,figure:unitFigure(unit)})),
-          ...intents.map(intent=>({key:`npc-${intent.id}`,depth:top(intent.anchor,state).y,figure:<ElementalCreature speciesId={intent.id} x={top(intent.anchor,state).x} y={top(intent.anchor,state).y} size={110} active={viewingExchange?events.some(event=>event.kind==='inhabitant'&&event.speciesId===intent.id&&!event.interrupted):intent.phase==='pulse'} paused={tacticalOverview}/>}))
-        ].sort((a,b)=>a.depth-b.depth||a.key.localeCompare(b.key)).map(actor=><g key={actor.key}>{actor.figure}</g>)}</g>
         {!viewingExchange&&<g aria-hidden="true" pointerEvents="none">{intents.filter(intent=>inspectedNpc?intent.id===inspectedNpc:intent.phase==='pulse').flatMap(intent=>intent.area.map(point=>{const at=top(point,state);return <polygon key={`${intent.id}-${key(point)}`} className={`px-npc-telegraph${intent.phase==='pulse'?' is-pulse':''}`} data-inhabitant-footprint={intent.id} points={hexPolygon(at.x,at.y,7)}/>;}))}</g>}
         {labels.length>0&&<GroundLabels items={labels} scale={screenScale} inspect={inspecting}/>}
         {planning?.contact?.meeting&&!guide?.meeting&&!inspecting&&(()=>{
@@ -871,45 +907,13 @@ export default function PixelBattlefieldV16({planning,studying,trace,traceSelect
             <path d="M-5-5 5 5 M-5 5 5-5" stroke="#30231e" strokeWidth="3.5"/>
           </g>;
         })()}
-        <g className="px-bars" aria-hidden="true" pointerEvents="none">{visibleUnits.map(unit=>{
-          const at=top(unit,state),old=previousState?.units.find(entry=>entry.id===unit.id&&alive(entry)),before=old&&previousState?top(old,previousState):at,shown=beforeResults&&old?old:unit;
-          const side=relation(unit),team=SIDES[side],mark=markers.get(unit.id);
-          const isFocus=unit.id===(studying?planning?.focus:selected)&&!viewingExchange;
-          const dense=(visibleUnits.length>4||!!mark?.shift)&&!isFocus&&!guide?.life?.[unit.id]&&!covered?.has(unit.id);
-          const lit=viewingExchange?(reviewing||traceSelection)&&trace?.focus===unit.id:highlight?highlight===side:pointed===unit.id||!!planning?.contact?.people.includes(unit.id);
-          const showSpell=frameEncounter&&zoom&&activeResolution&&phase==='cast'&&events.find(e=>e.kind==='cast'&&e.unitId===unit.id);
-          const badgeOffset=dense?0:-19;
-          const move=events.find(event=>event.kind==='move'&&event.unitId===unit.id),push=events.find(event=>event.kind==='push'&&event.unitId===unit.id),mid=move?.to?top(move.to,state):push?.from?top(push.from,state):at;
-          const staticAt=phase==='move'?before:phase==='cast'||phase==='impact'?mid:at;
-          const motion={'--px-static-x':`${staticAt.x-at.x}px`,'--px-static-y':`${staticAt.y-at.y}px`,'--px-dx':`${before.x-at.x}px`,'--px-dy':`${before.y-at.y}px`,'--px-mid-dx':`${mid.x-at.x}px`,'--px-mid-dy':`${mid.y-at.y}px`} as CSSProperties;
-          return <g key={unit.id} transform={`translate(${at.x+(markers.get(unit.id)?.shift??0)} ${at.y+(dense?11:20)})`}><g key={eventKey} className={activeResolution&&(move||push)?'px-unit-moving':''} style={activeResolution?{...motion,...motions.get(unit.id)?.style}:undefined}>{frameEncounter?<g className="hx-life" data-unit={unit.id} data-relation={side} data-lit={lit||undefined} data-compact={dense||undefined} data-side={unit.owner===player?'ally':'enemy'} transform={`translate(0 6) scale(${Math.min(2.62,Math.max(1.12,screenScale*(visibleUnits.length>4?1.08:1.16)))})`}>
-            {showSpell&&showSpell.spellId?<g data-release={unit.id}><path d={team.shape} transform="scale(1.26)" fill="#112431" stroke={team.ink} strokeWidth="1.5"/><g transform="translate(-10 -10)"><ElementIcon spell={getSpell(showSpell.spellId)} size={20}/></g></g>:<>
-            {!dense&&<><rect x="-25" y="-8" width="54" height="16" rx="3" fill="#121d28" stroke={unit.id===selected?'#ffdf78':'#fff3cf'} strokeWidth={unit.id===selected?2:1}/>
-            <rect x="-9" y="-5" width="35" height="6" fill="#583d3a"/>
-            <rect x="-9" y="-5" width={35*Math.max(0,shown.hp/shown.maxHp)} height="6" fill={team.ink}/>
-            {!viewingExchange&&covered?.has(unit.id)&&<g data-covered={unit.id} transform="translate(39 0)"><title>Ally guards · block 1</title><path d="M-8-7L0-10L8-7V2L5 6L0 10L-5 6L-8 2Z" fill="#123d54" stroke="#92e5ff" strokeWidth="1.7"/><path d="M-4-1H4M0-5V3" stroke="#bdffff" strokeWidth="2.4"/></g>}
-            {guide?.life?.[unit.id]&&!inspecting&&(canInteract||planning)&&<HealthPrediction change={guide.life[unit.id]}/>}
-            {healthBarTicks(shown.maxHp).map((fraction,i)=><path key={i} d={`M${-9+35*fraction} -5v6`} stroke="#182233" strokeOpacity=".56" strokeWidth=".8"/>)}
-            <rect x="-9" y="3" width="35" height="2.5" fill="#463e2b"/><rect x="-9" y="3" width={35*Math.max(0,shown.flux/shown.maxFlux)} height="2.5" fill="#ffda67"/>
-            </>}
-            <g transform={`translate(${badgeOffset} 0)`}>
-             <path d={team.shape} fill={team.color} stroke="#0f1921" strokeWidth="4"/>
-             <path d={team.shape} fill="none" stroke={isFocus?'#ffe374':lit?'#fff':team.ink} strokeWidth={isFocus||lit?2.3:1.6}/>
-             <text x={side==='ally'?.5:0} y="4">{Math.max(0,shown.hp)}</text>
-             {shown.hp>0&&shown.hp<=2&&<path d="M-5 12V10H5V12L0 15Z" fill="#ffb639" stroke="#181923" strokeWidth="1"/>}
-             {dense&&<><rect x="-11" y="12" width="22" height="4" fill="#111e2a"/><rect x="-10" y="13" width={20*shown.flux/shown.maxFlux} height="2" fill="#ffda67"/></>}
-            </g>
-          </>}</g>:<><rect x="-33" y="-5" width="66" height="10" fill="#f8edcf" stroke="#2c2519" strokeWidth="1.5"/><rect x="-30" y="-2" width={Math.max(0,60*shown.hp/shown.maxHp)} height="4" fill={unitColor(unit)}/>{healthBarTicks(shown.maxHp).map((fraction,i)=><path key={i} d={`M${-30+60*fraction} -2v4`} stroke="#f8edcf" strokeWidth="1"/>)}<rect x="-31" y="7" width="62" height="3" fill="#514530"/><rect x="-31" y="7" width={Math.max(0,62*shown.flux/shown.maxFlux)} height="3" fill="#e2ae38"/></>}</g></g>;
-        })}</g>
         {castFocus?.actor&&screenScale<2.8&&(()=>{
           const at=castFocus.to,actor=castFocus.actor;
-          const ceiling=at.y-(viewCenter.y-extent.height/2);
-          const height=visibleUnits.length>4?223:269;
-          const wide=Math.min(102*screenScale,163);
-          const position={x:Math.min(viewCenter.x+extent.width/2-wide,Math.max(viewCenter.x-extent.width/2+wide,at.x)),y:at.y};
-          const above=ceiling>=height+15*screenScale;
-          if(!above&&at.y+80*screenScale>viewCenter.y+extent.height/2)return null;
-          return <TargetFlag at={position} top={above?height:-63*screenScale} scale={screenScale} friend={actor.owner===player} name={unitName(actor)} change={guide?.life?.[actor.id]}/>;
+          const box=places.get(actor.id);
+          const center=box?{x:(box.left+box.right)/2,y:box.top-22*screenScale}:at;
+          const position=book(center,Math.max(108,(unitName(actor).length+9)*8+28)*screenScale,36*screenScale);
+          if(!position)return null;
+          return <TargetFlag at={position} top={0} scale={screenScale} friend={actor.owner===player} name={unitName(actor)} change={guide?.life?.[actor.id]}/>;
         })()}
         <g className="px-well-values" aria-hidden="true" pointerEvents="none">{state.cells.filter(cell=>cell.well&&(inspecting||activeCell&&same(activeCell,cell)||legal.has(key(cell))&&kind==='move')).map(cell=>{
           const shown=beforeImpact?previousState?.cells.find(entry=>same(entry,cell))||cell:cell,at=top(cell,state),owner=(beforeImpact&&previousState?previousState.units:state.units).find(unit=>alive(unit)&&same(unit,cell))?.owner;
@@ -923,6 +927,7 @@ export default function PixelBattlefieldV16({planning,studying,trace,traceSelect
         })}</g>}
         {!activeResolution&&kind==='move'&&<g className="px-movement-risks" aria-hidden="true" pointerEvents="none">{legalTargets.flatMap(point=>{const risk=movementThreats.get(key(point));if(!risk?.blocked&&!risk?.contested)return [];
           const at=top(point,state),occupant=visibleUnits.find(unit=>same(unit,point));
+          if(frameEncounter&&occupant&&!same(point,activeCell??{q:Infinity,r:Infinity}))return [];
           const marker=occupant&&markers.get(occupant.id);
           const riskX=marker?-marker.side*Math.min(62,23*screenScale):screenScale*14;
           return <g key={key(point)} className={`px-risk-marker ${risk.blocked?'is-blocked':'is-contested'}`} data-risk-tile={formatTile(point)} data-occupied={occupant?.owner===player&&frameEncounter&&!same(point,activeCell||{q:Infinity,r:Infinity})||undefined} transform={`translate(${at.x+riskX} ${at.y+(marker?3:-4)*screenScale}) scale(${screenScale})`}><rect x="-8" y="-8" width="16" height="16" rx="2"/><text y="5">{risk.blocked?'×':'?'}</text></g>})}</g>}
@@ -982,16 +987,18 @@ export default function PixelBattlefieldV16({planning,studying,trace,traceSelect
             </g>;
           }
           if(event.kind==='reaction'&&!clashEvents.some(clash=>clash.terrain===event.terrain)&&events.find(entry=>entry.kind==='reaction'&&entry.terrain===event.terrain)===event)return <g key={index} data-playback-effect="impact" transform={`translate(${at.x} ${at.y})`} style={style}><g className="px-reaction-burst"><path d="M-35-4h12v-12h11v-14H0v10h14v-10h10v20h15V4H24v14H8v12H-5V18H-20V7H-35Z" fill={terrainStyle(event.terrain||'steam').top||color} stroke="#2c2519" strokeWidth="3"/><g style={{color:terrainStyle(event.terrain||'steam').mark}}><PixelRune terrain={event.terrain||'steam'}/></g></g></g>;
-          if(healthEventSet.has(event)&&phase==='settle')return <g key={index} data-health-feedback={event.unitId} transform={`translate(${at.x} ${at.y-Math.max(frameEncounter?221:148,screenScale*36)}) scale(${Math.max(1,screenScale*.7)})`} style={style}><CombatCallout combo={events.some(source=>source.unitId===event.unitId&&source.kind===event.kind&&(source as {breakdown?:{sources:{kind:string}[]}}).breakdown?.sources.some(s=>s.kind==='combo'))} label={event.text} tone={event.kind==='heal'?'heal':'damage'} centered={events.some(source=>source.unitId===event.unitId&&source.kind===event.kind&&(source as {centered?:true}).centered)} critical={events.some(source=>source.unitId===event.unitId&&source.kind===event.kind&&(source.amount??0)>0&&(source as SimEvent&{critical?:boolean}).critical)}/></g>;
+          if(healthEventSet.has(event)&&phase==='settle')return <g key={index} data-health-feedback={event.unitId} visibility={notices.has('health'+event.unitId)?undefined:'hidden'} transform={resultPosition('health'+event.unitId)} style={style}><CombatCallout combo={events.some(source=>source.unitId===event.unitId&&source.kind===event.kind&&(source as {breakdown?:{sources:{kind:string}[]}}).breakdown?.sources.some(s=>s.kind==='combo'))} label={event.text} tone={event.kind==='heal'?'heal':'damage'} centered={events.some(source=>source.unitId===event.unitId&&source.kind===event.kind&&(source as {centered?:true}).centered)} critical={events.some(source=>source.unitId===event.unitId&&source.kind===event.kind&&(source.amount??0)>0&&(source as SimEvent&{critical?:boolean}).critical)}/></g>;
           if(event.kind==='push'&&event.from){const origin=top(event.from,state);return <g key={index} className="px-cast-event" data-playback-effect="impact" style={style}><path d={`M${origin.x} ${origin.y}L${at.x} ${at.y}`} fill="none" stroke="#fff3ce" strokeWidth="8" strokeDasharray="4 7"/><path d={`M${origin.x} ${origin.y}L${at.x} ${at.y}`} fill="none" stroke="#53612d" strokeWidth="4" strokeDasharray="4 7"/></g>}
           return null;
         })}</g>}
-        {activeResolution&&phase==='settle'&&<g key={`blocked-${eventKey}`} aria-hidden="true" pointerEvents="none">{[...blockedFighters].map(id=>{const unit=state.units.find(unit=>unit.id===id);if(!unit)return null;const at=top(unit,state);return <g key={id} data-protection-feedback={id} transform={`translate(${at.x} ${at.y-Math.max(frameEncounter?221:148,screenScale*36)}) scale(${Math.max(1,screenScale*.7)})`}><CombatCallout label="Blocked"/></g>})}</g>}
-        {activeResolution&&phase==='settle'&&<g key={`conditions-${eventKey}`} aria-hidden="true" pointerEvents="none">{[...conditions].map(([id,change])=>{const unit=state.units.find(unit=>unit.id===id)!;const at=top(unit,state),name=statusInfo(change.id)?.name??change.id;return <g key={id} data-condition-feedback={id} transform={`translate(${at.x} ${at.y-Math.max(frameEncounter?221:148,screenScale*36)}) scale(${Math.max(1,screenScale*.7)})`}><CombatCallout label={change.added?name:`${name} ended`} row={health.has(id)||blockedFighters.has(id)?1:0}/></g>})}</g>}
+        {activeResolution&&phase==='settle'&&<g key={`blocked-${eventKey}`} aria-hidden="true" pointerEvents="none">{[...blockedFighters].map(id=>{const unit=state.units.find(unit=>unit.id===id);if(!unit)return null;const at=top(unit,state);return <g key={id} data-protection-feedback={id} visibility={notices.has('block'+id)?undefined:'hidden'} transform={resultPosition('block'+id)}><CombatCallout label="Blocked"/></g>})}</g>}
+        {activeResolution&&phase==='settle'&&<g key={`conditions-${eventKey}`} aria-hidden="true" pointerEvents="none">{[...conditions].map(([id,change])=>{const unit=state.units.find(unit=>unit.id===id)!;const at=top(unit,state),name=statusInfo(change.id)?.name??change.id;return <g key={id} data-condition-feedback={id} visibility={notices.has('status'+id)?undefined:'hidden'} transform={resultPosition('status'+id)}><CombatCallout label={change.added?name:`${name} ended`}/></g>})}</g>}
         {reviewing&&trace&&zoom&&trace.actors.filter(a=>a.id===trace.focus).map(actor=>{
           const p=top(actor.landing,state);
-          const x=p.x+(markers.get(actor.id)?.shift??0),sz=Math.min(2.6,Math.max(1,screenScale));
-          return <g key={actor.id} pointerEvents="none" data-trace-focus={actor.id} transform={`translate(${x} ${p.y+47*sz}) scale(${sz})`}>
+          const sz=Math.min(2.6,Math.max(1,screenScale));
+          const label=book({x:p.x,y:p.y+80*sz},(actor.label.length*9+22)*sz,26*sz);
+          if(!label)return null;
+          return <g key={actor.id} pointerEvents="none" data-trace-focus={actor.id} transform={`translate(${label.x} ${label.y}) scale(${sz})`}>
             <text textAnchor="middle" fill={SIDES[actor.side].ink} stroke="#122430" strokeWidth="4" paintOrder="stroke" fontWeight="bold" fontSize="15">{actor.label}</text>
           </g>;
         })}
@@ -1031,7 +1038,8 @@ export default function PixelBattlefieldV16({planning,studying,trace,traceSelect
           {canInteract&&guide.cue&&!guide.meeting&&legal.has(key(guide.cue.at))&&(guide.cue.kind!=='move'||(!enemyRange&&(!hoverRoute||!!cuePath)))&&(()=>{
            const cue=guide.cue,at=top(cue.at,state),walk=cue.kind==='move';
            const tone=walk?'#6dffdd':cue.kind==='aid'?'#d8ff80':'#ffdf67';
-           return <g data-play-cue={cue.kind} data-occupied={!!castFocus?.actor} data-guide-tile={formatTile(cue.at)} transform={`translate(${at.x} ${at.y}) scale(${Math.min(3.2,Math.max(1.3,screenScale*.74))})`}>
+           const near=walk&&cueSlot&&Math.hypot(cueSlot.x-at.x,cueSlot.y-at.y)<TILE_STEP_X*.26?cueSlot:at;
+           return <g data-play-cue={cue.kind} data-occupied={!!castFocus?.actor} data-guide-tile={formatTile(cue.at)} transform={`translate(${near.x} ${near.y}) scale(${walk?cueScale:Math.min(1.7,Math.max(1,screenScale*.86))})`}>
             {walk&&<ellipse rx="39" ry="19" fill="#163a37" opacity=".92"/>}
             <g fill="none" strokeLinecap="square">
              <path d="M-43-9v-12h14M43-9v-12H29M-43 9v12h14M43 9v12H29" stroke="#201e19" strokeWidth="10"/>
@@ -1043,6 +1051,49 @@ export default function PixelBattlefieldV16({planning,studying,trace,traceSelect
            </g>
           })()}
         </g>}
+        {/* Keep spell paint and route guides behind silhouettes and health. */}
+        <g className="px-world-actors">{[
+          ...props.filter(prop=>prop.cell.biome!=='ruins').map(prop=>{
+            const cell=(beforeImpact?previousCellIndex:cellIndex).get(key(prop.cell))||cellIndex.get(key(prop.cell))!,at=top(cell,state),x=at.x+prop.x,y=at.y+prop.y,size=prop.size*(prop.canopy?(frameEncounter?.94:1.03):(frameEncounter?1.08:1.34))*(compactWorld?.9:1),material=terrainMaterial(cell);
+            const opacity=crossesLine(x,y,size)?.16:sceneryOpacity({x,y,size,canopy:prop.canopy},scenerySubjects,compactWorld);
+            const variation=Math.abs(cell.q*11+cell.r*7);
+            const natural=prop.frame===0?[0,11,0,7,9][variation%5]:prop.frame===1?[1,8,10,12][variation%4]:prop.frame===3?[3,13,14][variation%3]:prop.frame;
+            return {key:`prop-${key(prop.cell)}`,depth:y,figure:<g transform={`translate(${x} ${y})`} className={`px-world-prop${opacity<1?' is-canopy-hidden':''}`} style={{opacity,'--scenery-alpha':opacity} as CSSProperties} data-world-prop={prop.frame} data-prop-material={material} data-scenery-opacity={opacity}>{prop.canopy&&<path d="M-47 -5h72v7h31v8h22v11H61v9H-4v-8h-33V9h-10Z" fill="#192d31" opacity=".29"/>}<ellipse cy="0" rx={size*.23} ry={size*.07} fill="#293e27" opacity=".16"/>{material==='scorched'&&prop.canopy?<Scenery index={17} size={size}/>:prop.canopy?<Scenery index={natural} source={provinceArt(land,'tree')} size={size}/>:<AtlasProp frame={natural} size={size}/>}{zoom&&!viewingExchange&&prop.canopy&&opacity>.65&&variation%3===0&&<g className="folio-leaffall" style={{animationDelay:-variation%8+'s'}}><path d="M-18 -81h11l-3 6h-8z" fill={land.leaf}/><path d="M23 -122h8l6 8H23z" fill="#f3d87c"/></g>}{(material==='frozen'||material==='scorched')&&<g className={`px17-prop-material is-${material}`}><path d={material==='frozen'?'M-18 0v-8h4v-6h3v12h4v4M14 1v-9h4v-5h3v15Z':'M-17 0h7v-5h4v7H5v-6h5V0h8v3H-17Z'}/></g>}</g>};
+          }),
+          ...[...(beforeImpact?previousSolids:finalSolids)].map(([id,footprint])=>{const cell=(beforeImpact?previousCellIndex:cellIndex).get(id)||cellIndex.get(id)!,at=top(cell,state);return {key:`solid-${id}`,depth:at.y+TILE_SCALE*15,figure:<g transform={`translate(${at.x} ${at.y}) scale(${TILE_SCALE})`}><polygon points={silhouette} stroke="#322c26" fill="#4a4134" strokeWidth="3.5"/><SolidTerrainV24 cell={cell} footprint={footprint} texture={frameEncounter?`${instance}-floor-rock`:`${instance}-world-ruins`}/>{!frameEncounter&&cell.biome==='ruins'&&<g opacity={Math.max(.25,sceneryOpacity({...at,size:152,canopy:true},scenerySubjects,compactWorld))}><Scenery source={provinceArt(land,'wall')} index={5} size={72} ground={9-footprint.lift}/></g>}</g>};}),
+          ...visibleUnits.map(unit=>({key:unit.id,depth:top(unit,state).y+1,figure:unitFigure(unit)})),
+          ...intents.map(intent=>({key:`npc-${intent.id}`,depth:top(intent.anchor,state).y,figure:<ElementalCreature speciesId={intent.id} x={top(intent.anchor,state).x} y={top(intent.anchor,state).y} size={110} active={viewingExchange?events.some(event=>event.kind==='inhabitant'&&event.speciesId===intent.id&&!event.interrupted):intent.phase==='pulse'} paused={tacticalOverview}/>}))
+        ].sort((a,b)=>a.depth-b.depth||a.key.localeCompare(b.key)).map(actor=><g key={actor.key}>{actor.figure}</g>)}</g>
+        <g className="px-bars" aria-hidden="true" pointerEvents="none">{visibleUnits.map(unit=>{
+          const at=top(unit,state),old=previousState?.units.find(entry=>entry.id===unit.id&&alive(entry)),before=old&&previousState?top(old,previousState):at,shown=beforeResults&&old?old:unit;
+          const side=relation(unit),team=SIDES[side],slot=places.get(unit.id)!;
+          const isFocus=unit.id===(studying?planning?.focus:selected)&&!viewingExchange;
+          const dense=slot.compact;
+          const lit=viewingExchange?(reviewing||traceSelection)&&trace?.focus===unit.id:highlight?highlight===side:pointed===unit.id||!!planning?.contact?.people.includes(unit.id);
+          const showSpell=frameEncounter&&zoom&&activeResolution&&phase==='cast'&&events.find(e=>e.kind==='cast'&&e.unitId===unit.id);
+          const badgeOffset=dense?0:-19;
+          const move=events.find(event=>event.kind==='move'&&event.unitId===unit.id),push=events.find(event=>event.kind==='push'&&event.unitId===unit.id),mid=move?.to?top(move.to,state):push?.from?top(push.from,state):at;
+          const staticAt=phase==='move'?before:phase==='cast'||phase==='impact'?mid:at;
+          const motion={'--px-static-x':`${staticAt.x-at.x}px`,'--px-static-y':`${staticAt.y-at.y}px`,'--px-dx':`${before.x-at.x}px`,'--px-dy':`${before.y-at.y}px`,'--px-mid-dx':`${mid.x-at.x}px`,'--px-mid-dy':`${mid.y-at.y}px`} as CSSProperties;
+          return <g key={unit.id} transform={`translate(${at.x+slot.dx} ${at.y})`}><g key={eventKey} className={activeResolution&&(move||push)?'px-unit-moving':''} style={activeResolution?{...motion,...motions.get(unit.id)?.style}:undefined}><g data-badge-place={unit.id} transform={`translate(0 ${slot.dy+slot.bar})`}>{frameEncounter?<g className="hx-life" data-unit={unit.id} data-relation={side} data-lit={lit||undefined} data-compact={dense||undefined} data-side={unit.owner===player?'ally':'enemy'} transform={`scale(${slot.scale})`}>
+            {showSpell&&showSpell.spellId?<g data-release={unit.id}><path d={team.shape} transform="scale(1.26)" fill="#112431" stroke={team.ink} strokeWidth="1.5"/><g transform="translate(-10 -10)"><ElementIcon spell={getSpell(showSpell.spellId)} size={20}/></g></g>:<>
+            {!dense&&<><rect x="-25" y="-8" width="54" height="16" rx="3" fill="#121d28" stroke={unit.id===selected?'#ffdf78':'#fff3cf'} strokeWidth={unit.id===selected?2:1}/>
+            <rect x="-9" y="-5" width="35" height="6" fill="#583d3a"/>
+            <rect x="-9" y="-5" width={35*Math.max(0,shown.hp/shown.maxHp)} height="6" fill={team.ink}/>
+            {!viewingExchange&&covered?.has(unit.id)&&<g data-covered={unit.id} transform="translate(39 0)"><title>Ally guards · block 1</title><path d="M-8-7L0-10L8-7V2L5 6L0 10L-5 6L-8 2Z" fill="#123d54" stroke="#92e5ff" strokeWidth="1.7"/><path d="M-4-1H4M0-5V3" stroke="#bdffff" strokeWidth="2.4"/></g>}
+            {guide?.life?.[unit.id]&&!inspecting&&(canInteract||planning)&&<HealthPrediction change={guide.life[unit.id]}/>}
+            {healthBarTicks(shown.maxHp).map((fraction,i)=><path key={i} d={`M${-9+35*fraction} -5v6`} stroke="#182233" strokeOpacity=".56" strokeWidth=".8"/>)}
+            <rect x="-9" y="3" width="35" height="2.5" fill="#463e2b"/><rect x="-9" y="3" width={35*Math.max(0,shown.flux/shown.maxFlux)} height="2.5" fill="#ffda67"/>
+            </>}
+            <g transform={`translate(${badgeOffset} 0)`}>
+             <path d={team.shape} fill={team.color} stroke="#0f1921" strokeWidth="4"/>
+             <path d={team.shape} fill="none" stroke={isFocus?'#ffe374':lit?'#fff':team.ink} strokeWidth={isFocus||lit?2.3:1.6}/>
+             <text x={side==='ally'?.5:0} y="4">{Math.max(0,shown.hp)}</text>
+             {shown.hp>0&&shown.hp<=2&&<path d="M-5 12V10H5V12L0 15Z" fill="#ffb639" stroke="#181923" strokeWidth="1"/>}
+             {dense&&<><rect x="-11" y="12" width="22" height="4" fill="#111e2a"/><rect x="-10" y="13" width={20*shown.flux/shown.maxFlux} height="2" fill="#ffda67"/></>}
+            </g>
+          </>}</g>:<><rect x="-33" y="-5" width="66" height="10" fill="#f8edcf" stroke="#2c2519" strokeWidth="1.5"/><rect x="-30" y="-2" width={Math.max(0,60*shown.hp/shown.maxHp)} height="4" fill={unitColor(unit)}/>{healthBarTicks(shown.maxHp).map((fraction,i)=><path key={i} d={`M${-30+60*fraction} -2v4`} stroke="#f8edcf" strokeWidth="1"/>)}<rect x="-31" y="7" width="62" height="3" fill="#514530"/><rect x="-31" y="7" width={Math.max(0,62*shown.flux/shown.maxFlux)} height="3" fill="#e2ae38"/></>}</g></g></g>;
+        })}</g>
         <g className="px-cell-interactions">{state.cells.slice().sort((a,b)=>ground(a).y-ground(b).y||ground(a).x-ground(b).x).map(finalCell=>{
           const cell=beforeImpact?previousCellIndex.get(key(finalCell))||finalCell:finalCell;
           const at=top(cell,state),occupant=describedUnits.find(unit=>same(unit,cell)),isLegal=legal.has(key(cell)),teamField=sharedMarks?.get(key(cell)),predicted=forecastCells.get(key(cell)),movementRisk=movementThreats.get(key(cell));
@@ -1062,8 +1113,20 @@ export default function PixelBattlefieldV16({planning,studying,trace,traceSelect
           const label=`${formatTile(cell)}. ${BIOME_NAMES[cell.biome]}. ${frameEncounter&&(cell.ttl||isCellSolid(cell))?note.rule:biomeRule(cell)}.${endgameCellDescription(shownEndgame,cell)?' '+endgameCellDescription(shownEndgame,cell):''}${surfaceTraits(cell).map(trait=>` ${trait.name}: ${trait.description}`).join('')}${hasField(cell)?` Field: ${fieldName(cell)}${cell.ttl?`, ${cell.ttl} round${cell.ttl===1?'':'s'}`:''}.`:''}${towerMix&&cell.ttl&&fieldHint(cell.terrain)?' '+fieldHint(cell.terrain):''}${cell.well?` Flux spring: +${wellValue(cell)} Flux if occupied after the exchange, up to the character's maximum.`:''}${cell.barrier?` Barrier ${cell.barrier}. Blocks movement and sight.`:''}${occupant?` ${unitName(occupant)}, ${unitLabel(occupant)}, ${occupant.hp} of ${occupant.maxHp} health, ${occupant.flux} Flux.${cellStatuses?' '+cellStatuses+'.':''}`:''}${isLegal?` Available ${kind} target.`:''}${movementRisk?.reason?` ${movementText(movementRisk.reason,cell)}`:movementRisk?.contestedReason?` ${movementText(movementRisk.contestedReason,cell)}`:''}${guide?.cue&&same(cell,guide.cue.at)?' '+guide.cue.label+'. '+guide.cue.why+'.':''} ${teamField?`${intentSource(teamField)}: ${teamField.name}. ${teamField.rule}.`:''}${predicted?` Planned field: ${predicted.name}. ${predicted.shortRule}. Rival orders may change it.`:''}`;
           return <g key={key(cell)} ref={node=>{if(node)refs.current.set(key(cell),node);else refs.current.delete(key(cell))}} role="button" data-tile={formatTile(cell)} tabIndex={focused===key(cell)?0:-1} aria-label={label} data-tip={viewingExchange?undefined:tip??label} data-effect={note.rounds?note.id:undefined} aria-disabled={viewingExchange||(!canInteract&&!inspecting)} className="px-cell-hit" onKeyDown={event=>onKey(event,cell)} onFocus={event=>{setFocused(key(cell));setRangeFocus(event.currentTarget.matches(':focus-visible')&&occupant&&occupant.owner!==player?occupant.id:null);previewCell(cell)}} onBlur={()=>{setRangeFocus(null);previewCell(null)}} onPointerEnter={event=>{if(event.pointerType==='mouse'&&!drag.current?.moved)previewCell(cell)}} onClick={()=>choose(cell)}><polygon points={hexPolygon(at.x,at.y)} fill="transparent"/><polygon className="px-focus-ring" points={hexPolygon(at.x,at.y,3)} fill="none"/></g>;
         })}</g>
+        {frameEncounter&&!viewingExchange&&<g className="hx-body-targets" aria-hidden="true">
+          {visibleUnits.map(unit=>{
+            const p=places.get(unit.id)!,at=top(unit,state),x=at.x+p.dx,y=at.y+p.dy;
+            const aim=kind==='cast'&&!inspecting;
+            const tip=unitName(unit)+' · '+unit.hp+'/'+unit.maxHp+' HP · '+unit.flux+'/'+unit.maxFlux+' Flux'+
+              (inspecting?' · Inspect':aim?' · Aim here':unit.owner!==player?' · Show reach':canCommand(unit)?' · Select':' · Inspect ally');
+            return <rect key={unit.id} data-pick-fighter={unit.id} x={x-p.size*.29} y={y-p.size*.67}
+              width={p.size*.58} height={p.size*.68} rx={p.size*.12} fill="transparent" pointerEvents="all"
+              data-tip={tip} onPointerEnter={ev=>{if(ev.pointerType==='mouse'&&!drag.current?.moved)previewCell(unit)}}
+              onClick={()=>choose(unit)}/>;
+          })}
+        </g>}
         {!viewingExchange&&inspecting&&intents.map(intent=>{const at=top(intent.anchor,state);return <g key={intent.id} transform={`translate(${at.x+42} ${at.y-58}) scale(${Math.max(1,screenScale)})`} role="button" tabIndex={0} aria-label={`Inspect ${intent.name}. ${intent.tell}`} aria-pressed={inspectedNpc===intent.id} className="px-npc-inspect" onPointerDown={event=>event.stopPropagation()} onClick={event=>{event.stopPropagation();inspectCreature(intent.id)}} onKeyDown={event=>{if(event.key==='Enter'||event.key===' '){event.preventDefault();event.stopPropagation();inspectCreature(intent.id)}}}><circle r="12"/><text y="4">i</text></g>})}
-        {speechUnit&&reaction&&<CharacterSpeechV45 reaction={reaction} name={unitName(speechUnit)} anchor={{...speechPoint(speechUnit),y:speechPoint(speechUnit).y-128/screenScale}} viewport={viewport} obstacles={speechObstacles} viewCenter={viewCenter} screenScale={screenScale}/>}
+        {speechUnit&&reaction&&<CharacterSpeechV45 reaction={reaction} name={unitName(speechUnit)} anchor={{...speechPoint(speechUnit),y:speechPoint(speechUnit).y-128/screenScale}} viewport={viewport} obstacles={speechObstacles.concat(obstacles.map(o=>({x:(o.left-viewCenter.x)/screenScale+viewport.width/2,y:(o.top-viewCenter.y)/screenScale+viewport.height/2,width:(o.right-o.left)/screenScale,height:(o.bottom-o.top)/screenScale})))} viewCenter={viewCenter} screenScale={screenScale}/>}
       </svg>
     </div>
     {zoom&&panControls&&<div className="px-pan" aria-label="Pan the battlefield"><button type="button" aria-label="Pan left" onClick={()=>setCamera(clampCamera({...safeCamera,x:safeCamera.x-TILE_STEP_X}))}>←</button><button type="button" aria-label="Pan up" onClick={()=>setCamera(clampCamera({...safeCamera,y:safeCamera.y-TILE_STEP_Y}))}>↑</button><button type="button" aria-label="Center selected champion" onClick={focusView}>◎</button><button type="button" aria-label="Pan down" onClick={()=>setCamera(clampCamera({...safeCamera,y:safeCamera.y+TILE_STEP_Y}))}>↓</button><button type="button" aria-label="Pan right" onClick={()=>setCamera(clampCamera({...safeCamera,x:safeCamera.x+TILE_STEP_X}))}>→</button></div>}
