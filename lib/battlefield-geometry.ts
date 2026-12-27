@@ -12,6 +12,22 @@ export const ELEVATION_STEP = 24*TILE_SCALE;
 export const SPRITE_SIZE = 192;
 export const SPRITE_FOOT = {x:64,y:104};
 export const FOCUS_HEX_PIXELS = 120;
+export const ACTION_HEX_PIXELS = 196;
+
+// A combat frame includes transparent room for weapons and follow-through.
+// At rest the painted silhouettes span about 2/3, 4/5 and one hex respectively.
+// Apply crowding to the whole frame so the feet stay on the same baseline.
+const MODEL_SIZE = {
+  small:154, middle:186, large:218,
+  lesser:136, standard:162, greater:190,
+} as const;
+export type ModelSize = keyof typeof MODEL_SIZE;
+export function battlefieldModelSize(body:ModelSize,formationFactor=1,staggered=false):number {
+  // No more than 1/8 compression. Even a surrounded heavy stays bigger
+  // than an isolated middleweight, and the same holds for creature ranks.
+  const scale=staggered ? .875 : Math.max(.875, .6+.4*formationFactor);
+  return Math.round(MODEL_SIZE[body]*scale);
+}
 
 export function groundPoint(point:HexPoint):ScreenPoint {
   return {x:450+TILE_STEP_X*(point.q+point.r/2),y:318+TILE_STEP_Y*point.r};
@@ -46,10 +62,10 @@ export function clampCamera(at:ScreenPoint,bounds:BattlefieldBounds,view:ViewSiz
   return {x:clampAxis(at.x,bounds.left,bounds.right,view.width),y:clampAxis(at.y,bounds.top,bounds.bottom,view.height)};
 }
 /** Include complete tile edges and enough headroom for a champion in the effect. */
-export function fitEffect(points:ScreenPoint[],viewport:ViewSize):{center:ScreenPoint;scale:number} {
+export function fitEffect(points:ScreenPoint[],viewport:ViewSize,maxHexPixels=FOCUS_HEX_PIXELS):{center:ScreenPoint;scale:number} {
   if(!points.length)return {center:groundPoint({q:0,r:0}),scale:1};
   const left=Math.min(...points.map(at=>at.x))-TILE_HALF_WIDTH-20,right=Math.max(...points.map(at=>at.x))+TILE_HALF_WIDTH+20;
   const top=Math.min(...points.map(at=>at.y))-130,bottom=Math.max(...points.map(at=>at.y))+TILE_HALF_HEIGHT+20;
   const base=focusViewSize(viewport);
-  return {center:{x:(left+right)/2,y:(top+bottom)/2},scale:Math.max(1,(right-left)/base.width,(bottom-top)/base.height)};
+  return {center:{x:(left+right)/2,y:(top+bottom)/2},scale:Math.max(FOCUS_HEX_PIXELS/maxHexPixels,(right-left)/base.width,(bottom-top)/base.height)};
 }

@@ -40,8 +40,6 @@
  .hx-portrait,.th-list .pf-champion{isolation:isolate}
  /* Team colours stay at the edge, with legs planted on the same baseline. */
  .px-world-actors .px-unit[data-pose] foreignObject[data-folio-size]{overflow:visible!important}
- .px-world-actors .px-unit[data-body=small] .pf-direction{scale:.94}
- .px-world-actors .px-unit[data-body=large] .pf-direction{scale:1.04}
  #battle .px-stage .px-unit[data-relation] foreignObject[data-folio-size]>.pf-champion{
   filter:drop-shadow(0 2px 1px #041020) drop-shadow(0 0 1.65px var(--trace-edge))!important
  }

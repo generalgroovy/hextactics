@@ -16,6 +16,7 @@ import '../app/components/field-signs.css';
 import '../app/components/tower-focus.css';
 import '../app/components/highlands.css';
 import {PLAYABLE_CHAMPIONS} from '../lib/roster-v13.ts';
+import {TILE_STEP_X} from '../lib/battlefield-geometry.ts';
 import {createSharedTowerBattle,sharedControlledActorIds} from '../lib/tower-shared-battle-v23.ts';
 import {towerRoomChoices,createTowerRun,towerHeroStart,chooseTowerRoom,towerBattleConfig} from '../lib/tower-v23.ts';
 import {chooseAIPlan,previewField,resolveRound,createTowerBattle} from '../lib/tactics-v22.ts';
@@ -35,6 +36,20 @@ async function waitFor(selector){
   await pause(75);
  }
  throw Error('Timed out waiting for '+selector+' · '+document.body.innerText.slice(-124));
+}
+// WebView2 can update activeElement in a background QA window without
+// emitting focusin/out. Exercise the same handlers without stealing OS focus.
+function previewFocus(el,enter=true){
+ const event=enter?'focusin':'focusout';
+ let received=false;
+ const observe=()=>{received=true};
+ el.addEventListener(event,observe);
+ if(enter)el.focus();else el.blur();
+ el.removeEventListener(event,observe);
+ if(!received&&!document.hasFocus()){
+  record(['background focus',event,el.className]);
+  el.dispatchEvent(new FocusEvent(event,{bubbles:true}));
+ }
 }
 async function frame(name){
  await pause(120);
@@ -177,6 +192,34 @@ async function run(){
  expect(get('.hx-trail[data-split=true]')&&!get('.trp43-threats'),'separate route hint');
  await frame('split');
  record('split and regroup decisions without early information');
+ // A close exchange with three different body classes at the same camera scale.
+ const closeFight=createSharedTowerBattle(['oh_tipi','s_wayne','treevor_mason'].map((id,seat)=>({
+  seat,run:chooseTowerRoom(createTowerRun('FIRE',towerHeroStart(id),3),'floor-1-0')
+ })));
+ const spots=[[-1,0],[-2,1],[0,-1],[2,0]];
+ closeFight.units.forEach((unit,i)=>{[unit.q,unit.r]=spots[i]});
+ const measureFormation=()=>{
+  const svg=get('.px-battlefield'), edge=svg.getBoundingClientRect();
+  const hex=TILE_STEP_X*svg.getScreenCTM().a;
+  const bodies=Array.from(svg.querySelectorAll('.px-unit[data-actor-id]'),actor=>{
+   const sprite=actor.querySelector('[data-folio-size]'), box=sprite.getBoundingClientRect();
+   const x=box.left+box.width/2,y=box.top+box.height*.8125;
+   expect(x-box.width*.4>=edge.left-1&&x+box.width*.4<=edge.right+1&&box.top>=edge.top-1&&y<edge.bottom,'cropped '+actor.dataset.actorId);
+   return [actor.dataset.actorId,actor.dataset.body,Math.round(box.width)];
+  });
+  record(['formation',hex,bodies]);
+  return {hex,bodies};
+ };
+ root.render(<><TowerBattle key="model-sizes" battle={closeFight} controlledActorIds={sharedControlledActorIds(closeFight,0)}
+  plan={{orders:[]}} title="Shared" onChange={noop} onFinish={noop} onLockPlan={noop} onExit={noop}/><Hints/></>);
+ await pause(900);
+ const compact=measureFormation();
+ const widths=closeFight.units.map(u=>compact.bodies.find(([id])=>id===u.id)?.[2]);
+ const hint=get('[data-play-cue="move"]').getBoundingClientRect(),playArea=get('.px-battlefield').getBoundingClientRect();
+ expect(hint.left>=playArea.left&&hint.right<=playArea.right,'move hint clipped at the edge');
+ expect(Math.max(widths[1],widths[3])<widths[0]&&widths[0]<widths[2],'small, middle, large order on screen');
+ expect(compact.hex>=Math.min(210,get('.px-battlefield').clientWidth/5.35),'compact hex size');
+ await frame('atlas');
  const battle=createSharedTowerBattle(entries),controlledActorIds=sharedControlledActorIds(battle,0);
  const next=resolveRound(battle,[chooseAIPlan(battle,0),chooseAIPlan(battle,1)]);
  const count=kind=>next.lastResolution.filter(e=>e.kind===kind).length;
@@ -188,6 +231,7 @@ async function run(){
  expect(field,'battle did not load');
  const box=()=>field.getAttribute('viewBox'),original=box();
  record(['board',field.clientWidth,field.clientHeight,original]);
+ expect(measureFormation().bodies.length===battle.units.length,'missing actor in a full room');
  const logBox=q=>{const el=get(q);if(!el)return;const d=el.getBoundingClientRect(),sty=getComputedStyle(el);record([q,d.x,d.y,d.width,d.height,sty.display,sty.visibility,sty.color,sty.opacity,el.textContent.slice(0,55)])};
  ['.bc41-phase-header','.bc41-phase-flow','.bc41-phase-caption','.pt-face','.s18-header','.pt-act'].forEach(logBox);
  await frame('orders');
@@ -385,6 +429,8 @@ async function run(){
  root.render(<><TowerBattle key="lane" battle={lane} plan={{orders:[]}} title="Cairns" onChange={noop} onFinish={noop} onExit={noop}/><Hints/></>);
  await pause(670);
  expect(lane.cells.filter(c=>c.barrier).length===2&&get('.bc41-phase-caption')?.textContent.includes('two rounds'),'cover or lane cue missing');
+ const tab=get('.s18-unit-tabs button');
+ expect(tab.querySelector('.hx-portrait').getBoundingClientRect().right<=tab.querySelector('strong').getBoundingClientRect().left+1,'portrait covers the party name');
  await frame('lane');
  const [pilot,mate,rival]=lane.units;
  const report={seat:1,order:{unitId:rival.id},mode:'aim',target:{q:pilot.q,r:pilot.r}};
@@ -413,13 +459,13 @@ async function run(){
  expect(get('.tt-steps [aria-current=step]')?.textContent==='Move'&&get('.bc41-phase-caption')?.textContent.includes('Defeat Steezo'),'first objective');
  const moveOffer=get('.tc-example[data-cue=move]'),hereOffer=get('.tc-attacks button');
  expect(moveOffer.textContent.includes('Then hit for 3')&&hereOffer.textContent.includes('Splash for 2'),'opening difference');
- moveOffer.focus();await pause(320);
+ previewFocus(moveOffer);await waitFor('[data-plan-ray=water_jet]');await pause(320);
  await frame('compare');
  expect(!draft.orders.length&&budget()==='6 AP'&&get('.fs-swings')?.textContent.includes('1 HP')&&get('[data-plan-ray=water_jet]')&&!get('.tc-play'),'move preview incorrect or sent');
- hereOffer.focus();await pause(250);
+ previewFocus(hereOffer);await pause(250);
  await frame('stay');
  expect(!draft.orders.length&&budget()==='6 AP'&&get('.fs-swings')?.textContent.includes('2 HP'),'stay preview incorrect or sent');
- hereOffer.blur();await pause(200);
+ previewFocus(hereOffer,false);await pause(200);
  expect(!draft.orders.length&&!get('.fs-swings'),'preview did not clear');
  await press('.tc-example[data-cue=move]');
  await press('.tc-history button');
@@ -462,7 +508,7 @@ async function run(){
  await frame('pair');
  await press('.pt-seat[data-stage=Ready]');
  expect(get('.hx-team-play')?.dataset.partner===fire.id&&!get('.tc-example'),'missing or duplicated partner offer');
- get('.hx-team-play').focus();await pause(420);
+ previewFocus(get('.hx-team-play'));await pause(420);
  expect(get('[data-stage=Preview]')&&get('[data-plan-cause=overlap]')&&!mine.orders[0]?.cast&&!ready,'preview changed orders');
  await frame('assist');
  await press('.hx-team-play');
@@ -497,7 +543,7 @@ async function run(){
  expect(counterButton&&inFrame('.scout-play')&&get('.ff-rivals[data-regroup=true]'),'missing free intercept');
  const rect=counterButton.getBoundingClientRect();
  expect(counterButton.contains(document.elementFromPoint(rect.x+rect.width/2,rect.y+rect.height/2)),'response not clickable');
- counterButton.focus();await pause(350);
+ previewFocus(counterButton);await pause(350);
  expect(!reaction.orders.length&&get('[data-stage=Preview]')&&!locks,'response sent on hover');
  await frame('answer');
  await press('.scout-play');

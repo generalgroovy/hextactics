@@ -67,7 +67,7 @@ import {interceptionFieldArea} from '../../lib/projectile-interception-v16';
 import {battlefieldMotion} from '../../lib/battlefield-motion-v16';
 import {canonicalMotionSnapshot,movementAdviceText,resolutionActorIds} from '../../lib/battlefield-presentation-v17';
 import {formatTile as boardTile} from '../../lib/board-labels-v17';
-import {TILE_SCALE,TILE_STEP_X,TILE_STEP_Y,SPRITE_SIZE,groundPoint,surfacePoint,battlefieldBounds,hexPolygon,focusViewSize,clampCamera as clampView,fitEffect,type ScreenPoint} from '../../lib/battlefield-geometry';
+import {TILE_SCALE,TILE_STEP_X,TILE_STEP_Y,SPRITE_SIZE,battlefieldModelSize,ACTION_HEX_PIXELS,groundPoint,surfacePoint,battlefieldBounds,hexPolygon,focusViewSize,clampCamera as clampView,fitEffect,type ScreenPoint} from '../../lib/battlefield-geometry';
 import {solidFootprints,terrainEffectDescription,groundEdges,worldFringe,sceneryOpacity} from '../../lib/world-readability-v24';
 import {GroundDetailsV24,SolidTerrainV24,CliffArtV24} from './CraftedWorldV24';
 import {statusInsight,activeStatusInsights} from '../../lib/battle-inspection-v24';
@@ -340,6 +340,13 @@ export default function PixelBattlefieldV16({planning,studying,trace,traceSelect
   const tacticalOverview=!zoom;
   const compactWorld=viewport.width<=600||viewport.height<250;
   const plannedOrigin=orders.find(order=>order.unitId===selected)?.move||selectedUnit;
+  // A suggested move is a destination the player must be able to see.
+  // Reframe on focus changes only, never on a pointer preview.
+  function planFrame(origin:Point){
+    const landing=guide?.cue?.kind==='move'?guide.cue.at:undefined;
+    return planningCamera({close:frameEncounter,viewport,origin,landing,legalTargets,cells:state.cells,
+      contextTargets:livingUnits,frameEncounter:frameEncounter||viewport.width>=650});
+  }
   const forecastCells=new Map((canInteract&&showOrders?forecast?.cells:undefined)?.map(cell=>[key(cell),cell])??[]);
   const activeCell=state.cells.find(cell=>key(cell)===(hovered||(aimTarget?key(aimTarget):focused)));
   const activeUnit=activeCell?livingUnits.find(unit=>same(unit,activeCell)):undefined;
@@ -400,7 +407,7 @@ export default function PixelBattlefieldV16({planning,studying,trace,traceSelect
       for(const a of anchors){
        const at=top(a,state);points.push({x:at.x-22,y:at.y-110},{x:at.x+22,y:at.y-110});
       }
-      const fit=fitEffect(points,viewport);
+      const fit=fitEffect(points,viewport,ACTION_HEX_PIXELS);
       setDetailScale(fit.scale);setCamera(fit.center);
       return;
     }
@@ -409,7 +416,7 @@ export default function PixelBattlefieldV16({planning,studying,trace,traceSelect
       // Long lines should keep the caster, impact and focused field in
       // frame. Do not pan on hover or change a manual zoom.
       if(!planning?.contact)return;
-      const compact=fitEffect([...planning.points.map(p=>top(p,state)),{x:top(selectedUnit,state).x,y:top(selectedUnit,state).y-105}],viewport);
+      const compact=fitEffect([...planning.points.map(p=>top(p,state)),{x:top(selectedUnit,state).x,y:top(selectedUnit,state).y-105}],viewport,ACTION_HEX_PIXELS);
       if(compact.scale<lens.scale*1.62){setDetailScale(Math.max(lens.scale,compact.scale));setCamera(compact.center)}
       return;
     }
@@ -457,7 +464,7 @@ export default function PixelBattlefieldV16({planning,studying,trace,traceSelect
   useEffect(()=>{if(initialCamera.current)return;initialCamera.current=true;const at=top(selectedUnit||ownUnits[0]||{q:0,r:0},state);setCamera({x:at.x,y:at.y-42})},[state,selectedUnit,ownUnits]);
   // Keep the local encounter stable while choosing a spell, moving a ghost or
   // aiming. Only a new character, deliberate Focus, or resizing reframes it.
-  useEffect(()=>{if(!plannedOrigin)return;if(viewingExchange){pendingFocus.current=true;return;}const fitted=planningCamera({close:frameEncounter,viewport,origin:plannedOrigin,legalTargets,cells:state.cells,contextTargets:livingUnits,frameEncounter:frameEncounter||viewport.width>=650});setDetailScale(fitted.scale);setCamera(fitted.center);setFocused(key(plannedOrigin));setHovered(null)},[selected,focusRequest,viewport.width,viewport.height]);
+  useEffect(()=>{if(!plannedOrigin)return;if(viewingExchange){pendingFocus.current=true;return;}const fitted=planFrame(plannedOrigin);setDetailScale(fitted.scale);setCamera(fitted.center);setFocused(key(plannedOrigin));setHovered(null)},[selected,focusRequest,viewport.width,viewport.height]);
   useEffect(()=>{
     setRevealedClashes([]);if(!activeResolution)return;
     if(playback?.clock){let shown='';const reveal=(elapsed:number)=>{const next=clashEvents.flatMap((event,index)=>projectileMeetingMs(event.flightFraction??1)<=elapsed?[index]:[]),stamp=next.join(',');if(stamp!==shown){shown=stamp;setRevealedClashes(next)}};reveal(playback.clock.read().elapsed);return playback.clock.subscribeFrame(reveal)}
@@ -509,7 +516,7 @@ export default function PixelBattlefieldV16({planning,studying,trace,traceSelect
   },[viewingExchange,eventKey,state,previousState,viewport.width,viewport.height]);
   useLayoutEffect(()=>{setDetached(false)},[eventKey,viewingExchange,traceSelection]);
   useLayoutEffect(()=>{
-    if(!viewingExchange){const saved=returnCamera.current;if(saved){const fitted=saved.zoom&&pendingFocus.current&&plannedOrigin?planningCamera({close:frameEncounter,viewport,origin:plannedOrigin,legalTargets,cells:state.cells,contextTargets:livingUnits,frameEncounter:frameEncounter||viewport.width>=650}):null;setCamera(fitted?.center||saved.camera);setDetailScale(fitted?.scale??saved.scale);setZoom(saved.zoom);if(pendingFocus.current&&plannedOrigin){setFocused(key(plannedOrigin));setHovered(null);}returnCamera.current=null;pendingFocus.current=false;}return;}
+    if(!viewingExchange){const saved=returnCamera.current;if(saved){const fitted=saved.zoom&&pendingFocus.current&&plannedOrigin?planFrame(plannedOrigin):null;setCamera(fitted?.center||saved.camera);setDetailScale(fitted?.scale??saved.scale);setZoom(saved.zoom);if(pendingFocus.current&&plannedOrigin){setFocused(key(plannedOrigin));setHovered(null);}returnCamera.current=null;pendingFocus.current=false;}return;}
     if(!returnCamera.current)returnCamera.current={camera:{...safeCamera},scale:detailScale,zoom};
     if(!shots||detached)return;
     let shot=shots[reviewing?'cast':phase];
@@ -541,12 +548,12 @@ export default function PixelBattlefieldV16({planning,studying,trace,traceSelect
     const vectors:Record<string,Point>={ArrowRight:{q:1,r:0},ArrowLeft:{q:-1,r:0},ArrowUp:{q:0,r:-1},ArrowDown:{q:0,r:1},q:{q:-1,r:1},e:{q:1,r:-1}};
     const delta=vectors[event.key];if(!delta)return;event.preventDefault();const next=state.cells.find(cell=>cell.q===point.q+delta.q&&cell.r===point.r+delta.r);if(next)focusCell(next);
   }
-  function focusView() {setManualPlan(false);const fitted=planningCamera({close:frameEncounter,viewport,origin:plannedOrigin||selectedUnit||{q:0,r:0},legalTargets,cells:state.cells,contextTargets:livingUnits,frameEncounter:frameEncounter||viewport.width>=650});setDetailScale(fitted.scale);setCamera(fitted.center);setZoom(true)}
+  function focusView() {setManualPlan(false);const fitted=planFrame(plannedOrigin||selectedUnit||{q:0,r:0});setDetailScale(fitted.scale);setCamera(fitted.center);setZoom(true)}
   useImperativeHandle(teamCamera,()=>points=>{
-    const frame=fitEffect(points.flatMap(point=>{const p=top(point,state);return [p,{x:p.x,y:p.y-117}]}),viewport);
+    const frame=fitEffect(points.flatMap(point=>{const p=top(point,state);return [p,{x:p.x,y:p.y-117}]}),viewport,ACTION_HEX_PIXELS);
     setDetailScale(frame.scale);setCamera(frame.center);setZoom(true);
   },[state,viewport]);
-  function showEffect() {const points=[...(forecast?.origin?[forecast.origin]:plannedOrigin?[plannedOrigin]:[]),...spellFootprint];const fitted=fitEffect(points.map(point=>top(point,state)),viewport);setDetailScale(fitted.scale);setCamera(fitted.center);setZoom(true)}
+  function showEffect() {const points=[...(forecast?.origin?[forecast.origin]:plannedOrigin?[plannedOrigin]:[]),...spellFootprint];const fitted=fitEffect(points.map(point=>top(point,state)),viewport,ACTION_HEX_PIXELS);setDetailScale(fitted.scale);setCamera(fitted.center);setZoom(true)}
   function setLens(next:Lens){
     if(viewingExchange)setDetached(true);else setManualPlan(true);
     setCamera(next.center);setDetailScale(next.scale);setZoom(next.scale<full.scale-.00001);
@@ -634,16 +641,14 @@ export default function PixelBattlefieldV16({planning,studying,trace,traceSelect
     const poseAt=viewingExchange&&phase==='move'&&old?old:unit;
     const poseNeighbours=viewingExchange&&phase==='move'&&previousState?previousState.units.filter(alive):visibleUnits;
     const fit=formation(poseAt,poseNeighbours.filter(b=>b.id!==unit.id));
-    const packed=fit.factor<.86&&poseNeighbours.length>4;
-    const adjacent=frameEncounter&&poseNeighbours.some(n=>n.id!==unit.id&&Math.abs(n.r-poseAt.r)<=2&&Math.abs((n.q-poseAt.q)+(n.r-poseAt.r)/2)<.55);
-    const creature=!!unitPresentation?.[unit.id]?.creatureId;
-    const figureSize=frameEncounter
-      ?Math.round(Math.min(adjacent?(creature?159:186):(creature?201:240),SPRITE_SIZE*(creature?1.17:1.37)*Math.max(.7,fit.factor)*(packed?.9:1)))
-      :Math.round(SPRITE_SIZE*fit.factor*1.67*(packed?.86:1));
+    const staggered=poseNeighbours.some(n=>n.id!==unit.id&&Math.abs(n.r-poseAt.r)<=2&&Math.abs((n.q-poseAt.q)+(n.r-poseAt.r)/2)<.55);
+    const hero=champion(unit.championId);
+    const creatureId=unitPresentation?.[unit.id]?.creatureId;
+    const body=creatureId?getCreature(creatureId).strengthClass:hero.body;
+    const figureSize=battlefieldModelSize(body,fit.factor,staggered);
     const offset=fit.nudge*TILE_STEP_X;
     const contextualStatus=visibleUnits.length<=4||isSelected||activeUnit?.id===unit.id;
     const number=state.units.filter(entry=>entry.owner===unit.owner).findIndex(entry=>entry.id===unit.id)+1;
-    const hero=champion(unit.championId);
     const direction=activeResolution?resolutionFacing(phase,old||unit,motions.get(unit.id)?.movePath||[],cast,unit.owner===0?2:6):order?.cast?facing(order.move||unit,order.cast,unit.owner===0?2:6):order?.move?facing(unit,order.move,unit.owner===0?2:6):unit.owner===0?1:7;
     const sliding=!!move&&!!previousMotionState&&!!movementPath(previousMotionState,unit.id,move.to!)?.some(isIce);
     const action:PixelAction=!alive(unit)&&!beforeResults?'defeat':activeResolution&&phase==='move'&&!!move&&!sliding?'walk':activeResolution&&phase==='cast'&&!!cast?'cast':activeResolution&&phase==='impact'&&damaged?'hit':'idle';
@@ -651,7 +656,7 @@ export default function PixelBattlefieldV16({planning,studying,trace,traceSelect
     const motion={'--px-static-x':`${staticAt.x-at.x}px`,'--px-static-y':`${staticAt.y-at.y}px`,'--px-dx':`${before.x-at.x}px`,'--px-dy':`${before.y-at.y}px`,'--px-mid-dx':`${mid.x-at.x}px`,'--px-mid-dy':`${mid.y-at.y}px`} as CSSProperties;
     const side=relation(unit),lit=frameEncounter&&(viewingExchange?!!(traceSelection||reviewing)&&trace?.focus===unit.id:highlight?highlight===side:pointed===unit.id||!!planning?.contact?.people.includes(unit.id));
     const edge=frameEncounter?{'--trace-edge':SIDES[side].ink,'--trace-width':Math.min(3,Math.max(1.6,screenScale*1.35))+'px'} as CSSProperties:undefined;
-    return <g key={unit.id} data-pose={action} data-body={creature?'companion':hero.body} style={edge} data-actor-id={frameEncounter?unit.id:undefined} data-relation={frameEncounter?side:undefined} data-lit={lit||undefined} transform={`translate(${at.x},${at.y-1})`} className={`px-unit${isSelected?' px-unit-selected':''}`} aria-hidden="true" onClick={()=>choose(unit)} onPointerEnter={event=>{if(event.pointerType==='mouse')previewCell(unit)}}>
+    return <g key={unit.id} data-pose={action} data-body={body} style={edge} data-actor-id={frameEncounter?unit.id:undefined} data-relation={frameEncounter?side:undefined} data-lit={lit||undefined} transform={`translate(${at.x},${at.y-1})`} className={`px-unit${isSelected?' px-unit-selected':''}`} aria-hidden="true" onClick={()=>choose(unit)} onPointerEnter={event=>{if(event.pointerType==='mouse')previewCell(unit)}}>
       <title>{`${unitName(unit)} · ${unitLabel(unit)} · ${shown.hp}/${shown.maxHp} health · ${shown.flux}/${shown.maxFlux} Flux${activeStatusInsights(shown.statuses).map(status=>` · ${status.name}: ${status.effect} ${status.durationLabel}.`).join('')}`}</title>
       <g key={eventKey} className={`px-unit-motion${activeResolution&&(move||push)?' px-unit-moving':''}`} style={activeResolution?{...motion,...motions.get(unit.id)?.style}:undefined}><g className={activeResolution&&bounced?'px-unit-bounce':undefined} style={activeResolution&&bounced?{animationDelay:`${eventDelayMs(events.find(event=>event.kind==='bounce'&&event.unitId===unit.id)!,events)}ms`}:undefined}>
         {action==='walk'&&<g transform={'translate('+offset+' 0)'} className="hx-footfalls" data-wet={cellIndex.has(key(unit))&&isFlooded(cellIndex.get(key(unit))!)}>
@@ -663,7 +668,7 @@ export default function PixelBattlefieldV16({planning,studying,trace,traceSelect
         <path d="M-28 0v5l12 7M28 0v5l-12 7" fill="none" stroke={unitColor(unit)} strokeWidth={isSelected?3:2}/></>}
         {!frameEncounter&&isSelected&&<><path d="M-31-1-16-11h32l15 10v8l-15 9h-32l-15-9Z" fill="none" stroke="#2c2519" strokeWidth="1.5"/><path className="px-selection-arrow" d="M-7-117H7v5H3v5H-3v-5H-7Z" fill="#efc657" stroke="#2c2519" strokeWidth="1.5"/></>}
         {isSelected&&marker?.name!==false&&castFocus?.actor?.id!==unit.id&&<text className="px-active-name" y={-Math.round(figureSize*.8+9)} style={frameEncounter&&zoom?{fontSize:Math.max(15,13*screenScale),strokeWidth:Math.max(4,3.2*screenScale)}:undefined}>{unitName(unit)}</text>}
-        <foreignObject data-folio-size={figureSize} x={offset-figureSize/2} y={-figureSize*.8125} width={figureSize} height={figureSize} pointerEvents="none" className={activeResolution&&healed?'px-heal-glow':''}>{unitPresentation?.[unit.id]?.creatureId?<CombatCreature creatureId={unitPresentation[unit.id].creatureId!} key={`${unit.id}-${eventKey}-${phase}-${action}`} action={action} facing={direction} releaseMs={CAST_ANTICIPATION_MS} size={figureSize} idleMotion={frameEncounter&&zoom&&!viewingExchange}/>:ANIMATED_CHARACTER_IDS.includes(unit.championId)?<ChampionFrames key={unit.id} id={unit.championId} action={action} facing={direction} size={figureSize} releaseMs={CAST_ANTICIPATION_MS}/>:<PixelChampion id={unit.championId} action={action} facing={direction} size={figureSize} motion="quiet" castLeadMs={CAST_ANTICIPATION_MS}/>}</foreignObject>
+        <foreignObject data-folio-size={figureSize} x={offset-figureSize/2} y={-figureSize*.8125} width={figureSize} height={figureSize} pointerEvents="none" className={activeResolution&&healed?'px-heal-glow':''}>{creatureId?<CombatCreature creatureId={creatureId} key={`${unit.id}-${eventKey}-${phase}-${action}`} action={action} facing={direction} releaseMs={CAST_ANTICIPATION_MS} size={figureSize} idleMotion={frameEncounter&&zoom&&!viewingExchange}/>:ANIMATED_CHARACTER_IDS.includes(unit.championId)?<ChampionFrames key={unit.id} id={unit.championId} action={action} facing={direction} size={figureSize} releaseMs={CAST_ANTICIPATION_MS}/>:<PixelChampion id={unit.championId} action={action} facing={direction} size={figureSize} motion="quiet" castLeadMs={CAST_ANTICIPATION_MS}/>}</foreignObject>
         <StatusAura unit={shown}/>
         <rect x="-35" y="-108" width="70" height="116" fill="transparent" className="px-unit-hitbox"/>
         {guarding&&<g transform="translate(29 -23)" className="px-guard"><path d="M-8-12H8V2L4 6v3H-4V6L-8 2Z" fill="#e4ca87" stroke="#2c2519" strokeWidth="2"/><path d="M-4-4v5h4V-6H4" fill="none" stroke="#74531e" strokeWidth="2"/></g>}

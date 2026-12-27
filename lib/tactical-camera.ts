@@ -1,7 +1,8 @@
-import {clampCamera,focusViewSize,TILE_STEP_X,FOCUS_HEX_PIXELS,type BattlefieldBounds as Bounds,type ScreenPoint as Point,type ViewSize} from './battlefield-geometry.ts';
+import {clampCamera,focusViewSize,TILE_STEP_X,FOCUS_HEX_PIXELS,ACTION_HEX_PIXELS,type BattlefieldBounds as Bounds,type ScreenPoint as Point,type ViewSize} from './battlefield-geometry.ts';
 
 export type Lens={center:Point;scale:number};
-export const CLOSE_SCALE=.52;
+export const CLOSE_SCALE=FOCUS_HEX_PIXELS/288;
+const ACTION_SCALE=FOCUS_HEX_PIXELS/ACTION_HEX_PIXELS;
 const clamp=(v:number,lo:number,hi:number)=>Math.max(lo,Math.min(v,hi));
 export function wheelFactor(delta:number,mode:number,height:number){
  const pixels=delta*(mode===1?16:mode===2?height:1);
@@ -41,7 +42,7 @@ function frame(subjects:Subject[],viewport:ViewSize,bounds:Bounds):Lens{
  // Floating damage and status text has a minimum screen size at long distances.
  const padX=Math.min(viewport.width*.12,caption?41:14),padY=Math.min(viewport.height*.12,caption?25:10);
  const base=focusViewSize({width:viewport.width-padX*2,height:viewport.height-padY*2});
- const scale=Math.min(full.scale,Math.max(.79,(right-left)/base.width,(bottom-top)/base.height));
+ const scale=Math.min(full.scale,Math.max(ACTION_SCALE,(right-left)/base.width,(bottom-top)/base.height));
  const center=clampCamera({x:(left+right)/2,y:(top+bottom)/2},bounds,focusViewSize(viewport,scale));
  return {center,scale};
 }

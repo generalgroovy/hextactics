@@ -41,7 +41,7 @@
  & .b24-vitals>span::after{content:'';position:absolute;inset:auto auto 0 0;width:var(--fill);height:2px;background:currentColor}
  & .s18-unit-tabs{flex:none;display:grid;gap:4px;grid-template-columns:repeat(auto-fit,minmax(0,1fr))!important}
  & .s18-unit-tabs>button{grid-template-columns:36px minmax(0,1fr);grid-template-rows:1fr auto auto;gap:0 3px;align-items:center;color:var(--lit);padding:4px;min-height:58px!important;height:auto!important;min-width:0;background:#112736;width:100%}
- & .s18-unit-tabs>button>:is(.px-champion,.combat-creature-v19,svg){grid-row:1/3;grid-column:1;--px-size:36px!important;max-width:none!important;max-height:none!important;width:36px!important;height:36px!important;background-size:1600% 1100%!important}
+ & .s18-unit-tabs>button>:is(.px-champion,.hx-portrait,.combat-creature-v19,svg){grid-row:1/3;grid-column:1;--px-size:36px!important;max-width:none!important;max-height:none!important;width:36px!important;height:36px!important;background-size:1600% 1100%!important}
  & .s18-unit-tabs>button>strong{font-size:clamp(11px,.88vw,14px);line-height:1.16;color:var(--lit);overflow:hidden;text-overflow:ellipsis}
  & .s18-unit-tabs .b24-vitals{font-size:11px;display:block;padding:0;color:var(--foam)}
  & .s18-unit-tabs .b24-vitals>span{padding:0}
@@ -168,7 +168,7 @@
   --sp:4px;--pad:5px;
   & .s18-orders>header:not(:has(span)){display:none}
   & .s18-unit-tabs>button{min-height:42px!important;grid-template-columns:32px minmax(0,1fr);padding:3px 4px}
-  & .s18-unit-tabs>button>:is(.px-champion,.combat-creature-v19,svg){--px-size:32px!important;width:32px!important;height:32px!important;background-size:1600% 1100%!important}
+  & .s18-unit-tabs>button>:is(.px-champion,.hx-portrait,.combat-creature-v19,svg){--px-size:32px!important;width:32px!important;height:32px!important;background-size:1600% 1100%!important}
   & .s18-unit-tabs>button[data-ready=false] .s18-queued-action{display:none}
   & .bc41-identity>span>strong,& .bc41-identity .bc41-portrait,& .bc41-identity small:not(.b24-vitals){display:none}
   & .bc41-identity .b24-vitals{display:flex;margin:0;align-items:center}
