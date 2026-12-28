@@ -1,3 +1,4 @@
+import {ReactionCue} from './ReactionCue';
 import {SideBadge} from './BoardMarks';
 import {ink} from './CombatText';
 import type {BattleCommandProps} from './BattleCommandV41';
@@ -23,6 +24,7 @@ export function StepIcon({kind}:{kind:'move'|'aim'|'aid'|'play'|'scout'|'guard'|
 
 export function MomentLine({moment}:{moment?:Moment}){
  if(!moment)return null;
+ if(moment.fieldId)return <ReactionCue lesson id={moment.fieldId} time={moment.time} refresh={moment.refresh} flight={!!moment.meeting} combo={moment.combo} extra={moment.detail}/>;
  return <div className="tc-moment" data-meeting={!!moment.meeting} data-tip={moment.detail} tabIndex={moment.detail?0:undefined} role="status">
   <strong>{moment.elements.length<=2&&moment.elements.map((element,index)=><span key={element}>{index>0&&<b aria-hidden="true">+</b>}<ElementIcon element={element} size={21}/></span>)}{moment.title}</strong>
   <span>{ink(moment.effect)}</span>

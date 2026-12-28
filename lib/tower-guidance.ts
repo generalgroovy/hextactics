@@ -9,7 +9,7 @@ const name=(unit:SimUnit)=>unit.displayName??getChampion(unit.championId).name;
 
 export type PlayCue={at:Point;kind:'move'|'aim'|'aid';label:string;why:string};
 export type BoardGuide={cue?:PlayCue;life?:Record<string,import('./field-reading').LifeChange>;suggested?:boolean;steps?:{from:Point;to:Point}[];rays:{from:Point;to:Point;aid?:boolean}[];meeting?:Point;field?:{q:number;r:number;radius:1|2}};
-export type Moment={title:string;effect:string;detail?:string;elements:readonly Element[];meeting?:Point};
+export type Moment={fieldId?:string;time?:string;refresh?:boolean;combo?:boolean;title:string;effect:string;detail?:string;elements:readonly Element[];meeting?:Point};
 export const spellAction:Record<string,string>={
  water_jet:'Soak · put out fire',ember:'Burn the target',gust:'Push away',stone:'Heavy hit',
  wither_bolt:'Weaken healing',radiant_bolt:'Hit rivals · heal allies',mend:'Restore health',

@@ -2,9 +2,10 @@
 import {useState,type CSSProperties,type ReactNode} from 'react';
 import {SIDES} from '../../lib/board-ink';
 import type {ResolutionPhase} from '../../lib/feedback-v16';
-import {fieldCounter} from '../../lib/tower-elements';
 import {actionPages,type TurnActor,type Contact,type TraceFocus,type TurnTrace} from '../../lib/turn-trace';
 import {ink} from './CombatText';
+import {reactionCue} from '../../lib/turn-counterplay';
+import {ReactionCue} from './ReactionCue';
 import {SideBadge} from './BoardMarks';
 import ElementIcon from './ElementIcon';
 
@@ -27,7 +28,14 @@ export function TraceHeadline({play,phase,review,trace}:{trace:TurnTrace;play:Tr
  const c=play.contact,a=play.actors.find(x=>x.id===play.focus)??play.actors[0];
  if(!review&&phase==='move')return <>Everyone moves first</>;
  if(!review&&phase==='cast'&&c?.kind!=='flight')return <>Both sides cast together</>;
- if(c)return <span className="tt-recipe" data-cause={c.kind}><strong>{cause(c)}</strong><Ingredients c={c} actors={play.actors}/><b>=</b><strong>{ink(c.name)}</strong>{c.kind==='flight'&&!review&&<small>Shots stop</small>}</span>;
+ if(c){
+  const cue=reactionCue(c.id,c.refresh);
+  const flash=c.kind==='flight'&&phase==='cast'?'Shots stop':phase==='settle'?cue?.answer:cue?.effect;
+  return <span className="tt-recipe" data-cause={c.kind} data-tip={cue?.detail}>
+   <strong>{cause(c)}</strong><Ingredients c={c} actors={play.actors}/><b>→</b><strong>{ink(c.name)}</strong>
+   {!review&&flash&&<span className="hx-hit-cue">{ink(flash)}</span>}
+  </span>;
+ }
  if(!a)return null;
  const targets=trace.actors.filter(t=>t.contributors.includes(a.id)&&t.id!==a.id);
  if(targets.length===1&&a.kind==='cast'){
@@ -64,10 +72,10 @@ export function TraceReview({trace,play,select,pick,inspect,portrait}:{portrait:
  const others=trace.contacts.length-(c?1:0);
  const contributors=new Set(play.actors.map(a=>a.id));
  const related=(a:TurnActor)=>a.contributors.some(id=>contributors.has(id))||contributors.has(a.id);
- const changes=trace.actors.filter(a=>a.before!==a.after||a.blocked||a.status.length||a.push)
-  .sort((a,b)=>Number(related(b))-Number(related(a))||Number(b.side==='mine')-Number(a.side==='mine')||Math.abs(b.after-b.before)-Math.abs(a.after-a.before));
- const rule=c?.rule??focus?.field?.rule;
- const ground=c?.name??focus?.field?.name;
+ const inside=(a:TurnActor)=>Number(!!c?.cells.some(p=>p.q===a.release.q&&p.r===a.release.r||p.q===a.landing.q&&p.r===a.landing.r));
+ const changes=trace.actors.filter(a=>a.before!==a.after||a.blocked||a.status.length||a.push||a.surface)
+  .sort((a,b)=>inside(b)-inside(a)||Number(related(b))-Number(related(a))||Number(b.side==='mine')-Number(a.side==='mine')||Math.abs(b.after-b.before)-Math.abs(a.after-a.before));
+ const ground=c?.id??focus?.field?.id;
  return <section className="tt-review" aria-label="What happened">
   {focus&&<div className="tt-route" style={actorStyle(focus)} data-tip={actorTip(focus)}>
    <div><SideBadge side={focus.side}/><strong>{focus.label}</strong>{focus.owner&&!focus.label.includes(focus.name)&&<small>{focus.name}</small>}</div>
@@ -76,7 +84,7 @@ export function TraceReview({trace,play,select,pick,inspect,portrait}:{portrait:
   {changes.length>0&&<div className="tt-changes" aria-label="Total change this turn">
    {changes.map((a,i)=><div key={a.id} className="tt-result"><button type="button" style={actorStyle(a)} data-change={a.id} data-loss={a.before>a.after} onClick={()=>inspect(a.id)} data-tip={actorTip(a)}>
     <SideBadge side={a.side}/><strong>{a.label}</strong><b>{a.before!==a.after?a.before+' → '+(a.after===0?'KO':a.after+' HP'):a.after+' HP'}</b>
-    <small>{ink([a.effectsOnly?.length?'2 spell hits · '+a.effectsOnly.length+' effects only':'',a.blocked?a.blocked+' blocked':'',a.after?a.status[0]:'',a.push?'Pushed':''].filter(Boolean).join(' · '))}</small>
+    <small>{ink([a.effectsOnly?.length?'2 spell hits · '+a.effectsOnly.length+' effects only':'',a.blocked?a.blocked+' blocked':'',a.crowded?'Crowded −2 HP':'',a.surface,a.after&&!a.surface&&!a.crowded?a.status[0]:'',a.push?'Pushed':''].filter(Boolean).join(' · '))}</small>
    </button>
    {i===0&&a.amounts.length>0&&<div className="tt-sources" aria-label="Before protection and HP limits" data-many={a.amounts.length>3}>
     {a.blocked>0&&<small>Before blocks</small>}
@@ -88,9 +96,9 @@ export function TraceReview({trace,play,select,pick,inspect,portrait}:{portrait:
     })}
    </div>}</div>)}
   </div>}
-  {ground&&<section className="tt-ground" tabIndex={0} data-tip={c?[c.cells.length+' hexes',fieldCounter(c.id)].filter(Boolean).join(' · '):rule}>
-   {c?.base&&<small>+ {ink(c.base)} on the ground</small>}{c?.creature&&<small>+ {c.creature}</small>}
-   <strong>{ink(ground)}</strong>{c?.kind==='flight'&&<b> · No direct hits</b>}<div>{ink(rule??'')}</div>
+  {ground&&<section className="tt-ground">
+   <ReactionCue id={ground} refresh={c?.refresh} time={c?.time} flight={c?.kind==='flight'}
+    extra={c?[c.cells.length+' hexes',c.base,c.creature].filter(Boolean).join(' · '):undefined}/>
   </section>}
   {!c&&focus&&['guard','strike','fizzle'].includes(focus.kind)&&<small>{ink(focus.note)}</small>}
   {others>0&&<button type="button" className="tt-next" onClick={()=>pick((index+1)%trace.contacts.length)} data-tip="Show where the next interaction happened">

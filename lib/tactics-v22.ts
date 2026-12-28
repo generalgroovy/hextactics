@@ -1,5 +1,6 @@
 import {holdsFast,shotWard,towerEffects,towerReach,towerRule} from './tower-elements.ts';
 import {stayingValue,followThrough} from './tower-field-time.ts';
+import {crowded,crowdRecoil,singleWard,usesFormation} from './tower-company.ts';
 import {comboAt,guardCover} from './tower-reactions.ts';
 import {towerCharm,validTowerScroll,towerScrollSpell,openingCharmStatus,type TowerCharmId} from './tower-supplies-v45.ts';
 import {friendlyStatusValue} from './support-value-v44.ts';
@@ -70,7 +71,7 @@ export type TowerActor = {id:string;championId:string;creatureId?:string;display
 // Squads control fighters within one of two combat sides. Keep Arena's
 // player count separate from co-op ownership.
 export type TowerController=Player|6|7;
-export type TowerBattleConfig = {variation?:1;fixed?:true;training?:1|2;id:string;mapId:string;allies:TowerActor[];enemies:TowerActor[];learnedSpells:string[];mode?:'solo'|'coop';controllers?:Record<string,TowerController>;encounter?:'combat'|'elite'|'boss';environment?:'plain'|'flooded'|'embers'|'draft'};
+export type TowerBattleConfig = {formation?:1;variation?:1;fixed?:true;training?:1|2;id:string;mapId:string;allies:TowerActor[];enemies:TowerActor[];learnedSpells:string[];mode?:'solo'|'coop';controllers?:Record<string,TowerController>;encounter?:'combat'|'elite'|'boss';environment?:'plain'|'flooded'|'embers'|'draft'};
 export type SimState = { rulesVersion: 22;pace?:1;spellModel?:SpellModel;projectileModel?:'volume';retirements?:{unitId:string;round:number}[];tower:TowerBattleConfig; version: number; mapId: string; playerCount:PlayerCount;mode:MatchMode;teams:number[];boardRadius:number; round: number; scores: number[]; learnedSignatures:string[][]; units: SimUnit[]; cells: SimCell[]; inhabitants?:Inhabitant[]; log: string[]; winner: Player | 'draw' | null; lastResolution: SimEvent[] };
 const CONTROL: StatusId[] = ['rooted', 'chilled', 'concussed', 'blind'];
 const AILMENTS: StatusId[] = ['burn', 'wither', ...CONTROL];
@@ -136,7 +137,8 @@ export type GameConfig=TowerBattleConfig;
 export type ActorDefinition=Pick<SimUnit,'id'|'championId'|'displayName'|'kind'|'creatureId'|'owner'|'affinities'|'loadout'|'maxHp'|'maxFlux'|'charmId'|'scrollSpellId'>;
 /** Room configuration is the source of actor identity; it cannot grant arbitrary stats or creature kits. */
 export function validateTowerBattleConfig(input:unknown):TowerBattleConfig {
- const value=object(input,['id','mapId','allies','enemies','learnedSpells','mode','controllers','encounter','environment','training','fixed','variation'],'Tower room');
+ const value=object(input,['id','mapId','allies','enemies','learnedSpells','mode','controllers','encounter','environment','training','fixed','variation','formation'],'Tower room');
+ if(value.formation!==undefined&&(value.formation!==1||value.variation!==1||value.fixed!==true))throw Error('Unknown Tower formation.');
  if(value.variation!==undefined&&value.variation!==1)throw Error('Unknown encounter rules.');
  if(value.fixed!==undefined&&value.fixed!==true)throw Error('Unknown deployment rules.');
  if(value.training!==undefined&&value.training!==1&&value.training!==2)throw new Error('Invalid opening spell limit.');
@@ -177,7 +179,7 @@ export function validateTowerBattleConfig(input:unknown):TowerBattleConfig {
  if(allies.some(actor=>![0,1,2,3,4,5,6,7].includes(rawControllers[actor.id] as number))||mode==='solo'&&Object.values(rawControllers).some(seat=>seat!==0)||mode==='coop'&&new Set(Object.values(rawControllers)).size<2)throw new Error('Every ally needs a valid controller.');
  const controllers=Object.fromEntries(allies.map(actor=>[actor.id,rawControllers[actor.id]])) as Record<string,TowerController>;
  if(Object.values(controllers).some(controller=>allies.filter(actor=>controllers[actor.id]===controller).length>3))throw new Error('Each controller can bring at most three fighters.');
- return {...(value.variation===1?{variation:1 as const}:{}),...(value.fixed===true?{fixed:true as const}:{}),...(value.training===1||value.training===2?{training:value.training as 1|2}:{}),id:value.id,mapId,allies,enemies,learnedSpells,mode:mode as 'solo'|'coop',controllers,encounter:encounter as TowerBattleConfig['encounter'],environment:environment as TowerBattleConfig['environment']};
+ return {...(value.formation===1?{formation:1 as const}:{}),...(value.variation===1?{variation:1 as const}:{}),...(value.fixed===true?{fixed:true as const}:{}),...(value.training===1||value.training===2?{training:value.training as 1|2}:{}),id:value.id,mapId,allies,enemies,learnedSpells,mode:mode as 'solo'|'coop',controllers,encounter:encounter as TowerBattleConfig['encounter'],environment:environment as TowerBattleConfig['environment']};
 }
 export function towerActorDefinitions(input:TowerBattleConfig):ActorDefinition[]{
  const config=validateTowerBattleConfig(input);
@@ -198,7 +200,8 @@ export function createTowerBattle(input:TowerBattleConfig):SimState {
     const seat=tower.controllers![tower.allies[index].id],lane=lanes.indexOf(seat);
     const depth=tower.allies.slice(0,index).filter(a=>tower.controllers![a.id]===seat).length;
     const r=(lane%2?1:-1)*Math.ceil(lane/2)*2+(lane===0&&depth?(depth===1?-1:1):0);
-    return {q:-3-depth-Math.floor(r/2),r};
+    const reserve=tower.formation&&lanes.length>1?depth*2:0;
+    return {q:-3-depth-reserve-Math.floor(r/2),r};
    }
    if(owner||index===0)return [{q:3*sign,r:0},{q:3*sign,r:-sign},{q:2*sign,r:sign}][index];
    // Leads occupy the front rank. Each squad's recruits form up behind it.
@@ -255,7 +258,12 @@ export function createTowerBattle(input:TowerBattleConfig):SimState {
  }
  if(!tower.fixed)paint();
  const indexes=[0,0],hp=new Map([...tower.allies,...tower.enemies].map(actor=>[actor.id,actor.hp]));
- const units=towerActorDefinitions(tower).map((actor):SimUnit=>({...actor,...starts[actor.owner][indexes[actor.owner]++],hp:hp.get(actor.id)!,flux:actor.maxFlux,cooldowns:{},statuses:openingCharmStatus(actor.charmId),stamina:staminaProfile(actor).max}));
+ const units=towerActorDefinitions(tower).map((actor):SimUnit=>{
+  const statuses=openingCharmStatus(actor.charmId);
+  if(usesFormation(tower)&&!actor.owner&&lanes.length===1)
+   statuses.ward={turns:3,power:singleWard+(statuses.ward?.power??0)};
+  return {...actor,...starts[actor.owner][indexes[actor.owner]++],hp:hp.get(actor.id)!,flux:actor.maxFlux,cooldowns:{},statuses,stamina:staminaProfile(actor).max};
+ });
  return {rulesVersion:RULES_VERSION,spellModel:CURRENT_SPELL_MODEL,...(tower.fixed&&!tower.training?{pace:1 as const}:{}),projectileModel:'volume',tower,version:1,mapId,playerCount:2,mode:'free-for-all',teams:[0,1],boardRadius:arenaRadius(mapId),round:1,scores:[0,0],learnedSignatures:[[...tower.learnedSpells],[]],cells,units,winner:null,log:[],lastResolution:[]};
 }
 export const createSimGame=createTowerBattle;
@@ -661,13 +669,16 @@ export function resolveRound(state:SimState,plans:TeamPlan[],options:{preview?:b
   const orders = new Map(normalized.flatMap((plan) => plan.orders).map((order) => [order.unitId, order]));
   for (const unit of sortedUnits(next.units.filter(isAlive))) { unit.guard = orders.get(unit.id)!.guard === true; if (unit.guard) emit(next, { kind: 'guard', unitId: unit.id, owner: unit.owner, q: unit.q, r: unit.r, text: `${name(unit)} Guards: absorb 1 damage, resist 1 push/pull strength, recover +1 Flux.` }); }
   destinations(next, new Map([...orders.values()].filter((order) => order.move).map((order) => [order.unitId, order.move!])), 'move');
-  const releasedCasts: Cast[] = [];
+  const releasedCasts: Cast[] = [],pressed=new Set<string>();
   // Every legality check reads the same post-move, pre-effect snapshot. No new effect cancels a sealed spell.
   for (const unit of sortedUnits(next.units.filter(isAlive))) {
     const order = orders.get(unit.id)!; if (!order.cast) continue;
     const spell = battleSpell(state,unit.id,order.spellId!,order.scroll);
     if (!legalCasts(next, unit.id, undefined, spell.id,order.scroll).some((cell) => same(cell, order.cast!))) { emit(next, { kind: 'fizzle', unitId: unit.id, owner: unit.owner, spellId: spell.id, to: order.cast, text: `${name(unit)}'s ${spell.name} fizzles after a blocked landing. No Flux or cooldown spent.` }); continue; }
-    releasedCasts.push({ caster: structuredClone(unit), spell, target: order.cast, area: spellArea(next, unit.id, spell.id, order.cast,undefined,order.scroll) });
+    const packed=usesFormation(state.tower)&&crowded(unit,next.units);
+    if(packed)pressed.add(unit.id);
+    const launched=packed?{...spell,selfDamage:(spell.selfDamage??0)+crowdRecoil}:spell;
+    releasedCasts.push({ caster: structuredClone(unit), spell:launched, target: order.cast, area: spellArea(next, unit.id, spell.id, order.cast,undefined,order.scroll) });
   }
   const snapshot = structuredClone(next);
   const hits=new Map<string,SimUnit[]>();
@@ -749,7 +760,12 @@ export function resolveRound(state:SimState,plans:TeamPlan[],options:{preview?:b
   const incoming = new Map<string, StatusApplication[]>(); const cleansed = new Set<string>(); const wet = new Set<string>();
   const stealRequests: { source: string; victim: string; amount: number }[] = [];
   for (const unit of snapshot.units.filter(isAlive)) {
-    const relevant = casts.filter((cast) => cast.area.some((cell) => same(cell, unit))).map(cast=>({...cast,spell:spellAtCell(cast.spell,cast.target,unit)}));
+    // Cap each direct contribution after falloff. The shot still carries
+    // force, statuses, the full footprint and its ingredient for combos.
+    const relevant = casts.filter((cast) => cast.area.some((cell) => same(cell, unit))).map(cast=>{
+      const local=spellAtCell(cast.spell,cast.target,unit);
+      return {...cast,spell:pressed.has(cast.caster.id)?{...local,damage:Math.min(1,local.damage),heal:Math.min(1,local.heal),bonusDamage:0}:local};
+    });
     const friendly = relevant.filter((cast) => areAllies(snapshot,cast.caster.owner,unit.owner));
     const field = getCell(next, unit.q, unit.r)!;
     const effects=towerEffects(field,fieldEffects(field),!!state.tower.fixed);
@@ -800,21 +816,24 @@ export function resolveRound(state:SimState,plans:TeamPlan[],options:{preview?:b
         emit(next,{kind:'guard',unitId:coverer.id,owner:unit.owner,from:point(coverer),to:point(unit),amount:1,text:name(coverer)+' shields '+name(unit)+' · 1 blocked'});
     }
     if(strikeDamage>Math.max(0,melee.length*STRIKE_DAMAGE-shield))criticalDamage.add(unit.id);
-    const withoutCritical=damaging.map(cast=>({...cast.spell,damage:cast.spell.damage-Number(cast.spell.damage>0&&focusZone(cast.spell,cast.target,unit)==='centre')}));
+    const withoutCritical=damaging.map(cast=>({...cast.spell,damage:cast.spell.damage-Number(!pressed.has(cast.caster.id)&&cast.spell.damage>0&&focusZone(cast.spell,cast.target,unit)==='centre')}));
     if(spellDamage>volleyDamage(field,unit,withoutCritical,guarded))centered.add(unit.id);
-    if(friendly.some(cast=>cast.spell.heal>0&&focusZone(cast.spell,cast.target,unit)==='centre'))criticalHealing.add(unit.id);
     const burn = !cleanse && !wet.has(unit.id) ? unit.statuses.burn?.power ?? 0 : 0;
     const recoil = releasedCasts.filter((cast) => cast.caster.id === unit.id).reduce((sum, cast) => sum + (cast.spell.selfDamage ?? 0), 0);
     damages.set(unit.id, spellDamage + strikeDamage + burn + recoil + Number(linkedTarget===unit.id) + Number(!!combo));
     if (total > 0||melee.length) delete next.units.find((entry) => entry.id === unit.id)!.statuses.ward;
     const recovery=fieldHealing(effects,state.units.find(u=>u.id===unit.id)!,unit,unit.guard);
-    heals.set(unit.id, friendly.reduce((sum, cast) => sum + cast.spell.heal, 0) + recovery);
+    const healers=friendly.filter(c=>c.spell.heal>0);
+    const mending=usesFormation(state.tower)&&healers.length>1
+      ?healers.sort((a,b)=>b.spell.heal-a.spell.heal||a.caster.id.localeCompare(b.caster.id)).slice(0,1):healers;
+    if(mending.some(cast=>!pressed.has(cast.caster.id)&&focusZone(cast.spell,cast.target,unit)==='centre'))criticalHealing.add(unit.id);
+    heals.set(unit.id, mending.reduce((sum, cast) => sum + cast.spell.heal, 0) + recovery);
     const clustered=state.tower.fixed&&field.terrain==='arcstorm'&&formedFields.has(key(field))&&snapshot.units.some(other=>isAlive(other)&&unit.owner===other.owner&&distance(unit,other)===1);
     if(clustered)emit(next,{kind:'surface',unitId:unit.id,owner:unit.owner,...point(unit),terrain:'arcstorm',text:name(unit)+' loses 1 Flux recovery beside an ally.'});
     gains.set(unit.id, friendly.reduce((sum, cast) => sum + (cast.spell.recharge ?? 0), 0)+(effects.flux??0)-Number(!!clustered));
     if(hasCombatLedger(state.spellModel)){
       damageSources.set(unit.id,[...melee,...damaging.map(cast=>({kind:'spell' as const,unitId:cast.caster.id,spellId:cast.spell.id,amount:hit(cast)})),{kind:'burn',amount:burn},...releasedCasts.filter(cast=>cast.caster.id===unit.id&&cast.spell.selfDamage).map(cast=>({kind:'recoil' as const,unitId:unit.id,spellId:cast.spell.id,amount:cast.spell.selfDamage!})),{kind:'link',amount:Number(linkedTarget===unit.id)},{kind:'combo',amount:Number(!!combo)}]);
-      healingSources.set(unit.id,[...friendly.filter(cast=>cast.spell.heal>0).map(cast=>({kind:'spell' as const,unitId:cast.caster.id,spellId:cast.spell.id,amount:cast.spell.heal})),{kind:'field',amount:recovery}]);
+      healingSources.set(unit.id,[...mending.map(cast=>({kind:'spell' as const,unitId:cast.caster.id,spellId:cast.spell.id,amount:cast.spell.heal})),{kind:'field',amount:recovery}]);
     }
     for (const cast of harmful) if (!areAllies(snapshot,cast.caster.owner,unit.owner)) {
       if (cast.spell.steal) stealRequests.push({ source: cast.caster.id, victim: unit.id, amount: cast.spell.steal });
@@ -1535,8 +1554,10 @@ export function chooseAIPlan(state: SimState, player: Player, horizon:'impact'|'
           const earlier=priorCasts.filter(cast=>cast.area.some(cell=>same(cell,ally))).map(cast=>spellAtCell(cast.spell,cast.target,ally));
           const prior=priorField(ally),field=resultAt(ally),beforeEffects=fieldEffects(prior),afterEffects=fieldEffects(field);
           const from=state.units.find(u=>u.id===ally.id)!,braced=ally.id!==unit.id&&orders.some(o=>o.unitId===ally.id&&o.guard);
-          const existingHeal=earlier.reduce((sum,cast)=>sum+cast.heal,0),alreadyCleansed=earlier.some(cast=>cast.cleanse);
-          score += (scoreHealing(ally,existingHeal+targetSpell.heal+fieldHealing(afterEffects,from,ally,braced),Boolean(alreadyCleansed||targetSpell.cleanse||afterEffects.cleanse))
+          const limited=usesFormation(state.tower);
+          const existingHeal=limited?Math.max(0,...earlier.map(s=>s.heal)):earlier.reduce((sum,cast)=>sum+cast.heal,0),alreadyCleansed=earlier.some(cast=>cast.cleanse);
+          const newHeal=limited?Math.max(existingHeal,targetSpell.heal):existingHeal+targetSpell.heal;
+          score += (scoreHealing(ally,newHeal+fieldHealing(afterEffects,from,ally,braced),Boolean(alreadyCleansed||targetSpell.cleanse||afterEffects.cleanse))
             -scoreHealing(ally,existingHeal+fieldHealing(beforeEffects,from,ally,braced),Boolean(alreadyCleansed||beforeEffects.cleanse)))*3;
           if (targetSpell.cleanse) score += AILMENTS.filter((id) => ally.statuses[id]).length * 2;
           if(joint&&targetSpell.recharge){

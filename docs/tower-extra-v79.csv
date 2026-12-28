@@ -1,0 +1,37 @@
+check,pilot,seed,policy,players,lead,original_lead,won_seats,turns,rooms
+swap,impact,FIRE,rotation,1,wa_bidi,oll_i,0,15,1/combat/1/1/0/W 2/elite/1/3/0/W 3/camp/1/0/0/W 4/elite/1/11/2/L
+swap,impact,FIRE,rotation,1,oll_i,wa_bidi,1,41,1/combat/1/3/0/W 2/combat/1/3/0/W 3/camp/1/0/0/W 4/combat/1/7/0/W 5/combat/1/12/1/W 6/recruit/1/0/0/W 7/combat/1/6/0/W 8/camp/1/0/0/W 9/combat/1/10/0/W
+swap,impact,MOSS,rotation,1,wa_bidi,oll_i,0,14,1/combat/1/1/0/W 2/elite/1/2/0/W 3/camp/1/0/0/W 4/elite/1/11/2/L
+swap,impact,MOSS,rotation,1,oll_i,wa_bidi,0,34,1/combat/1/3/0/W 2/combat/1/2/0/W 3/camp/1/0/0/W 4/combat/1/5/0/W 5/combat/1/5/0/W 6/recruit/1/0/0/W 7/combat/1/5/0/W 8/camp/1/0/0/W 9/combat/1/14/3/L
+swap,field,FIRE,rotation,1,wa_bidi,oll_i,0,15,1/combat/1/1/0/W 2/elite/1/3/0/W 3/camp/1/0/0/W 4/elite/1/11/2/L
+swap,field,FIRE,rotation,1,oll_i,wa_bidi,1,31,1/combat/1/3/0/W 2/combat/1/3/0/W 3/camp/1/0/0/W 4/combat/1/7/0/W 5/combat/1/8/0/W 6/recruit/1/0/0/W 7/combat/1/4/0/W 8/camp/1/0/0/W 9/combat/1/6/0/W
+swap,field,MOSS,rotation,1,wa_bidi,oll_i,0,21,1/combat/1/1/0/W 2/elite/1/2/0/W 3/camp/1/0/0/W 4/elite/1/6/0/W 5/elite/1/12/2/L
+swap,field,MOSS,rotation,1,oll_i,wa_bidi,1,33,1/combat/1/3/0/W 2/combat/1/2/0/W 3/camp/1/0/0/W 4/combat/1/8/0/W 5/combat/1/6/0/W 6/recruit/1/0/0/W 7/combat/1/5/0/W 8/camp/1/0/0/W 9/combat/1/9/0/W
+swap,impact,FIRE,companions,1,wa_bidi,oll_i,0,16,1/combat/1/1/0/W 2/elite/1/3/0/W 3/camp/1/0/0/W 4/elite/1/12/3/L
+swap,impact,FIRE,companions,1,oll_i,wa_bidi,1,34,1/combat/1/3/0/W 2/combat/1/3/0/W 3/camp/1/0/0/W 4/combat/1/8/0/W 5/combat/1/5/0/W 6/recruit/1/0/0/W 7/combat/1/6/0/W 8/camp/1/0/0/W 9/combat/1/9/0/W
+swap,impact,MOSS,companions,1,wa_bidi,oll_i,0,15,1/combat/1/1/0/W 2/elite/1/2/0/W 3/camp/1/0/0/W 4/elite/1/12/3/L
+swap,impact,MOSS,companions,1,oll_i,wa_bidi,1,38,1/combat/1/3/0/W 2/combat/1/2/0/W 3/camp/1/0/0/W 4/combat/1/9/0/W 5/combat/1/6/1/W 6/recruit/1/0/0/W 7/combat/1/9/0/W 8/camp/1/0/0/W 9/combat/1/9/0/W
+swap,field,FIRE,companions,1,wa_bidi,oll_i,0,40,1/combat/1/1/0/W 2/elite/1/3/0/W 3/camp/1/0/0/W 4/elite/1/6/2/W 5/elite/1/11/2/W 6/recruit/1/0/0/W 7/elite/1/7/2/W 8/elite/1/12/3/L
+swap,field,FIRE,companions,1,oll_i,wa_bidi,1,33,1/combat/1/3/0/W 2/combat/1/3/0/W 3/camp/1/0/0/W 4/combat/1/4/0/W 5/combat/1/6/0/W 6/recruit/1/0/0/W 7/combat/1/5/0/W 8/camp/1/0/0/W 9/combat/1/12/0/W
+swap,field,MOSS,companions,1,wa_bidi,oll_i,0,27,1/combat/1/1/0/W 2/elite/1/2/0/W 3/camp/1/0/0/W 4/elite/1/6/1/W 5/elite/1/12/2/W 6/recruit/1/0/0/W 7/elite/1/6/3/L
+swap,field,MOSS,companions,1,oll_i,wa_bidi,1,30,1/combat/1/3/0/W 2/combat/1/2/0/W 3/camp/1/0/0/W 4/combat/1/5/0/W 5/combat/1/6/1/W 6/recruit/1/0/0/W 7/combat/1/5/0/W 8/camp/1/0/0/W 9/combat/1/9/0/W
+extra,impact,TIDE,party,4,s_wayne,,4,29,1/combat/4/1/0/W 2/elite/4/1/0/W 3/camp/4/0/0/W 4/elite/4/2/0/W 5/elite/4/3/1/W 6/recruit/4/0/0/W 7/elite/4/9/8/W 8/elite/4/3/2/W 9/combat/4/10/5/W
+extra,impact,TIDE,party,5,s_wayne,,5,32,1/combat/5/1/0/W 2/elite/5/1/0/W 3/camp/5/0/0/W 4/elite/5/3/0/W 5/elite/5/10/4/W 6/recruit/5/0/0/W 7/elite/5/4/0/W 8/elite/5/4/0/W 9/combat/5/9/5/W
+extra,impact,TIDE,party,6,s_wayne,,6,27,1/combat/6/1/0/W 2/elite/6/1/0/W 3/camp/6/0/0/W 4/elite/6/2/0/W 5/elite/6/2/1/W 6/recruit/6/0/0/W 7/elite/6/7/1/W 8/elite/6/7/5/W 9/combat/6/7/4/W
+extra,impact,TIDE,party,7,s_wayne,,7,23,1/combat/7/1/0/W 2/elite/7/1/0/W 3/camp/7/0/0/W 4/elite/7/4/0/W 5/elite/7/3/0/W 6/recruit/7/0/0/W 7/elite/7/5/0/W 8/elite/7/5/0/W 9/combat/7/4/0/W
+extra,impact,TIDE,party,8,s_wayne,,8,26,1/combat/8/1/0/W 2/elite/8/1/0/W 3/camp/8/0/0/W 4/elite/8/3/0/W 5/elite/8/4/0/W 6/recruit/8/0/0/W 7/elite/8/6/1/W 8/elite/8/5/0/W 9/combat/8/6/0/W
+extra,impact,BIRCH,party,4,treevor_mason,,4,20,1/combat/4/1/0/W 2/combat/4/1/0/W 3/camp/4/0/0/W 4/combat/4/3/0/W 5/combat/4/3/0/W 6/recruit/4/0/0/W 7/combat/4/8/3/W 8/camp/4/0/0/W 9/combat/4/4/0/W
+extra,impact,BIRCH,party,5,treevor_mason,,5,20,1/combat/5/1/0/W 2/combat/5/1/0/W 3/camp/5/0/0/W 4/combat/5/4/1/W 5/combat/5/6/4/W 6/recruit/5/0/0/W 7/combat/5/3/1/W 8/camp/5/0/0/W 9/combat/5/5/2/W
+extra,impact,BIRCH,party,6,treevor_mason,,6,23,1/combat/6/1/0/W 2/combat/6/1/0/W 3/camp/6/0/0/W 4/combat/6/3/0/W 5/combat/6/4/0/W 6/recruit/6/0/0/W 7/combat/6/9/10/W 8/camp/6/0/0/W 9/combat/6/5/0/W
+extra,impact,BIRCH,party,7,treevor_mason,,7,26,1/combat/7/1/0/W 2/combat/7/1/0/W 3/camp/7/0/0/W 4/combat/7/3/0/W 5/combat/7/12/13/W 6/recruit/7/0/0/W 7/combat/7/4/0/W 8/camp/7/0/0/W 9/combat/7/5/0/W
+extra,impact,BIRCH,party,8,treevor_mason,,0,19,1/combat/8/1/0/W 2/combat/8/1/0/W 3/camp/8/0/0/W 4/combat/8/5/0/W 5/combat/8/12/16/L
+extra,impact,OXIDE,party,4,red_baron,,0,25,1/combat/4/1/0/W 2/combat/4/1/0/W 3/camp/4/0/0/W 4/combat/4/3/0/W 5/combat/4/8/2/W 6/recruit/4/0/0/W 7/combat/4/12/12/L
+extra,impact,OXIDE,party,5,red_baron,,5,38,1/combat/5/1/0/W 2/combat/5/1/0/W 3/camp/5/0/0/W 4/combat/5/4/0/W 5/combat/5/5/0/W 6/recruit/5/0/0/W 7/combat/5/10/10/W 8/combat/5/9/10/W 9/combat/5/8/1/W
+extra,impact,OXIDE,party,6,red_baron,,0,43,1/combat/6/1/0/W 2/combat/6/1/0/W 3/camp/6/0/0/W 4/combat/6/4/0/W 5/combat/6/6/1/W 6/recruit/6/0/0/W 7/combat/6/8/5/W 8/combat/6/9/10/W 9/combat/6/14/18/L
+extra,impact,OXIDE,party,7,red_baron,,7,41,1/combat/7/1/0/W 2/combat/7/1/0/W 3/camp/7/0/0/W 4/combat/7/6/1/W 5/combat/7/8/3/W 6/recruit/7/0/0/W 7/combat/7/8/2/W 8/combat/7/4/1/W 9/combat/7/13/19/W
+extra,impact,OXIDE,party,8,red_baron,,8,36,1/combat/8/1/0/W 2/combat/8/1/0/W 3/camp/8/0/0/W 4/combat/8/7/7/W 5/combat/8/6/1/W 6/recruit/8/0/0/W 7/combat/8/6/0/W 8/combat/8/7/2/W 9/combat/8/8/7/W
+extra,impact,SHALE,party,4,oll_i,,4,24,1/combat/4/1/0/W 2/elite/4/1/0/W 3/camp/4/0/0/W 4/elite/4/4/0/W 5/elite/4/5/0/W 6/recruit/4/0/0/W 7/elite/4/4/1/W 8/elite/4/6/0/W 9/combat/4/3/1/W
+extra,impact,SHALE,party,5,oll_i,,5,26,1/combat/5/1/0/W 2/elite/5/1/0/W 3/camp/5/0/0/W 4/elite/5/4/0/W 5/elite/5/5/0/W 6/recruit/5/0/0/W 7/elite/5/6/1/W 8/elite/5/4/0/W 9/combat/5/5/0/W
+extra,impact,SHALE,party,6,oll_i,,6,29,1/combat/6/1/0/W 2/elite/6/1/0/W 3/camp/6/0/0/W 4/elite/6/3/0/W 5/elite/6/8/2/W 6/recruit/6/0/0/W 7/elite/6/4/3/W 8/elite/6/5/0/W 9/combat/6/7/2/W
+extra,impact,SHALE,party,7,oll_i,,7,27,1/combat/7/1/0/W 2/elite/7/1/0/W 3/camp/7/0/0/W 4/elite/7/3/0/W 5/elite/7/5/0/W 6/recruit/7/0/0/W 7/elite/7/4/0/W 8/elite/7/7/3/W 9/combat/7/6/3/W
+extra,impact,SHALE,party,8,oll_i,,8,28,1/combat/8/1/0/W 2/elite/8/1/0/W 3/camp/8/0/0/W 4/elite/8/3/0/W 5/elite/8/3/0/W 6/recruit/8/0/0/W 7/elite/8/6/2/W 8/elite/8/8/12/W 9/combat/8/6/2/W

@@ -20,7 +20,7 @@ Choose **Oh Tipi** in Tower. In the first battle, find the enemy’s red mark an
 
 | 1 · Move | 2 · Aim | 3 · Play |
 | --- | --- | --- |
-| Teal dots mark reachable landings. Pick one or stay put. | Gold diamonds mark legal aim points from your landing. Stripes show who gets hit. | Select a target, then **End turn**. **Edit** reopens aim. Choose **Guard** to skip an attack. |
+| Teal dots mark reachable landings. Pick one or stay put. | Gold diamonds mark legal aim points from your landing. Stripes show who gets hit. | Select a target, then **Play turn**. **Edit** reopens aim. Choose **Guard** to skip an attack. |
 
 ![A projected step changes the starting point of Oh Tipi’s Water Jet. Teal shows available moves.](docs/guide/compare-v77.webp)
 
@@ -52,6 +52,7 @@ The first prize leads with a change to an opening spell. Check the name and the 
 | On the board | Your decision |
 | --- | --- |
 | Teal dot | Hover to see the cost, AP left and the most important landing consequence. Try a nearer tile if you would lose the AP needed to cast. |
+| Amber triangle | You can land here, but your spell may lose power. Check where allies are moving or [step out of the crowd](#keep-a-lane-open). |
 | Gold diamond | Aim at this hex. The gold border limits the **centre**. The striped area can extend past that border. A striped tile can still be a legal centre. |
 | Red enemy reach | A possible attack. Scout the rival to find out what they chose. Aiming at the current hex only works if it stays occupied. |
 | HP arrow or **KO** | The public draft changes HP. Check the cause before locking in. A shove can take someone out of a heal or into Fire. |
@@ -67,6 +68,8 @@ The first prize leads with a change to an opening spell. Check the name and the 
 | --- | --- |
 | [![Water Jet centred on K10. The forecast warns about friendly damage.](docs/guide/review-aim-v77.webp)](docs/guide/review-aim-v77.webp) | [![Water Jet centred on L10. Oh Tipi stays safe and Steezo has 1 HP left.](docs/guide/spared-v77.webp)](docs/guide/spared-v77.webp) |
 
+**Play turn** resolves the introduction. Later use **End turn** in solo or **Ready** with friends.
+
 **Change your mind.** Edit the action to keep the route. Edit the move to rethink the landing. Undo reverses a draft edit. A purchased scout already gave you information and keeps its cost. Guard is free. Check any fighters left without actions before using **Guard rest**.
 
 ### When the turn plays
@@ -76,7 +79,7 @@ The first prize leads with a change to an opening spell. Check the name and the 
 3. **Effects** · Shots meet or land, fields change, protection applies and fighters can be pushed. The final landing matters.
 4. **Review** · Select a fighter to see who hit them, which spell contributed, what was blocked and how HP changed. Replay or plan again.
 
-In full Tower battles only the **two strongest hostile spell hits** per fighter deal direct damage each round. An **Effects only** cast can still push, apply a status or change a field. Redirecting it to a second rival may be worth more.
+In full Tower battles only the **two strongest hostile spell hits** per fighter deal direct damage each round. An **Effects only** cast can still push, apply a status or change a field. Redirecting it to a second rival may be worth more. Each target also receives only the **strongest direct spell heal**. Healing from ground, drain and bonds can still help.
 
 ### When the fight runs long
 
@@ -137,6 +140,17 @@ The colour wash fades from **100% → 70% → 40%** of its starting strength. Sy
 - **Intercept** an opposing shot in flight. Its meeting point becomes the centre. Check where the cloud forms because both original targets can be spared.
 - **Separate control from duration.** A trained status can gain another turn on a strong hit. Hard control lasts one turn. Some fields hurt every turn, others only on formation or after a move.
 
+### Read a reaction
+
+**Follow the two lines to their meeting point.** Check the symbol, lifetime and shield hint beside your order. Click the reaction or focus it and press **Enter** to try adding an element in **Mix**. Closing Mix leaves the order intact.
+
+| Shots cross in flight | Blasts overlap at the target |
+| --- | --- |
+| [![Water Jet intercepts Ember. Neither shot reaches its target.](docs/guide/steam-v79.webp)](docs/guide/steam-v79.webp) | [![Steezo takes both spells. Steam halves spell damage. Guard blocks one and the combo adds one.](docs/guide/review-v79.webp)](docs/guide/review-v79.webp) |
+| The shots stop. **No direct hits.** Steam blocks sight and halves spell damage. Close the gap and Strike. | Both hits count here. Water Jet 4 and Ember 4 become 4 in Steam. Guard blocks 1 and the combo adds 1. Steezo loses **4 HP**. |
+
+The same field can save a friend or shelter a rival. Check **Review** for the actual casters, areas, blocks and HP changes. Adding Earth to Steam makes a Hot Spring. Consider who would get the healing before you clear the mist.
+
 ### Build a field, then change it again
 
 | Ingredients | Result | Make use of it | Counter it |
@@ -188,6 +202,19 @@ The order of ingredients does not matter. The final mixture replaces the earlier
 
 **Try this with two players.** One friend checks where the enemy will stand. The other completes the report. If Ember threatens your back line, cross it with Water Jet. If you both have a clean shot on the same enemy, compare the cost of halving spell damage with Steam against using a different pair.
 
+### Keep a lane open
+
+**One squad in the room.** After the first two duels, every fighter in a lone squad starts with **Ward 3**. It lasts up to three turns. The first damaging volley spends it. River stone brings it to 5. This also helps when you take a door alone in a shared climb.
+
+**Several squads together.** Your recruits deploy behind you. Count the other allies within two hexes **after movement**. Three or more makes you **Crowded**. Releasing a spell costs 2 HP and each direct spell hit or heal is capped at 1. Fields, control and combinations still work. You can step away, Strike or Guard.
+
+| Crowded · stay here | Full power · spend 1 AP |
+| --- | --- |
+| [![Oh Tipi pays two HP to hit Steezo for one.](docs/guide/crowded-v79.webp)](docs/guide/crowded-v79.webp) | [![One step to H12 keeps the aim at L10 and restores the four-point hit.](docs/guide/open-lane-v79.webp)](docs/guide/open-lane-v79.webp) |
+| Water Jet at L10. Oh Tipi goes **8 → 6**. Steezo goes **4 → 3**. | Choose **Move to H12 · Full power**. Oh Tipi keeps **8 HP**. The same aim now predicts a **KO**. |
+
+These forecasts assume the rival stays put. The suggestion edits your move only. You can undo it. Check the preview again when a teammate moves. Formation rules apply to **new Tower runs**. Existing saves keep their original rules.
+
 ### A route through nine floors
 
 Your reachable doors depend on the seed and the path you took. The table shows the kinds of rooms that can appear. A scout reveals a clue about a particular door. It costs no combat AP. Once you enter, only battle scouting spends stamina.
@@ -203,6 +230,8 @@ Your reachable doors depend on the seed and the path you took. The table shows t
 | 7 | A stronger champion and two creatures. Another chance at a charm. | Inspect the enemy bonds. Pull one creature away or focus it down before the end of the turn. |
 | 8 | Combat, elite or a final camp. | Check remaining scrolls and HP. Take the safe route if the party needs recovery. |
 | 9 | Two champions and a creature share the final room. | Regroup. Cover the approach, conserve a push for the closing edge and eliminate every rival. |
+
+**First solo climb.** Scout for an ordinary fight on floor four. After an elite win, look for a camp or recruit before challenging another. A long string of elite doors was the toughest route in the [automated climbs](docs/tower-formation-v79.md#route-or-champion).
 
 ### How to divide a party
 
@@ -323,9 +352,18 @@ The numbers above describe current Tower battles. Other modes and older saves ha
 
 ## Tower test climbs
 
+The same 64 automated solo climbs cleared **25 times**, up from **11**. Four to eight players sharing a room took a median **5 turns** per fight after the duels, up from **3**. All ten of these groups still won. Slower solo fights and forgiving group finales remain open questions for playtesting.
+
+[Version 79 balance, live checks and playtest guide](docs/tower-formation-v79.md) · [85 matched climbs](docs/tower-formation-v79.csv)
+
+<details>
+<summary>Previous element study · version 78</summary>
+
 The field-aware pilot cleared **7 of 32** solo runs. The immediate-impact pilot cleared **4 of 32**. All 14 groups staying together finished. Six of seven split groups reached the summit with survivors. These seeded runs measure automated play.
 
 [Element rules and automated climbs](docs/tower-elements-v78.md) · [Results by run](docs/tower-elements-v78.csv)
+
+</details>
 
 <details>
 <summary>Previous decision study · version 77</summary>

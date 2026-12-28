@@ -31,6 +31,7 @@ function checkConnected(cells: A.SimCell[]) {
 test('the opening lessons and already saved rooms retain their original deployment', () => {
   for (const floor of [1, 2, 4]) {
     const run = enter(floor, 0), current = battle(run);
+    delete run.formation;
     delete run.variation;
     const old = battle(run);
     assert.equal(towerEncounter(old.tower), undefined);

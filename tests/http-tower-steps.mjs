@@ -4,6 +4,8 @@ import {randomBytes} from 'node:crypto';
 import {setDefaultResultOrder} from 'node:dns';
 import {towerHeroStart,towerRewardChoices,towerRoomChoices,towerReplaceableActors} from '../lib/tower-v23.ts';
 import {chooseAIPlan} from '../lib/tactics-v22.ts';
+import {openCastingLane} from '../lib/tower-alternative.ts';
+import {crowdRecoil} from '../lib/tower-company.ts';
 import {projectPlan,focusPlan} from '../lib/plan-trace.ts';
 import {towerOpeningIntent} from '../lib/tactics-v22.ts';
 import {traceTurn} from '../lib/turn-trace.ts';
@@ -79,13 +81,15 @@ async function run(){
   assert.equal(room.session.battle.units.length,slots.length+1);
   assert.equal(room.session.battle.units.filter(u=>u.owner===1).length,1);
   assert.equal(room.session.run.fixedRooms,1);
+  assert.equal(room.session.run.formation,1);
+  assert.equal(room.session.battle.tower.formation,1);
   assert.ok(room.session.battle.units.every(u=>!u.creatureId&&!u.charmId&&!u.scrollSpellId));
  }
  const enemyId=rooms[0].session.battle.units.find(u=>u.owner===1).id;
  if(full){
   // Separate credentials, per-seat orders and acknowledgements. Compare actual
   // responses, not the client-side simulator, at each floor transition.
-  let exchanges=0,limited=0;
+  let exchanges=0,limited=0,costly=0,sidesteps=0;
   for(let floor=1;floor<=9;floor++){
    if(floor>1){
     const choices=towerRoomChoices(rooms[0].session.run),rank=['recruit','camp','combat','elite','event'];
@@ -161,6 +165,18 @@ async function run(){
     while(rooms[0].session.battle.winner===null){
      assert.ok(++turns<=16);
      const b=rooms[0].session.battle,plan=chooseAIPlan(b,0);
+     if(process.env.HEX_SPREAD==='1'&&!b.tower.training){
+      // Try the same one-click sidestep a human sees. Each participant
+      // changes only their own order, with no access to the enemy plan.
+      let base=projectPlan(b,{orders:plan.orders,owned:[]});
+      for(const order of plan.orders){
+       if(!order.cast||!base.pressed.has(order.unitId))continue;
+       const fix=openCastingLane(b,{orders:plan.orders,owned:[order.unitId]},base,order.unitId);
+       if(!fix)continue;
+       order.move=fix.move;sidesteps++;
+       base=projectPlan(b,{orders:plan.orders,owned:[]});
+      }
+     }
      const alive=slots.filter(s=>b.units.some(u=>!u.owner&&u.hp&&b.tower.controllers[u.id]===s));
      await Promise.all(alive.map(s=>act(s,'resolve',{plan:{orders:plan.orders.filter(o=>b.tower.controllers[o.unitId]===s)}})));
      await everyone(http);
@@ -172,6 +188,10 @@ async function run(){
       const review=traceTurn(b,view.session.battle,view.sharedBattle.controlledActorIds);
       for(const actor of review.actors){
        assert.equal(actor.after,view.session.battle.units.find(u=>u.id===actor.id).hp);
+       if(actor.crowded){
+        assert.ok(actor.amounts.some(x=>x.name.startsWith('Crowded')&&x.amount>=crowdRecoil),'Missing crowd cost');
+        if(view.yourSeat===0)costly++;
+       }
        assert.equal(actor.side==='mine',view.sharedBattle.controlledActorIds.includes(actor.id));
       }
      }
@@ -195,6 +215,7 @@ async function run(){
    assert.ok(rooms.every(r=>floor<9?r.sharedFloor===floor+1:r.session.run.phase==='won'&&r.session.run.history.length===9));
    console.log('Floor '+floor+' cleared by all '+size+' seats in '+turns+' exchanges.');
   }
+  console.log('Crowded casts '+costly+'; open lane corrections '+sidesteps+'.');
   console.log('Two-hit limit applied on '+limited+' targets.');
   console.log('Nine floors, '+size+' players, '+exchanges+' synchronized exchanges.');
   return;

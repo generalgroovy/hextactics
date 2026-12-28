@@ -1,9 +1,9 @@
 import {towerRoomChoices,type TowerRun} from './tower-v23.ts';
 import {scoutFactsForRoom,type ScoutReport} from './tower-scouting-state.ts';
 
-type Trail=Pick<TowerRun,'history'|'variation'|'fixedRooms'|'seed'|'floor'>;
+type Trail=Pick<TowerRun,'history'|'formation'|'variation'|'fixedRooms'|'seed'|'floor'>;
 function matching(left:Trail,right:Trail){
- return left.variation===1&&right.variation===1&&left.fixedRooms===1&&right.fixedRooms===1
+ return left.formation===right.formation&&left.variation===1&&right.variation===1&&left.fixedRooms===1&&right.fixedRooms===1
   &&left.seed===right.seed&&left.floor===right.floor&&left.history.length===left.floor-1&&right.history.length===right.floor-1;
 }
 

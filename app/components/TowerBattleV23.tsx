@@ -7,11 +7,13 @@ import {combinationFor,combinationById} from '../../lib/element-rules';
 import {ink} from './CombatText';
 import {towerCharm,towerScrollSpell} from '../../lib/tower-supplies-v45';
 import {PlanStrip,PlanSignal,PlanResult} from './PlanTrace';
-import {spareAlly} from '../../lib/tower-alternative';
+import {crowdTip,usesFormation,singleWard} from '../../lib/tower-company';
+import {spareAlly,openCastingLane} from '../../lib/tower-alternative';
 import {projectPlan,focusPlan,mixKey} from '../../lib/plan-trace';
 import {distance} from '../../lib/game';
 import {TeamPlay} from './TeamPlay';
 import {jointAim,comboOffer} from '../../lib/tower-intent';
+import {activeField,reactionCue} from '../../lib/turn-counterplay';
 import {inspectedPlay,traceTurn} from '../../lib/turn-trace';
 import {TraceHeadline,TurnRail,TraceReview} from './TurnTrace';
 import {StepIcon,TowerTurns} from './TowerSteps';
@@ -62,7 +64,8 @@ import PixelChampion from './PixelChampion';
 import CombatCreature from './CombatCreatureV19';
 import ElementIcon from './ElementIcon';
 import {SHAPE_NAME} from './SpellFootprint';
-import {CombatReferenceButton} from './CombatReference';
+import {ReactionReader} from './ReactionCue';
+import {CombatReferenceButton,type MixReader} from './CombatReference';
 import '../visual-tokens.css';
 import './skirmish-v18.css';
 import './campaign-v19.css';
@@ -274,6 +277,11 @@ export default function TowerBattleV23({battle:game,readySeats,squadMenu,scouts,
   return spareAlly(game,{orders:combinedPlan.orders,ready:readySeats,owned:controlledActorIds??[unit.id],
    names:allyNames,revealed:known?.map(r=>r.order),partial:known?.some(r=>!!r.mode)},view,unit.id);
  },[game,canPlan,unit,lesson,decision.step,order,view,combinedPlan,readySeats,controlledActorIds,allyNames,known]);
+ const lane=useMemo(()=>{
+  if(!canPlan||lesson||!unit||decision.step!=='review'||!order?.cast||!view||view.trial||!view.pressed.has(unit.id))return;
+  return openCastingLane(game,{orders:combinedPlan.orders,ready:readySeats,owned:controlledActorIds??[unit.id],
+   names:allyNames,revealed:known?.map(r=>r.order),partial:known?.some(r=>!!r.mode)},view,unit.id);
+ },[game,canPlan,unit,lesson,decision.step,order,view,combinedPlan,readySeats,controlledActorIds,allyNames,known]);
  const playPlan=useMemo(()=>view&&focusPlan(view,selected,follow,peek||joinTrial?undefined:mixFocus,joinTrial?undefined:markHover),[view,selected,follow,peek,mixFocus,markHover,joinTrial]);
  const studying=!joinTrial&&!!(follow||mixFocus&&playPlan?.contact&&mixKey(playPlan.contact)===mixFocus);
  const focusPlanActor=(id:string,points:Point[])=>{
@@ -296,7 +304,7 @@ export default function TowerBattleV23({battle:game,readySeats,squadMenu,scouts,
   const {after,life}=view,contact=playPlan?.contact;
   const moment=towerMoment(after,[unit.id]);
   const result=openingResult(game.units,after,unit.id,actorName);
-  return {after,life,moment:contact?{title:contact.name,elements:contact.elements,meeting:contact.meeting,
+  return {after,life,moment:contact?{fieldId:contact.id,refresh:contact.refresh,time:contact.time,combo:playPlan?.combo,title:contact.name,elements:contact.elements,meeting:contact.meeting,
    effect:[contact.kind==='flight'?'No direct hits':'',contact.rule,playPlan?.combo?'Combo +1':''].filter(Boolean).join(' · '),
    detail:contact.cells.length+' hexes · '+contact.rule}:moment,changes:result.replace(/^Spells meet → .*? · /,'')};
  },[lesson,game,unit,order,trialAim,view,studying,playPlan,rehearsal]);
@@ -315,7 +323,13 @@ export default function TowerBattleV23({battle:game,readySeats,squadMenu,scouts,
  },[view,unit,actorPlan,studying,suggest,joinTrial,counterTrial,reply,cue,aim,targets,rehearsal]);
  const planResult=playPlan&&view&&!lesson&&(view.orders.some(o=>o.cast||o.guard||o.strike)||known?.length||playPlan.impact.length>0)
   ?<><PlanResult view={view} play={playPlan}/>
-   {alternative&&!studying&&<button type="button" className="hx-spare"
+   {lane&&!studying&&<button type="button" className="hx-spare" data-open-lane=""
+     data-tip={'Same aim at full power · '+lane.ap+' AP to move. Based on visible plans. Undo with U.'}
+     onClick={()=>{setHover(null);edit({move:lane.move});audio.current?.playUi('select')}}>
+     <strong>{lane.move?'Move to '+lane.tile:'Stay here'} · Full power</strong>
+     <span>Same aim · Move {lane.ap} AP</span>
+   </button>}
+   {alternative&&!lane&&!studying&&<button type="button" className="hx-spare"
     data-tip={'Shift the aim one hex · same move and cost\n'+alternative.detail+'\nCurrent plans only · Undo with U'}
     onClick={()=>{setHover(null);edit({cast:alternative.at});audio.current?.playUi('select')}}>
     <strong>Aim {alternative.tile} · Save {alternative.saved} HP</strong>
@@ -455,6 +469,7 @@ export default function TowerBattleV23({battle:game,readySeats,squadMenu,scouts,
   }
   busyRef.current=true;setBusy(true);setError('');try{if(onLockPlan){await onLockPlan();return}const checked=validatePlan(game,0,plan);await new Promise(resolve=>setTimeout(resolve,0));const next=resolveRound(game,[checked,localRival??chooseAIPlan(game,1)]);onChange(next,EMPTY,game);setHistory([]);setRedoHistory([]);setHover(null);setKind('move');const first=next.units.find(actor=>actor.owner===0&&alive(actor));setSelected(first?.id??null);setSpellId(first?.loadout[0]??'');setUsingScroll(false);playback(next)}catch(problem){setError((problem as Error).message)}finally{busyRef.current=false;setBusy(false)}}
  function continuePlanning(){setPlaying(false);setReview(false);setHover(null);const first=living[0];if(first)select(first.id)}
+ const reader=useRef<MixReader>(null);
  const menuRef=useRef<HTMLDetailsElement>(null);
  const enemyRef=useRef<HTMLDivElement>(null);
  useEffect(()=>{
@@ -516,7 +531,13 @@ export default function TowerBattleV23({battle:game,readySeats,squadMenu,scouts,
  const aimTile=forecast?.cells.find(c=>same(c,forecast.aim));
  const mixed=aimTile&&aimTile.elements.length>1?aimTile:undefined;
  const previousGround=mixed&&game.cells.find(c=>same(c,mixed))?.terrain;
- const liveField=mixed?.field??(touch?.ttl?touch.terrain:undefined)??(unit&&game.cells.find(c=>same(c,unit)&&c.ttl)?.terrain);
+ // Freeze the reference on exactly the recipe the player is following,
+ // including revealed shots, intercepts and fields spent during the turn.
+ const read=touch??boardAim??unit;
+ const liveField=(resolving?play?.contact?.id:playPlan?.contact?.id)
+  ??(read&&activeField((view?.after??game).cells.find(c=>same(c,read))))
+  ??(!resolving&&mixed?.field||undefined);
+ const compactCue=playPlan?.contact&&reactionCue(playPlan.contact.id,playPlan.contact.refresh);
  const caption=()=>{
   if(resolving&&play&&resolvedTurn)return <TraceHeadline trace={resolvedTurn} play={play} phase={phase} review={review}/>;
   if(spectator)return undefined;
@@ -549,12 +570,15 @@ export default function TowerBattleV23({battle:game,readySeats,squadMenu,scouts,
    const field=p.field&&fieldNote(p.field.ice&&p.field.terrain==='water'?'ice':p.field.terrain,!!game.tower.fixed);
    const effect=incoming&&!p.danger?'In enemy aim':p.effect;
    const time=p.rounds?p.rounds+' more turn'+(p.rounds===1?'':'s'):'ends now';
-   const hint=field?field.name+' · '+time:terrain?.[0];
-   return <span data-landing-preview="" data-danger={p.danger||!!incoming}
-    data-tip={['Before your action · includes visible plans only',hint,field?.rule,landingNote?.text].filter(Boolean).join('\n')}>
+   const crowded=playPlan?.crowdedTiles.has(hover.q+','+hover.r);
+   const hint=crowded?'Crowded · spells cost 2 HP':field?field.name+' · '+time:terrain?.[0];
+   return <span data-landing-preview="" data-danger={p.danger||!!incoming||crowded}
+    data-tip={['Before your action · includes visible plans only',hint,crowded&&crowdTip,field?.rule,landingNote?.text].filter(Boolean).join('\n')}>
     {effect&&<><b>{effect}</b> · </>}{!p.blocked&&<>{p.price} AP · {p.left} left{hint&&<> · {ink(hint)}</>}</>}
    </span>;
   }
+  if(!studying&&unit&&view?.pressed.has(unit.id)&&!actorPlan?.crowded&&!done&&!reply&&!hover)
+   return <span className="pt-signal" data-tip={crowdTip}><strong className="pt-risk">Crowded</strong><span>Spread out, Strike or Guard</span></span>;
   if(reply&&canPlan&&!hover&&!studying&&!joinTrial&&!enemiesOpen&&!locked)return <ScoutPlayButton play={reply}
    onPreview={order=>setPreviewReply(!!order)}
    onChoose={()=>{
@@ -622,10 +646,10 @@ export default function TowerBattleV23({battle:game,readySeats,squadMenu,scouts,
  const foes=shown.units.filter(a=>a.owner===1&&alive(a));
  const seen=intel?.cards[0],reunited=intel?.cards.find(card=>card.regroup);
  const phaseBar=<BattlePhaseHeader caption={caption()} round={resolving||game.winner!==null?previous?.round??game.round:game.round} context={title} phase={resolving?phase:game.winner!==null?'settle':'planning'} planned={ready} total={living.length} enemiesOpen={enemiesOpen} onToggleEnemies={()=>setEnemiesOpen(!enemiesOpen)}/>;
- return <main id="battle" data-decision={decision.step} className="s18-game c19-game c20-game s18-in-battle t22-battle t23-battle bc41-battle td-combat" data-plan={!!view||undefined} data-trace={resolving&&!!resolvedTurn||undefined} data-review={review||undefined} data-playing={playing&&!spectator} data-training={game.tower.training} data-spectator={spectator} data-large-battle={game.units.length>8} data-crowded={game.units.length>16}>
+ return <ReactionReader.Provider value={reader}><main id="battle" data-decision={decision.step} className="s18-game c19-game c20-game s18-in-battle t22-battle t23-battle bc41-battle td-combat" data-plan={!!view||undefined} data-trace={resolving&&!!resolvedTurn||undefined} data-review={review||undefined} data-playing={playing&&!spectator} data-training={game.tower.training} data-spectator={spectator} data-large-battle={game.units.length>8} data-crowded={game.units.length>16}>
  <div className="s18-header c19-header" data-enemies-open={enemiesOpen}>
    <details className="ff-menu" ref={menuRef}><summary>Menu</summary>
-     <nav aria-label="Battle controls" onClick={e=>{if((e.target as HTMLElement).closest("button")&&menuRef.current)menuRef.current.open=false}}><button disabled={busy} onClick={leave}>{spectator?'My squad':'Tower'}</button><CombatReferenceButton tower pace={game.pace} initialField={liveField} spellModel={game.spellModel} caster={unit?{championId:unit.championId,creatureId:unit.creatureId,affinities:unit.affinities,learnedSpells:game.tower.learnedSpells,statuses:unit.statuses,name:actorName(unit)}:undefined} spellIds={unit?availableUnitSpellIds(game,unit.id):undefined} onOpenChange={setReferenceOpen}/><button onClick={()=>setRulesOpen(true)} aria-label="Battle help and animation settings">Help & settings</button>{previous&&!resolving&&!spectator&&<button onClick={()=>setReportOpen(true)}>Report</button>}<button onClick={()=>void toggleSound()} aria-label={sound?'Mute sound':'Enable sound'} aria-pressed={sound}>{sound?'♪ On':'♪ Off'}</button></nav>
+     <nav aria-label="Battle controls" onClick={e=>{if((e.target as HTMLElement).closest("button")&&menuRef.current)menuRef.current.open=false}}><button disabled={busy} onClick={leave}>{spectator?'My squad':'Tower'}</button><CombatReferenceButton tower reader={reader} formation={usesFormation(game.tower)} pace={game.pace} initialField={liveField} spellModel={game.spellModel} caster={unit?{championId:unit.championId,creatureId:unit.creatureId,affinities:unit.affinities,learnedSpells:game.tower.learnedSpells,statuses:unit.statuses,name:actorName(unit)}:undefined} spellIds={unit?availableUnitSpellIds(game,unit.id):undefined} onOpenChange={setReferenceOpen}/><button onClick={()=>setRulesOpen(true)} aria-label="Battle help and animation settings">Help & settings</button>{previous&&!resolving&&!spectator&&<button onClick={()=>setReportOpen(true)}>Report</button>}<button onClick={()=>void toggleSound()} aria-label={sound?'Mute sound':'Enable sound'} aria-pressed={sound}>{sound?'♪ On':'♪ Off'}</button></nav>
    </details>
    {!rail&&!resolving&&<button type="button" className="hx-how" aria-label="How to play" aria-keyshortcuts="?" data-tip="How to play · ?" onClick={()=>setRulesOpen(true)}>?</button>}
    {rail??phaseBar}
@@ -651,9 +675,12 @@ export default function TowerBattleV23({battle:game,readySeats,squadMenu,scouts,
    </section>:game.winner!==null?<section className="s18-result c20-result">
     <h2>{game.winner===0?finalRoom?'Tower cleared':'Room cleared':game.winner==='draw'?'Both parties fell':'Run ended'}</h2>{game.winner===0&&!finalRoom&&<p>Health carries over.</p>}
     <button className="s18-primary" onClick={onFinish}>{game.winner===0?finalRoom?'Finish climb':'Choose reward':'See run'}</button><button onClick={()=>setReportOpen(true)}>Round report</button>
-   </section>:unit&&alive(unit)?<Command commitDisabled={ready<living.length&&(living.length===1||ready===0)} guardDetail={guardDetail} stamina={<TowerStamina unit={unit} move={moveCost} action={actionAP(order)}/>} guide={lesson?{cue:preferredPartner&&link&&kind==='cast'&&cue&&same(cue.at,link.at)?undefined:cue,opening,compare:setCompare,combine:link?.effect.combo&&cue&&kind==='cast'&&same(link.at,cue.at)?(partner?'With '+(allyNames[partner.id]??actorName(partner)):'Use the field')+' · +1':undefined,choose:cell,reopen:restart,moveCost,cueCost:cue?.kind==='move'?movementAP(game,unit,cue.at):undefined,life:preview?.life,names:Object.fromEntries(view?.trace.actors.map(a=>[a.id,a.label])??[]),actionCost:actionAP(order),suggested:!!view?.trial,moment:preview?.moment,changes:preview?.changes,counter,cooperative:sharing,noTarget:kind==='cast'&&!cue&&!!chosen?.damage,focusName:focusTarget?actorName(focusTarget):undefined}:undefined} spellModel={game.spellModel} name={actorName(unit)} identity={unit.creatureId?getCreature(unit.creatureId).family:getChampion(unit.championId).race} portrait={<Portrait unit={unit} size={72}/>} unit={unit} spells={commandSpells} selectedSpellId={chosen?.id} kind={kind} movement={movementBudget(unit,game)} disabled={!canPlan} locked={locked}
+   </section>:unit&&alive(unit)?<Command crowded={view?.pressed.has(unit.id)} commitDisabled={ready<living.length&&(living.length===1||ready===0)} guardDetail={guardDetail} stamina={<><TowerStamina unit={unit} move={moveCost} action={actionAP(order)}/>
+    {view?.pressed.has(unit.id)&&!order?.guard&&!order?.strike?<small className="hx-formation" data-risk="true" tabIndex={0} data-tip={crowdTip}>Crowded · cast −2 HP · hit or heal ≤1</small>:
+     usesFormation(game.tower)&&game.tower.mode==='solo'&&game.round===1&&unit.statuses.ward&&<small className="hx-formation" tabIndex={0} data-tip={'One squad starts with Ward '+singleWard+' for 3 turns. The first damaging volley spends it. River stone adds 2.'}>Opening Ward · {unit.statuses.ward.power} block</small>}
+    </>} guide={lesson?{cue:preferredPartner&&link&&kind==='cast'&&cue&&same(cue.at,link.at)?undefined:cue,opening,compare:setCompare,combine:link?.effect.combo&&cue&&kind==='cast'&&same(link.at,cue.at)?(partner?'With '+(allyNames[partner.id]??actorName(partner)):'Use the field')+' · +1':undefined,choose:cell,reopen:restart,moveCost,cueCost:cue?.kind==='move'?movementAP(game,unit,cue.at):undefined,life:preview?.life,names:Object.fromEntries(view?.trace.actors.map(a=>[a.id,a.label])??[]),actionCost:actionAP(order),suggested:!!view?.trial,moment:preview?.moment,changes:preview?.changes,counter,cooperative:sharing,noTarget:kind==='cast'&&!cue&&!!chosen?.damage,focusName:focusTarget?actorName(focusTarget):undefined}:undefined} spellModel={game.spellModel} name={actorName(unit)} identity={unit.creatureId?getCreature(unit.creatureId).family:getChampion(unit.championId).race} portrait={<Portrait unit={unit} size={72}/>} unit={unit} spells={commandSpells} selectedSpellId={chosen?.id} kind={kind} movement={movementBudget(unit,game)} disabled={!canPlan} locked={locked}
     order={order} melee={melee} strikeName={struck?actorName(struck):undefined} formatPoint={point=>formatTile(point,game.boardRadius)} spellName={id=>`${getSpell(id).name}${order?.scroll&&order.spellId===id?' scroll':''}`} onInspect={()=>setInspection(unit.id)} onMove={()=>restart('move')} onGuard={guard} onSpell={id=>chooseSpell(id,usingScroll&&id===unit.scrollSpellId)} onCancelMove={cancelMove} onClear={()=>restart('move')} onEditAction={done?()=>restart('action'):undefined} decision={decision} onNext={nextToPlan} onUndo={undo} onRedo={redo} canUndo={history.length>0} canRedo={redoHistory.length>0} canNext={living.length>1} nextActor={nextActor?actorName(nextActor):undefined} onCommit={()=>void endTurn()} commitLabel={locked?(onUnlockPlan?'Ready':networkStatus?.startsWith('Reconnecting')?'Reconnecting':'Sending…'):busy?'Sending…':ready>0&&ready<living.length?'Guard rest':sharing?'Ready':lesson?'Play turn':'End turn'} commitNote={ready>0&&ready<living.length?'Review before playing':''}
-    aim={aim} areaCount={area.length} friendlyNames={friendly.map(actorName)} impact={planResult?null:targetImpact} outcome={planResult} extra={<>{unit.charmId&&<small tabIndex={0} data-tip={towerCharm(unit.charmId).description}>{towerCharm(unit.charmId).name}</small>}{unit.scrollSpellId&&!unit.spentScroll&&<button type="button" className="t45-scroll-action" data-tip="One use at printed strength. No affinity needed." disabled={!canPlan} aria-pressed={usingScroll} onClick={()=>{if(usingScroll){restart('action');setSpellId(unit.loadout[0])}else chooseSpell(unit.scrollSpellId!,true)}}><strong>{usingScroll?'Scroll selected':`Use ${getSpell(unit.scrollSpellId).name} scroll`}</strong><small>1 AP · 0 Flux · one use</small></button>}{!game.tower.fixed&&controlledActorIds&&game.tower.mode==='coop'?<label className="t23-link-toggle"><input type="checkbox" checked={plan.link===true} disabled={!canPlan} onChange={event=>revise({orders:plan.orders,link:event.target.checked})}/> Link spells <small data-tip="Everyone readies Link. Two players hit the same rival with different elements. If both shots land, each pays 1 extra Flux for 1 bonus damage.">Different elements · same rival · +1 hit</small></label>:null}</>}
+    aim={aim} areaCount={area.length} friendlyNames={friendly.map(actorName)} impact={planResult?null:targetImpact} outcome={planResult} compactEffect={compactCue?compactCue.name+' · '+(playPlan?.contact?.kind==='flight'?'Shots stop':compactCue.effect):undefined} extra={<>{unit.charmId&&<small tabIndex={0} data-tip={towerCharm(unit.charmId).description}>{towerCharm(unit.charmId).name}</small>}{unit.scrollSpellId&&!unit.spentScroll&&<button type="button" className="t45-scroll-action" data-tip="One use at printed strength. No affinity needed." disabled={!canPlan} aria-pressed={usingScroll} onClick={()=>{if(usingScroll){restart('action');setSpellId(unit.loadout[0])}else chooseSpell(unit.scrollSpellId!,true)}}><strong>{usingScroll?'Scroll selected':`Use ${getSpell(unit.scrollSpellId).name} scroll`}</strong><small>1 AP · 0 Flux · one use</small></button>}{!game.tower.fixed&&controlledActorIds&&game.tower.mode==='coop'?<label className="t23-link-toggle"><input type="checkbox" checked={plan.link===true} disabled={!canPlan} onChange={event=>revise({orders:plan.orders,link:event.target.checked})}/> Link spells <small data-tip="Everyone readies Link. Two players hit the same rival with different elements. If both shots land, each pays 1 extra Flux for 1 bonus damage.">Different elements · same rival · +1 hit</small></label>:null}</>}
     forecast={<>{!planResult&&forecast&&<small className="c20-field-preview">{forecast.blocked?'Blocked landing may cancel this spell.':forecast.groups.slice(0,2).map(group=>`${group.name} · ${group.count} hex${group.count===1?'':'es'}`).join(' + ')}{forecast.clashes.length?' · allied spells collide':''}</small>}{landingNote&&<small className="s18-boundary-note" data-severity={landingNote.severity}>{landingNote.text}</small>}</>}
    />:onLockPlan&&game.winner===null&&!resolving?<section className="t22-waiting"><h2>Allies are still fighting</h2><p>Your squad returns with {game.tower.fixed&&!game.tower.training?3:1} HP if your allies win.</p></section>:null}
    </aside><section className="s18-field">{link&&(preferredPartner||!(lesson&&kind==='cast'&&cue&&same(cue.at,link.at)))&&<TeamPlay offer={link} partner={partner?(view?.cards.find(c=>c.actor.id===partner.id)?.actor.label??allyNames[partner.id]??actorName(partner)):undefined} target={link.victim?actorName(link.victim):undefined} onChoose={takeOffer} onPreview={at=>setPreviewLink(!!at)}/>}{rail&&phaseBar}{frontier&&(game.winner===null||resolving)&&<div className="s18-frontier" role="status" data-severity={zone.phase}><strong>{frontier.title}</strong><span>{frontier.detail}</span></div>}{towerHealingTax(resolving&&previous?previous:game)>0&&(game.winner===null||resolving)&&<div className="t22-overtime" role="status"><strong aria-label={'Overtime. Each fighter heals '+towerHealingTax(resolving&&previous?previous:game)+' less per round. Both teams.'} data-tip="Per fighter, once each turn across all healing sources. Both teams.">Healing −{towerHealingTax(resolving&&previous?previous:game)} · both teams</strong></div>}{sharing&&view&&playPlan&&view.cards.length>1&&<PlanStrip view={view} play={playPlan} portrait={a=><Portrait unit={a.unit} size={34}/>} pin={pin} peek={setPeek} follow={focusPlanActor}/>} {battlefield}</section></div>
@@ -669,5 +696,5 @@ export default function TowerBattleV23({battle:game,readySeats,squadMenu,scouts,
  <li><strong>Try Fire and Water.</strong><p>When the shots meet, they make Steam. Aim with a friend and check the preview before you play.</p></li></ol>
  <p className="hx-back-tip">Change your plan with Undo or click a completed step. Right-click or press Esc to go back.</p>
  <details className="hx-more"><summary>Spells, scouting and later rounds</summary><ol className="s18-rules">{game.tower.fixed&&<><li><strong>Combo · +1 damage</strong><p>Centre two different attack elements on one enemy. Or hit an enemy on an active field with a new element next turn. Once per enemy, after protection. Overlapping edges only change the ground.</p></li><li><strong>Guard together</strong><p>Guard also blocks 1 damage for each adjacent ally after moving. Extra guards do not stack.</p></li></>}{game.tower.variation&&!game.tower.training&&<li><strong>Two spell hits per fighter.</strong><p>Only the two strongest opposing spell hits deal damage to each fighter. Every spell still affects terrain and statuses. Spread your attacks or get close for a Strike.</p></li>}<li><strong>Scout once per player each round.</strong><p>Floors 1–2 reveal all plans. Later, spend 1 AP on movement, spell or target, or 2 AP on all three. A friend in this fight can finish your report for 1 AP. Dots show movement. Dashes show aim. A question mark marks an unknown effect. Select a suggested response to draft it. You can still adjust the order.</p></li><li><strong>Everyone acts together.</strong><p>Moves resolve first. Spells that meet midair cancel and leave their field there. Spells aimed at the same hex land together. Area spells can hit friends.</p></li><li><strong>Defeat every enemy.</strong><p>There is no points victory. The safe ground contracts from round {zone.firstClosureRound}. The boundary preview shows exactly when and where damage applies. Outside damage ignores protection.</p></li><li><strong>Healing fades in long fights.</strong><p>{game.pace?'Each fighter heals 1 less from round 5, 2 less from round 7 and 3 less from round 10.':'Each fighter heals 1 less from round 6 and 2 less from round 9.'} This includes spells, terrain and teammate perks, for both teams. Overtime cannot be cleansed.</p></li><li><strong>Health carries upstairs.</strong><p>{game.tower.fixed&&!game.tower.training?'Everyone heals 2 HP after a win. Anyone below 3 HP returns with 3, up to their maximum.':'Everyone recovers 1 HP after a win, including fallen allies.'} Rest rooms offer more recovery. Flux, cooldowns and statuses reset between rooms.</p></li></ol></details><label className="c20-setting"><span>Animations</span><select value={instant?'instant':'full'} onChange={event=>setInstant(event.target.value==='instant')}><option value="full">Full exchange</option><option value="instant">Instant results</option></select></label><BattleSoundSettingsV44 mix={mix} onChange={setMix}/><details className="hx-more"><summary>Mouse and keyboard</summary><p>Drag to pan · Wheel to zoom · View to see the whole map</p><p>1–5 spells · M move · G guard · U undo<br/>Arrows and Q/E move focus · Enter picks a tile</p></details></dialog>
- </main>;
+ </main></ReactionReader.Provider>;
 }

@@ -8,6 +8,8 @@ import {interceptionFieldArea} from './projectile-interception-v20.ts';
 import {inhabitantPulses} from './inhabitants-v16.ts';
 import {combinationFor,recoveryName} from './element-rules.ts';
 import {fieldNote,sideOf,type Relation} from './board-ink.ts';
+import {crowded,crowdTip,usesFormation} from './tower-company.ts';
+import {activeField,fieldClock,surfaceResult} from './turn-counterplay.ts';
 import {formatTile} from './board-labels-v17.ts';
 
 const key=(p:Point)=>p.q+','+p.r;
@@ -18,12 +20,12 @@ export type TurnActor={
  origin:Point;release:Point;landing:Point;move:string;action:string;spell?:Spell;
  kind:'cast'|'guard'|'fizzle'|'strike'|'wait';stop?:Point;target?:Point;meeting?:Point;
  elements:Element[];area:Point[];note:string;status:string[];before:number;after:number;
- field?:ReturnType<typeof fieldNote>;amounts:{from?:string;name:string;amount:number;heal:boolean}[];blocked:number;effectsOnly?:string[];detail:string;contributors:string[];push?:Point;
+ field?:ReturnType<typeof fieldNote>;amounts:{from?:string;name:string;amount:number;heal:boolean}[];blocked:number;effectsOnly?:string[];detail:string;contributors:string[];push?:Point;surface?:string;crowded?:boolean;
 };
 export type Contact={
  kind:'flight'|'overlap'|'ground'|'spell'|'pulse';id:string;name:string;rule:string;
  people:string[];elements:Element[];base?:string;creature?:string;cells:Point[];
- center:Point;meeting?:Point;priority:number;
+ center:Point;meeting?:Point;priority:number;time?:string;refresh?:boolean;
 };
 export type TurnTrace={actors:TurnActor[];contacts:Contact[]};
 export type TraceFocus={actors:TurnActor[];contact?:Contact;focus?:string};
@@ -43,6 +45,8 @@ export function traceTurn(before:SimState,after:SimState,owned:readonly string[]
   const label=owner&&owner!==name?owner:name;
   const amounts=own.filter(e=>e.kind==='damage'||e.kind==='heal');
   const contributors=[...new Set(amounts.flatMap(e=>e.breakdown?.sources.flatMap(s=>s.unitId?[s.unitId]:[])??[]))];
+  const surface=own.map(e=>surfaceResult(e,key(u)!==key(now))).find(x=>x?.includes('HP'))??
+    own.map(e=>surfaceResult(e)).find(Boolean);
   const detail=amounts.map(e=>{
    const b=e.breakdown;if(!b)return e.text;
    const sources=b.sources.map(s=>{
@@ -54,7 +58,7 @@ export function traceTurn(before:SimState,after:SimState,owned:readonly string[]
       const actor=before.units.find(u=>u.id===id);
       return friends[id]||(actor?nameOf(actor):id);
     }).join(', ')+'.':'');
-  }).concat(own.filter(e=>e.kind==='surface'&&e.amount||e.kind==='push'||e.kind==='bounce').map(e=>e.text)).join('\n');
+  }).concat(own.filter(e=>e.kind==='surface'&&(e.amount||surfaceResult(e))||e.kind==='push'||e.kind==='bounce').map(e=>e.text)).join('\n');
   const status=STATUS_DEFINITIONS.flatMap(s=>{
    const n=now.statuses[s.id],b=u.statuses[s.id];
    if(n&&(!b||n.turns>=b.turns||n.power!==b.power))return [s.name+' '+n.turns+'r'];
@@ -68,13 +72,23 @@ export function traceTurn(before:SimState,after:SimState,owned:readonly string[]
   const field=cell?.ttl?fieldNote(cell.ice&&cell.terrain==='water'?'ice':cell.terrain,!!after.tower.fixed):undefined;
   const effects=amounts.flatMap(e=>e.breakdown?.sources.map(s=>({from:s.unitId,name:s.kind==='spell'&&s.spellId?getSpell(s.spellId).name:
     ({melee:'Strike',burn:'Burn',link:'Link',combo:'Combo',field:recoveryName(e.terrain),recoil:'Recoil',drain:'Drain',spell:'Spell'})[s.kind],amount:s.amount,heal:e.kind==='heal'}))??[]);
-  return {id,name,label,side,owner,unit:u,field,kind,amounts:effects,destination:action?.to?tile(action.to):undefined,spell,origin:at(u),release,landing:at(now),stop,target:action?.to,meeting:clash?.meeting,area,
+  return {id,name,label,side,owner,unit:u,field,kind,surface,amounts:effects,destination:action?.to?tile(action.to):undefined,spell,origin:at(u),release,landing:at(now),stop,target:action?.to,meeting:clash?.meeting,area,
    move:move?.to?'Move '+tile(move.to):block&&/move/.test(block.text)?'Blocked':'Stay',
    action:kind==='fizzle'?(spell?'Cast failed':'Missed'):spell?.name??(kind==='guard'?'Guard':kind==='strike'?'Strike':'Wait'),
    note:[action?.text,clash?'Stopped in flight':action?.to?tile(action.to):'',...guarded.map(e=>e.text)].filter(Boolean).join(' · '),
    elements:action?.elements??[],before:u.hp,after:Math.max(0,now.hp),push:push?.to,
    blocked:hit?.breakdown?.prevented??0,...(hit?.breakdown?.effectsOnly?{effectsOnly:hit.breakdown.effectsOnly}:{}),contributors,detail,status};
  });
+ if(usesFormation(before.tower)){
+  const release=actors.map(a=>({...a.unit,...a.release}));
+  for(const [i,actor] of actors.entries()){
+   if(actor.kind!=='cast'||!crowded(release[i],release))continue;
+   actor.crowded=true;
+   const recoil=actor.amounts.find(x=>x.name==='Recoil');
+   if(recoil)recoil.name=actor.spell?.selfDamage?'Crowded + recoil':'Crowded';
+   actor.detail=[actor.detail,'Crowded · '+crowdTip].filter(Boolean).join('\n');
+  }
+ }
  const order=(a:TurnActor)=>a.side==='mine'?0:a.side==='ally'?1:2;
  actors.sort((a,b)=>order(a)-order(b));
  // Equal champion or player names must remain distinguishable in shared rooms.
@@ -113,7 +127,7 @@ export function traceTurn(before:SimState,after:SimState,owned:readonly string[]
   const people=actors.filter(a=>parts.players.has(a.id));
   const arriving=people.flatMap(a=>a.elements).concat(pulses.filter(b=>parts.pulses.includes(b.name)).flatMap(b=>b.elements));
   const adds=cellElements(old).some(el=>!arriving.includes(el));
-  const base=adds?(old.ttl?fieldNote(combinationFor(cellElements(old))?.id??old.terrain,!!after.tower.fixed).name:combinationFor(cellElements(old))?.name):undefined;
+  const base=adds?(old.ttl?fieldNote(activeField(old)??old.terrain,!!after.tower.fixed).name:combinationFor(cellElements(old))?.name):undefined;
   const creature=parts.pulses.join(' + ')||undefined;
   if(!adds&&!creature&&parts.flights.length===1&&people.every(a=>a.meeting))continue;
   const ids=people.map(a=>a.id),signature=JSON.stringify([e.terrain,ids,base,creature]);
@@ -128,7 +142,12 @@ export function traceTurn(before:SimState,after:SimState,owned:readonly string[]
   if(priority>group.priority){group.priority=priority;group.center=p}
   group.cells.push(p);
  }
- for(const group of contacts)if(group.people.some(id=>owned.includes(id)))group.priority+=100;
+ const final=new Map(after.cells.map(c=>[key(c),c]));
+ for(const group of contacts){
+  if(group.people.some(id=>owned.includes(id)))group.priority+=100;
+  group.time=fieldClock(group.id,group.cells,final);
+  group.refresh=group.cells.every(p=>activeField(prior.get(key(p)))===group.id);
+ }
  contacts.sort((a,b)=>b.priority-a.priority||b.cells.length-a.cells.length);
  return {actors,contacts};
 }

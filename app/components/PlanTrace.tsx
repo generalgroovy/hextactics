@@ -4,13 +4,14 @@ import {SIDES} from '../../lib/board-ink';
 import type {TurnActor} from '../../lib/turn-trace';
 import {fieldCounter} from '../../lib/tower-elements';
 import {focusPlan,type PlanFocus,type PlanView} from '../../lib/plan-trace';
+import {ReactionCue} from './ReactionCue';
 import {SideBadge} from './BoardMarks';
 import {SpellMark,Ingredients,cause} from './TurnTrace';
 import {ink} from './CombatText';
 
 const foot=<svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path fill="currentColor" d="M2 9V4l1-2h3l1 3-1 4zm0 1h4v3H3zm7-3 1-3h3l1 2v5H9zm1 5h4l-1 3h-3z"/></svg>;
 
-const outcome=(a:TurnActor)=>a.after===0?'KO':a.after===a.before?a.blocked?'Block '+a.blocked:a.push?'Pushed':a.status[0]??'':(a.after>a.before?'+':'−')+Math.abs(a.after-a.before)+' HP';
+const outcome=(a:TurnActor)=>a.after===0?'KO':a.after===a.before?a.blocked?'Block '+a.blocked:a.surface??(a.push?'Pushed':a.status[0]??''):(a.after>a.before?'+':'−')+Math.abs(a.after-a.before)+' HP';
 function estimate(v:PlanView){
  return [v.trial?'Only you see this preview. Choose a tile to share it.':'Based on current orders.',
   v.uncertain?'Unscouted rivals are shown staying put without acting.':'',
@@ -58,7 +59,7 @@ export function PlanSignal({view,play,cycle,following}:{view:PlanView;play:PlanF
  const top=play.impact[0],change=top&&outcome(top);
  const danger=!!top&&top.side!=='foe'&&top.after<top.before;
  const mixHint=c&&[cause(c),play.actors.map(a=>a.label+' · '+a.action).join(' + '),c.name+' · '+c.cells.length+' hexes',c.rule,fieldCounter(c.id),estimate(view)].filter(Boolean).join('\n');
- if(play.warning&&!following)return <span className="pt-signal" data-tip={play.warning.help}><strong className="pt-risk">{play.warning.actor.label} · {play.warning.warning}</strong><span>{play.warning.warning==='Effects only'?'Two hits here · try another target':'Change landing'}</span></span>;
+ if(play.warning&&!following)return <span className="pt-signal" data-tip={play.warning.help}><strong className="pt-risk">{play.warning.actor.label} · {play.warning.warning}</strong><span>{play.warning.warning==='Effects only'?'Two hits here · try another target':play.warning.warning==='Heal covered'?'Aim at another ally':play.warning.warning==='Crowded'?'3+ allies within 2 hexes':'Change landing'}</span></span>;
  if(!c&&card)return <span className="pt-signal" data-tip={card.help+'\n'+estimate(view)}>
   <SideBadge side={card.actor.side}/><strong>{card.actor.label}</strong>
   {card.actor.move!=='Stay'&&<>{foot}{card.actor.move}</>}
@@ -70,7 +71,7 @@ export function PlanSignal({view,play,cycle,following}:{view:PlanView;play:PlanF
  return <span className="pt-signal" data-plan-cause={c.kind}>
    <span className="pt-mix" tabIndex={0} data-tip={mixHint}>
     <strong className="pt-cause">{cause(c)}</strong>
-    <Ingredients c={c} actors={play.actors}/><b>=</b><strong>{ink(c.name)}</strong>
+    <Ingredients c={c} actors={play.actors}/><b>→</b><strong>{ink(c.name)}</strong>
    </span>
    {danger?<b className="pt-risk">{top.label} {change}</b>:c.kind==='flight'?<b className="pt-stop">No direct hits</b>:play.combo?<b className="pt-combo">+1</b>:null}
    {play.count>1&&<button type="button" className="pt-next" onClick={cycle} aria-label="Next predicted interaction" data-tip="Show the next interaction and its area">Mix {play.index+1}/{play.count}</button>}
@@ -96,9 +97,9 @@ export function PlanResult({view,play}:{view:PlanView;play:PlanFocus}){
   <strong>{view.uncertain?'If rivals stay':view.trial?'Preview':'Expected'}</strong>
   {list.slice(0,3).map(a=><div key={a.id} data-outcome={a.id} data-risk={a.side!=='foe'&&a.before>a.after}>
     <SideBadge side={a.side}/><span>{a.label}</span><b>{a.before!==a.after?a.before+' → '+(a.after?a.after+' HP':'KO'):outcome(a)}</b>
-    {a.effectsOnly?.length?<small>2 hits · {a.effectsOnly.length} effects only</small>:a.status[0]&&a.before!==a.after&&<small>{ink(a.status[0])}</small>}
+    {a.effectsOnly?.length?<small>2 hits · {a.effectsOnly.length} effects only</small>:(a.surface||a.status[0])&&a.before!==a.after&&<small>{ink(a.surface??a.status[0])}</small>}
   </div>)}
   {list.length>3&&<small>+{list.length-3} more</small>}
-  {rule&&<div className="pt-rule">{ink(name)}{time&&' · '+time} · {ink(rule)}</div>}
+  {fieldId&&<div className="pt-rule"><ReactionCue id={fieldId} time={c?.time??time} refresh={c?.refresh} flight={c?.kind==='flight'}/></div>}
  </section>;
 }

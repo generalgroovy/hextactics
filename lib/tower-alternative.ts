@@ -1,5 +1,6 @@
-import {distance,legalCasts,type SimState} from './tactics-v22.ts';
+import {distance,legalCasts,legalMoves,movementAP,castIssue,type SimState} from './tactics-v22.ts';
 import {projectPlan,type PlanOptions,type PlanView} from './plan-trace.ts';
+import {crowded} from './tower-company.ts';
 import {formatTile} from './board-labels-v17.ts';
 
 /**
@@ -40,4 +41,35 @@ export function spareAlly(state:SimState,input:PlanOptions,base:PlanView,id:stri
   best={score,at,tile:formatTile(at,state.boardRadius),ally:better.length===1?better[0].label:'Team',saved,cost,detail};
  }
  return best;
+}
+
+/** A formation correction must be a real legal move, not just a free-looking
+ * tile. Re-resolve the same aim with the same revealed reports. Never commit
+ * a teammate's change or trade a friendly life for better damage. */
+export function openCastingLane(state:SimState,input:PlanOptions,base:PlanView,id:string){
+ const order=input.orders.find(o=>o.unitId===id);
+ const card=base.cards.find(c=>c.actor.id===id);
+ if(base.trial||!card?.actor.crowded||card.ready||card.actor.meeting||!input.owned.includes(id)||!order?.cast||!order.spellId)return;
+ const actor=card.actor,at=actor.release,start=actor.unit;
+ const spots=[start,...legalMoves(state,id)].filter(p=>distance(p,at)&&
+  !base.positioned.some(u=>u.id!==id&&!distance(u,p))&&
+  !crowded({...start,q:p.q,r:p.r},base.positioned)&&!castIssue(state,start,order.spellId!,!!order.scroll,p,order.cast!))
+  .map(p=>({p,ap:movementAP(state,start,p)}))
+  .sort((a,b)=>a.ap-b.ap||distance(a.p,at)-distance(b.p,at)||a.p.q-b.p.q||a.p.r-b.p.r);
+ for(const {p,ap} of spots.slice(0,5)){
+  const move=distance(start,p)?{q:p.q,r:p.r}:undefined;
+  const orders=input.orders.map(o=>o.unitId===id?{...o,move}:o);
+  const next=projectPlan(state,{...input,orders,trial:id});
+  const byId=new Map(next.trace.actors.map(a=>[a.id,a]));
+  const shot=byId.get(id)!;
+  if(shot.kind!=='cast'||shot.crowded||shot.meeting||!shot.after||distance(shot.release,p))continue;
+  const worse=base.trace.actors.some(a=>{
+   const b=byId.get(a.id)!;
+   if(a.side==='foe')return b.after>a.after;
+   return b.after<a.after||(!a.crowded&&b.crowded)||a.id!==id&&(
+    distance(a.release,b.release)>0||!!a.meeting!==!!b.meeting||b.kind!==a.kind);
+  });
+  if(worse)continue;
+  return {move,tile:formatTile(p,state.boardRadius),ap,saved:shot.after-actor.after};
+ }
 }

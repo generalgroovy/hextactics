@@ -13,7 +13,7 @@ body .cr-dialog[data-quick=true] .cr-dialog-head button:hover{background:#205958
 .hx-guide,.hx-guide>div,.hx-guide section{min-height:0;display:grid}
 .hx-guide{flex:1;grid-template-rows:minmax(0,1fr) auto}
 .hx-guide>div{grid-template-columns:repeat(2,minmax(0,1fr));gap:22px;overflow:auto;padding:6px 14px 12px}
-.hx-guide section{grid-template-rows:28px repeat(12,minmax(28px,1fr));min-height:min-content;align-content:stretch}
+.hx-guide section{grid-template-rows:28px;grid-auto-rows:minmax(28px,1fr);min-height:min-content;align-content:stretch}
 .hx-guide h3{margin:0;align-self:center;font:700 14px/1 "Segoe UI",sans-serif;color:#775531;letter-spacing:1.6px;text-transform:uppercase}
 .hx-guide button{margin:0;border:0;border-bottom:1px solid #ae834348;display:grid;grid-template-columns:24px minmax(82px,.85fr) minmax(129px,1.3fr);text-align:left;align-items:center;gap:7px;padding:1px 5px;color:#31242a;background:none;cursor:pointer;font:inherit}
 .hx-guide button[data-current=true] b::after{content:' •';color:#19716a}
@@ -26,7 +26,7 @@ body .cr-dialog[data-quick=true] .cr-dialog-head button:hover{background:#205958
 .hx-guide i[data-surface=mist]::before,.hx-guide i[data-surface=current]::before{border-style:dotted}
 .hx-guide footer{display:grid;grid-template-columns:102px 1fr;gap:6px;align-items:center;background:#202e39;color:#fff1cf;padding:9px 18px;min-height:74px;font:500 15px/1.36 "Segoe UI",sans-serif}
 .hx-guide footer strong{color:#ffda8b;font-size:17px}
-@media(max-height:650px){.hx-guide>div{padding-block:3px 6px}.hx-guide section{grid-template-rows:24px repeat(12,minmax(26px,1fr))}}
+@media(max-height:650px){.hx-guide>div{padding-block:3px 6px}.hx-guide section{grid-template-rows:24px;grid-auto-rows:minmax(24px,1fr)}}
 /* Actual material, after reactions. Flood, fire and ice keep different edge
    patterns when the palette is muted or a movement range crosses the field. */
 .px-board.px-combat-clarity-v23.px-crafted-world-v24 .px22-field-regions {

@@ -1,8 +1,9 @@
 "use client";
 
 import {ink} from './CombatText';
+import {crowdTip,healTip} from '../../lib/tower-company';
 import {PROVINCES,provinceArt,peopleOf} from '../../lib/lands';
-import {useEffect,useId,useMemo,useRef,useState,type KeyboardEvent} from 'react';
+import {useEffect,useId,useImperativeHandle,type Ref,useMemo,useRef,useState,type KeyboardEvent} from 'react';
 import {createPortal} from 'react-dom';
 import type {Element} from '../../lib/game';
 import {MixTable} from './FieldSignal';
@@ -17,7 +18,7 @@ import {COMBAT_CLOCK} from '../../lib/combat-consequence-v44';
 import {getSpell} from '../../lib/spells-v20';
 import {BattleInsight} from './BattleInsightV24';
 
-export type CombatReferenceProps={initialTab?:ReferenceTab;initialField?:string;spellIds?:readonly string[];caster?:ReferenceCaster;tower?:boolean;pace?:1;spellModel?:SpellModel};
+export type CombatReferenceProps={initialTab?:ReferenceTab;initialField?:string;formation?:boolean;spellIds?:readonly string[];caster?:ReferenceCaster;tower?:boolean;pace?:1;spellModel?:SpellModel};
 const LABELS:Record<ReferenceTab,string>={elements:'Elements',interactions:'Mixtures',spells:'Spells',forms:'Map & aim',statuses:'Statuses'};
 const PAGE_SIZE=8;
 
@@ -91,9 +92,13 @@ const keywords:Entry[]=[
  {name:'Clash',brief:'Spells meet',color:'#ffdd93',symbol:'✧',detail:'Projectiles meeting in flight form a field at contact. Neither shot reaches its original target. Hover a planned interaction for its effect.'}
 ];
 const briefStatus:Record<string,string>={burn:'Damage next turn',wet:'Extinguishes Burn',chilled:'−1 movement',rooted:'Cannot move',concussed:'+1 spell cost',blind:'−1 reach',ward:'Blocks damage',clarity:'Stops new control',anchored:'Resists displacement',haste:'+1 movement',wither:'Less healing · Gloom',resolve:'Stops repeat control'};
-export function QuickGuide({caster,spellModel}:CombatReferenceProps){
+export function QuickGuide({caster,spellModel,formation}:CombatReferenceProps){
  const [chosen,setChosen]=useState<Entry>(keywords[0]),[hover,setHover]=useState<Entry>();
  const detail=hover??chosen;
+ const rules=formation?keywords.concat([
+  {name:'Crowded',symbol:'▲',color:'#ffb184',brief:'Cast −2 HP',detail:crowdTip},
+  {name:'Healing',symbol:'+',color:'#87efbf',brief:'Best spell wins',detail:healTip}
+ ]):keywords;
  const status=REFERENCE_STATUSES.map(s=>({name:s.name,brief:briefStatus[s.id],detail:s.description+' '+s.clearRule,symbol:s.symbol,color:s.color,active:!!caster?.statuses?.[s.id]}));
  const list=(name:string,rows:(Entry&{active?:boolean})[])=><section aria-label={name}><h3>{name}</h3>
   {rows.map(row=><button type="button" key={row.name} data-current={row.active||undefined} aria-pressed={chosen.name===row.name} onPointerEnter={()=>setHover(row)} onPointerLeave={()=>setHover(undefined)} onFocus={()=>setHover(row)} onBlur={()=>setHover(undefined)} onClick={()=>{setChosen(row);setHover(undefined)}} aria-describedby="hx-guide-detail">
@@ -102,12 +107,19 @@ export function QuickGuide({caster,spellModel}:CombatReferenceProps){
   </button>)}
  </section>;
  return <div className="hx-guide">
-  <div>{list('Battle',spellModel===CURRENT_SPELL_MODEL?keywords.map(row=>row.name==='Centre'?{...row,brief:'3 · 2 · 1 turns',detail:durationGuide}:row):keywords)}{list('Status',status)}</div>
+  <div>{list('Battle',spellModel===CURRENT_SPELL_MODEL?rules.map(row=>row.name==='Centre'?{...row,brief:'3 · 2 · 1 turns',detail:durationGuide}:row):rules)}{list('Status',status)}</div>
   <footer id="hx-guide-detail"><strong>{ink(detail.name)}</strong><span>{ink(detail.detail)}</span></footer>
  </div>;
 }
-export function CombatReferenceButton({className='',label='Guide',onOpenChange,...props}:CombatReferenceProps&{className?:string;label?:string;onOpenChange?:(open:boolean)=>void}){
+export type MixReader={show:(field:string,from:HTMLElement)=>void};
+export function CombatReferenceButton({className='',label='Guide',onOpenChange,reader,...props}:CombatReferenceProps&{reader?:Ref<MixReader>;className?:string;label?:string;onOpenChange?:(open:boolean)=>void}){
  const [startingMix,setStartingMix]=useState<string>(),[mixing,setMixing]=useState(false),[quick,setQuick]=useState(!!props.tower),[open,setOpen]=useState(false),dialog=useRef<HTMLDialogElement>(null),trigger=useRef<HTMLButtonElement>(null),id=useId();
+ const returnTo=useRef<HTMLElement|null>(null);
+ useImperativeHandle(reader,()=>({show(field,from){
+  if(open||document.querySelector('dialog[open]'))return;
+  returnTo.current=from;
+  setStartingMix(field);setQuick(true);setMixing(true);setOpen(true);onOpenChange?.(true);
+ }}));
  useEffect(()=>{
   if(!props.tower)return;
   const toggle=(e:globalThis.KeyboardEvent)=>{
@@ -118,7 +130,7 @@ export function CombatReferenceButton({className='',label='Guide',onOpenChange,.
   window.addEventListener('keydown',toggle,true);return()=>window.removeEventListener('keydown',toggle,true);
  },[props.tower]);
  useEffect(()=>{if(open&&dialog.current&&!dialog.current.open)dialog.current.showModal()},[open]);
- function close(){dialog.current?.close();setOpen(false);onOpenChange?.(false);trigger.current?.focus()}
- return <><button ref={trigger} type="button" className={`cr-open ${className}`} aria-label="Combat reference" aria-keyshortcuts={props.tower?"F1":undefined} data-tip={props.tower?"Quick guide · F1":undefined} aria-haspopup="dialog" onClick={()=>{setStartingMix(props.initialField);setQuick(!!props.tower);setMixing(false);setOpen(true);onOpenChange?.(true)}}>{label}</button>{open&&createPortal(<dialog ref={dialog} className="cr-dialog" data-quick={quick||mixing} data-mixing={mixing||undefined} aria-labelledby={`${id}-title`} onCancel={event=>event.stopPropagation()} onClose={event=>{event.stopPropagation();setOpen(false);onOpenChange?.(false);trigger.current?.focus()}} onKeyDown={event=>event.stopPropagation()} onClick={event=>{if(event.target===event.currentTarget)close()}}><div className="cr-dialog-head"><h2 id={`${id}-title`}>{mixing?'Elements':quick?'Quick guide':'Combat reference'}</h2>{props.tower&&<><button type="button" className="hx-guide-switch hx-guide-mix" aria-pressed={mixing} onClick={()=>setMixing(m=>!m)}>{mixing?(quick?'Quick guide':'Tables'):'Mix'}</button>
+ function close(){dialog.current?.close()}
+ return <><button ref={trigger} type="button" className={`cr-open ${className}`} aria-label="Combat reference" aria-keyshortcuts={props.tower?"F1":undefined} data-tip={props.tower?"Quick guide · F1":undefined} aria-haspopup="dialog" onClick={()=>{returnTo.current=null;setStartingMix(props.initialField);setQuick(!!props.tower);setMixing(false);setOpen(true);onOpenChange?.(true)}}>{label}</button>{open&&createPortal(<dialog ref={dialog} className="cr-dialog" data-quick={quick||mixing} data-mixing={mixing||undefined} aria-labelledby={`${id}-title`} onCancel={event=>event.stopPropagation()} onClose={event=>{event.stopPropagation();setOpen(false);onOpenChange?.(false);(returnTo.current?.isConnected?returnTo.current:trigger.current)?.focus();returnTo.current=null}} onKeyDown={event=>event.stopPropagation()} onClick={event=>{if(event.target===event.currentTarget)close()}}><div className="cr-dialog-head"><h2 id={`${id}-title`}>{mixing?'Elements':quick?'Quick guide':'Combat reference'}</h2>{props.tower&&<><button type="button" className="hx-guide-switch hx-guide-mix" aria-pressed={mixing} onClick={()=>setMixing(m=>!m)}>{mixing?(quick?'Quick guide':'Tables'):'Mix'}</button>
  <button type="button" className="hx-guide-switch" onClick={()=>{setMixing(false);setQuick(q=>!q)}}>{quick?'All tables':'Quick guide'}</button></>}<button type="button" onClick={close} aria-label="Close combat reference">✕</button></div>{mixing?<MixTable initial={startingMix}/>:quick?<QuickGuide {...props}/>:<CombatReference {...props}/>}</dialog>,document.body)}</>;
 }

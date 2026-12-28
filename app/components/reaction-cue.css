@@ -1,0 +1,43 @@
+/* The same field mark, timing and response in plan and replay. */
+body main.t23-battle .hx-response,
+.b24-insight .hx-response {
+  display:grid;grid-template-columns:minmax(0,1fr);gap:3px;min-width:0;
+  color:#e7f1f0;font:500 14px/1.23 var(--readable);text-align:left;
+  white-space:normal;
+}
+body main.t23-battle .hx-response>strong,.hx-response>strong {
+ display:flex;align-items:center;gap:5px;flex-wrap:wrap;font:700 16px/1.1 var(--readable);
+ color:var(--field-ink);text-transform:none;
+}
+.hx-response>strong em,.hx-response>strong b {
+ margin-left:auto;color:#c2d5da;font:600 13px/1.15 var(--readable);white-space:nowrap;
+}
+.hx-response>strong b {color:#ffd778}
+.hx-response>strong svg{flex-shrink:0}
+body main.t23-battle .hx-response>span {display:block;white-space:normal;overflow:visible}
+body main.t23-battle .hx-response>span.hx-reply,.hx-response>.hx-reply {
+ color:#83f0d7;font-weight:600;line-height:1.2;
+}
+.hx-reply>svg{margin:0 4px 0 -1px;vertical-align:-3px}
+body main.t23-battle .pt-result>.pt-rule:has(.hx-response){padding:0;border-left:0}
+.hx-response:focus-visible {outline:2px solid #ffe6a5;outline-offset:3px}
+.hx-hit-cue {color:#ffdc95;font:600 14px/1.2 var(--readable)}
+.tt-recipe .hx-hit-cue {padding-inline-start:5px;border-inline-start:1px solid #63808e}
+.hx-field-focus{pointer-events:none}
+@keyframes hx-tide{from{stroke-dashoffset:26}to{stroke-dashoffset:0}}
+@keyframes hx-arrive{0%{opacity:0}32%{opacity:1}100%{opacity:.64}}
+@media(prefers-reduced-motion:no-preference){
+ .hx-field-focus [data-flow]{animation:hx-tide 2s linear infinite}
+ .hx-field-focus[data-landed=true]{animation:hx-arrive .55s ease-out both}
+}
+@media(max-height:740px){
+ body main.t23-battle .hx-response{gap:2px;font-size:13px}
+ body main.t23-battle .hx-response>strong{font-size:15px}
+}
+@media(max-width:1100px){
+ .tt-recipe:has(.hx-hit-cue) .tt-pair-name,.tt-recipe:has(.hx-hit-cue)>strong:first-child{display:none}
+}
+body main.t23-battle .hx-formation{display:block;color:#a6e6ff;font:600 14px/1.2 var(--readable);padding-block:3px}
+body main.t23-battle .hx-formation[data-risk]{color:#ffb184}
+.hx-response[role=button]{cursor:pointer}
+.hx-response[role=button]:hover{background:#1d3d46;outline:2px solid #609eaa}

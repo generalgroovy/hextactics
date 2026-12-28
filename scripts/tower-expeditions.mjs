@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import * as T from '../lib/tower-v23.ts';
 import * as A from '../lib/tactics-v22.ts';
 import * as S from '../lib/tower-shared-battle-v23.ts';
+import {crowded,usesFormation} from '../lib/tower-company.ts';
 import {towerOpposition} from '../lib/tower-squad-plan.ts';
 
 const sizes=(process.argv[2]||'1,2,3,4,5,6,7,8').split(',').map(Number);
@@ -17,6 +18,13 @@ const offset=Number(process.env.HEX_OFFSET??0);
 assert.ok(sizes.length&&sizes.every(n=>Number.isInteger(n)&&n>=1&&n<=8));
 assert.ok(['party','split','trace','camp','rotation','companions','regroup'].includes(policy));
 const heroes=['oh_tipi','steezo','s_wayne','treevor_mason','red_baron','oll_i','wa_bidi','ha_rekt'];
+// A starter's rotation index also picks a route and prize preference.
+// Swap two leads while holding those choices fixed to test that confound.
+const swap=process.env.HEX_SWAP?.split(',');
+if(swap){
+ assert.ok(sizes.every(n=>n===1)&&(policy==='rotation'||policy==='companions'));
+ assert.ok(swap.length===2&&new Set(swap).size===2&&swap.every(id=>heroes.includes(id)));
+}
 const emit=data=>console.log(JSON.stringify(data));
 function reward(run,seat,variant){
  const options=T.towerRewardChoices(run).filter(p=>run.floor!==3||p.kind!=='recruit'||policy==='camp'||policy==='companions'||policy==='split'||policy==='regroup');
@@ -47,7 +55,7 @@ function fight(entries){
  const shared=entries.length>1;
  let b=shared?S.createSharedTowerBattle(entries):T.createTowerSession(entries[0].run).battle;
  const initial=b.units.filter(u=>!u.owner).reduce((sum,u)=>sum+u.hp,0);
- const m={seats:entries.length,foes:b.units.filter(u=>u.owner).length,turns:0,loss:0,combos:0,fields:[],ko:0,acts:0,hurt:0,enemyHurt:0,overlap:0,collapse:0,fieldHits:0,fieldSteps:0,rescues:0,turnMax:0,expired:0,foeHeals:0,partyHeals:0,stall:0,drops:0,foeCasts:0,clock:[]};
+ const m={seats:entries.length,foes:b.units.filter(u=>u.owner).length,turns:0,loss:0,combos:0,crowded:0,fields:[],ko:0,acts:0,hurt:0,enemyHurt:0,overlap:0,collapse:0,fieldHits:0,fieldSteps:0,rescues:0,turnMax:0,expired:0,foeHeals:0,partyHeals:0,stall:0,drops:0,foeCasts:0,clock:[]};
  const fields=new Set();
  while(b.winner===null){
   assert.ok(++m.turns<=16);
@@ -62,6 +70,10 @@ function fight(entries){
   m.acts+=plan.orders.filter(o=>o.cast||o.strike).length;
   const before=b;
   b=A.resolveRound(b,[plan,foe]);
+  if(usesFormation(before.tower)){
+   const release=before.units.map(u=>({...u,...b.lastResolution.find(e=>e.kind==='move'&&e.unitId===u.id)?.to}));
+   m.crowded+=release.filter(u=>u.owner===0&&crowded(u,release)&&b.lastResolution.some(e=>e.kind==='cast'&&e.unitId===u.id)).length;
+  }
   const delta=before.units.map((u,i)=>u.hp-b.units[i].hp);
   if(!delta.some(n=>n>0))m.stall++;
   m.drops+=delta.filter(n=>n>0).length;
@@ -102,7 +114,10 @@ function fight(entries){
 }
 function climb(seed,n,variant){
  const t=Date.now();
- const seats=Array.from({length:n},(_,seat)=>({seat,run:T.createTowerRun(seed,T.towerHeroStart(heroes[(seat+variant)%heroes.length]),n)}));
+ const lead=heroes[variant%heroes.length];
+ if(swap&&!swap.includes(lead))return;
+ const other=swap?.find(id=>id!==lead);
+ const seats=Array.from({length:n},(_,seat)=>({seat,run:T.createTowerRun(seed,T.towerHeroStart(other??heroes[(seat+variant)%heroes.length]),n)}));
  const log=[];
  for(let floor=1;floor<=T.TOWER_FLOORS;floor++){
   const groups=new Map();
@@ -127,7 +142,7 @@ function climb(seed,n,variant){
  }
  const won=seats.filter(e=>e.run.phase==='won').length;
  for(const e of seats){assert.ok(['lost','won'].includes(e.run.phase));if(e.run.phase==='won')assert.equal(e.run.history.length,9)}
- emit({n,seed,policy,pilot,won,lead:seats[0].run.party[0].championId,ms:Date.now()-t,log});
+ emit({n,seed,policy,pilot,won,...(swap?{replaces:lead}:{}),lead:seats[0].run.party[0].championId,ms:Date.now()-t,log});
 }
 for(const [i,seed] of seeds.entries())for(const n of sizes){
  if(policy==='rotation'||policy==='companions')for(let j=0;j<heroes.length;j++)climb(seed,n,j);

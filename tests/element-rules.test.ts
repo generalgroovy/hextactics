@@ -81,7 +81,10 @@ test('three ways to recover require a different decision, use old marks, and tax
  earth.field(-3,'earth');earth.field(-2,'earth');
  assert.equal(earth.play().units[0].hp,5);
  assert.equal(earth.play(move).units[0].hp,4);
- assert.equal(earth.play({spellId:'water_jet',cast:point(1)}).units[0].hp,4);
+ const shoot={spellId:'water_jet',cast:point(1)};
+ assert.equal(earth.play(shoot).units[0].hp,2,'a crowded cast pays recoil and earns no brace heal');
+ Object.assign(earth.g.units[1],point(-6));
+ assert.equal(earth.play(shoot).units[0].hp,4,'a spread caster also earns no brace heal');
  assert.equal(A.resolveRound(earth.g,[idle,idle],{preview:'draft'}).units[0].hp,4,'no free Guard while the player is still choosing');
  for(const mark of ['rooted','chilled','blind','concussed','burn','wither'] as const){
   const light=open();light.field(-3,'light');light.hero.statuses[mark]=status();

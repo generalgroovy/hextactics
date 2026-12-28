@@ -5,9 +5,10 @@ import {spellProfileBands} from './spell-profile-v42.ts';
 
 /** Use the actual profiled, affinity-adjusted spell. Summary is the base
  * rim-to-centre envelope. Target predictions still own shields and bonuses. */
-export function spellReadout(spell:Spell){
+export function spellReadout(spell:Spell,crowded=false){
  const bands=spellProfileBands(spell);
  const range=(stat:'damage'|'heal')=>{
+  if(crowded&&spell[stat])return '1';
   const low=bands?.rim[stat]??spell[stat],high=bands?.centre[stat]??spell[stat];
   return low===high?String(high):low+'–'+high;
  };

@@ -9,7 +9,7 @@ const pairs:Record<string,Pair>={
  steam:{line:'Half spell damage · Wet · blocks sight through it',counter:'Aim at the edge, step inside or use Strike.',answer:'air'},
  magma:{line:'Melts walls · slow · 1 damage',counter:'Cross before it forms or push the caster back onto it.',answer:'water'},
  quagmire:{line:'Wet · slow · stops pushes',counter:'Attack from range. Fire turns the mud into a healing spring.',answer:'fire'},
- arcstorm:{line:'1 on formation · Haste · adjacent allies −1 Flux',counter:'Leave a gap between allies. Refreshing the storm does no damage.',answer:'water'},
+ arcstorm:{line:'Haste · on formation take 1 and recover 1 less Flux beside an ally',counter:'Leave a gap between allies. Refreshing the storm does no damage.',answer:'water'},
  hailcurrent:{line:'Slide · Chilled · stay on ice −1 HP',counter:'Slide out next turn to avoid the cold. Clarity stops Chilled.',answer:'light'},
  sandblast:{line:'Ignores Ward · spells cost 1 more Flux · +1 starting move',counter:'Guard still works. Strike to save Flux.',answer:'light'},
  solar_flare:{line:'Clarity · +1 Flux · clears Wither',counter:'Use direct damage or push the caster off the flare.',answer:'water'},
@@ -95,7 +95,7 @@ const replies:Record<string,string>={
  dreaming_sky:'Back away. Blind shortens the runner’s reach.',
  nightglass:'Strike through cover. Push a rival onto the damaging glass.',
  elder_grove:'Displace the healer before the spring pays out.',
- worldseed:'Strike now or hold spells until the field vanishes next round.',
+ worldseed:'Strike now. The field disperses on impact.',
 };
 // The mixer already lists every ingredient. Only explain the extra Tower
 // rule here so the outcome stays readable with all six slots occupied.
