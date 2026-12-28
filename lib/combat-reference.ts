@@ -1,7 +1,7 @@
 /** Read-only reference data for the current combat resolver (tactics-v22). */
 import type {Element} from './game.ts';
 import {ALL_SPELLS,STATUS_DEFINITIONS,ELEMENT_BRANCHES,effectiveSpell,spellAccess,spellOrigin,spellFootprintDescription,type Spell,type StatusId} from './spells-v20.ts';
-import {COMBINATIONS,ELEMENT_ORDER,type CombinationDefinition} from './combinations-v16.ts';
+import {forceBonus,timingCue,COMBINATIONS,ELEMENT_ORDER,type CombinationDefinition} from './element-rules.ts';
 import {ADVANCED_AFFINITY_THRESHOLD,MAX_AFFINITY_LEVEL,type AffinityAllocation} from './roster-v13.ts';
 import {profileSpell,CURRENT_SPELL_MODEL,statusTurnLimit,type SpellModel} from './spell-profile-v42.ts';
 import {profiledEffectLabel,profiledSpellDescription} from './spell-profile-label-v42.ts';
@@ -28,30 +28,31 @@ export function combinationSummary(field:CombinationDefinition):string {
  if(rule.cleanse)parts.push('Cleanse');
  for(const status of rule.statuses??[])parts.push(`${statusName(status.id)}${status.id==='ward'?` ${status.power??1}`:''} · ${status.turns}r`);
  if(rule.wellBonus)parts.push('Spring restores 2 Flux');
+ if(timingCue(rule))parts.push(timingCue(rule));
  if(rule.consume)parts.push('Disperses this exchange');
  return parts.join(' · ');
 }
 
-const TOOLKITS:Record<Element,string>={fire:'Burn, burst damage, piercing lightning',water:'Wet, healing, pulls, freezing',earth:'Ward, Anchored, barriers, piercing metal',air:'Pushes, pulls, Haste, Concussed',light:'Healing, cleansing, Clarity, selective damage',dark:'Wither, draining, stolen Flux, Blind'};
-const ROLES:Record<Element,string>={fire:'Pressure',water:'Reshape routes',earth:'Hold ground',air:'Redirect',light:'Protect',dark:'Deny recovery'};
+const TOOLKITS:Record<Element,string>={fire:'Burn, burst damage, piercing lightning',water:'Wet, healing, pulls, freezing',earth:'Guard healing, shoves, Ward, barriers, piercing metal',air:'Pushes, pulls, Haste, Concussed',light:'Healing, cleansing, Clarity, selective damage',dark:'Wither, draining, stolen Flux, Blind'};
+const ROLES:Record<Element,string>={fire:'Pressure',water:'Flow and recover',earth:'Hold ground',air:'Redirect',light:'Protect',dark:'Wear down'};
 const ELEMENT_CHOICES:Record<Element,{use:string;attack:string;risk:string;detail:string;exampleIds:readonly string[]}>={
  fire:{use:'Punish a landing; exploit an existing mark.',attack:'Apply Burn, then keep pressure on the marked target while it ticks.',risk:'Wet stops Burn; many attacks hit friends.',detail:'Burn adds later pressure. Backdraft needs Burn from before the exchange; Lightning Lance needs earlier Wet. Fire + Water becomes Steam, which halves spell damage instead of keeping Fire’s hazard.',exampleIds:['ember','backdraft','fire_lance']},
- water:{use:'Slow passage, cleanse, or make an ice route.',attack:'Wet a target for a Fire Lance bonus; chill or pull it out of position.',risk:'Your flood and ice change movement for both sides.',detail:'Magical liquid Water makes entering or leaving cost 2 effort and grants Wet. Freezing unmixed Water creates dry Ice: it slides but does not grant Wet. Natural water is a mixing ingredient, not an active Flood.',exampleIds:['water_jet','cleansing_tide','frostbite']},
- earth:{use:'Block an approach; prepare Ward and Anchored.',attack:'Crush with direct hits, then close an escape lane with a barrier.',risk:'New protection cannot stop this exchange’s hits or pushes.',detail:'Magical Earth slows passage; Earth alone gives no cover. Iron Rampart blocks movement and sight on eligible empty hexes. Piercing attacks bypass Ward and cover; flanks can bypass a wall.',exampleIds:['bulwark','raise_cairn','shatter']},
+ water:{use:'Cross a flood while Wet to heal 1.',attack:'Soak a foe, then pull it two hexes or hit it with Lightning Lance.',risk:'Finish where you started on ice and lose 1 HP.',detail:'Magical liquid Water makes entering or leaving cost 2 effort and grants Wet. Start Wet and change hex to heal 1 on Flood. Water pushes and pulls gain 1 strength against Wet, up to 2. Dry ice slides without granting Wet. Fresh ice is safe. Natural water is a mixing ingredient, not an active Flood.',exampleIds:['water_jet','cleansing_tide','frostbite']},
+ earth:{use:'Guard in place on Rough to heal 1.',attack:'Shove a Concussed fighter two hexes into a wall.',risk:'New protection cannot stop this exchange’s hits or pushes.',detail:'Pure Earth slows passage. Stay and Guard to heal 1. Allied cover cannot trigger the heal. Earth pushes and pulls gain 1 strength against Concussed, up to 2. Iron Rampart blocks movement and sight on eligible empty hexes. Piercing attacks bypass Ward and cover; flanks can bypass a wall.',exampleIds:['bulwark','raise_cairn','shatter']},
  air:{use:'Push into danger, pull out of cover, or gain a step.',attack:'Push or pull a foe into a hazard, wall, or burst footprint.',risk:'Guard reduces force; existing Anchored stops it.',detail:'All pushes and pulls combine before displacement, so opposing forces can cancel. A blocked forced step into a ruin or barrier causes 1 environmental damage and Concussed. Fighters and map edges stop travel without that impact.',exampleIds:['gust','vacuum','tailwind']},
- light:{use:'Recover health, remove ailments, prevent new control.',attack:'Radiant hits finish weakened foes; Clarity protects a close advance.',risk:'Light ground also protects enemies from control.',detail:'Fresh Clarity blocks new Blind, Rooted, Chilled and Concussed immediately; it does not remove existing ailments. Cleansing does. Healing competes with damage for an action; existing Wither reduces aggregate recovery.',exampleIds:['radiant_bolt','clear_sight','aegis']},
- dark:{use:'Tax future healing and punish a depleted enemy.',attack:'Wither first, then land a damage volley before the enemy can recover.',risk:'Cleanse removes Wither; theft only takes unspent Flux.',detail:'New Wither reduces later healing, not healing in the same exchange. Reap needs existing Wither for its bonus. Drain only heals after actual enemy spell damage; a completely prevented hit yields no drain.',exampleIds:['wither_bolt','reap','essence_theft']},
+ light:{use:'Mend after control and block the next one.',attack:'Radiant hits finish weakened foes; Clarity protects a close advance.',risk:'Light ground also protects enemies from control.',detail:'Start with Blind, Rooted, Chilled or Concussed and heal 1 on pure Light. Fresh Clarity blocks new control immediately. It leaves existing ailments in place. Cleansing does. Healing competes with damage for an action; existing Wither reduces aggregate recovery.',exampleIds:['radiant_bolt','clear_sight','aegis']},
+ dark:{use:'Wither weakens healing. Return visits hurt.',attack:'Mark a foe, then pull it back onto Gloom for 1 damage.',risk:'Cleanse removes Wither; theft only takes unspent Flux.',detail:'Start Withered and finish in Gloom to lose 1 HP. Cleansing prevents the loss. A fresh mark only affects later rounds. Reap needs existing Wither for its bonus. Drain only heals after actual enemy spell damage; a completely prevented hit yields no drain.',exampleIds:['wither_bolt','reap','essence_theft']},
 };
 export const REFERENCE_ELEMENTS=ELEMENT_ORDER.map(element=>({element,name:elementName(element),role:ROLES[element],advanced:ELEMENT_BRANCHES[element],advancedAt:ADVANCED_AFFINITY_THRESHOLD,maxLevel:MAX_AFFINITY_LEVEL,toolkit:TOOLKITS[element],field:COMBINATIONS.find(field=>field.id===element)!,...ELEMENT_CHOICES[element]}));
 export const REFERENCE_INTERACTIONS=COMBINATIONS.filter(field=>field.elements.length>1);
 
 const CLEAR_RULES:Record<StatusId,string>={
- burn:'Wet or cleanse removes it before damage.',wet:'Expires; enables Wet damage bonuses.',
+ burn:'Wet or cleanse removes it before damage.',wet:'Moving into Flood heals 1. Water force reaches 2 against Wet.',
  chilled:'Cleanse removes it. Clarity or Resolve blocks new control.',rooted:'Cleanse removes it. Clarity or Resolve blocks new control.',
- concussed:'Cleanse removes it. Clarity or Resolve blocks new control.',blind:'Cleanse removes it. Clarity or Resolve blocks new control.',
+ concussed:'Earth force reaches 2 against you. Cleanse removes the mark.',blind:'Cleanse removes it. Clarity or Resolve blocks new control.',
  ward:'A damaging spell volley consumes it even when fully blocked. Piercing bypasses its protection.',clarity:'Expires; does not remove existing control.',
  anchored:'Expires. Does not prevent voluntary movement.',haste:'Expires. Does not override Rooted.',
- wither:'Cleanse removes it before healing.',resolve:'Expires. Granted for 2 rounds on receiving control.',
+ wither:'Lose 1 HP on Gloom if already Withered. Cleanse protects you.',resolve:'Expires. Granted for 2 rounds on receiving control.',
 };
 const CONTROL=new Set<StatusId>(['rooted','chilled','concussed','blind']);
 /** Resolver validation and affinity scaling bound durations; refreshing takes the longer duration. */
@@ -61,16 +62,16 @@ export function statusDuration(id:StatusId,model?:SpellModel){
 export const REFERENCE_STATUSES=STATUS_DEFINITIONS.map(status=>({...status,clearRule:CLEAR_RULES[status.id],duration:statusDuration(status.id,CURRENT_SPELL_MODEL)}));
 const STATUS_CHOICES:Record<StatusId,{effect:string;answer:string}>={
  burn:{effect:'Later: lose HP equal to power.',answer:'Wet or cleanse before the tick.'},
- wet:{effect:'Now: extinguish Burn. Later: enables Wet bonuses.',answer:'Wait for expiry; avoid marked-target attacks.'},
+ wet:{effect:'Stops Burn. Move into Flood to heal 1. Water force reaches 2.',answer:'Wait for expiry; avoid marked-target attacks.'},
  chilled:{effect:'Next planning: −1 movement effort.',answer:'Cleanse; Clarity / Resolve blocks application.'},
  rooted:{effect:'Next planning: no movement. Casting still works.',answer:'Cleanse; Clarity / Resolve blocks application.'},
- concussed:{effect:'Next planning: spells cost +1 Flux.',answer:'Guard recovers Flux; cleanse removes it.'},
+ concussed:{effect:'Next turn, spells cost +1 Flux. Earth force reaches 2.',answer:'Guard recovers Flux; cleanse removes it.'},
  blind:{effect:'Next planning: −1 reach, minimum 1.',answer:'Move closer or cleanse; self spells keep their aim.'},
  ward:{effect:'Old Ward absorbs ordinary spell damage once.',answer:'Pierce it or consume it with a damaging volley.'},
  clarity:{effect:'Now: prevents new control; keeps existing ailments.',answer:'Use damage or non-control effects.'},
  anchored:{effect:'Next exchange: blocks forced movement.',answer:'Damage still works; voluntary movement remains.'},
  haste:{effect:'Next planning: +1 movement effort.',answer:'Rooted stops movement; Current does not stack.'},
- wither:{effect:'Later: healing reduced by its power, once per exchange.',answer:'Cleanse before healing.'},
+ wither:{effect:'Weakens healing once per turn. Gloom hurts for 1.',answer:'Cleanse before healing.'},
  resolve:{effect:'Prevents new control after receiving control.',answer:'Use another tactic until it expires.'},
 };
 export function referenceStatusDetail(id:StatusId,spellModel?:SpellModel){
@@ -119,7 +120,7 @@ const PRESSURE_PLAYS:Readonly<Record<string,string>>=Object.freeze({
  starless_wind:'Take Haste for a flank; use the Flux tax to weaken a reply.',
  weatherfront:'Form it beneath a foe for damage, then use Current to press forward.',
  sunforge:'Cleanse your lead, recover Flux, and keep the attack moving.',
- stormglass:'Cross under spell shelter; use cheap attacks while Flux is taxed.',
+ stormglass:'Sprint through the mist with Clarity to prevent a root.',
  brass_canopy:'Take the firing lane under cover and use Flux to sustain casts.',
  cloudgarden:'Heal the lead, then use Haste to close for a burst.',
  obsidian_mire:'Choke the crossing and shelter your flank from return fire.',
@@ -146,9 +147,11 @@ export function referenceMixtureTactics(field:CombinationDefinition,model?:Spell
  if(m.cover||m.damageScale||m.statuses?.some(s=>['ward','clarity','anchored'].includes(s.id)))purposes.push('shelter');
  if(m.heal||m.cleanse)purposes.push('recovery');
  if(m.movement||m.statuses?.some(s=>s.id==='haste'))purposes.push('movement');
- if(m.hazard||m.statuses?.some(s=>['burn','wither'].includes(s.id)))purposes.push('pressure');
+ if(m.hazard||m.exposure||m.statuses?.some(s=>['burn','wither'].includes(s.id)))purposes.push('pressure');
  if(m.statuses?.some(s=>CONTROL.has(s.id)))purposes.push('control');
  if(m.flux||m.wellBonus)purposes.push('flux');
+ if(m.exposure==='cold')cautions.push('Change hex before the next freeze tick.');
+ if(m.exposure==='decay')cautions.push('Cleanse Wither or leave before the next tick.');
  if(m.damageScale||m.cover)cautions.push('Also shelters enemies.');
  if(m.heal||m.cleanse)cautions.push('Also restores enemies.');
  if(m.hazard==='formed')cautions.push('Refreshing the same field does not retrigger damage.');
@@ -196,7 +199,7 @@ export function referenceSpellSummary(spell:Spell):string {
  const parts:string[]=[];
  if(spell.damage)parts.push(`${spell.damage}${spell.pierce?' piercing':''} damage`);
  if(spell.heal)parts.push(`Heal ${spell.heal}`);
- if(spell.push)parts.push(`${spell.push>0?'Push':'Pull'} ${Math.abs(spell.push)}`);
+ if(spell.push)parts.push(`${spell.push>0?'Push':'Pull'} ${Math.abs(spell.push)}${forceBonus(spell)}`);
  if(spell.wall)parts.push('Barrier');
  if(spell.freeze)parts.push('Freeze Water');
  if(spell.cleanse)parts.push('Cleanse');
@@ -214,7 +217,7 @@ export function referenceSpellRow(base:Spell,caster?:ReferenceCaster,spellModel?
  const spell=caster?.statuses?.concussed||caster?.statuses?.blind?{...effective,cost:effective.cost+Number(!!caster.statuses.concussed),range:effective.range===0?0:Math.max(1,effective.range-Number(!!caster.statuses.blind))}:effective;
  const access=caster?.creatureId?{unlocked:getCreature(caster.creatureId).loadout.includes(base.id),requiredAffinity:base.level,level:base.level,branch:base.branch,...(!getCreature(caster.creatureId).loadout.includes(base.id)?{reason:'Creature spell kits are fixed.'}:{})}:caster?spellAccess(caster.championId,base.id,caster.affinities,caster.learnedSpells??[]):null;
  const origin=spellOrigin(base.id);
- return {spell:{...spell,description:profiledSpellDescription(spell)},origin,access,requiredAffinity:access?.requiredAffinity??base.level,summary:spell.focus?profiledEffectLabel(spell):referenceSpellSummary(spell),area:spellFootprintDescription(spell),friendlyFire:!!spell.push||spell.harm==='all'&&!!(spell.damage||spell.harmful?.length)};
+ return {spell:{...spell,description:profiledSpellDescription(spell)},origin,access,requiredAffinity:access?.requiredAffinity??base.level,summary:spell.focus?profiledEffectLabel(spell)+forceBonus(spell):referenceSpellSummary(spell),area:spellFootprintDescription(spell),friendlyFire:!!spell.push||spell.harm==='all'&&!!(spell.damage||spell.harmful?.length)};
 }
 
 export type SpellReferenceFilter={query?:string;element?:Element|'all';level?:number;source?:'all'|'standard'|'champion'|'creature';spellIds?:readonly string[]};

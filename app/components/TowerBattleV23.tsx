@@ -3,7 +3,7 @@ import {spellReadout} from '../../lib/spell-readout';
 import {openingChoice} from '../../lib/opening-choice';
 import {towerRule} from '../../lib/tower-elements';
 import {MixSignal} from './FieldSignal';
-import {combinationFor,combinationById} from '../../lib/combinations-v16';
+import {combinationFor,combinationById} from '../../lib/element-rules';
 import {ink} from './CombatText';
 import {towerCharm,towerScrollSpell} from '../../lib/tower-supplies-v45';
 import {PlanStrip,PlanSignal,PlanResult} from './PlanTrace';

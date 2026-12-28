@@ -1,5 +1,5 @@
 import {fieldHint} from './tower-elements.ts';
-import {combinationById} from './combinations-v16.ts';
+import {combinationById} from './element-rules.ts';
 import type {SimCell} from './tactics-v20.ts';
 
 export type FieldChange={before:string;after:string;count:number;rule:string;previousRule?:string;duration?:number};
@@ -8,7 +8,7 @@ const natural=(c:SimCell)=>!c.ttl&&(c.terrain==='earth'||c.terrain==='water')&&c
 const identity=(cell:SimCell)=>pureIce(cell)?'ice':natural(cell)?'base-'+cell.terrain:cell.terrain;
 const naturalNames:Record<string,string>={plain:'Ground',forest:'Forest',marsh:'Marsh',ruins:'Wall'};
 const fieldName=(cell:SimCell)=>pureIce(cell)?'Ice':natural(cell)?cell.terrain==='earth'?'Natural earth':'Natural water':combinationById(cell.terrain)?.name??naturalNames[cell.terrain]??'Ground';
-const rule=(cell:SimCell,tower:boolean)=>natural(cell)?'An ingredient for the next spell.':tower&&cell.ttl&&fieldHint(cell.terrain)|| (pureIce(cell)?'Entering slides to the last connected icy hex in that direction.':combinationById(cell.terrain)?.description??'Natural terrain remains.');
+const rule=(cell:SimCell,tower:boolean)=>natural(cell)?'An ingredient for the next spell.':tower&&cell.ttl&&fieldHint(identity(cell))|| (pureIce(cell)?'Slide to the last connected icy hex in that direction. Stay on the same icy hex and lose 1 HP.':combinationById(cell.terrain)?.description??'Natural terrain remains.');
 
 /** Summarize only the supplied known forecast. Never infers an enemy order. */
 export function fieldChanges(before:readonly SimCell[],after:readonly SimCell[],tower=false):FieldChange[]{

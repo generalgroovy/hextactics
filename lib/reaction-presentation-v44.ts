@@ -1,5 +1,5 @@
 import type {Element} from './game.ts';
-import {combinationFor,type CombinationMechanics} from './combinations-v16.ts';
+import {combinationFor,type CombinationMechanics} from './element-rules.ts';
 import type {ElementKind} from './element-presentation.ts';
 export type ReactionFamily='mist'|'ice'|'cover'|'current'|'restoration'|'hazard'|'mud'|'denial'|'protection'|'charge';
 export function reactionFamily(mechanics:Readonly<CombinationMechanics>):ReactionFamily{

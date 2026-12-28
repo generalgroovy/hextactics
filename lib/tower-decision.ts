@@ -82,7 +82,7 @@ export function landingPreview(game:SimState,unit:SimUnit,to:Point,release:Point
  const cell=end&&after?getCell(after,end.q,end.r):start;
  const shifted=!!end&&!same(end,to)&&!blocked;
  const hp=end?.hp??unit.hp;
- const harmful=!!cell?.ttl&&hazardHits(towerEffects(cell,fieldEffects(cell)),unit,cell);
+ const harmful=!!cell?.ttl&&hazardHits(towerEffects(cell,fieldEffects(cell)),end??unit,cell);
  const expires=!!start?.ttl&&!!end&&!shifted&&!blocked&&!cell?.ttl;
  const field=cell?.ttl?cell:expires?start:undefined;
  const wet=!!end?.statuses.wet&&!unit.statuses.wet;

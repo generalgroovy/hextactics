@@ -1,5 +1,5 @@
 import {holdsFast,shotWard,towerEffects,towerReach,towerRule} from './tower-elements.ts';
-import {hazardHits,stayingValue,followThrough} from './tower-field-time.ts';
+import {stayingValue,followThrough} from './tower-field-time.ts';
 import {comboAt,guardCover} from './tower-reactions.ts';
 import {towerCharm,validTowerScroll,towerScrollSpell,openingCharmStatus,type TowerCharmId} from './tower-supplies-v45.ts';
 import {friendlyStatusValue} from './support-value-v44.ts';
@@ -29,7 +29,7 @@ import { ELEMENTS } from './sim.ts';
 import {formatTile} from './board-labels-v17.ts';
 import {endgameForecast,collapseDamageAt,endgamePositionValue} from './tower-endgame-v22.ts';
 export {endgameForecast,collapseDamageAt,isSafe} from './tower-endgame-v22.ts';
-import {COMBINATIONS,REACTIONS,ELEMENT_ORDER,combinationFor,combinationById,type CombinationDefinition,type CombinationMechanics,type ReactionId} from './combinations-v16.ts';
+import {activeEffects,fieldHealing,forceStrength,hazardHits,hazardName,recoveryName,COMBINATIONS,REACTIONS,ELEMENT_ORDER,combinationFor,combinationById,type CombinationDefinition,type CombinationMechanics,type ReactionId} from './element-rules.ts';
 import {inhabitantPulses,validateInhabitants,getInhabitantSpecies,type Inhabitant} from './inhabitants-v16.ts';
 import {harmfulStatusValue,effectiveHealing,threatensAlly,availableTheft} from './combat-ai-v16.ts';
 import {findProjectileClashes,findLegacyProjectileClashes,interceptionFieldArea,isTravellingProjectile,type Projectile,type ProjectileClash} from './projectile-interception-v20.ts';
@@ -103,11 +103,7 @@ export const reactionsFor = (elements: readonly Element[]): ReactionId[] => {
 /** Natural Earth and Water are ingredients before the first spell, too. */
 export const cellElements = (cell: SimCell): Element[] => [...(cell.elements ?? (ELEMENT_ORDER.includes(cell.terrain as Element) ? [cell.terrain as Element] : combinationById(cell.terrain)?.elements ?? []))];
 export const fieldCombination=(cell:SimCell):CombinationDefinition|undefined=>cell.ttl===undefined?undefined:combinationFor(cellElements(cell));
-export const fieldEffects=(cell:SimCell):Readonly<CombinationMechanics>=>{
-  const field=fieldCombination(cell),effects=field?.mechanics??{};
-  // Frozen Water keeps its sliding route, but a dry ice surface does not soak an occupant.
-  return cell.ice&&field?.id==='water'?{...effects,statuses:effects.statuses?.filter(status=>status.id!=='wet')}:effects;
-};
+export const fieldEffects=(cell:SimCell):Readonly<CombinationMechanics>=>activeEffects(fieldCombination(cell),cell.ice);
 const pureElement = (cell: SimCell, element: Element) => fieldCombination(cell)?.id===element;
 export const isIce = (cell: SimCell): boolean => cell.ice === true;
 export const isFlooded = (cell: SimCell): boolean => fieldEffects(cell).movement==='flood' && !isIce(cell);
@@ -126,13 +122,13 @@ export type SurfaceTrait = { id: 'ice' | 'flood' | 'embers' | 'rough' | 'current
 /** Exact rules shared by inspection, help and the resolver. Base biomes keep their own rules. */
 export function surfaceTraits(cell: SimCell): SurfaceTrait[] {
   const traits: SurfaceTrait[] = [];
-  if (isIce(cell)) traits.push({ id: 'ice', name: 'Ice', description: 'Entering Ice slides straight to the last connected icy hex. The whole slide costs 1 effort; barriers, ruins and the edge stop it. Landing collisions bounce as usual.' });
-  else if (isFlooded(cell)) traits.push({ id: 'flood', name: 'Flood', description: `Entering or leaving costs 2 effort. Does not stack with rough ground, marsh or climbing.${pureElement(cell,'water')?' Liquid Water grants Wet for 1 round and extinguishes Burn.':''}` });
+  if (isIce(cell)) traits.push({ id: 'ice', name: 'Ice', description: 'Entering Ice slides straight to the last connected icy hex. The whole slide costs 1 effort; barriers, ruins and the edge stop it. Finish on the same icy hex you started on and lose 1 HP. Fresh ice is safe.' });
+  else if (isFlooded(cell)) traits.push({ id: 'flood', name: 'Flood', description: `Entering or leaving costs 2 effort. Does not stack with rough ground, marsh or climbing.${pureElement(cell,'water')?' Liquid Water grants Wet for 1 round and extinguishes Burn. Start Wet and move here to heal 1.':''}` });
   if (pureElement(cell, 'fire')) traits.push({ id: 'embers', name: 'Embers', description: 'Hurts the final occupant for 1 after displacement. All environmental hazards together deal at most 1 per round.' });
-  if (fieldEffects(cell).movement==='rough' && !isIce(cell)) traits.push({ id: 'rough', name: 'Rough ground', description: 'Entering or leaving costs 2 effort. Does not stack with flood, marsh or climbing.' });
+  if (fieldEffects(cell).movement==='rough' && !isIce(cell)) traits.push({ id: 'rough', name: 'Rough ground', description: 'Entering or leaving costs 2 effort. Does not stack with flood, marsh or climbing.'+(pureElement(cell,'earth')?' Guard in place to heal 1.':'') });
   if (fieldEffects(cell).movement==='current') traits.push({ id: 'current', name: 'Current', description: 'Starting here grants 1 extra movement effort, without stacking with Haste. Rooted still prevents movement.' });
-  if (pureElement(cell, 'light')) traits.push({ id: 'radiance', name: 'Radiance', description: 'Its occupant gains Clarity, blocking incoming control now and during next planning. Benefits either team.' });
-  if (pureElement(cell, 'dark')) traits.push({ id: 'gloom', name: 'Gloom', description: 'Its occupant gains Wither for next planning, reducing future healing by 1. Affects either team.' });
+  if (pureElement(cell, 'light')) traits.push({ id: 'radiance', name: 'Radiance', description: 'Its occupant gains Clarity, blocking incoming control now and during next planning. Heal 1 if you started Blind, Chilled, Rooted or Concussed.' });
+  if (pureElement(cell, 'dark')) traits.push({ id: 'gloom', name: 'Gloom', description: 'Its occupant gains Wither for next planning, reducing future healing by 1. Finish here already Withered and lose 1 HP unless cleansed.' });
   return traits;
 }
 
@@ -339,8 +335,8 @@ export function volleyDamage(cell:SimCell,victim:HitTarget,spells:readonly Spell
 function spellForce(victim:Point,caster:Point,spell:Spell,target:Point):Point {
   if(!spell.push)return {q:0,r:0};
   const centre=forceOrigin(spell,caster,target);
-  const length=distance(victim,centre)||1;
-  return {q:(victim.q-centre.q)/length*spell.push,r:(victim.r-centre.r)/length*spell.push};
+  const length=distance(victim,centre)||1,strength=forceStrength(spell,victim);
+  return {q:(victim.q-centre.q)/length*strength,r:(victim.r-centre.r)/length*strength};
 }
 const addForce=(left:Point,right:Point):Point=>({q:left.q+right.q,r:left.r+right.r});
 export function movementCost(from: SimCell, to: SimCell): number {
@@ -735,7 +731,7 @@ export function resolveRound(state:SimState,plans:TeamPlan[],options:{preview?:b
     const combination=fieldCombination(cell)!;
     if(combination.mechanics.movement!=='ice'&&combination.id!=='water')delete cell.ice;
     if(previous?.id!==combination.id)formedFields.add(key(cell));
-    if(isIce(cell)&&!previouslyIce)emit(next,{kind:'surface',q:cell.q,r:cell.r,terrain:'ice',text:`Ice forms at ${formatTile(cell,state.boardRadius)}: entering slides to the end of its straight icy lane.`});
+    if(isIce(cell)&&!previouslyIce)emit(next,{kind:'surface',q:cell.q,r:cell.r,terrain:'ice',text:`Ice forms at ${formatTile(cell,state.boardRadius)}: slide to the end. Stay on the same icy hex and lose 1 HP.`});
     else if(isFlooded(cell)&&(!previouslyFlooded||previouslyIce))emit(next,{kind:'surface',q:cell.q,r:cell.r,terrain:'water',text:`Water floods ${formatTile(cell,state.boardRadius)}: entering or leaving costs 2 effort.`});
     if(cell.reactions!.length)emit(next,{kind:'reaction',q:cell.q,r:cell.r,terrain:combination.id,elements:[...cell.elements!],text:`${combination.name} forms at ${formatTile(cell,state.boardRadius)}. ${next.tower.fixed?towerRule(combination.id):combination.shortRule}.`});
     if(next.tower.fixed&&combination.id==='magma'){
@@ -749,6 +745,7 @@ export function resolveRound(state:SimState,plans:TeamPlan[],options:{preview?:b
   const effectsOnly=new Map<string,string[]>();
   const damageSources=new Map<string,ConsequenceSource[]>(),healingSources=new Map<string,ConsequenceSource[]>();
   const damages = new Map<string, number>(); const spellDamages = new Map<string, number>(); const heals = new Map<string, number>(); const gains = new Map<string, number>();
+  const purged=new Set<string>();
   const incoming = new Map<string, StatusApplication[]>(); const cleansed = new Set<string>(); const wet = new Set<string>();
   const stealRequests: { source: string; victim: string; amount: number }[] = [];
   for (const unit of snapshot.units.filter(isAlive)) {
@@ -810,13 +807,14 @@ export function resolveRound(state:SimState,plans:TeamPlan[],options:{preview?:b
     const recoil = releasedCasts.filter((cast) => cast.caster.id === unit.id).reduce((sum, cast) => sum + (cast.spell.selfDamage ?? 0), 0);
     damages.set(unit.id, spellDamage + strikeDamage + burn + recoil + Number(linkedTarget===unit.id) + Number(!!combo));
     if (total > 0||melee.length) delete next.units.find((entry) => entry.id === unit.id)!.statuses.ward;
-    heals.set(unit.id, friendly.reduce((sum, cast) => sum + cast.spell.heal, 0) + (effects.heal??0));
+    const recovery=fieldHealing(effects,state.units.find(u=>u.id===unit.id)!,unit,unit.guard);
+    heals.set(unit.id, friendly.reduce((sum, cast) => sum + cast.spell.heal, 0) + recovery);
     const clustered=state.tower.fixed&&field.terrain==='arcstorm'&&formedFields.has(key(field))&&snapshot.units.some(other=>isAlive(other)&&unit.owner===other.owner&&distance(unit,other)===1);
     if(clustered)emit(next,{kind:'surface',unitId:unit.id,owner:unit.owner,...point(unit),terrain:'arcstorm',text:name(unit)+' loses 1 Flux recovery beside an ally.'});
     gains.set(unit.id, friendly.reduce((sum, cast) => sum + (cast.spell.recharge ?? 0), 0)+(effects.flux??0)-Number(!!clustered));
     if(hasCombatLedger(state.spellModel)){
       damageSources.set(unit.id,[...melee,...damaging.map(cast=>({kind:'spell' as const,unitId:cast.caster.id,spellId:cast.spell.id,amount:hit(cast)})),{kind:'burn',amount:burn},...releasedCasts.filter(cast=>cast.caster.id===unit.id&&cast.spell.selfDamage).map(cast=>({kind:'recoil' as const,unitId:unit.id,spellId:cast.spell.id,amount:cast.spell.selfDamage!})),{kind:'link',amount:Number(linkedTarget===unit.id)},{kind:'combo',amount:Number(!!combo)}]);
-      healingSources.set(unit.id,[...friendly.filter(cast=>cast.spell.heal>0).map(cast=>({kind:'spell' as const,unitId:cast.caster.id,spellId:cast.spell.id,amount:cast.spell.heal})),{kind:'field',amount:effects.heal??0}]);
+      healingSources.set(unit.id,[...friendly.filter(cast=>cast.spell.heal>0).map(cast=>({kind:'spell' as const,unitId:cast.caster.id,spellId:cast.spell.id,amount:cast.spell.heal})),{kind:'field',amount:recovery}]);
     }
     for (const cast of harmful) if (!areAllies(snapshot,cast.caster.owner,unit.owner)) {
       if (cast.spell.steal) stealRequests.push({ source: cast.caster.id, victim: unit.id, amount: cast.spell.steal });
@@ -847,7 +845,8 @@ export function resolveRound(state:SimState,plans:TeamPlan[],options:{preview?:b
     const healingDetail=hasCombatLedger(state.spellModel)?combatBreakdown(healingSources.get(unit.id)??[],heal):undefined;
     unit.hp = Math.max(0, Math.min(unit.maxHp, unit.hp + heal - hurt));
     if (hurt||damageDetail?.sources.length) emit(next, { kind: 'damage',...(damageDetail?{breakdown:damageDetail}:{}), unitId: unit.id, owner: unit.owner, q: unit.q, r: unit.r, amount: hurt, ...(criticalDamage.has(unit.id)||!state.tower.fixed&&centered.has(unit.id)?{critical:true as const}:{}),...(state.tower.fixed&&centered.has(unit.id)?{centered:true as const}:{}), text: `${name(unit)} takes ${hurt} damage${damageDetail?.sources.some(s=>s.kind==='combo')?' · Combo +1':''}${criticalDamage.has(unit.id)?' · Critical hit!':'.'}` });
-    if (heal||healingDetail?.sources.length) emit(next, { kind: 'heal',...(healingDetail?{breakdown:healingDetail}:{}), unitId: unit.id, owner: unit.owner, q: unit.q, r: unit.r, amount: heal, ...(heal>0&&criticalHealing.has(unit.id)?state.tower.fixed?{centered:true as const}:{critical:true as const}:{}), text: `${name(unit)} receives ${heal} healing in the exchange.` });
+    const source=healingDetail?.sources.some(s=>s.kind==='field')?getCell(next,unit.q,unit.r)!.terrain:undefined;
+    if (heal||healingDetail?.sources.length) emit(next, { kind: 'heal',...(source?{terrain:source}:{}),...(healingDetail?{breakdown:healingDetail}:{}), unitId: unit.id, owner: unit.owner, q: unit.q, r: unit.r, amount: heal, ...(heal>0&&criticalHealing.has(unit.id)?state.tower.fixed?{centered:true as const}:{critical:true as const}:{}), text: `${name(unit)} receives ${heal} healing${source?' · '+recoveryName(source):''}.` });
     if (cleansed.has(unit.id)) for (const id of AILMENTS) delete unit.statuses[id];
     const applications = incoming.get(unit.id) ?? [];
     const freshClarity = applications.some((application) => application.id === 'clarity');
@@ -859,6 +858,7 @@ export function resolveRound(state:SimState,plans:TeamPlan[],options:{preview?:b
       if (CONTROL.includes(application.id)) mergeStatus(unit.statuses, { id: 'resolve', turns: 2, power: 1 });
     }
     if(state.tower.fixed&&getCell(next,unit.q,unit.r)?.terrain==='solar_flare'){
+      purged.add(unit.id);
       if(unit.statuses.wither||before.statuses.wither)emit(next,{kind:'surface',unitId:unit.id,owner:unit.owner,...point(unit),terrain:'solar_flare',text:'Solar Flare clears Wither on '+name(unit)+'.'});
       delete unit.statuses.wither;
     }
@@ -939,10 +939,11 @@ export function resolveRound(state:SimState,plans:TeamPlan[],options:{preview?:b
   for (const unit of sortedUnits(next.units.filter(isAlive))) {
     const cell = getCell(next, unit.q, unit.r)!;
     const effects=towerEffects(cell,fieldEffects(cell),!!state.tower.fixed),old=state.units.find(previous=>previous.id===unit.id)!;
-    const hurt=hazardHits(effects,old,unit,formedFields.has(key(cell)));
+    const hurt=hazardHits(effects,old,unit,formedFields.has(key(cell)),!!getCell(state,unit.q,unit.r)?.ice,
+      cleansed.has(unit.id)||purged.has(unit.id));
     if(hurt&&!impacts.has(unit.id)){
       const combination=fieldCombination(cell)!;
-      unit.hp=Math.max(0,unit.hp-1);emit(next,{kind:'surface',unitId:unit.id,owner:unit.owner,q:unit.q,r:unit.r,amount:1,terrain:combination.id,text:`${combination.name} hurts ${name(unit)} for 1 (environmental cap).`});
+      unit.hp=Math.max(0,unit.hp-1);emit(next,{kind:'surface',unitId:unit.id,owner:unit.owner,q:unit.q,r:unit.r,amount:1,terrain:cell.ice&&combination.id==='water'?'ice':combination.id,text:`${hazardName(effects,combination.name,old,unit)} hurts ${name(unit)} for 1 (environmental cap).`});
     }
   }
   sortedUnits(next.units).forEach((unit) => defeat(next, unit, state));
@@ -1037,7 +1038,7 @@ export function plannedProjectileClashes(state:SimState,plan:TeamPlan):Projectil
 /** A bounded positional estimate, using the same exact field descriptor as combat. */
 export function fieldValue(cell:SimCell,unit:SimUnit,origin:Point=unit,previous?:SimCell,includeHealing=true,healingTax=0):number {
   const effects=towerEffects(cell,fieldEffects(cell));
-  let score=(includeHealing?effectiveHealing(unit,Math.max(0,(effects.heal??0)-healingTax),Boolean(effects.cleanse))*2:0)+(effects.flux??0)*.7+(effects.cover??0)*.6;
+  let score=(includeHealing?effectiveHealing(unit,Math.max(0,fieldHealing(effects,{...origin,statuses:unit.statuses},cell)-healingTax),Boolean(effects.cleanse))*2:0)+(effects.flux??0)*.7+(effects.cover??0)*.6;
   if(effects.damageScale)score+=.6;
   if(effects.cleanse)score+=AILMENTS.filter(id=>unit.statuses[id]).length*1.5;
   if(effects.movement==='current')score+=.3;
@@ -1051,7 +1052,8 @@ export function fieldValue(cell:SimCell,unit:SimUnit,origin:Point=unit,previous?
     if(status.id==='wet'&&unit.statuses.burn&&!unit.statuses.wet)score+=1.5;
     if(status.id==='haste'||status.id==='clarity'||status.id==='anchored')score+=.4;
   }
-  const hazard=hazardHits(effects,origin,cell,fieldCombination(previous??cell)?.id!==fieldCombination(cell)?.id);
+  const hazard=hazardHits(effects,{q:origin.q,r:origin.r,statuses:unit.statuses},cell,
+    fieldCombination(previous??cell)?.id!==fieldCombination(cell)?.id,!!(previous??cell).ice);
   if(hazard)score-=unit.hp<=1?100:3;
   return score;
 }
@@ -1120,13 +1122,23 @@ export function chooseAIPlan(state: SimState, player: Player, horizon:'impact'|'
   const own = sortedUnits(state.units.filter((unit) => unit.owner === player && isAlive(unit))); const enemies = sortedUnits(state.units.filter((unit) => !areAllies(state,unit.owner,player) && isAlive(unit)));
   if(!own.length||!enemies.length)return {orders:[]};
   const focused=limitedVolley(state);
-  const tactical=joint&&player===1&&!!state.tower.fixed&&!state.tower.training;
+  const tactical=joint&&!state.tower.training&&(!state.tower.fixed||player===1);
   // Compare integer outcomes after mitigation, in each Guard scenario. A
   // second caster can finish a survivor or switch targets. Damage below
   // zero and control of a defeated opponent have no tactical value.
   const volleyGain=(hp:number,before:number,after:number)=>tactical
     ?(Math.min(hp,after)-Math.min(hp,before))*3+(Number(after>=hp)-Number(before>=hp))*5
     :(after-before)*3+(before<hp&&after>=hp?5:0);
+  // Evaluate the recovery that lands WITH the volley, even at full health.
+  // Read only planning marks and the Guard branch currently being priced.
+  const netHit=(hpLoss:number,cell:SimCell,from:SimUnit,guard:boolean)=>{
+    if(!readsClock)return hpLoss;
+    const fx=fieldEffects(cell);
+    const heal=fieldHealing(fx,from,cell,guard);
+    if(!heal)return hpLoss;
+    const wither=fx.cleanse?0:from.statuses.wither?.power??0;
+    return Math.max(from.hp-from.maxHp,hpLoss-Math.max(0,heal-tax-wither));
+  };
   const publicDamageThreats=joint?enemies.flatMap(enemy=>availableUnitSpellIds(state,enemy.id).filter(id=>castAvailability(state,enemy.id,id).available).map(id=>({enemy,spell:aiSpell(enemy,id)})).filter(entry=>entry.spell.damage>0)):[];
   // A ready spell makes both casting and Guard public possibilities. Assuming
   // every rival Guards forever makes chip damage into healers look worthless.
@@ -1447,8 +1459,9 @@ export function chooseAIPlan(state: SimState, player: Player, horizon:'impact'|'
           for(const [guard,weight] of [[false,1-guardWeight],[true,guardWeight]] as const){
             if(!weight)continue;
             const beforeDamage=volleyDamage(priorField(enemy),enemy,earlier,guard,focused)+Number(beforeCombo),afterDamage=volleyDamage(field,enemy,[...earlier,targetSpell],guard,focused)+Number(afterCombo);
-            score+=weight*volleyGain(enemy.hp,beforeDamage,afterDamage);
-            if(afterDamage<enemy.hp)surviving+=weight;
+            const net=netHit(afterDamage,field,enemy,guard);
+            score+=weight*volleyGain(enemy.hp,netHit(beforeDamage,priorField(enemy),enemy,guard),net);
+            if(net<enemy.hp)surviving+=weight;
             if(joint&&afterDamage>0)drainPotential+=weight*(spell.drain??0);
           }
           if(tactical&&!surviving)continue;
@@ -1489,7 +1502,8 @@ export function chooseAIPlan(state: SimState, player: Player, horizon:'impact'|'
             };
             score+=2*((shelter(beforeForce,false)-shelter(afterForce,false))*(1-guardWeight)+(shelter(beforeForce,true)-shelter(afterForce,true))*guardWeight);
           }
-          score-=scoreField(field,enemy,enemy,getCell(state,enemy.q,enemy.r)!)-scoreField(priorField(enemy),enemy);
+          const originalCell=sightCells.get(key(enemy))!;
+          score-=scoreField(field,enemy,enemy,originalCell,!readsClock)-scoreField(priorField(enemy),enemy,enemy,originalCell,!readsClock);
         }
         if(joint)for(const enemy of enemies){
           for(const landing of predictedEnemyLandings.get(enemy.id)??[]){
@@ -1503,13 +1517,13 @@ export function chooseAIPlan(state: SimState, player: Player, horizon:'impact'|'
             for(const [guard,weight] of [[false,1-guardWeight],[true,guardWeight]] as const){
               if(!weight)continue;
               const beforeDamage=volleyDamage(priorField(landing.cell),forecastEnemy,earlier,guard,focused)+Number(beforeCombo),afterDamage=volleyDamage(field,forecastEnemy,[...earlier,targetSpell],guard,focused)+Number(afterCombo);
-              value+=weight*volleyGain(forecastEnemy.hp,beforeDamage,afterDamage);
+              value+=weight*volleyGain(forecastEnemy.hp,netHit(beforeDamage,priorField(landing.cell),enemy,guard),netHit(afterDamage,field,enemy,guard));
               if(spell.drain&&afterDamage>0)drainPotential+=landing.weight*weight*spell.drain;
             }
             if(readsClock)value+=followThrough(forecastEnemy,targetSpell,towerEffects(field,fieldEffects(field)),earlier);
             value+=harmfulStatusValue(forecastEnemy,targetSpell,fieldEffects(field),earlier)+availableTheft(forecastEnemy,spell.steal??0,earlier);
             const previous=getCell(state,landing.cell.q,landing.cell.r)!;
-            value-=scoreField(field,forecastEnemy,enemy,previous)-scoreField(priorField(landing.cell),forecastEnemy,enemy,previous);
+            value-=scoreField(field,forecastEnemy,enemy,previous,!readsClock)-scoreField(priorField(landing.cell),forecastEnemy,enemy,previous,!readsClock);
             // Reward a well-placed lead without letting one guessed landing
             // outweigh an attack that already connects on the visible board.
             score+=landing.weight*value*.7;
@@ -1520,9 +1534,10 @@ export function chooseAIPlan(state: SimState, player: Player, horizon:'impact'|'
           const targetSpell=spellAtCell(spell,target,ally);
           const earlier=priorCasts.filter(cast=>cast.area.some(cell=>same(cell,ally))).map(cast=>spellAtCell(cast.spell,cast.target,ally));
           const prior=priorField(ally),field=resultAt(ally),beforeEffects=fieldEffects(prior),afterEffects=fieldEffects(field);
+          const from=state.units.find(u=>u.id===ally.id)!,braced=ally.id!==unit.id&&orders.some(o=>o.unitId===ally.id&&o.guard);
           const existingHeal=earlier.reduce((sum,cast)=>sum+cast.heal,0),alreadyCleansed=earlier.some(cast=>cast.cleanse);
-          score += (scoreHealing(ally,existingHeal+targetSpell.heal+(afterEffects.heal??0),Boolean(alreadyCleansed||targetSpell.cleanse||afterEffects.cleanse))
-            -scoreHealing(ally,existingHeal+(beforeEffects.heal??0),Boolean(alreadyCleansed||beforeEffects.cleanse)))*3;
+          score += (scoreHealing(ally,existingHeal+targetSpell.heal+fieldHealing(afterEffects,from,ally,braced),Boolean(alreadyCleansed||targetSpell.cleanse||afterEffects.cleanse))
+            -scoreHealing(ally,existingHeal+fieldHealing(beforeEffects,from,ally,braced),Boolean(alreadyCleansed||beforeEffects.cleanse)))*3;
           if (targetSpell.cleanse) score += AILMENTS.filter((id) => ally.statuses[id]).length * 2;
           if(joint&&targetSpell.recharge){
             const queued=orders.find(other=>other.unitId===ally.id),cost=queued?.spellId?castAvailability(state,ally.id,queued.spellId).cost:ally.id===unit.id?availability.cost:0;
@@ -1530,7 +1545,7 @@ export function chooseAIPlan(state: SimState, player: Player, horizon:'impact'|'
             score+=Math.min(capacity,targetSpell.recharge)*1.1;
           }
           if (enemies.some((enemy) => distance(enemy, ally) <= 3)) score += joint?friendlyStatusValue(ally,targetSpell,afterEffects,earlier,publicDamageThreats.some(({enemy,spell})=>distance(enemy,ally)<=spell.range+spell.radius+1)):targetSpell.friendly?.reduce((sum, effect) => sum + (effect.id === 'ward' ? effect.power ?? 1 : 0.5), 0) ?? 0;
-          score+=scoreField(field,ally,state.units.find(original=>original.id===ally.id)!,getCell(state,ally.q,ally.r)!,false)-scoreField(prior,ally,ally,undefined,false);
+          score+=scoreField(field,ally,state.units.find(original=>original.id===ally.id)!,getCell(state,ally.q,ally.r)!,false)-scoreField(prior,ally,state.units.find(original=>original.id===ally.id)!,getCell(state,ally.q,ally.r)!,false);
         }
         if (score > best) { best = score; choice = { spell, target, move:order.move }; }
       }
@@ -1543,9 +1558,11 @@ export function chooseAIPlan(state: SimState, player: Player, horizon:'impact'|'
   // even through Guard and Ward. Never plan around an unseen critical.
   const strikes=new Map<string,number>();
   const alreadyFinished=(u:SimUnit)=>Number(tactical&&(strikes.get(u.id)??0)>=u.hp+1+shotWard(sightCells.get(key(u))!,u.statuses.ward?.power??0));
-  if(original.tower.fixed&&!original.tower.training)for(const order of orders){
+  if(!original.tower.training)for(const order of orders){
     const clashed=original.lastResolution.some(e=>e.kind==='clash'&&e.participants?.includes(order.unitId));
-    if(order.cast&&!clashed)continue;
+    // In the open company format every extra spell can feed a healing field.
+    // Prefer a clean finish or a low-cost adjacent hit in a shrinking arena.
+    if(original.tower.fixed&&order.cast&&!clashed)continue;
     const target=strikeChoices(original,order.unitId,order.move).sort((a,b)=>alreadyFinished(a)-alreadyFinished(b)||a.hp-b.hp||a.id.localeCompare(b.id))[0];
     if(target&&(!order.cast||target.hp<=STRIKE_DAMAGE||zone.phase!=='calm')){
       delete order.guard;delete order.cast;delete order.spellId;order.strike=target.id;

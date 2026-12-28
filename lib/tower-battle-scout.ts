@@ -1,8 +1,9 @@
 import {availableUnitSpellIds,battleSpell,castAvailability,collapseDamageAt,distance,fieldEffects,isAlive,
- legalCasts,legalMoves,movementAP,plannedProjectileClashes,spellArea,terrainCover,
+ legalCasts,legalMoves,movementAP,plannedProjectileClashes,previewField,getCell,spellArea,terrainCover,
  type SimState,type TeamPlan,type Order,type Point,type Spell,type SimCell} from './tactics-v22.ts';
-import {combinationFor} from './combinations-v16.ts';
-import {interceptionFieldArea} from './projectile-interception-v16.ts';
+import {combinationFor,hazardHits} from './element-rules.ts';
+import {towerRule} from './tower-elements.ts';
+import {interceptionFieldArea} from './projectile-interception-v20.ts';
 import {formatTile} from './board-labels-v17.ts';
 import type {IntentMark} from './tower-intent.ts';
 
@@ -47,7 +48,8 @@ export function readScouts(game:SimState,scouts:readonly BattleScout[],draft:rea
  const marks=new Map<string,IntentMark>(),rays:{from:Point;to:Point;aid?:boolean}[]=[],steps:{from:Point;to:Point}[]=[];
  const live=game.winner===null?scouts.filter(s=>game.units.some(u=>u.owner===1&&isAlive(u)&&u.id===s.order.unitId)):[];
  const known=new Set(live.map(s=>s.order.unitId));
- const clashes=live.some(s=>s.order.cast)?plannedProjectileClashes(game,{orders:[...draft,...live.map(s=>s.order)]})
+ const visible=[...draft,...live.map(s=>s.order)];
+ const clashes=live.some(s=>s.order.cast)?plannedProjectileClashes(game,{orders:visible})
   .filter(c=>c.participants.some(id=>known.has(id))):[];
  const meeting=clashes.find(c=>!!selected&&c.participants.includes(selected));
  const tile=(p:Point)=>formatTile(p,game.boardRadius);
@@ -73,14 +75,23 @@ export function readScouts(game:SimState,scouts:readonly BattleScout[],draft:rea
   return {seat,id:u.id,mode,assistSeat,regroup,label,spell,destination:walking?tile(to):undefined,aim:target?tile(target):at?tile(at):undefined,
    focus:[from,to,...area.map(point),...(target?[target]:[])],guard:!!order.guard||action==='Guard'};
  });
+ let mixture=meeting&&combinationFor(meeting.elements);
  for(const clash of clashes){
-  const mix=combinationFor(clash.elements);
-  if(!mix)continue;
+  const freeze=visible.some(o=>o.spellId&&clash.participants.includes(o.unitId)&&battleSpell(game,o.unitId,o.spellId,o.scroll).freeze);
   for(const p of interceptionFieldArea(game.cells,clash)){
-   marks.set(key(p),{name:mix.name,rule:mix.shortRule,color:'#ffd360',danger:false,center:same(p,clash),casters:clash.participants,mix:true,meeting:true});
+   const tile=getCell(game,p.q,p.r);
+   if(!tile)continue;
+   const field=previewField(tile,clash.elements,freeze),mix=combinationFor(field.elements??[]);
+   if(!mix)continue;
+   if(clash===meeting&&same(p,clash))mixture=mix;
+   const danger=game.units.some(u=>u.owner===0&&isAlive(u)&&same(draft.find(o=>o.unitId===u.id)?.move??u,p)&&
+    hazardHits(fieldEffects(field),u,p,mix.id!==tile.terrain,!!tile.ice));
+   const ice=field.ice&&mix.id==='water';
+   const rule=game.tower.fixed||ice?towerRule(ice?'ice':mix.id):mix.shortRule;
+   marks.set(key(p),{name:ice?'Ice':mix.name,rule,color:'#ffd360',danger,center:same(p,clash),casters:clash.participants,mix:mix.elements.length>1,meeting:true});
   }
  }
- return {marks,rays,steps,cards,meeting,mixture:meeting&&combinationFor(meeting.elements)};
+ return {marks,rays,steps,cards,meeting,mixture};
 }
 export type ScoutCard=ReturnType<typeof readScouts>['cards'][number];
 

@@ -1,3 +1,4 @@
+import {forceStrength,hazardHits} from './element-rules.ts';
 import {forceOrigin} from './spell-profile-v42.ts';
 /** Conditional force geometry for the known volley. Rivals stay at their public
  * positions and affected fighters survive the spell phase. This is not a hidden
@@ -25,8 +26,8 @@ const label=(id:StatusId)=>STATUS_DEFINITIONS.find(status=>status.id===id)!.name
 export function knownForceAt(victim:Point,casts:readonly KnownForceCast[]):Point {
  return casts.filter(cast=>cast.spell.push&&cast.area.some(cell=>same(cell,victim))).reduce((force,cast)=>{
   const centre=forceOrigin(cast.spell,cast.origin,cast.target);
-  const length=distance(victim,centre)||1;
-  return {q:force.q+(victim.q-centre.q)/length*cast.spell.push!,r:force.r+(victim.r-centre.r)/length*cast.spell.push!};
+  const length=distance(victim,centre)||1,strength=forceStrength(cast.spell,victim);
+  return {q:force.q+(victim.q-centre.q)/length*strength,r:force.r+(victim.r-centre.r)/length*strength};
  },{q:0,r:0});
 }
 
@@ -86,7 +87,7 @@ export function knownDisplacementBranch(
   result.cleansed=Boolean(contact&&effects.cleanse);
   const original=getCell(state,unit.q,unit.r)!,formed=fieldCombination(original)?.id!==fieldCombination(cell)?.id;
   const origin=exchangeOrigins.get(unit.id)??before;
-  const hazard=effects.hazard==='always'||effects.hazard==='formed'&&formed||effects.hazard==='moved'&&!same(origin,unit);
+  const hazard=hazardHits(effects,{...origin,statuses:before.statuses},unit,formed,!!original.ice,cleansed||tower&&getCell(working,before.q,before.r)?.terrain==='solar_flare');
   result.environmentalDamage=result.impact||hazard?1:0;
   result.terrainName=cell.ice&&cell.terrain==='water'?'Ice':fieldCombination(cell)?.name??(cell.biome==='ruins'?'Ruins':cell.biome==='forest'?'Forest':'Ground');
   result.blockedBy=[...new Set(result.blockedBy)].map(id=>{const blocker=state.units.find(candidate=>candidate.id===id)!;return blocker.displayName??getChampion(blocker.championId).name;});

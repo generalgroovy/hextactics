@@ -2,7 +2,7 @@ import {duelMapId} from './arena-v17.ts';
 import {canonicalBuild} from './character-creation-v17.ts';
 import {createSimGame, fieldCombination, isCellSolid, surfaceTraits, terrainCover, type SimCell, type SimEvent, type SimState} from './tactics-v18.ts';
 import {BIOME_NAMES} from './arena-v7.ts';
-import {combinationById, combinationFor} from './combinations-v16.ts';
+import {combinationById, combinationFor} from './element-rules.ts';
 import {getSpell} from './spells-v16.ts';
 import {distance, type Point} from './game.ts';
 
@@ -27,7 +27,7 @@ export function duelSeed() {
 
 export function duelTerrainName(cell: SimCell) {
   if (cell.barrier) return 'Cairn';
-  if (cell.ice) return 'Ice';
+  if (cell.ice && cell.terrain==='water') return 'Ice';
   return fieldCombination(cell)?.name ?? (cell.well ? 'Spring' : BIOME_NAMES[cell.biome]);
 }
 
@@ -45,7 +45,7 @@ export function duelTerrainNote(cell: SimCell) {
     else if (cell.biome === 'marsh') notes.push('Costs 2 movement to enter.');
   }
   if (field?.mechanics.damageScale === 'half') notes.push('Halves incoming spell damage before protection.');
-  else if (field) notes.push(field.shortRule + '.');
+  if (field&&field.elements.length>1) notes.push(field.shortRule + '.');
   return notes.join(' ');
 }
 

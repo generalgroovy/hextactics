@@ -1,3 +1,4 @@
+import {timingCue} from './element-rules.ts';
 /** Known orders and public creature tells, never a prediction of a rival's plan. */
 import {towerRule} from './tower-elements.ts';
 import {fieldCombination,fieldEffects,isAlive,isIce,legalCasts,spellArea,validatePlan,type Element,type Player,type Point,type SimCell,type SimState,type TeamPlan} from './tactics-v20.ts';
@@ -32,6 +33,7 @@ function describeField(cell:SimCell):Omit<ForecastCell,'q'|'r'|'changed'> {
   if(m.cleanse)parts.push('Cleanses and prevents ailments');
   for(const status of m.statuses??[]){const name=STATUS_DEFINITIONS.find(entry=>entry.id===status.id)?.name||status.id;parts.push(`${name}${status.id==='ward'?` ${status.power??1}`:''} · ${status.turns} round${status.turns===1?'':'s'}`);}
   if(m.wellBonus)parts.push('Occupied spring restores 2 Flux');
+  if(timingCue(m))parts.push(timingCue(m));
   if(m.consume)parts.push('Disperses after this exchange');
   return {field:field.id,name:ice&&field.id==='water'?'Ice':field.name,shortRule:parts.join(' · '),elements:[...field.elements],ice,symbol:ice&&field.id==='water'?'❄':field.symbol,color:ice&&field.id==='water'?'#9ddce8':field.color};
 }

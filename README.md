@@ -103,12 +103,16 @@ The boundary contracts every two rounds. Outside damage rises through **1, 2, 3,
 
 | Flight | School | What the ground does | A useful play |
 | --- | --- | --- | --- |
-| ![Fireball](docs/guide/fire.gif) | **Fire → Lightning** | Embers hurt the final occupant for 1. | Make the safe landing dangerous. Use Lightning Lance on someone already Wet. |
-| ![Water sphere](docs/guide/water.gif) | **Water → Ice** | Flood costs 2 effort on entry or exit and applies Wet. | Slow a crossing, then freeze it to make a sliding lane. |
-| ![Rock](docs/guide/earth.gif) | **Earth → Metal** | Rough ground costs 2 effort on entry or exit. | Delay a flanker or raise a barrier across a firing line. |
-| ![Wind spiral](docs/guide/air.gif) | **Air → Storm** | A current gives +1 movement effort from that tile. | Push someone out of cover or set up a longer move next turn. |
-| ![Sun lance](docs/guide/light.gif) | **Light → Radiance** | Clarity stops new control effects. | Keep an ally mobile when a rival threatens Rooted. |
-| ![Dark orb](docs/guide/dark.gif) | **Dark → Void** | Wither reduces healing. | Deny recovery before committing a second attack. |
+| ![Fireball](docs/guide/fire.gif) | **Fire → Lightning** | Embers hit after pushes. Burn follows a fighter until it wears off or gets quenched. | Force a rival back into the heat. Water turns Embers into Steam. |
+| ![Water sphere](docs/guide/water.gif) | **Water → Ice** | Flood costs 2 effort in or out and makes you Wet. Move into Flood already Wet to heal 1. | Water force reaches 2 against Wet. Freeze a lane to slide instead. |
+| ![Rock](docs/guide/earth.gif) | **Earth → Metal** | Rough costs 2 effort in or out. Guard in place on pure Earth to heal 1. | Earth force reaches 2 against Concussed. Aim toward solid terrain. |
+| ![Wind spiral](docs/guide/air.gif) | **Air → Storm** | A current gives +1 movement effort from that tile. | Gale and Vacuum reach strength 2 immediately. Push a rival into a wall to set up Earth. |
+| ![Sun lance](docs/guide/light.gif) | **Light → Radiance** | Clarity blocks incoming control. Heal 1 if you began Blind, Rooted, Chilled or Concussed. | Protect a fighter recovering from a lost move. A fresh mark gives no heal. |
+| ![Dark orb](docs/guide/dark.gif) | **Dark → Void** | Wither reduces healing. Already Withered fighters lose 1 HP if they finish on Gloom. | Mark a target, then cut off its escape or push it back. Cleanse breaks the trap. |
+
+**Read the timing.** Check marks at the start of the turn. Movement comes first, then field healing and spells, then pushes and hazards. A fresh Wet cannot power a pull in the same volley. Guard resists one step of force. Anchored stops it. A wall hit and a hazardous landing share one point of environmental damage.
+
+**Ice rewards motion.** Fresh ice is safe. Slide along it for one effort. If you start and finish on the same icy hex, lose 1 HP. A new coat of ice on that hex keeps it cold. Change hex or thaw it with Fire. Mixed fields such as Black Ice also hurt stationary fighters.
 
 ### A cast has two clocks
 
@@ -137,15 +141,19 @@ The colour wash fades from **100% → 70% → 40%** of its starting strength. Sy
 
 | Ingredients | Result | Make use of it | Counter it |
 | --- | --- | --- | --- |
-| Fire + Water | **Steam** | Block sight through a passage and halve spell damage inside. | Aim at the cloud’s edge, enter it or Strike. |
-| Steam + Earth | **Hot Spring** | Replace the sight block with slow terrain, 1 cover and 1 healing. | Pull the occupant off the spring. |
+| Fire + Water | **Steam** | Block sight through the passage, halve spell damage and apply Wet. | Aim at the cloud’s edge, enter it or Strike. |
+| Steam + Earth | **Hot Spring** | Replace the sight block with slow terrain, 1 cover, 1 healing and 1 Flux. | Pull the occupant off the spring. |
 | Fire + Earth | **Magma** | Melt a wall and punish the crossing. | Move before impact or push the caster back. |
 | Water + Earth | **Quagmire** | Slow a target, apply Wet and stop pushes. | Fight from range or add Fire. |
 | Water + Air | **Hailcurrent** | Slide down a lane and chill pursuers. | Use the same ice to escape. |
-| Fire + Air | **Arcstorm** | Punish grouped rivals and drain Flux. | Leave a gap between allies. |
-| Light + Dark | **Penumbra** | Gain 1 AP and strengthen springs. | Displace the occupant before the end of the turn. |
+| Fire + Air | **Arcstorm** | Shock grouped rivals on formation. They lose Flux recovery and gain Haste. | Leave a gap between allies. |
+| Light + Dark | **Penumbra** | Gain 1 AP and strengthen springs. Withered occupants pay 1 HP. | Displace the occupant before the end of the turn. |
 | Fire + Water + Air + Dark | **Black Squall** | Wither a rival and punish displacement. | Stay put and cleanse. |
-| All six | **Worldseed** | Halve spell damage, cleanse and gain 1 Flux for one resolution. | Strike now or wait for it to clear. |
+| All six | **Worldseed** | Halve spell damage, gain 1 cover, cleanse, Haste and 1 Flux. The field disappears. | Strike now or wait for it to clear. |
+
+![Black Ice in the mixer. Water supplies the slide and cold, Dark supplies Rooted, and Light changes it to Moonwell.](docs/guide/black-ice-v78.png)
+
+**Open the guide with F1 and select Mix** to try adding or removing an element. Each icon shows its contribution. Water, Earth and Air form **Siltstream**. Water soaks, Earth slows and Air gives Haste for the exit. Add Dark for **Peatstorm** and the crossing also costs 1 Flux recovery.
 
 The order of ingredients does not matter. The final mixture replaces the earlier field. An ordinary water tile and natural Earth can supply ingredients for free. [Browse all 15 pairs, 20 triples, 15 four-element, six five-element and one six-element field.](docs/field-guide/fields.md#pairs)
 
@@ -315,9 +323,18 @@ The numbers above describe current Tower battles. Other modes and older saves ha
 
 ## Tower test climbs
 
+The field-aware pilot cleared **7 of 32** solo runs. The immediate-impact pilot cleared **4 of 32**. All 14 groups staying together finished. Six of seven split groups reached the summit with survivors. These seeded runs measure automated play.
+
+[Element rules and automated climbs](docs/tower-elements-v78.md) · [Results by run](docs/tower-elements-v78.csv)
+
+<details>
+<summary>Previous decision study · version 77</summary>
+
 [Decision changes and playtest guide](docs/tower-playtest-v77.md) · [Matched results by seed](docs/tower-decisions-v77.csv)
 
 On the same seeds and pilot policies, **9 of 32 solo climbs** cleared in both builds. Solo fights lasting at least twelve rounds fell from **14 of 89 to 11 of 91** after the duels. With six to eight players staying together, **6 of 24** later fights finished within two turns, down from **14 of 24**. Every group staying together still cleared. These results describe automated players. A new group’s understanding, enjoyment and difficulty still need playtesting.
+
+</details>
 
 <details>
 <summary>Previous duration study and network checks · version 76</summary>

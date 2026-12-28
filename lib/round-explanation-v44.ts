@@ -1,6 +1,6 @@
 import {getSpell} from './spells-v20.ts';
 import {getChampion} from './roster-v13.ts';
-import {combinationById} from './combinations-v16.ts';
+import {combinationById} from './element-rules.ts';
 import type {SimEvent,SimState} from './tactics-v20.ts';
 
 type ExplainedEvent=SimEvent&{breakdown?:{sources:readonly {unitId?:string;spellId?:string;kind:string;amount:number}[];prevented:number;total:number}};

@@ -65,7 +65,7 @@ test('camp and battle compare the same scaled wards and actual area of effect',(
   assert.match(spellLine(offer),/Ward 1/);
   assert.match(spellHint(offer),/19-hex burst/);
   assert.match(spellHint(offer),/1 round to recharge/);
-  assert.match(spellHint(offer),/Centre crit/);
+  assert.match(spellHint(offer),/\+1 centre healing/);
   assert.doesNotMatch(spellHint(offer),/One precise hex/);
   const next=takeTrail(trail,0,[1,null]);
   assert.equal(spellHint(offer),spellHint(battleSpell(next.battle,unit.id,offer.id)));
@@ -222,7 +222,7 @@ test('a second intercept preserves a partner’s catch and never costs the team 
   const intent=trailIntent(second.battle);
   const stone={unitId:muun.id,spellId:'stone',cast:{q:-3,r:0}};
   const guarded=trailTurn(second,{orders:[stone]},intent).battle;
-  assert.deepEqual(guarded.units.slice(0,2).map(u=>u.hp),[7,5]);
+  assert.deepEqual(guarded.units.slice(0,2).map(u=>u.hp),[8,6]);
   const first=guarded.lastResolution.find(e=>e.kind==='clash')!;
   assert.ok(first.participants!.includes(muun.id));
   const order=interceptExample(second,intent,crokeh.id,[stone]);
@@ -230,7 +230,7 @@ test('a second intercept preserves a partner’s catch and never costs the team 
   const hits=result.lastResolution.filter(e=>e.kind==='clash');
   assert.equal(hits.length,order?2:1);
   assert.ok(hits.some(e=>first.participants!.every(id=>e.participants?.includes(id))));
-  assert.ok(result.units[0].hp+result.units[1].hp>=12);
+  for(const i of [0,1])assert.ok(result.units[i].hp>=guarded.units[i].hp,'the second catch protects both fighters');
   assert.ok(order,'A second independent interception is available');
   const lead=interceptExample(second,intent,muun.id,[])!;
   const support=interceptExample(second,intent,crokeh.id,[lead])!;

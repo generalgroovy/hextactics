@@ -1,4 +1,6 @@
-import {fieldCombination,fieldEffects,isFlooded,isIce,type SimCell,type Point} from './tactics-v16.ts';
+import {fieldCombination,isFlooded,isIce,type SimCell,type Point} from './tactics-v16.ts';
+
+import {activeEffects,combinationById} from './element-rules.ts';
 
 /** Presentation reads the final material, never guesses the effect from the
  * incoming ingredients. Fire + Water is sheltering steam, not burning water. */
@@ -8,9 +10,9 @@ export const CRISP_SURFACE_ATLAS='/pixel/environment/wellspring-surfaces-pixel-v
 export const REACTIVE_PROP_STATES=['scorched','frozen','flooded','blighted'] as const;
 export function terrainMaterial(cell:SimCell):TerrainMaterial {
   if(isIce(cell))return 'frozen';
-  const field=fieldCombination(cell),effects=fieldEffects(cell);
+  const field=combinationById(fieldCombination(cell)?.id??''),effects=activeEffects(field,cell.ice);
   if(!field)return 'natural';
-  if(isFlooded(cell))return 'flooded';
+  if(effects.movement==='flood')return 'flooded';
   if(effects.damageScale==='half')return 'mist';
   if((effects.hazard==='always'||effects.statuses?.some(status=>status.id==='burn'))&&field.elements.includes('fire'))return 'scorched';
   if(effects.statuses?.some(status=>status.id==='wither')||effects.flux===-1)return 'blighted';

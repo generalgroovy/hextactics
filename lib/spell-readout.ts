@@ -1,3 +1,4 @@
+import {forceBonus} from './element-rules.ts';
 import type {Spell} from './spells-v20.ts';
 import {STATUS_DEFINITIONS} from './spells-v20.ts';
 import {spellProfileBands} from './spell-profile-v42.ts';
@@ -13,7 +14,7 @@ export function spellReadout(spell:Spell){
  const effects:string[]=[];
  if(spell.damage)effects.push(range('damage')+(spell.pierce?' pierce':' dmg'));
  if(spell.heal)effects.push('Heal '+range('heal'));
- if(spell.push)effects.push((spell.push<0?'Pull ':'Push ')+Math.abs(spell.push));
+ if(spell.push)effects.push((spell.push<0?'Pull ':'Push ')+Math.abs(spell.push)+forceBonus(spell));
  if(spell.wall)effects.push('Wall');
  if(spell.dispel)effects.push('Dispel');
  if(spell.freeze)effects.push('Freeze');

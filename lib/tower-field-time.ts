@@ -1,13 +1,10 @@
 /** Terrain decisions use the same public clock as combat. Timers shown at
  * planning include this exchange. Fresh fields have one extra tick until cleanup. */
-import type {CombinationMechanics} from './combinations-v16.ts';
-import type {Point} from './game.ts';
+import type {CombinationMechanics} from './element-rules.ts';
 import type {SimCell,SimUnit} from './tactics-v22.ts';
 import type {Spell} from './spells-v20.ts';
 
-export function hazardHits(fx:Readonly<CombinationMechanics>,from:Point,to:Point,formed=false){
- return fx.hazard==='always'||fx.hazard==='formed'&&formed||fx.hazard==='moved'&&(from.q!==to.q||from.r!==to.r);
-}
+export {hazardHits} from './element-rules.ts';
 
 /** Price only the turns *after* the one already scored by fieldValue.
  * A mobile target can leave. Avoid counting formation damage, one-shot
@@ -18,7 +15,7 @@ export function stayingValue(cell:SimCell,fx:Readonly<CombinationMechanics>,unit
  const held=!!unit.statuses.rooted||fx.movement==='flood'||fx.movement==='rough';
  const time=(held?.68:.43)+(later>1?.23:0)+(later>2?.1:0);
  let score=0;
- if(fx.hazard==='always')score-=unit.hp<=3?3.7:2.5;
+ if(fx.hazard==='always'||fx.exposure==='cold'||fx.exposure==='decay'&&(unit.statuses.wither||fx.statuses?.some(s=>s.id==='wither')))score-=unit.hp<=3?3.7:2.5;
  if(fx.movement==='flood'||fx.movement==='rough')score-=.72;
  if(fx.movement==='current')score+=.48;
  if(fx.damageScale==='half')score+=1.3;

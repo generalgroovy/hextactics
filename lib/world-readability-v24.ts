@@ -1,5 +1,6 @@
-import {isCellSolid,isIce,fieldEffects,fieldCombination,type SimCell,type Point} from './tactics-v16.ts';
+import {isCellSolid,isIce,fieldCombination,type SimCell,type Point} from './tactics-v16.ts';
 import {describeCombination} from './combinations-v16.ts';
+import {activeEffects,combinationById,timingRules} from './element-rules.ts';
 import {groundPoint,type ScreenPoint} from './battlefield-geometry.ts';
 
 export const WORLD_HEX_VERTICES:readonly (readonly [number,number])[]=[[0,-30],[44,-15],[44,15],[0,30],[-44,15],[-44,-15]];
@@ -80,6 +81,6 @@ export function worldFringe(cells:readonly SimCell[]):FringeTree[]{
  * wording. Inspection uses resolved mechanics rather than ingredient slogans. */
 export function terrainEffectDescription(cell:SimCell):string{
  if(!fieldCombination(cell))return '';
- const effects=fieldEffects(cell);
- return describeCombination(isIce(cell)?{...effects,movement:'ice'}:effects);
+ const effects=activeEffects(combinationById(fieldCombination(cell)!.id),cell.ice);
+ return [describeCombination(isIce(cell)?{...effects,movement:'ice'}:effects),timingRules(effects)].filter(Boolean).join(' ');
 }

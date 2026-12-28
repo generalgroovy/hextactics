@@ -1,6 +1,6 @@
 /** Player-facing marks on the board, HUD and roster. Never mutate the battle. */
 import {fieldCombination,isCellSolid,isIce,type SimCell} from './tactics-v16.ts';
-import {combinationById} from './combinations-v16.ts';
+import {combinationById} from './element-rules.ts';
 import {towerRule} from './tower-elements.ts';
 import type {FieldRegion} from './element-clarity-v22.ts';
 import {surfacePoint} from './battlefield-geometry.ts';
@@ -22,12 +22,12 @@ type Stamp=keyof typeof groundColors;
 export type GroundNote={id:string;name:string;rule:string;stamp:Stamp;color:string;rounds?:number};
 const base:Record<string,[string,string,Stamp]>={
  fire:['Embers','−1 HP after pushes','fire'],
- water:['Flood','2 move in or out · Wet','water'],
- ice:['Ice','Slide to the far edge','ice'],
- earth:['Rough','2 move in or out','earth'],
+ water:['Flood','2 move · Wet · move while Wet +1 HP','water'],
+ ice:['Ice','Slide · stay on ice −1 HP','ice'],
+ earth:['Rough','2 move · Guard in place +1 HP','earth'],
  air:['Current','Start here for +1 move','air'],
- light:['Radiance','Clarity blocks control','light'],
- dark:['Gloom','Wither reduces healing','dark']
+ light:['Radiance','Clarity · after control +1 HP','light'],
+ dark:['Gloom','Wither · already Withered −1 HP','dark']
 };
 const natural:Record<string,[string,string,Stamp]>={
  plain:['Meadow','','plain'],earth:['High ground','Earth base','earth'],water:['Shallows','Water base · normal movement','water'],
@@ -36,7 +36,7 @@ const natural:Record<string,[string,string,Stamp]>={
 export function fieldNote(id:string,tower=true):GroundNote{
  const mix=combinationById(id),m=mix?.mechanics;
  const stamp:Stamp=m?.movement==='ice'?'ice':m?.movement==='flood'?'water':id==='steam'?'steam':
-  m?.hazard||id==='backdraft'?'fire':m?.heal?'heal':m?.cover||m?.damageScale?'cover':
+  m?.hazard||id==='backdraft'?'fire':m?.exposure==='decay'?'dark':m?.heal?'heal':m?.cover||m?.damageScale?'cover':
   m?.movement==='rough'?'earth':m?.movement==='current'?'air':mix?.elements.includes('dark')?'dark':
   mix?.elements.includes('light')?'light':mix?.elements[0]??'plain';
  const [name,rule,key]=base[id]??[mix?.name??id,tower?towerRule(id):mix?.shortRule??'',stamp];

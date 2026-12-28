@@ -99,12 +99,12 @@ Ranks **2 and 5** each add one hex to nonzero reach. Rank 2 also discounts ordin
 | --- | --- | --- | --- | --- | --- |
 | <a name="water-jet"></a>**Water Jet**<br>Water | 1 | 2 / 2 | 0 | 4 · Burst 19 | All −3/2/1 HP · All gain Wet (3/2/1) |
 | <a name="cleansing-tide"></a>**Cleansing Tide**<br>Water | 1 | 2 / 3 | 1 | 4 · Burst 19 | Cleanse allies · Allies +3/2/1 HP · Allies gain Wet (3/2/1) |
-| <a name="tidal-surge"></a>**Tidal Surge**<br>Water | 2 | 3 / 3 | 2 | 5 · Fan 7 | All −1 HP · All gain Wet (3/2/1) · Push 1 from caster |
-| <a name="undertow"></a>**Undertow**<br>Water | 2 | 3 / 2 | 1 | 5 · 1 hex | All −2 HP · All gain Wet (2) · Pull 1 toward caster |
+| <a name="tidal-surge"></a>**Tidal Surge**<br>Water | 2 | 3 / 3 | 2 | 5 · Fan 7 | All −1 HP · All gain Wet (3/2/1) · Push 1 (2 vs Wet) from caster |
+| <a name="undertow"></a>**Undertow**<br>Water | 2 | 3 / 2 | 1 | 5 · 1 hex | All −2 HP · All gain Wet (2) · Pull 1 (2 vs Wet) toward caster |
 | <a name="frostbite"></a>**Frostbite**<br>Ice | 3 | 2 / 1 | 1 | 5 · Burst 19 | All −3/2/1 HP · All gain Chilled (1/1/–) · Freeze pure Water |
 | <a name="deep-freeze"></a>**Deep Freeze**<br>Ice | 4 | 3 / 3 | 2 | 5 · Burst 19 | All −3/2/1 HP · +2/2/1 damage vs Wet · All gain Rooted (1/1/–) · Freeze pure Water |
 | <a name="snowmelt"></a>**Snowmelt**<br>Ice | 5 | 2 / 4 | 3 | 6 · Burst 37 | Cleanse allies · Allies +3/2/1 HP · Allies gain Wet (4/3/1) |
-| <a name="meltwater-vortex"></a>**Meltwater Vortex**<br>Ice | 6 | 3 / 4 | 3 | 6 · Ring 18 | All −3 HP · All gain Wet (3) · Pull 1 toward centre |
+| <a name="meltwater-vortex"></a>**Meltwater Vortex**<br>Ice | 6 | 3 / 4 | 3 | 6 · Ring 18 | All −3 HP · All gain Wet (3) · Pull 1 (2 vs Wet) toward centre |
 
 ### Water signatures
 
@@ -112,7 +112,7 @@ Ranks **2 and 5** each add one hex to nonzero reach. Rank 2 also discounts ordin
 | --- | --- | --- | --- | --- | --- |
 | <a name="current-anchor"></a>**Current Anchor**<br>[Oh Tipi](champions.md#oh-tipi) | 3 | 2 / 3 | 3 | 5 · Burst 19 | Allies +4/3/1 HP · Allies gain Wet (3/2/1), Anchored (3/2/1) |
 | <a name="sheltered-sap"></a>**Sheltered Sap**<br>[Leaf the Hidden](champions.md#leaf-the-hidden) | 3 | 2 / 3 | 3 | Self · 1 hex | Cleanse self · Self +4 HP · Self gains Ward 1 (1) |
-| <a name="spent-wing-rudder"></a>**Spent-Wing Rudder**<br>[Ha Rekt](champions.md#ha-rekt) | 3 | 3 / 3 | 3 | 5 · Ring 12 | All −2 HP · Pull 1 toward centre · Self gains Haste (1) |
+| <a name="spent-wing-rudder"></a>**Spent-Wing Rudder**<br>[Ha Rekt](champions.md#ha-rekt) | 3 | 3 / 3 | 3 | 5 · Ring 12 | All −2 HP · Pull 1 (2 vs Wet) toward centre · Self gains Haste (1) |
 | <a name="measured-exit"></a>**Measured Exit**<br>[Jan Wicked](champions.md#jan-wicked) | 3 | 3 / 3 | 3 | 5 · Burst 19 | All −4/3/1 HP · All gain Wet (3/2/1) · Self gains Ward 2 (1) |
 | <a name="last-ember-step"></a>**Last Ember Step**<br>[Juul I Yaina](champions.md#juul-i-yaina) | 3 | 3 / 3 | 3 | 5 · Burst 19 | All −3/2/1 HP · All gain Wet (3/2/1) · Push 2 from caster |
 | <a name="landing-dew"></a>**Landing Dew**<br>[Mifu](champions.md#mifu) | 3 | 2 / 3 | 3 | 5 · Burst 19 | Allies +3/2/1 HP · Allies gain Haste (3/2/1) · Allies +1 Flux |
@@ -133,7 +133,7 @@ Ranks **2 and 5** each add one hex to nonzero reach. Rank 2 also discounts ordin
 | <a name="warm-spring"></a>**Warm Spring**<br>[Kettleback](companions.md#kettleback) | 6 | 2 / 4 | 3 | 3 · Burst 19 | Allies +4/3/1 HP · Allies gain Ward 1 (4/3/1)<br>Leaves [Hot Spring](fields.md#hot-spring) |
 | <a name="soot-wash"></a>**Soot Wash**<br>[Smudge](companions.md#smudge) | 6 | 3 / 4 | 3 | 4 · Burst 19 | All −4/3/1 HP · Cleanse allies · Steal up to 1 Flux per rival<br>Leaves [Scaldshade](fields.md#scaldshade) |
 | <a name="peat-channel"></a>**Peat Channel**<br>[Dapple](companions.md#dapple) | 6 | 2 / 4 | 3 | 4 · Burst 19 | All gain Wither (4/3/1) · Pull 2 toward caster<br>Leaves [Gravewater](fields.md#gravewater) |
-| <a name="mist-coil"></a>**Mist Coil**<br>[Velvet](companions.md#velvet) | 6 | 3 / 4 | 3 | 5 · Burst 19 | All −4/3/1 HP · All gain Blind (1/1/–) · Pull 1 toward caster<br>Leaves [Rimeveil](fields.md#rimeveil) |
+| <a name="mist-coil"></a>**Mist Coil**<br>[Velvet](companions.md#velvet) | 6 | 3 / 4 | 3 | 5 · Burst 19 | All −4/3/1 HP · All gain Blind (1/1/–) · Pull 1 (2 vs Wet) toward caster<br>Leaves [Rimeveil](fields.md#rimeveil) |
 | <a name="turning-rain"></a>**Turning Rain**<br>[Sunshower](companions.md#sunshower) | 6 | 2 / 5 | 3 | 5 · Line | Cleanse allies · Allies gain Wet (4/3/1)<br>Leaves [Stormglass](fields.md#stormglass) |
 | <a name="aurora-ribbon"></a>**Aurora Ribbon**<br>[Prism](companions.md#prism) | 6 | 3 / 5 | 3 | 5 · Line | Rivals −3 HP · Allies gain Clarity (4/3/1)<br>Leaves [Mooncurrent](fields.md#mooncurrent) |
 
@@ -149,7 +149,7 @@ Ranks **2 and 5** each add one hex to nonzero reach. Rank 2 also discounts ordin
 | <a name="stoneheart"></a>**Stoneheart**<br>Earth | 2 | 2 / 2 | 1 | 5 · Burst 19 | Allies +3/2/1 HP · Allies gain Anchored (3/2/1), Ward 1 (3/2/1) |
 | <a name="steel-shard"></a>**Steel Shard**<br>Metal | 3 | 3 / 3 | 1 | 5 · 1 hex | All −4 HP piercing · Remove barriers |
 | <a name="iron-rampart"></a>**Iron Rampart**<br>Metal | 4 | 2 / 3 | 2 | 5 · Wall 5 | Raise barriers |
-| <a name="iron-fault"></a>**Iron Fault**<br>Metal | 5 | 3 / 3 | 2 | 7 · Line | All −3 HP · Push 1 from caster |
+| <a name="iron-fault"></a>**Iron Fault**<br>Metal | 5 | 3 / 3 | 2 | 7 · Line | All −3 HP · Push 1 (2 vs Concussed) from caster |
 | <a name="iron-quake"></a>**Iron Quake**<br>Metal | 6 | 3 / 4 | 3 | 6 · Burst 37 | All −4/3/1 HP · All gain Concussed (1/1/–) |
 
 ### Earth signatures
@@ -158,13 +158,13 @@ Ranks **2 and 5** each add one hex to nonzero reach. Rank 2 also discounts ordin
 | --- | --- | --- | --- | --- | --- |
 | <a name="mason-s-stance"></a>**Mason's Stance**<br>[Treevor the Mason](champions.md#treevor-the-mason) | 3 | 2 / 3 | 3 | 5 · Wall 5 | Allies gain Ward 3 (1), Anchored (1) · Raise barriers |
 | <a name="cornered-bound"></a>**Cornered Bound**<br>[Oll' I](champions.md#oll-i) | 3 | 2 / 3 | 3 | Self · 1 hex | Self +4 HP · Self gains Haste (1), Wither (2) |
-| <a name="counterweight"></a>**Counterweight**<br>[Dr. Apex](champions.md#dr-apex) | 3 | 3 / 3 | 3 | 5 · Burst 19 | All −3/2/1 HP · All gain Concussed (1/1/–) · Pull 1 toward caster · Self gains Anchored (1) |
-| <a name="grounded-reprise"></a>**Grounded Reprise**<br>[Hesus Christo](champions.md#hesus-christo) | 3 | 3 / 3 | 3 | 5 · Fan 5 | All −3 HP · Push 1 from caster |
+| <a name="counterweight"></a>**Counterweight**<br>[Dr. Apex](champions.md#dr-apex) | 3 | 3 / 3 | 3 | 5 · Burst 19 | All −3/2/1 HP · All gain Concussed (1/1/–) · Pull 1 (2 vs Concussed) toward caster · Self gains Anchored (1) |
+| <a name="grounded-reprise"></a>**Grounded Reprise**<br>[Hesus Christo](champions.md#hesus-christo) | 3 | 3 / 3 | 3 | 5 · Fan 5 | All −3 HP · Push 1 (2 vs Concussed) from caster |
 | <a name="second-breath"></a>**Second Breath**<br>[Grimm Bow](champions.md#grimm-bow) | 3 | 2 / 3 | 3 | Self · 1 hex | Self +3 HP · Self gains Haste (2), Anchored (1) |
 | <a name="low-bellows"></a>**Low Bellows**<br>[Biggy Bob](champions.md#biggy-bob) | 3 | 3 / 3 | 3 | 6 · Line | All −2 HP · All gain Concussed (1) · Self gains Ward 1 (1) |
 | <a name="open-lane-charge"></a>**Open-Lane Charge**<br>[Ba Djoh](champions.md#ba-djoh) | 3 | 3 / 3 | 3 | 6 · Line | All −2 HP · Push 2 from caster |
 | <a name="set-the-anvil"></a>**Set the Anvil**<br>[Don Doko Don](champions.md#don-doko-don) | 3 | 2 / 3 | 3 | 5 · Burst 19 | Cleanse allies · Allies +3/2/1 HP · Allies gain Ward 3 (3/2/1) |
-| <a name="unbroken-bearing"></a>**Unbroken Bearing**<br>[Joh Haynes](champions.md#joh-haynes) | 3 | 3 / 3 | 3 | Self · Ring 6 | All −2 HP · Push 1 from centre · Self gains Anchored (2) |
+| <a name="unbroken-bearing"></a>**Unbroken Bearing**<br>[Joh Haynes](champions.md#joh-haynes) | 3 | 3 / 3 | 3 | Self · Ring 6 | All −2 HP · Push 1 (2 vs Concussed) from centre · Self gains Anchored (2) |
 | <a name="quiet-facet"></a>**Quiet Facet**<br>[H. Lenee](champions.md#h-lenee) | 3 | 3 / 3 | 3 | 5 · Burst 19 | All −4/3/1 HP piercing · Self gains Ward 1 (1) |
 | <a name="moonveil"></a>**Moonveil**<br>[Muun Sheyn](champions.md#muun-sheyn) | 3 | 3 / 3 | 3 | 3 · Burst 19 | Rivals −3/2/1 HP · Allies gain Ward 2 (3/2/1) |
 
@@ -176,14 +176,14 @@ Ranks **2 and 5** each add one hex to nonzero reach. Rank 2 also discounts ordin
 | <a name="burr-snare"></a>**Burr Snare**<br>[Burrpaw](companions.md#burrpaw) | 2 | 3 / 2 | 2 | 3 · Burst 19 | All −2/1/1 HP · All gain Rooted (1/1/–) · Self gains Anchored (1) |
 | <a name="cairn-tackle"></a>**Cairn Tackle**<br>[Cairnback](companions.md#cairnback) | 4 | 3 / 3 | 2 | 3 · Burst 19 | All −3/2/1 HP · Push 2 from caster · Remove barriers |
 | <a name="root-nest"></a>**Root Nest**<br>[Rootspring](companions.md#rootspring) | 4 | 2 / 3 | 2 | 3 · Burst 19 | Allies +3/2/1 HP · Allies gain Anchored (4/3/1), Ward 2 (4/3/1) |
-| <a name="mud-bank"></a>**Mud Bank**<br>[Mossback](companions.md#mossback) | 4 | 2 / 4 | 2 | 3 · Burst 19 | Allies gain Anchored (4/3/1) · Push 1 from caster<br>Leaves [Quagmire](fields.md#quagmire) |
+| <a name="mud-bank"></a>**Mud Bank**<br>[Mossback](companions.md#mossback) | 4 | 2 / 4 | 2 | 3 · Burst 19 | Allies gain Anchored (4/3/1) · Push 1 (2 vs Concussed) from caster<br>Leaves [Quagmire](fields.md#quagmire) |
 | <a name="crystal-arch"></a>**Crystal Arch**<br>[Facet](companions.md#facet) | 4 | 2 / 4 | 2 | 3 · Wall 3 | Raise barriers<br>Leaves [Crystal Prism](fields.md#crystal-prism) |
 | <a name="flint-antler"></a>**Flint Antler**<br>[Flintstag](companions.md#flintstag) | 6 | 3 / 4 | 3 | 6 · Line | All −3 HP piercing · +1 damage vs wounded |
 | <a name="coil-gate"></a>**Coil Gate**<br>[Ironcoil](companions.md#ironcoil) | 6 | 2 / 4 | 3 | 5 · Wall 3 | Raise barriers · Self gains Anchored (2) |
-| <a name="cinder-rattle"></a>**Cinder Rattle**<br>[Rattle](companions.md#rattle) | 6 | 3 / 4 | 3 | 4 · Fan 3 | All −3 HP · Push 1 from caster · Self −1 HP<br>Leaves [Glasswind](fields.md#glasswind) |
-| <a name="reed-passage"></a>**Reed Passage**<br>[Bracken](companions.md#bracken) | 6 | 2 / 4 | 3 | 5 · Line | Allies gain Anchored (4/3/1) · Push 1 from caster<br>Leaves [Siltstream](fields.md#siltstream) |
+| <a name="cinder-rattle"></a>**Cinder Rattle**<br>[Rattle](companions.md#rattle) | 6 | 3 / 4 | 3 | 4 · Fan 3 | All −3 HP · Push 1 (2 vs Concussed) from caster · Self −1 HP<br>Leaves [Glasswind](fields.md#glasswind) |
+| <a name="reed-passage"></a>**Reed Passage**<br>[Bracken](companions.md#bracken) | 6 | 2 / 4 | 3 | 5 · Line | Allies gain Anchored (4/3/1) · Push 1 (2 vs Concussed) from caster<br>Leaves [Siltstream](fields.md#siltstream) |
 | <a name="reed-chord"></a>**Reed Chord**<br>[Chime](companions.md#chime) | 6 | 2 / 4 | 3 | 5 · Burst 19 | Allies gain Clarity (4/3/1), Haste (4/3/1) · Allies +3 Flux<br>Leaves [Sungrass](fields.md#sungrass) |
-| <a name="dust-door"></a>**Dust Door**<br>[Burrow](companions.md#burrow) | 6 | 2 / 4 | 3 | 4 · Fan 3 | All gain Concussed (1) · Push 1 from caster<br>Leaves [Dustveil](fields.md#dustveil) |
+| <a name="dust-door"></a>**Dust Door**<br>[Burrow](companions.md#burrow) | 6 | 2 / 4 | 3 | 4 · Fan 3 | All gain Concussed (1) · Push 1 (2 vs Concussed) from caster<br>Leaves [Dustveil](fields.md#dustveil) |
 | <a name="seed-shelter"></a>**Seed Shelter**<br>[Hollowbell](companions.md#hollowbell) | 6 | 2 / 4 | 3 | 4 · Burst 19 | Allies +4/3/1 HP · Allies gain Ward 1 (3/2/1)<br>Leaves [Tombglass](fields.md#tombglass) |
 | <a name="bog-kiln"></a>**Bog Kiln**<br>[Crock](companions.md#crock) | 6 | 2 / 5 | 3 | 4 · Wall 3 | Raise barriers<br>Leaves [Obsidian Mire](fields.md#obsidian-mire) |
 | <a name="glass-scatter"></a>**Glass Scatter**<br>[Corona](companions.md#corona) | 6 | 3 / 5 | 3 | 5 · Fan 3 | All −3 HP piercing · Self −1 HP<br>Leaves [Brass Canopy](fields.md#brass-canopy) |

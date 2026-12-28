@@ -12,6 +12,8 @@
  & .hx-mix-tools,& .hx-mix-title,& .hx-mix-shift{display:flex;align-items:center;gap:12px}
  & .hx-mix-tools>span{color:#bdcfcc}
  & .hx-mix-tools button{margin-left:auto}
+ & .hx-frost-switch{margin-left:auto;display:inline-flex;gap:7px;align-items:center;font:inherit;color:#c5f3ff;background:#1e3c46;border:2px solid #609aac;border-radius:4px;padding:8px 12px;cursor:pointer}
+ & .hx-frost-switch:is(:hover,:focus-visible){color:#ffe194;border-color:currentColor}
  & .hx-mix-inputs{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:7px;margin:12px 0}
  & .hx-mix-inputs button,& .hx-mix-tools button{
   display:flex;flex-direction:column;justify-content:center;align-items:center;
@@ -25,8 +27,12 @@
  & .hx-mix-title{margin:0 0 7px}
  & .hx-mix-title h3{margin:0 0 5px;color:#ffe194;font:700 1.4em/1.1 var(--readable)}
  & .hx-mix-title small{color:#afc7c9;font-size:.82em}
- & .hx-mix-title>div>div{display:flex;gap:7px}
- & .hx-mix-outcome>strong{font-size:1.13em}
+ & .hx-mix-parts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px 10px;margin:12px 0}
+ & .hx-mix-parts:is([data-count='2'],[data-count='4']){grid-template-columns:repeat(2,minmax(0,1fr))}
+ & .hx-mix-parts>div{display:flex;align-items:center;gap:10px;padding:7px 10px;background:#1e3c46;border-radius:4px}
+ & .hx-mix-parts>div>div{display:grid;gap:1px;line-height:1.16}
+ & .hx-mix-parts>div>div>span{font-size:.94em;color:#e4efea}
+ & .hx-mix-title strong{font-size:1.13em}
  & .hx-mix-outcome p{display:grid;grid-template-columns:82px 1fr;gap:5px;margin:10px 0;color:#eaf1e4;font:inherit}
  & .hx-mix-outcome p>b{color:#92e3c3}
  & .hx-mix-shift{gap:7px;background:#203d46;color:#dfe9df;padding:9px;margin:12px 0 0}
@@ -43,7 +49,7 @@ body dialog.cr-dialog[data-mixing=true][open]{
  width:min(960px,94vw)!important;max-width:min(960px,94vw)!important;inset:0!important;margin:auto!important;background:#142b34!important;grid-template-rows:auto minmax(0,1fr)!important;
  & .cr-dialog-head .hx-guide-mix~.hx-guide-switch{margin-left:0!important}
  & .hx-mix-table .hx-keyword[data-ink]{color:var(--bright)!important}
- & .hx-mix-table .hx-mix-outcome>strong{font:700 clamp(18px,1.35vw,22px)/1.32 var(--readable)}
+ & .hx-mix-table .hx-mix-title strong{font:700 clamp(18px,1.35vw,22px)/1.32 var(--readable)}
  & .hx-mix-table .hx-mix-title h3{font-weight:bold;font-size:1.28em}
  & .hx-mix-table .hx-mix-outcome {min-height:206px}
  & .hx-mix-table .hx-mix-shift {display:flex;flex-wrap:wrap}

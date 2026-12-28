@@ -6,7 +6,7 @@ import {createSharedTowerBattle} from '../lib/tower-shared-battle-v23.ts';
 import {towerPreviewRules} from '../lib/tower-preview-v45.ts';
 import {targetImpactPreview} from '../lib/target-impact-v41.ts';
 import {fieldChanges} from '../lib/field-change-v44.ts';
-import {REACTIONS,combinationFor} from '../lib/combinations-v16.ts';
+import {REACTIONS,combinationFor} from '../lib/element-rules.ts';
 import {fieldAnswer,fieldCounter,fieldHint,towerRule,towerEffects} from '../lib/tower-elements.ts';
 import {staminaProfile} from '../lib/tower-stamina.ts';
 
@@ -47,7 +47,7 @@ test('all 57 mixtures resolve in any order, with distinct effects, a response an
   tile.well=false;
   g.units[0].hp=4;g.units[0].flux=0;
   const after=A.resolveRound(g,[idle,idle]);
-  const final=after.units[0],expected=4+(fx.heal??0)-Number(fx.hazard==='always');
+  const final=after.units[0],expected=4+(fx.heal??0)-Number(fx.hazard==='always'||fx.exposure==='cold');
   assert.equal(final.hp,expected,recipe.id);
   assert.equal(final.flux,3+(fx.flux??0),recipe.id);
   for(const s of fx.statuses??[])assert.equal(final.statuses[s.id]?.turns,s.turns,recipe.id);

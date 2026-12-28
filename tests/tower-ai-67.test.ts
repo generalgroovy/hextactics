@@ -39,6 +39,9 @@ test('two casters finish a wounded opponent and attack a second target instead o
 test('a third caster redirects a redundant hit while an earlier ruleset can use it for a knockout',()=>{
  const s=arena(['oh_tipi','s_wayne'],['steezo','haara','steezo']),[a,b,c,d,e]=s.units;
  place(s,a,-2,0);place(s,b,-2,4);
+ // Rooted fixes the targets for this focus-fire test. Wither cancels the
+ // new Light recovery so the two-hit cap can be measured in isolation.
+ for(const u of [a,b])u.statuses.wither={turns:1,power:1};
  s.cells.find(p=>p.q===b.q&&p.r===b.r)!.biome='forest';
  place(s,c,2,0,'radiant_bolt');place(s,d,2,1,'radiant_bolt');place(s,e,1,1,'radiant_bolt');
  assert.deepEqual(play(s).health.slice(0,2),[1,6]);

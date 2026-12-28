@@ -1,3 +1,4 @@
+import {fieldHealing} from './element-rules.ts';
 import {spellAtCell} from './spell-profile-v42.ts';
 import type {Point,SimCell,SimUnit,Spell} from './tactics-v20.ts';
 import type {ProjectileClash} from './projectile-interception-v20.ts';
@@ -10,7 +11,7 @@ type Rules={
  damage:(cell:SimCell,victim:SimUnit,spells:readonly Spell[],guard:boolean)=>number;
  fieldValue:(cell:SimCell,unit:SimUnit,origin:Point,previous:SimCell,includeHealing:boolean)=>number;
  healing:(unit:SimUnit,amount:number,cleanse:boolean)=>number;
- effects:(cell:SimCell)=>import('./combinations-v16.ts').CombinationMechanics;
+ effects:(cell:SimCell)=>import('./element-rules.ts').CombinationMechanics;
 };
 const same=(left:Point,right:Point)=>left.q===right.q&&left.r===right.r;
 /** Value the actual shared field against the previous draft, including the
@@ -43,7 +44,7 @@ export function alliedClashValue(input:{cells:SimCell[];allies:SimUnit[];enemies
   score+=(allied?1:-1)*fieldDelta;
   const statusValue=(spells:Spell[],effects:ReturnType<Rules['effects']>)=>spells.reduce((sum,spell,index)=>sum+harmfulStatusValue(unit,spell,effects,spells.slice(0,index)),0);
   score+=(allied?-1:1)*(statusValue(following,next.effects)-statusValue(prior,old.effects));
-  const recovery=(result:ReturnType<typeof before>)=>rules.healing(unit,(allied?result.arrivals.reduce((sum,cast)=>sum+cast.spell.heal,0):0)+(result.effects.heal??0),Boolean(result.effects.cleanse||allied&&result.arrivals.some(cast=>cast.spell.cleanse)));
+  const recovery=(result:ReturnType<typeof before>)=>rules.healing(unit,(allied?result.arrivals.reduce((sum,cast)=>sum+cast.spell.heal,0):0)+fieldHealing(result.effects,origin,unit,input.guards.has(unit.id)),Boolean(result.effects.cleanse||allied&&result.arrivals.some(cast=>cast.spell.cleanse)));
   score+=(allied?1:-1)*(recovery(next)-recovery(old))*3;
  }
  return score;

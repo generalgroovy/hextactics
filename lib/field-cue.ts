@@ -1,3 +1,4 @@
+import {timingCue} from './element-rules.ts';
 import {fieldCombination, fieldEffects, previewField, STATUS_DEFINITIONS, surfaceTraits, type Element, type SimCell, type Spell} from './tactics-v18.ts';
 
 // Keep the short rule identical in the pair picker and under the battlefield.
@@ -20,7 +21,7 @@ export function fieldCue(cell:SimCell){
       const name=STATUS_DEFINITIONS.find(s=>s.id===status.id)?.name??status.id;
       return name+(status.power?' '+status.power:'')+(status.turns>1?' for '+status.turns+' turns':'');
     }),
-    fx.consume?'One turn':'',
+    timingCue(fx),fx.consume?'One turn':'',
   ].filter(Boolean);
   return {name:ice?'Ice':field.name, color:ice?'#aedff7':field.color, rule:lines.join(' · ')||field.shortRule,
     detail:ice?surfaceTraits(cell).map(t=>t.description).join(' '):field.description};

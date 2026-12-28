@@ -1,6 +1,6 @@
 import {useState} from 'react';
-import {combinationById,combinationFor,ELEMENT_ORDER,type CombinationDefinition} from '../../lib/combinations-v16';
-import {fieldAnswer,fieldCounter,fieldHint,towerRule} from '../../lib/tower-elements';
+import {ingredients,combinationById,combinationFor,ELEMENT_ORDER,type CombinationDefinition} from '../../lib/element-rules';
+import {basePlays,towerExtra,fieldAnswer,fieldCounter,fieldHint,towerRule} from '../../lib/tower-elements';
 import {reactionFamily,REACTION_MOTIFS} from '../../lib/reaction-presentation-v44';
 import {referenceMixtureTactics} from '../../lib/combat-reference';
 import type {Element} from '../../lib/game';
@@ -47,21 +47,24 @@ export function MixSignal({field,before}:{field:string;before?:string}){
 }
 
 export function MixTable({initial}:{initial?:string}){
- const [base,setBase]=useState<readonly Element[]>(combinationById(initial||'')?.elements??['fire','water']);
+ const [base,setBase]=useState<readonly Element[]>(combinationById(initial==='ice'?'water':initial||'')?.elements??['fire','water']);
  const [hover,setHover]=useState<Element>();
+ const [frost,setFrost]=useState(initial==='ice');
  const change=(e:Element)=>base.includes(e)?base.filter(x=>x!==e):[...base,e];
  const chosen=combinationFor(base),preview=hover?combinationFor(change(hover)):chosen;
  const answer=preview&&fieldAnswer(preview);
+ const water=preview?.id==='water',frozen=water&&frost;
+ const bonus=preview&&(preview.elements.length===1?towerRule(frozen?'ice':preview.id):towerExtra(preview.id));
  return <section className="hx-mix-table" aria-label="Try a mixture">
   <div className="hx-mix-tools">
-   <strong>Mix elements</strong><span>Adding an element replaces the old effect.</span>
-   <button type="button" onClick={()=>{setBase([]);setHover(undefined)}}>Clear</button>
+   <strong>Mix elements</strong><span>Hover to try a change. Click to keep it.</span>
+   <button type="button" onClick={()=>{setBase([]);setFrost(false);setHover(undefined)}}>Clear</button>
   </div>
   <div className="hx-mix-inputs" onPointerLeave={()=>setHover(undefined)}>
    {ELEMENT_ORDER.map(e=>{
     const checked=base.includes(e),next=combinationFor(change(e));
     return <button type="button" key={e} aria-pressed={checked} onPointerEnter={()=>setHover(e)}
-      onFocus={()=>setHover(e)} onBlur={()=>setHover(undefined)} onClick={()=>{setBase(change(e));setHover(undefined)}}>
+      onFocus={()=>setHover(e)} onBlur={()=>setHover(undefined)} onClick={()=>{setBase(change(e));if(e==='water')setFrost(false);setHover(undefined)}}>
       <ElementIcon element={e} size={36}/>
       <strong>{checked?'✓ ':''}{e[0].toUpperCase()+e.slice(1)}</strong>
       <span>{checked?'Remove':next?.name}</span>
@@ -69,12 +72,17 @@ export function MixTable({initial}:{initial?:string}){
    })}
   </div>
   <div className="hx-mix-outcome" aria-live="polite">
-   {preview?<><div className="hx-mix-title"><Seal mix={preview}/><div>
-    <h3>{hover&&chosen&&<small>{chosen.name} → </small>}{preview.name}</h3>
-    <div>{preview.elements.map(e=><ElementIcon key={e} element={e} size={24}/>)}</div>
-   </div></div><strong>{ink(towerRule(preview.id))}</strong>
+   {preview?<><div className="hx-mix-title">{frozen?<ElementIcon element="water" advanced size={46}/>:<Seal mix={preview}/>}<div>
+    <h3>{hover&&chosen&&<small>{chosen.name} → </small>}{frozen?'Ice':preview.name}</h3>
+    {bonus&&<strong>{ink(bonus)}</strong>}
+   </div>{water&&<button type="button" className="hx-frost-switch" onClick={()=>setFrost(v=>!v)}><ElementIcon element="water" advanced={!frozen} size={22}/>{frozen?'Show Flood':'Show Ice'}</button>}</div>
+   {preview.elements.length>1&&<div className="hx-mix-parts" data-count={preview.elements.length}>
+    {ingredients(preview.id).map(({element,label})=><div key={element}>
+     <ElementIcon element={element} size={28}/><div><b>{ink(element[0].toUpperCase()+element.slice(1))}</b><span>{ink(label)}</span></div>
+    </div>)}
+   </div>}
    {preview.elements.length>1?<><p><b>Use</b><span>{ink(referenceMixtureTactics(preview).pressure)}</span></p>
-    <p><b>Counter</b><span>{ink(fieldCounter(preview.id))}</span></p></>:<p>{ink(preview.description)}</p>}
+    <p><b>Counter</b><span>{ink(fieldCounter(preview.id))}</span></p></>:<p><b>Use</b><span>{ink(frozen?'Fresh ice is safe. Slide to the far edge. Finish on your starting ice hex and lose 1 HP.':basePlays[preview.elements[0]])}</span></p>}
    {answer&&<div className="hx-mix-shift"><ElementIcon element={answer.element} size={25}/> Add {answer.element} → <b>{answer.mix.name}</b> · <span>{ink(towerRule(answer.mix.id))}</span></div>}
    </>:<span>Choose an element.</span>}
   </div>

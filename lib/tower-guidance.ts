@@ -145,10 +145,10 @@ export function surfaceLine(cell:SimCell):[string,string]|undefined{
  if(cell.biome==='ruins'||cell.barrier)return ['Wall','Blocks movement and sight'];
  const mix=fieldCombination(cell);
  if(mix&&mix.elements.length>1)return [mix.name,fieldDescription(mix.id)??mix.shortRule];
- if(isIce(cell))return ['Ice','Slide to the far edge'];
- if(isFlooded(cell))return ['Flood','2 movement to enter or leave'];
+ if(isIce(cell))return ['Ice',towerRule('ice')];
+ if(isFlooded(cell))return ['Flood','2 move · Wet · move while Wet +1 HP'];
  const trait=surfaceTraits(cell)[0];
- if(trait)return [trait.name,({rough:'2 movement to enter or leave',current:'Start here for +1 movement',embers:'End here and take 1 damage',gloom:'Healing reduced by 1',radiance:'Blocks control effects'} as Record<string,string>)[trait.id]??trait.description.split('.')[0]];
+ if(trait)return [trait.name,towerRule(cell.terrain)||trait.description.split('.')[0]];
  if(cell.well)return ['Spring','Recover extra Flux here'];
  if(cell.height)return ['High ground','+1 reach against lower targets'];
  if(terrainCover(cell))return ['Cover','Absorbs spell damage'];

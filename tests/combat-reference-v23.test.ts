@@ -8,7 +8,7 @@ import {createElement,type ComponentType} from 'react';
 import {renderToStaticMarkup} from 'react-dom/server';
 import ts from 'typescript';
 import {ALL_SPELLS,STATUS_DEFINITIONS,getSpell,getSignature,effectiveSpell,spellCost,spellAccess,spellFootprintDescription} from '../lib/spells-v20.ts';
-import {COMBINATIONS,combinationFor,ELEMENT_ORDER} from '../lib/combinations-v16.ts';
+import {COMBINATIONS,combinationFor,ELEMENT_ORDER} from '../lib/element-rules.ts';
 import {REFERENCE_ELEMENTS,REFERENCE_INTERACTIONS,REFERENCE_STATUSES,REFERENCE_TABS,REFERENCE_GROUND,filterReferenceSpells,filterReferenceInteractions,referenceSpellRow,referenceStatusDetail,referenceMixtureTactics,referenceFormRows,type ReferenceCaster} from '../lib/combat-reference.ts';
 import type {CombatReferenceProps} from '../app/components/CombatReference.tsx';
 import {profileSpell,CURRENT_SPELL_MODEL} from '../lib/spell-profile-v42.ts';

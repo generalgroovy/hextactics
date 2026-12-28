@@ -21,7 +21,7 @@ import { ELEMENTS } from './sim.ts';
 import {formatTile} from './board-labels-v17.ts';
 import {endgameForecast,collapseDamageAt,endgamePositionValue} from './endgame-v18.ts';
 export {endgameForecast,collapseDamageAt,isSafe} from './endgame-v18.ts';
-import {COMBINATIONS,REACTIONS,ELEMENT_ORDER,combinationFor,combinationById,type CombinationDefinition,type CombinationMechanics,type ReactionId} from './combinations-v16.ts';
+import {activeEffects,fieldHealing,forceStrength,hazardHits,hazardName,recoveryName,COMBINATIONS,REACTIONS,ELEMENT_ORDER,combinationFor,combinationById,type CombinationDefinition,type CombinationMechanics,type ReactionId} from './element-rules.ts';
 import {inhabitantPulses,validateInhabitants,getInhabitantSpecies,type Inhabitant} from './inhabitants-v16.ts';
 import {harmfulStatusValue,effectiveHealing,threatensAlly,availableTheft} from './combat-ai-v16.ts';
 import {findProjectileClashes,findLegacyProjectileClashes,interceptionFieldArea,isTravellingProjectile,type Projectile,type ProjectileClash} from './projectile-interception-v20.ts';
@@ -87,11 +87,7 @@ export const reactionsFor = (elements: readonly Element[]): ReactionId[] => {
 /** Natural Earth and Water are ingredients before the first spell, too. */
 export const cellElements = (cell: SimCell): Element[] => [...(cell.elements ?? (ELEMENT_ORDER.includes(cell.terrain as Element) ? [cell.terrain as Element] : combinationById(cell.terrain)?.elements ?? []))];
 export const fieldCombination=(cell:SimCell):CombinationDefinition|undefined=>cell.ttl===undefined?undefined:combinationFor(cellElements(cell));
-export const fieldEffects=(cell:SimCell):Readonly<CombinationMechanics>=>{
-  const field=fieldCombination(cell),effects=field?.mechanics??{};
-  // Frozen Water keeps its sliding route, but a dry ice surface does not soak an occupant.
-  return cell.ice&&field?.id==='water'?{...effects,statuses:effects.statuses?.filter(status=>status.id!=='wet')}:effects;
-};
+export const fieldEffects=(cell:SimCell):Readonly<CombinationMechanics>=>activeEffects(fieldCombination(cell),cell.ice);
 const pureElement = (cell: SimCell, element: Element) => fieldCombination(cell)?.id===element;
 export const isIce = (cell: SimCell): boolean => cell.ice === true;
 export const isFlooded = (cell: SimCell): boolean => fieldEffects(cell).movement==='flood' && !isIce(cell);
@@ -109,13 +105,13 @@ export type SurfaceTrait = { id: 'ice' | 'flood' | 'embers' | 'rough' | 'current
 /** Exact rules shared by inspection, help and the resolver. Base biomes keep their own rules. */
 export function surfaceTraits(cell: SimCell): SurfaceTrait[] {
   const traits: SurfaceTrait[] = [];
-  if (isIce(cell)) traits.push({ id: 'ice', name: 'Ice', description: 'Entering Ice slides straight to the last connected icy hex. The whole slide costs 1 effort; barriers, ruins and the edge stop it. Landing collisions bounce as usual.' });
-  else if (isFlooded(cell)) traits.push({ id: 'flood', name: 'Flood', description: `Entering or leaving costs 2 effort. Does not stack with rough ground, marsh or climbing.${pureElement(cell,'water')?' Liquid Water grants Wet for 1 round and extinguishes Burn.':''}` });
+  if (isIce(cell)) traits.push({ id: 'ice', name: 'Ice', description: 'Entering Ice slides straight to the last connected icy hex. The whole slide costs 1 effort; barriers, ruins and the edge stop it. Finish on the same icy hex you started on and lose 1 HP. Fresh ice is safe.' });
+  else if (isFlooded(cell)) traits.push({ id: 'flood', name: 'Flood', description: `Entering or leaving costs 2 effort. Does not stack with rough ground, marsh or climbing.${pureElement(cell,'water')?' Liquid Water grants Wet for 1 round and extinguishes Burn. Start Wet and move here to heal 1.':''}` });
   if (pureElement(cell, 'fire')) traits.push({ id: 'embers', name: 'Embers', description: 'Hurts the final occupant for 1 after displacement. All environmental hazards together deal at most 1 per round.' });
-  if (fieldEffects(cell).movement==='rough' && !isIce(cell)) traits.push({ id: 'rough', name: 'Rough ground', description: 'Entering or leaving costs 2 effort. Does not stack with flood, marsh or climbing.' });
+  if (fieldEffects(cell).movement==='rough' && !isIce(cell)) traits.push({ id: 'rough', name: 'Rough ground', description: 'Entering or leaving costs 2 effort. Does not stack with flood, marsh or climbing.'+(pureElement(cell,'earth')?' Guard in place to heal 1.':'') });
   if (fieldEffects(cell).movement==='current') traits.push({ id: 'current', name: 'Current', description: 'Starting here grants 1 extra movement effort, without stacking with Haste. Rooted still prevents movement.' });
-  if (pureElement(cell, 'light')) traits.push({ id: 'radiance', name: 'Radiance', description: 'Its occupant gains Clarity, blocking incoming control now and during next planning. Benefits either team.' });
-  if (pureElement(cell, 'dark')) traits.push({ id: 'gloom', name: 'Gloom', description: 'Its occupant gains Wither for next planning, reducing future healing by 1. Affects either team.' });
+  if (pureElement(cell, 'light')) traits.push({ id: 'radiance', name: 'Radiance', description: 'Its occupant gains Clarity, blocking incoming control now and during next planning. Heal 1 if you started Blind, Chilled, Rooted or Concussed.' });
+  if (pureElement(cell, 'dark')) traits.push({ id: 'gloom', name: 'Gloom', description: 'Its occupant gains Wither for next planning, reducing future healing by 1. Finish here already Withered and lose 1 HP unless cleansed.' });
   return traits;
 }
 
@@ -195,8 +191,8 @@ export function volleyDamage(cell:SimCell,victim:SimUnit,spells:readonly Spell[]
 function spellForce(victim:Point,caster:Point,spell:Spell,target:Point):Point {
   if(!spell.push)return {q:0,r:0};
   const centre=forceOrigin(spell,caster,target);
-  const length=distance(victim,centre)||1;
-  return {q:(victim.q-centre.q)/length*spell.push,r:(victim.r-centre.r)/length*spell.push};
+  const length=distance(victim,centre)||1,strength=forceStrength(spell,victim);
+  return {q:(victim.q-centre.q)/length*strength,r:(victim.r-centre.r)/length*strength};
 }
 const addForce=(left:Point,right:Point):Point=>({q:left.q+right.q,r:left.r+right.r});
 export function movementCost(from: SimCell, to: SimCell): number {
@@ -484,7 +480,7 @@ export function resolveRound(state:SimState,plans:TeamPlan[],rules?:ExchangeRule
     const combination=fieldCombination(cell)!;
     if(combination.mechanics.movement!=='ice'&&combination.id!=='water')delete cell.ice;
     if(previous?.id!==combination.id)formedFields.add(key(cell));
-    if(isIce(cell)&&!previouslyIce)emit(next,{kind:'surface',q:cell.q,r:cell.r,terrain:'ice',text:`Ice forms at ${formatTile(cell,state.boardRadius)}: entering slides to the end of its straight icy lane.`});
+    if(isIce(cell)&&!previouslyIce)emit(next,{kind:'surface',q:cell.q,r:cell.r,terrain:'ice',text:`Ice forms at ${formatTile(cell,state.boardRadius)}: slide to the end. Stay on the same icy hex and lose 1 HP.`});
     else if(isFlooded(cell)&&(!previouslyFlooded||previouslyIce))emit(next,{kind:'surface',q:cell.q,r:cell.r,terrain:'water',text:`Water floods ${formatTile(cell,state.boardRadius)}: entering or leaving costs 2 effort.`});
     if(cell.reactions!.length)emit(next,{kind:'reaction',q:cell.q,r:cell.r,terrain:combination.id,elements:[...cell.elements!],text:`${combination.name} forms at ${formatTile(cell,state.boardRadius)}. ${combination.shortRule}.`});
     if(arrivals.some(cast=>cast.spell.dispel))delete cell.barrier;
@@ -525,11 +521,12 @@ export function resolveRound(state:SimState,plans:TeamPlan[],rules?:ExchangeRule
     const recoil = releasedCasts.filter((cast) => cast.caster.id === unit.id).reduce((sum, cast) => sum + (cast.spell.selfDamage ?? 0), 0);
     damages.set(unit.id, spellDamage + burn + recoil);
     if (total > 0) delete next.units.find((entry) => entry.id === unit.id)!.statuses.ward;
-    heals.set(unit.id, friendly.reduce((sum, cast) => sum + cast.spell.heal, 0) + (effects.heal??0));
+    const recovery=fieldHealing(effects,state.units.find(u=>u.id===unit.id)!,unit,unit.guard);
+    heals.set(unit.id, friendly.reduce((sum, cast) => sum + cast.spell.heal, 0) + recovery);
     gains.set(unit.id, friendly.reduce((sum, cast) => sum + (cast.spell.recharge ?? 0), 0)+(effects.flux??0));
     if(hasCombatLedger(state.spellModel)){
       damageSources.set(unit.id,[...harmful.map(cast=>({kind:'spell' as const,unitId:cast.caster.id,spellId:cast.spell.id,amount:hit(cast)})),{kind:'burn',amount:burn},...releasedCasts.filter(cast=>cast.caster.id===unit.id&&cast.spell.selfDamage).map(cast=>({kind:'recoil' as const,unitId:unit.id,spellId:cast.spell.id,amount:cast.spell.selfDamage!}))]);
-      healingSources.set(unit.id,[...friendly.filter(cast=>cast.spell.heal>0).map(cast=>({kind:'spell' as const,unitId:cast.caster.id,spellId:cast.spell.id,amount:cast.spell.heal})),{kind:'field',amount:effects.heal??0}]);
+      healingSources.set(unit.id,[...friendly.filter(cast=>cast.spell.heal>0).map(cast=>({kind:'spell' as const,unitId:cast.caster.id,spellId:cast.spell.id,amount:cast.spell.heal})),{kind:'field',amount:recovery}]);
     }
     for (const cast of harmful) if (!areAllies(snapshot,cast.caster.owner,unit.owner)) {
       if (cast.spell.steal) stealRequests.push({ source: cast.caster.id, victim: unit.id, amount: cast.spell.steal });
@@ -554,7 +551,8 @@ export function resolveRound(state:SimState,plans:TeamPlan[],rules?:ExchangeRule
     const healingDetail=hasCombatLedger(state.spellModel)?combatBreakdown(healingSources.get(unit.id)??[],heal):undefined;
     unit.hp = Math.max(0, Math.min(unit.maxHp, unit.hp + heal - hurt));
     if (hurt||damageDetail?.sources.length) emit(next, { kind: 'damage',...(damageDetail?{breakdown:damageDetail}:{}), unitId: unit.id, owner: unit.owner, q: unit.q, r: unit.r, amount: hurt, ...(criticalDamage.has(unit.id)?{critical:true as const}:{}), text: `${name(unit)} takes ${hurt} damage in the exchange.` });
-    if (heal||healingDetail?.sources.length) emit(next, { kind: 'heal',...(healingDetail?{breakdown:healingDetail}:{}), unitId: unit.id, owner: unit.owner, q: unit.q, r: unit.r, amount: heal, ...(heal>0&&criticalHealing.has(unit.id)?{critical:true as const}:{}), text: `${name(unit)} receives ${heal} healing in the exchange.` });
+    const source=healingDetail?.sources.some(s=>s.kind==='field')?getCell(next,unit.q,unit.r)!.terrain:undefined;
+    if (heal||healingDetail?.sources.length) emit(next, { kind: 'heal',...(source?{terrain:source}:{}),...(healingDetail?{breakdown:healingDetail}:{}), unitId: unit.id, owner: unit.owner, q: unit.q, r: unit.r, amount: heal, ...(heal>0&&criticalHealing.has(unit.id)?{critical:true as const}:{}), text: `${name(unit)} receives ${heal} healing${source?' · '+recoveryName(source):''}.` });
     if (cleansed.has(unit.id)) for (const id of AILMENTS) delete unit.statuses[id];
     const applications = incoming.get(unit.id) ?? [];
     const freshClarity = applications.some((application) => application.id === 'clarity');
@@ -638,10 +636,11 @@ export function resolveRound(state:SimState,plans:TeamPlan[],rules?:ExchangeRule
   for (const unit of sortedUnits(next.units.filter(isAlive))) {
     const cell = getCell(next, unit.q, unit.r)!;
     const effects=fieldEffects(cell),old=state.units.find(previous=>previous.id===unit.id)!;
-    const hurt=effects.hazard==='always'||effects.hazard==='formed'&&formedFields.has(key(cell))||effects.hazard==='moved'&&!same(old,unit);
+    const hurt=hazardHits(effects,old,unit,formedFields.has(key(cell)),!!getCell(state,unit.q,unit.r)?.ice,
+      cleansed.has(unit.id));
     if(hurt&&!impacts.has(unit.id)){
       const combination=fieldCombination(cell)!;
-      unit.hp=Math.max(0,unit.hp-1);emit(next,{kind:'surface',unitId:unit.id,owner:unit.owner,q:unit.q,r:unit.r,amount:1,terrain:combination.id,text:`${combination.name} hurts ${name(unit)} for 1 (environmental cap).`});
+      unit.hp=Math.max(0,unit.hp-1);emit(next,{kind:'surface',unitId:unit.id,owner:unit.owner,q:unit.q,r:unit.r,amount:1,terrain:cell.ice&&combination.id==='water'?'ice':combination.id,text:`${hazardName(effects,combination.name,old,unit)} hurts ${name(unit)} for 1 (environmental cap).`});
     }
   }
   sortedUnits(next.units).forEach((unit) => defeat(next, unit, state));
@@ -710,7 +709,7 @@ export function plannedProjectileClashes(state:SimState,plan:TeamPlan):Projectil
 /** A bounded positional estimate, using the same exact field descriptor as combat. */
 function fieldValue(cell:SimCell,unit:SimUnit,origin:Point=unit,previous?:SimCell,includeHealing=true):number {
   const effects=fieldEffects(cell);
-  let score=(includeHealing?effectiveHealing(unit,effects.heal??0,Boolean(effects.cleanse))*2:0)+(effects.flux??0)*.7+(effects.cover??0)*.6;
+  let score=(includeHealing?effectiveHealing(unit,fieldHealing(effects,{...origin,statuses:unit.statuses},cell),Boolean(effects.cleanse))*2:0)+(effects.flux??0)*.7+(effects.cover??0)*.6;
   if(effects.damageScale)score+=.6;
   if(effects.cleanse)score+=AILMENTS.filter(id=>unit.statuses[id]).length*1.5;
   if(effects.movement==='current')score+=.3;
@@ -724,7 +723,8 @@ function fieldValue(cell:SimCell,unit:SimUnit,origin:Point=unit,previous?:SimCel
     if(status.id==='wet'&&unit.statuses.burn&&!unit.statuses.wet)score+=1.5;
     if(status.id==='haste'||status.id==='clarity'||status.id==='anchored')score+=.4;
   }
-  const hazard=effects.hazard==='always'||effects.hazard==='moved'&&!same(origin,cell)||effects.hazard==='formed'&&fieldCombination(previous??cell)?.id!==fieldCombination(cell)?.id;
+  const hazard=hazardHits(effects,{q:origin.q,r:origin.r,statuses:unit.statuses},cell,
+    fieldCombination(previous??cell)?.id!==fieldCombination(cell)?.id,!!(previous??cell).ice);
   if(hazard)score-=unit.hp<=1?100:3;
   return score;
 }
@@ -920,9 +920,10 @@ export function chooseAIPlan(state: SimState, player: Player): TeamPlan {
           const targetSpell=spellAtCell(spell,target,ally);
           const earlier=priorCasts.filter(cast=>cast.area.some(cell=>same(cell,ally))).map(cast=>spellAtCell(cast.spell,cast.target,ally));
           const prior=priorField(ally),field=resultAt(ally),beforeEffects=fieldEffects(prior),afterEffects=fieldEffects(field);
+          const from=state.units.find(u=>u.id===ally.id)!,braced=ally.id!==unit.id&&orders.some(o=>o.unitId===ally.id&&o.guard);
           const existingHeal=earlier.reduce((sum,cast)=>sum+cast.heal,0),alreadyCleansed=earlier.some(cast=>cast.cleanse);
-          score += (effectiveHealing(ally,existingHeal+targetSpell.heal+(afterEffects.heal??0),Boolean(alreadyCleansed||targetSpell.cleanse||afterEffects.cleanse))
-            -effectiveHealing(ally,existingHeal+(beforeEffects.heal??0),Boolean(alreadyCleansed||beforeEffects.cleanse)))*3;
+          score += (effectiveHealing(ally,existingHeal+targetSpell.heal+fieldHealing(afterEffects,from,ally,braced),Boolean(alreadyCleansed||targetSpell.cleanse||afterEffects.cleanse))
+            -effectiveHealing(ally,existingHeal+fieldHealing(beforeEffects,from,ally,braced),Boolean(alreadyCleansed||beforeEffects.cleanse)))*3;
           if (targetSpell.cleanse) score += AILMENTS.filter((id) => ally.statuses[id]).length * 2;
           if(joint&&targetSpell.recharge){
             const queued=orders.find(other=>other.unitId===ally.id),cost=queued?.spellId?castAvailability(state,ally.id,queued.spellId).cost:ally.id===unit.id?availability.cost:0;

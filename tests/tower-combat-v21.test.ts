@@ -109,11 +109,21 @@ test('frozen Tower keeps point collisions while current Story adds only the new 
  let campaign=createCampaignGame(readCampaignProfile(null),'oh_tipi');campaign.log=[];delete campaign.spellModel;
  const actor=(unit:typeof campaign.units[number]):TowerActor=>({id:unit.id,championId:unit.championId,...(unit.creatureId?{creatureId:unit.creatureId}:{}),displayName:unit.displayName,affinities:{...unit.affinities},loadout:[...unit.loadout],hp:unit.hp,maxHp:unit.maxHp,maxFlux:unit.maxFlux});
  let tower=createTowerBattle({id:'parity',mapId:campaign.mapId,allies:campaign.units.filter(unit=>unit.owner===0).map(actor),enemies:campaign.units.filter(unit=>unit.owner===1).map(actor),learnedSpells:[]});
- const comparable=(state:SimState|typeof campaign)=>{const {rulesVersion,...value}=state;if('tower' in value)delete (value as Partial<SimState>).tower;if('campaign' in value)delete (value as Partial<typeof campaign>).campaign;delete (value as Partial<typeof campaign>).projectileModel;return value;};
+ const comparable=(state:SimState|typeof campaign)=>{const {rulesVersion,...value}=state;if('tower' in value)delete (value as Partial<SimState>).tower;if('campaign' in value)delete (value as Partial<typeof campaign>).campaign;delete (value as Partial<typeof campaign>).projectileModel;
+  // Only normalize the archived "planning round(s)" wording.
+  const normalize=(text:string)=>text.replace(/(\d+) planning round\(s\)/g,(_,n)=>n+' round'+(n==='1'?'':'s'));
+  return {...value,log:value.log.map(normalize),lastResolution:value.lastResolution.map(event=>({...event,text:normalize(event.text)}))};};
  assert.deepEqual(comparable(tower),comparable(campaign));
  let equalExchanges=0,observedContact=false;
- for(let step=0;step<6&&campaign.winner===null;step++){
-  const plans=[chooseCampaignAIPlan(campaign,0),chooseCampaignAIPlan(campaign,1)];
+ // Isolate projectile geometry from balance changes. Keep the real opening
+ // move, a support turn, then two crossing rays that miss by less than a hex.
+ const turns:TeamPlan[][]=[
+  [chooseCampaignAIPlan(campaign,0),chooseCampaignAIPlan(campaign,1)],
+  [{orders:[]},{orders:[{unitId:'1-creature-0',spellId:'tailwind',cast:{q:1,r:1}}]}],
+  [{orders:[{unitId:'0-hero',spellId:'water_jet',cast:{q:-2,r:0}}]},
+   {orders:[{unitId:'1-champion-0',spellId:'water_jet',cast:{q:-3,r:0}}]}],
+ ];
+ for(const plans of turns){
   campaign=resolveCampaignRound(campaign,plans);tower=resolveRound(tower,plans);
   assert.deepEqual(restoreSimState(tower),tower);
   const oldClashes=tower.lastResolution.filter(event=>event.kind==='clash'),currentClashes=campaign.lastResolution.filter(event=>event.kind==='clash');

@@ -1,0 +1,86 @@
+pilot,policy,seed,players,lead,players_cleared,last_floor,battles,turns,longest_battle,rooms_by_floor_and_lane
+impact,rotation,FIRE,1,oh_tipi,0,9,6,39,9,10-1x3w 20-1x4w 30-1x0w 40-1x8w 50-1x9w 61-1x0w 72-1x8w 82-1x0w 90-1x7l
+impact,rotation,FIRE,1,steezo,0,4,3,16,12,10-1x1w 20-1x3w 30-1x0w 40-1x12l
+impact,rotation,FIRE,1,s_wayne,0,4,3,12,6,10-1x2w 21-1x4w 32-1x0w 41-1x6l
+impact,rotation,FIRE,1,treevor_mason,0,7,5,32,11,10-1x3w 20-1x5w 30-1x0w 40-1x5w 50-1x8w 61-1x0w 72-1x11l
+impact,rotation,FIRE,1,red_baron,0,9,6,35,13,10-1x1w 20-1x3w 30-1x0w 40-1x5w 50-1x5w 61-1x0w 72-1x8w 82-1x0w 90-1x13l
+impact,rotation,FIRE,1,oll_i,0,5,4,17,6,10-1x3w 21-1x4w 32-1x0w 41-1x4w 51-1x6l
+impact,rotation,FIRE,1,wa_bidi,0,9,6,36,12,10-1x1w 20-1x3w 30-1x0w 40-1x7w 50-1x7w 61-1x0w 72-1x12w 82-1x0w 90-1x6l
+impact,rotation,FIRE,1,ha_rekt,0,9,6,45,14,10-1x3w 20-1x4w 30-1x0w 40-1x7w 50-1x6w 61-1x0w 72-1x11w 82-1x0w 90-1x14l
+impact,rotation,MOSS,1,oh_tipi,1,9,6,36,10,10-1x3w 20-1x3w 30-1x0w 40-1x7w 50-1x6w 61-1x0w 72-1x7w 82-1x0w 90-1x10w
+impact,rotation,MOSS,1,steezo,0,5,4,18,9,10-1x1w 20-1x2w 30-1x0w 40-1x6w 50-1x9l
+impact,rotation,MOSS,1,s_wayne,0,5,4,20,8,10-1x2w 21-1x3w 32-1x0w 41-1x8w 51-1x7l
+impact,rotation,MOSS,1,treevor_mason,0,5,4,28,12,10-1x3w 20-1x5w 30-1x0w 40-1x12w 50-1x8l
+impact,rotation,MOSS,1,red_baron,0,9,6,39,14,10-1x1w 20-1x2w 30-1x0w 40-1x2w 50-1x12w 61-1x0w 72-1x8w 82-1x0w 90-1x14l
+impact,rotation,MOSS,1,oll_i,0,7,5,36,12,10-1x3w 21-1x3w 32-1x0w 41-1x12w 51-1x11w 61-1x0w 71-1x7l
+impact,rotation,MOSS,1,wa_bidi,1,9,6,31,9,10-1x1w 20-1x2w 30-1x0w 40-1x4w 50-1x7w 61-1x0w 72-1x9w 82-1x0w 90-1x8w
+impact,rotation,MOSS,1,ha_rekt,0,4,3,12,6,10-1x3w 20-1x3w 30-1x0w 40-1x6l
+impact,companions,FIRE,1,oh_tipi,0,4,3,19,12,10-1x3w 20-1x4w 30-1x0w 40-1x12l
+impact,companions,FIRE,1,steezo,0,7,5,32,12,10-1x1w 20-1x3w 30-1x0w 40-1x9w 50-1x7w 61-1x0w 72-1x12l
+impact,companions,FIRE,1,s_wayne,0,8,6,37,12,10-1x2w 21-1x4w 32-1x0w 41-1x7w 51-1x7w 61-1x0w 71-1x5w 81-1x12l
+impact,companions,FIRE,1,treevor_mason,0,7,5,35,11,10-1x3w 20-1x5w 30-1x0w 40-1x6w 50-1x10w 61-1x0w 72-1x11l
+impact,companions,FIRE,1,red_baron,0,5,4,25,12,10-1x1w 20-1x3w 30-1x0w 40-1x9w 50-1x12l
+impact,companions,FIRE,1,oll_i,0,5,4,27,10,10-1x3w 21-1x4w 32-1x0w 41-1x10w 51-1x10l
+impact,companions,FIRE,1,wa_bidi,0,7,5,29,10,10-1x1w 20-1x3w 30-1x0w 40-1x7w 50-1x8w 61-1x0w 72-1x10l
+impact,companions,FIRE,1,ha_rekt,0,9,6,41,14,10-1x3w 20-1x4w 30-1x0w 40-1x4w 50-1x5w 61-1x0w 72-1x11w 82-1x0w 90-1x14l
+impact,companions,MOSS,1,oh_tipi,1,9,6,40,10,10-1x3w 20-1x3w 30-1x0w 40-1x8w 50-1x9w 61-1x0w 72-1x7w 82-1x0w 90-1x10w
+impact,companions,MOSS,1,steezo,0,9,6,36,12,10-1x1w 20-1x2w 30-1x0w 40-1x6w 50-1x8w 61-1x0w 72-1x12w 82-1x0w 90-1x7l
+impact,companions,MOSS,1,s_wayne,0,4,3,17,12,10-1x2w 21-1x3w 32-1x0w 41-1x12l
+impact,companions,MOSS,1,treevor_mason,0,5,4,32,12,10-1x3w 20-1x5w 30-1x0w 40-1x12w 50-1x12l
+impact,companions,MOSS,1,red_baron,1,9,6,42,12,10-1x1w 20-1x2w 30-1x0w 40-1x11w 50-1x6w 61-1x0w 72-1x10w 82-1x0w 90-1x12w
+impact,companions,MOSS,1,oll_i,0,4,3,15,9,10-1x3w 21-1x3w 32-1x0w 41-1x9l
+impact,companions,MOSS,1,wa_bidi,0,9,6,34,12,10-1x1w 20-1x2w 30-1x0w 40-1x5w 50-1x8w 61-1x0w 72-1x6w 82-1x0w 90-1x12l
+impact,companions,MOSS,1,ha_rekt,0,4,3,18,12,10-1x3w 20-1x3w 30-1x0w 40-1x12l
+impact,party,FIRE,2,oh_tipi,2,9,6,25,8,10-2x1w 20-2x1w 30-2x0w 40-2x5w 50-2x4w 61-2x0w 72-2x6w 82-2x0w 90-2x8w
+impact,party,FIRE,3,oh_tipi,3,9,6,20,5,10-3x1w 20-3x1w 30-3x0w 40-3x5w 50-3x5w 61-3x0w 72-3x4w 82-3x0w 90-3x4w
+impact,party,FIRE,4,oh_tipi,4,9,6,16,5,10-4x1w 20-4x1w 30-4x0w 40-4x4w 50-4x5w 61-4x0w 72-4x3w 82-4x0w 90-4x2w
+impact,party,FIRE,5,oh_tipi,5,9,6,16,5,10-5x1w 20-5x1w 30-5x0w 40-5x4w 50-5x5w 61-5x0w 72-5x3w 82-5x0w 90-5x2w
+impact,party,FIRE,6,oh_tipi,6,9,6,14,6,10-6x1w 20-6x1w 30-6x0w 40-6x2w 50-6x6w 61-6x0w 72-6x2w 82-6x0w 90-6x2w
+impact,party,FIRE,7,oh_tipi,7,9,6,17,5,10-7x1w 20-7x1w 30-7x0w 40-7x4w 50-7x5w 61-7x0w 72-7x2w 82-7x0w 90-7x4w
+impact,party,FIRE,8,oh_tipi,8,9,6,17,5,10-8x1w 20-8x1w 30-8x0w 40-8x3w 50-8x4w 61-8x0w 72-8x5w 82-8x0w 90-8x3w
+impact,party,MOSS,2,steezo,2,9,6,25,8,10-2x1w 20-2x1w 30-2x0w 40-2x8w 50-2x5w 61-2x0w 72-2x7w 82-2x0w 90-2x3w
+impact,party,MOSS,3,steezo,3,9,6,18,6,10-3x1w 20-3x1w 30-3x0w 40-3x2w 50-3x6w 61-3x0w 72-3x4w 82-3x0w 90-3x4w
+impact,party,MOSS,4,steezo,4,9,6,17,5,10-4x1w 20-4x1w 30-4x0w 40-4x2w 50-4x5w 61-4x0w 72-4x5w 82-4x0w 90-4x3w
+impact,party,MOSS,5,steezo,5,9,6,16,7,10-5x1w 20-5x1w 30-5x0w 40-5x3w 50-5x2w 61-5x0w 72-5x7w 82-5x0w 90-5x2w
+impact,party,MOSS,6,steezo,6,9,6,16,4,10-6x1w 20-6x1w 30-6x0w 40-6x4w 50-6x3w 61-6x0w 72-6x3w 82-6x0w 90-6x4w
+impact,party,MOSS,7,steezo,7,9,6,15,4,10-7x1w 20-7x1w 30-7x0w 40-7x3w 50-7x3w 61-7x0w 72-7x4w 82-7x0w 90-7x3w
+impact,party,MOSS,8,steezo,8,9,6,18,6,10-8x1w 20-8x1w 30-8x0w 40-8x6w 50-8x4w 61-8x0w 72-8x4w 82-8x0w 90-8x2w
+impact,split,PEARL,2,oh_tipi,0,5,6,37,12,10-2x1w 20-1x3w 21-1x3w 30-1x0w 32-1x0w 40-1x12l 41-1x6w 51-1x12l
+impact,split,PEARL,3,oh_tipi,2,9,9,60,12,10-3x1w 20-2x1w 21-1x3w 30-2x0w 32-1x0w 40-2x4w 41-1x6w 50-2x12w 51-1x12l 61-2x0w 72-2x12w 82-2x0w 90-2x9w
+impact,split,PEARL,4,oh_tipi,4,9,11,63,12,10-4x1w 20-2x1w 21-2x2w 30-2x0w 32-2x0w 40-2x4w 41-2x5w 50-2x12w 51-2x7w 61-2x0w 60-2x0w 72-2x12w 71-2x7w 82-2x0w 81-2x7w 90-4x5w
+impact,split,PEARL,5,oh_tipi,5,9,11,51,8,10-5x1w 20-3x1w 21-2x2w 30-3x0w 32-2x0w 40-3x8w 41-2x5w 50-3x1w 51-2x7w 61-3x0w 60-2x0w 72-3x8w 71-2x7w 82-3x0w 81-2x7w 90-5x4w
+impact,split,PEARL,6,oh_tipi,6,9,11,38,8,10-6x1w 20-3x1w 21-3x1w 30-3x0w 32-3x0w 40-3x8w 41-3x4w 50-3x1w 51-3x5w 61-3x0w 60-3x0w 72-3x8w 71-3x2w 82-3x0w 81-3x5w 90-6x2w
+impact,split,PEARL,7,oh_tipi,7,9,11,36,9,10-7x1w 20-4x1w 21-3x1w 30-4x0w 32-3x0w 40-4x4w 41-3x4w 50-4x9w 51-3x5w 61-4x0w 60-3x0w 72-4x2w 71-3x2w 82-4x0w 81-3x5w 90-7x2w
+impact,split,PEARL,8,oh_tipi,8,9,11,31,9,10-8x1w 20-4x1w 21-4x1w 30-4x0w 32-4x0w 40-4x4w 41-4x3w 50-4x9w 51-4x3w 61-4x0w 60-4x0w 72-4x2w 71-4x2w 82-4x0w 81-4x3w 90-8x2w
+field,rotation,FIRE,1,oh_tipi,0,5,4,22,12,10-1x3w 20-1x3w 30-1x0w 40-1x4w 50-1x12l
+field,rotation,FIRE,1,steezo,1,9,6,49,14,10-1x1w 20-1x3w 30-1x0w 40-1x11w 50-1x9w 61-1x0w 72-1x11w 82-1x0w 90-1x14w
+field,rotation,FIRE,1,s_wayne,0,4,3,11,5,10-1x2w 21-1x4w 32-1x0w 41-1x5l
+field,rotation,FIRE,1,treevor_mason,0,5,4,19,6,10-1x3w 20-1x5w 30-1x0w 40-1x5w 50-1x6l
+field,rotation,FIRE,1,red_baron,1,9,6,28,10,10-1x1w 20-1x3w 30-1x0w 40-1x4w 50-1x4w 61-1x0w 72-1x6w 82-1x0w 90-1x10w
+field,rotation,FIRE,1,oll_i,0,5,4,17,8,10-1x3w 21-1x4w 32-1x0w 41-1x2w 51-1x8l
+field,rotation,FIRE,1,wa_bidi,0,9,6,38,12,10-1x1w 20-1x3w 30-1x0w 40-1x7w 50-1x7w 61-1x0w 72-1x8w 82-1x0w 90-1x12l
+field,rotation,FIRE,1,ha_rekt,0,7,5,28,8,10-1x3w 20-1x4w 30-1x0w 40-1x7w 50-1x6w 61-1x0w 72-1x8l
+field,rotation,MOSS,1,oh_tipi,1,9,6,45,12,10-1x3w 20-1x2w 30-1x0w 40-1x10w 50-1x12w 61-1x0w 72-1x10w 82-1x0w 90-1x8w
+field,rotation,MOSS,1,steezo,0,5,4,16,8,10-1x1w 20-1x2w 30-1x0w 40-1x8w 50-1x5l
+field,rotation,MOSS,1,s_wayne,0,4,3,17,12,10-1x2w 21-1x3w 32-1x0w 41-1x12l
+field,rotation,MOSS,1,treevor_mason,0,9,6,43,12,10-1x3w 20-1x5w 30-1x0w 40-1x12w 50-1x6w 61-1x0w 72-1x5w 82-1x0w 90-1x12l
+field,rotation,MOSS,1,red_baron,1,9,6,32,10,10-1x1w 20-1x2w 30-1x0w 40-1x2w 50-1x10w 61-1x0w 72-1x7w 82-1x0w 90-1x10w
+field,rotation,MOSS,1,oll_i,0,4,3,14,8,10-1x3w 21-1x3w 32-1x0w 41-1x8l
+field,rotation,MOSS,1,wa_bidi,0,5,4,21,12,10-1x1w 20-1x2w 30-1x0w 40-1x6w 50-1x12l
+field,rotation,MOSS,1,ha_rekt,0,5,4,20,9,10-1x3w 20-1x3w 30-1x0w 40-1x9w 50-1x5l
+field,companions,FIRE,1,oh_tipi,0,4,3,18,12,10-1x3w 20-1x3w 30-1x0w 40-1x12l
+field,companions,FIRE,1,steezo,0,7,5,40,12,10-1x1w 20-1x3w 30-1x0w 40-1x12w 50-1x12w 61-1x0w 72-1x12l
+field,companions,FIRE,1,s_wayne,0,8,6,41,12,10-1x2w 21-1x4w 32-1x0w 41-1x8w 51-1x6w 61-1x0w 71-1x9w 81-1x12l
+field,companions,FIRE,1,treevor_mason,0,5,4,28,12,10-1x3w 20-1x5w 30-1x0w 40-1x8w 50-1x12l
+field,companions,FIRE,1,red_baron,0,9,6,32,11,10-1x1w 20-1x3w 30-1x0w 40-1x5w 50-1x8w 61-1x0w 72-1x4w 82-1x0w 90-1x11l
+field,companions,FIRE,1,oll_i,0,5,4,18,7,10-1x3w 21-1x4w 32-1x0w 41-1x4w 51-1x7l
+field,companions,FIRE,1,wa_bidi,0,9,6,39,14,10-1x1w 20-1x3w 30-1x0w 40-1x6w 50-1x7w 61-1x0w 72-1x8w 82-1x0w 90-1x14l
+field,companions,FIRE,1,ha_rekt,0,7,5,29,10,10-1x3w 20-1x4w 30-1x0w 40-1x10w 50-1x4w 61-1x0w 72-1x8l
+field,companions,MOSS,1,oh_tipi,1,9,6,32,10,10-1x3w 20-1x2w 30-1x0w 40-1x3w 50-1x9w 61-1x0w 72-1x5w 82-1x0w 90-1x10w
+field,companions,MOSS,1,steezo,0,9,6,32,10,10-1x1w 20-1x2w 30-1x0w 40-1x7w 50-1x7w 61-1x0w 72-1x5w 82-1x0w 90-1x10l
+field,companions,MOSS,1,s_wayne,0,4,3,14,9,10-1x2w 21-1x3w 32-1x0w 41-1x9l
+field,companions,MOSS,1,treevor_mason,0,7,5,36,11,10-1x3w 20-1x5w 30-1x0w 40-1x10w 50-1x11w 61-1x0w 72-1x7l
+field,companions,MOSS,1,red_baron,1,9,6,29,10,10-1x1w 20-1x2w 30-1x0w 40-1x3w 50-1x7w 61-1x0w 72-1x6w 82-1x0w 90-1x10w
+field,companions,MOSS,1,oll_i,0,7,5,33,10,10-1x3w 21-1x3w 32-1x0w 41-1x9w 51-1x8w 61-1x0w 71-1x10l
+field,companions,MOSS,1,wa_bidi,1,9,6,34,12,10-1x1w 20-1x2w 30-1x0w 40-1x5w 50-1x5w 61-1x0w 72-1x9w 82-1x0w 90-1x12w
+field,companions,MOSS,1,ha_rekt,0,9,6,36,12,10-1x3w 20-1x3w 30-1x0w 40-1x8w 50-1x12w 61-1x0w 72-1x5w 82-1x0w 90-1x5l

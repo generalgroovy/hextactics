@@ -10,7 +10,7 @@ import { ACTOR_COLUMNS } from '../lib/actor-clock.ts';
 import { CREATURES, getCreature, getCreaturePerk } from '../lib/campaign-creatures-v20.ts';
 import { PLAYABLE_DESIGNS } from '../lib/character-design-v13.ts';
 import { REFERENCE_ELEMENTS, REFERENCE_STATUSES, referenceMixtureTactics } from '../lib/combat-reference.ts';
-import { COMBINATIONS, ELEMENT_ORDER, combinationFor } from '../lib/combinations-v16.ts';
+import { forceBonus, ingredientLine, COMBINATIONS, ELEMENT_ORDER, combinationFor } from '../lib/element-rules.ts';
 import { PROVINCES, homeland } from '../lib/lands.ts';
 import { CHARMS } from '../lib/moontrail.ts';
 import { PLAYABLE_CHAMPIONS as heroes, getChampion } from '../lib/roster-v13.ts';
@@ -89,7 +89,7 @@ function effects(spell) {
     spell.heal && aid + ' +' + scale('heal') + ' HP',
     spell.friendly?.length && (aid === 'Self' ? 'Self gains ' : 'Allies gain ') + marks('friendly').join(', '),
     spell.recharge && aid + ' +' + spell.recharge + ' Flux',
-    spell.push && (spell.push > 0 ? 'Push ' : 'Pull ') + Math.abs(spell.push) + (spell.push > 0 ? ' from ' : ' toward ') + force,
+    spell.push && (spell.push > 0 ? 'Push ' : 'Pull ') + Math.abs(spell.push) + forceBonus(spell) + (spell.push > 0 ? ' from ' : ' toward ') + force,
     spell.freeze && spellElements(spell).length === 1 && 'Freeze pure Water',
     spell.wall && 'Raise barriers', spell.dispel && 'Remove barriers',
     spell.steal && 'Steal up to ' + spell.steal + ' Flux per rival',
@@ -166,11 +166,11 @@ const fields = group([...COMBINATIONS].sort((a,b) => a.elements.length - b.eleme
       }
       const answer = fieldAnswer(f);
       const tactic = referenceMixtureTactics(f).pressure.replace('Fire Lance', getSpell('fire_lance').name);
-      return [anchor(f.name) + '<br>' + f.elements.map(cap).join(' + '), towerRule(f.id), sentences(tactic), fieldCounter(f.id) +
+      return [anchor(f.name) + '<br>' + f.elements.map(cap).join(' + '), towerRule(f.id) + '<details><summary>Contributions</summary>' + ingredientLine(f.id).replaceAll('\n', '<br>') + '</details>', sentences(tactic), fieldCounter(f.id) +
         (answer ? '<br>+' + cap(answer.element) + ' → ' + link('fields', answer.mix.name) : '')];
     })))).join('\n\n');
 const statusTable = table(['Status','Duration','Effect'], REFERENCE_STATUSES.map(s => [s.symbol + ' **' + s.name + '**', s.duration,
-  s.id === 'ward' ? 'Absorbs ordinary spell damage and then any Strike damage using the same pool. A hit consumes it. Piercing spells bypass it. A new Ward starts next round.' : sentences(s.description)]));
+  s.id === 'ward' ? 'Absorbs ordinary spell damage and then any Strike damage using the same pool. A hit consumes it. Piercing spells bypass it. A new Ward starts next round.' : sentences(s.description) + (['wet','wither','concussed'].includes(s.id)?' '+sentences(s.clearRule):'')]));
 const charms = table(['Charm','Opening effect'], TOWER_CHARMS.map(c => [anchor(c.name), sentences(c.description)]));
 const scrolls = table(['Scroll','School',...spellHead.slice(2)], TOWER_SCROLLS.map(id => spellRow(getSpell(id), true)));
 const trail = table(['Charm','Element','Effect'], Object.values(CHARMS).map(c => [anchor(c.name), cap(c.element), sentences(c.text)]));

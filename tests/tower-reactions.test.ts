@@ -76,7 +76,11 @@ test('solo can prepare ground then add a second element before it fades, even ac
  const result=A.resolveRound(wet,[plan,idle]);
  assert.equal(combos(result).length,1);
  assert.ok(!comboOffer(result,idle,'hero',[]));
- const faded=A.resolveRound(wet,[idle,idle]);
+ let faded=wet;
+ const duration=A.getCell(wet,at.q,at.r)!.ttl!;
+ assert.equal(duration,3,'centre ground survives for three planning turns');
+ for(let i=0;i<duration;i++)faded=A.resolveRound(faded,[idle,idle]);
+ assert.equal(A.getCell(faded,at.q,at.r)?.ttl,undefined);
  assert.equal(combos(A.resolveRound(faded,[plan,idle])).length,0);
  const splash=A.resolveRound(wet,[{orders:[{...plan.orders[0],cast:{q:2,r:0}}]},idle]);
  assert.equal(A.getCell(splash,3,0)?.terrain,'steam');

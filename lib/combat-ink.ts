@@ -2,7 +2,7 @@
 const vocabulary={
  fire:['fire','ember','embers','burn','burned','burning','burns','scorched','scorch','lightning'],
  water:['water','river','flood','flooded','floods','flooding','wet','soak','soaks','soaked','tide'],
- frost:['ice','frost','frozen','freeze','chill','chilled','slide','steam','mist'],
+ frost:['ice','frost','frostbite','frozen','freeze','chill','chilled','slide','steam','mist'],
  air:['air','wind','gust','haste','current','tailwind','push','pushes','pull','pulls'],
  earth:['earth','stone','rock','wall','walls','barrier','metal','concussion','concussed','root','rooted','anchored'],
  light:['light','radiance','clarity','flux','centre','center','clash','clashes','intercept','interception','signature'],

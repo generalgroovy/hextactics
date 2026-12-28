@@ -22,7 +22,7 @@ test('projected interception replaces both impact areas and agrees with the reso
  assert.equal(preview.marks.size,7);
  assert.equal(preview.marks.get('-5,0')?.meeting,true);
  assert.equal(preview.marks.get('-5,0')?.name,'Steam');
- assert.equal(preview.marks.get('-5,0')?.rule,'Half spell damage');
+ assert.equal(preview.marks.get('-5,0')?.rule,'Half spell damage · Wet');
  assert.equal(preview.marks.has('-7,0'),false);
  const next=resolveRound(game,[plan,{orders:[]}]);
  const actual=next.cells.filter(c=>c.terrain==='steam').map(c=>c.q+','+c.r).sort();

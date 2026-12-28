@@ -1,4 +1,4 @@
-import {combinationFor, combinationMask} from './combinations-v16.ts';
+import {combinationFor, combinationMask} from './element-rules.ts';
 import {getSpell,spellElements,type Spell} from './spells-v20.ts';
 
 /** Plain-ground preview. Mixed fields are recomputed by the engine on the

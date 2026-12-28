@@ -1,3 +1,4 @@
+import {fieldHealing} from './element-rules.ts';
 import {arrivalStatuses,spellAtCell} from './spell-profile-v42.ts';
 /** A bounded view of the known volley, never a prediction of hidden orders.
  * Damage is direct spell damage; recovery is spell/field healing before HP caps.
@@ -78,8 +79,8 @@ export function targetImpactPreview(state:SimState,player:Player,input:TeamPlan,
   const clarity=Boolean(unit.statuses.clarity||unit.statuses.resolve)||applications.some(status=>status.id==='clarity');
   const cauterize=friendly.some(cast=>cast.spell.id==='cauterize');
   const statuses=[...new Set(applications.filter(status=>!(formation&&after.terrain==='solar_flare'&&status.id==='wither')&&!(controls.includes(status.id)&&(clarity||cleanse))&&!(ailments.includes(status.id)&&cleanse&&!(status.id==='burn'&&cauterize))&&!(status.id==='burn'&&wet)).map(status=>STATUS_DEFINITIONS.find(definition=>definition.id===status.id)!.name))];
-  const healing=Math.max(0,friendly.reduce((sum,cast)=>sum+cast.spell.heal,0)+(effects.heal??0)-(cleanse||formation&&after.terrain==='solar_flare'?0:unit.statuses.wither?.power??0)-Math.max(0,options.healingTax??0));
-  const force=knownForceAt(position,volley.activeCasts),hasForce=Math.max(Math.abs(force.q),Math.abs(force.r),Math.abs(force.q+force.r))>1e-9;
+  const healing=Math.max(0,friendly.reduce((sum,cast)=>sum+cast.spell.heal,0)+fieldHealing(effects,unit,position,ownGuards.has(unit.id))-(cleanse||formation&&after.terrain==='solar_flare'?0:unit.statuses.wither?.power??0)-Math.max(0,options.healingTax??0));
+  const force=knownForceAt(victim,volley.activeCasts),hasForce=Math.max(Math.abs(force.q),Math.abs(force.r),Math.abs(force.q+force.r))>1e-9;
   const displacement=hasForce?{anchored:Boolean(unit.statuses.anchored||formation&&holdsFast(after)),withoutGuard:forceWithoutGuard.get(unit.id)!,withGuard:forceWithGuard.get(unit.id)!}:undefined;
   return [{...(combo?{combo}:{}),id:unit.id,name:unit.displayName??getChampion(unit.championId).name,ally,damage:{min,max},healing,statuses,...(displacement?{displacement}:{})}];
  });

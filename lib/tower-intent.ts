@@ -1,3 +1,4 @@
+import {hazardHits} from './element-rules.ts';
 import {towerRule,towerEffects} from './tower-elements.ts';
 import {comboAt,guardCover} from './tower-reactions.ts';
 import {availableUnitSpellIds,legalCasts,castAvailability,battleSpell,previewField,cellElements,fieldEffects,type Element,type Point,type SimState,type Order,type TeamPlan} from './tactics-v22.ts';
@@ -54,9 +55,9 @@ export function towerIntent(state:SimState,plan:TeamPlan){
   const combo=state.tower.fixed&&centers.has(k)&&rivals.has(k)
    ?comboAt(cell,volley.activeCasts.filter(c=>c.area.some(p=>key(p)===k))):undefined;
   if(mix&&state.tower.fixed)cue.rule=towerRule(result.terrain);
-  const hazard=towerEffects(result,fieldEffects(result),!!state.tower.fixed).hazard;
-  if(allies.has(k)&&(hazard==='always'||hazard==='formed'&&cell.terrain!==result.terrain||
-    hazard==='moved'&&positioned.some(u=>key(u)===k&&key(state.units.find(v=>v.id===u.id)!)!==k)))danger.add(k);
+  const fx=towerEffects(result,fieldEffects(result),!!state.tower.fixed);
+  if(allies.has(k)&&positioned.some(u=>key(u)===k&&hazardHits(fx,state.units.find(v=>v.id===u.id)!,result,
+    cell.terrain!==result.terrain,!!cell.ice,!!fx.cleanse||volley.activeCasts.some(c=>c.spell.cleanse&&c.area.some(p=>key(p)===k)))))danger.add(k);
   marks.set(k,{...cue,ingredients:cellElements(result),combo,mix,meeting,center:centers.has(k)||meeting,danger:danger.has(k),casters:routes.get(k)??[]});
   if(mix)mixes.set(cue.name,(mixes.get(cue.name)??0)+1);
  }

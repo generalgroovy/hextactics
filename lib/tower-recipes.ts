@@ -1,4 +1,4 @@
-import {combinationFor} from './combinations-v16.ts';
+import {combinationFor} from './element-rules.ts';
 import {getSpell,type Spell} from './spells-v20.ts';
 import {towerKitLinks} from './tower-kit-links.ts';
 import type {Element} from './game.ts';

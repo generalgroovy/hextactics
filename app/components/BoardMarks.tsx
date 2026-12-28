@@ -1,5 +1,5 @@
 import {SIDES, type Relation,type GroundNote,type fieldMarks} from '../../lib/board-ink';
-import {combinationById} from '../../lib/combinations-v16';
+import {combinationById} from '../../lib/element-rules';
 import {FieldRune} from './FieldSignal';
 import './board-ink.css';
 

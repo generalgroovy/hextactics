@@ -6,7 +6,7 @@
 import {battleSpell,cellElements,isAlive,spellArea,getChampion,getSpell,STATUS_DEFINITIONS,type Element,type Point,type SimState,type SimUnit,type Spell} from './tactics-v22.ts';
 import {interceptionFieldArea} from './projectile-interception-v20.ts';
 import {inhabitantPulses} from './inhabitants-v16.ts';
-import {combinationFor} from './combinations-v16.ts';
+import {combinationFor,recoveryName} from './element-rules.ts';
 import {fieldNote,sideOf,type Relation} from './board-ink.ts';
 import {formatTile} from './board-labels-v17.ts';
 
@@ -47,7 +47,7 @@ export function traceTurn(before:SimState,after:SimState,owned:readonly string[]
    const b=e.breakdown;if(!b)return e.text;
    const sources=b.sources.map(s=>{
     const unit=s.unitId&&before.units.find(v=>v.id===s.unitId);
-    return (unit?((unit.owner===0&&!owned.includes(unit.id)&&friends[unit.id])||nameOf(unit))+' · ':'')+(s.kind==='spell'&&s.spellId?getSpell(s.spellId).name:s.kind)+' '+s.amount;
+    return (unit?((unit.owner===0&&!owned.includes(unit.id)&&friends[unit.id])||nameOf(unit))+' · ':'')+(s.kind==='spell'&&s.spellId?getSpell(s.spellId).name:s.kind==='field'?recoveryName(e.terrain):s.kind)+' '+s.amount;
    });
    return sources.join(' + ')+(b.prevented?' − '+b.prevented+(e.kind==='heal'?' reduced':' blocked'):'')+' = '+b.total+(e.kind==='heal'?' healing':' damage')+
     (b.effectsOnly?.length?'\nTwo strongest spells hit. Effects only from '+b.effectsOnly.map(id=>{
@@ -67,7 +67,7 @@ export function traceTurn(before:SimState,after:SimState,owned:readonly string[]
   const cell=stop&&!clash?after.cells.find(c=>key(c)===key(stop)):undefined;
   const field=cell?.ttl?fieldNote(cell.ice&&cell.terrain==='water'?'ice':cell.terrain,!!after.tower.fixed):undefined;
   const effects=amounts.flatMap(e=>e.breakdown?.sources.map(s=>({from:s.unitId,name:s.kind==='spell'&&s.spellId?getSpell(s.spellId).name:
-    ({melee:'Strike',burn:'Burn',link:'Link',combo:'Combo',field:'Ground',recoil:'Recoil',drain:'Drain',spell:'Spell'})[s.kind],amount:s.amount,heal:e.kind==='heal'}))??[]);
+    ({melee:'Strike',burn:'Burn',link:'Link',combo:'Combo',field:recoveryName(e.terrain),recoil:'Recoil',drain:'Drain',spell:'Spell'})[s.kind],amount:s.amount,heal:e.kind==='heal'}))??[]);
   return {id,name,label,side,owner,unit:u,field,kind,amounts:effects,destination:action?.to?tile(action.to):undefined,spell,origin:at(u),release,landing:at(now),stop,target:action?.to,meeting:clash?.meeting,area,
    move:move?.to?'Move '+tile(move.to):block&&/move/.test(block.text)?'Blocked':'Stay',
    action:kind==='fizzle'?(spell?'Cast failed':'Missed'):spell?.name??(kind==='guard'?'Guard':kind==='strike'?'Strike':'Wait'),
