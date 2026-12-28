@@ -14,7 +14,12 @@ function clear(entry:T.TowerRun){
  for(let r=1;r<=16&&b.winner===null;r++){
   const orders=A.chooseAIPlan(b,1);
   assert.deepEqual(orders,A.towerOpeningIntent(b));
-  if(r%2===1)assert.ok(orders.orders.every(o=>o.guard));
+  const actor=b.units.find(u=>u.owner===1)!;
+  const earlyBurst=b.tower.fixed&&b.tower.training===2&&A.battleSpell(b,actor.id,actor.loadout[0]).shape==='burst';
+  if(r%2===(earlyBurst?0:1))assert.ok(orders.orders.every(o=>o.guard));
+  for(const order of orders.orders.filter(o=>o.cast)){
+   assert.ok(A.spellArea(b,order.unitId,order.spellId!,order.cast!).some(cell=>b.units.some(u=>!u.owner&&A.distance(u,cell)===0)));
+  }
   b=A.resolveRound(b,[A.chooseAIPlan(b,0),orders]);
  }
  assert.equal(b.winner,0);

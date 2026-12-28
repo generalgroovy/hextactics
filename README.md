@@ -22,7 +22,16 @@ Choose **Oh Tipi** in Tower. In the first battle, find the enemy’s red mark an
 | --- | --- | --- |
 | Teal dots mark reachable landings. Pick one or stay put. | Gold diamonds mark legal aim points from your landing. Stripes show who gets hit. | Select a target, then **End turn**. **Edit** reopens aim. Choose **Guard** to skip an attack. |
 
-![A projected step changes the starting point of Oh Tipi’s Water Jet. Teal shows available moves.](docs/guide/turn.webp)
+![A projected step changes the starting point of Oh Tipi’s Water Jet. Teal shows available moves.](docs/guide/compare-v77.webp)
+
+**Try both shots on seed `FIRE`.** Hover or focus the move and the spell in turn. These estimates include Steezo’s Guard. Nothing has been spent. Click the move to take just that step in your draft, then aim. The final **Play turn** button resolves both sides.
+
+| Oh Tipi starts with 6 AP | AP left before refresh | Steezo starts at 4 HP |
+| --- | --- | --- |
+| Stay and fire Water Jet · 2 AP, 1 Flux | 4 | Splash 3 less Guard 1 leaves **2 HP** |
+| Step to I10 and fire Water Jet · 1 + 2 AP, 1 Flux | 3 | Centre 4 less Guard 1 leaves **1 HP** |
+
+The first prize leads with a change to an opening spell. Check the name and the new number. In the second duel, a rival with a burst can shoot first. Short-range rivals wait for the approach. Check the marked area before stepping in.
 
 **Read the colour.** A deeper fill means more time left. A burst leaves a field for **3 turns** at its centre, **2** on the next ring and **1** farther out. Hover for an exact count. Shots that collide use their meeting hex as the centre. Single-use reactions disappear on impact.
 
@@ -46,11 +55,17 @@ Choose **Oh Tipi** in Tower. In the first battle, find the enemy’s red mark an
 | Gold diamond | Aim at this hex. The gold border limits the **centre**. The striped area can extend past that border. A striped tile can still be a legal centre. |
 | Red enemy reach | A possible attack. Scout the rival to find out what they chose. Aiming at the current hex only works if it stays occupied. |
 | HP arrow or **KO** | The public draft changes HP. Check the cause before locking in. A shove can take someone out of a heal or into Fire. |
-| **If rivals stay** | The forecast includes allies’ visible drafts and revealed orders. Unrevealed rivals stand still for the estimate. A move preview leaves your next action open. |
+| **If rivals stay** | The forecast includes allies’ visible drafts and revealed orders. Unrevealed rivals stand still for the estimate. The first duel can preview a whole turn. A plain landing preview leaves the action open. |
 | **Move blocked** | Another order takes the landing. Pick another tile or change who moves. A blocked caster may still fire from the actual landing if the target is legal. |
 | **Effects only** | Two stronger hostile spell hits already count. Keep the third for a push, a status or a field, or retarget it. |
 
 **Example with Oh Tipi.** Start on 6 AP. Scout the full plan for 2, spend 1 to move up to three effort and 2 to cast Water Jet. That leaves 1 AP. Recover 3 to start the next exchange with 4. A longer move costs a second point. If a friend already scouted the same rival, use their report instead.
+
+**Save a teammate.** After a full-fight splash is aimed, check for **Aim … · Save … HP** below the forecast. This compares up to six legal neighbouring centres and keeps the move, spell and cost. The second line compares total damage to the enemy team. You can spare someone without giving up a hit, or choose to trade damage for safety. Check terrain and statuses yourself. New orders can still change the outcome.
+
+| K10 · Oh Tipi loses 1 HP to the splash | L10 · one step farther, both outcomes improve |
+| --- | --- |
+| [![Water Jet centred on K10. The forecast warns about friendly damage.](docs/guide/review-aim-v77.webp)](docs/guide/review-aim-v77.webp) | [![Water Jet centred on L10. Oh Tipi stays safe and Steezo has 1 HP left.](docs/guide/spared-v77.webp)](docs/guide/spared-v77.webp) |
 
 **Change your mind.** Edit the action to keep the route. Edit the move to rethink the landing. Undo reverses a draft edit. A purchased scout already gave you information and keeps its cost. Guard is free. Check any fighters left without actions before using **Guard rest**.
 
@@ -78,7 +93,7 @@ The boundary contracts every two rounds. Outside damage rises through **1, 2, 3,
 
 ## Change the ground
 
-![Water Jet meets Ember in flight. The star marks the collision and the white contour marks the Steam forecast.](docs/guide/intercept.webp)
+![Water Jet meets Ember in flight. The star marks the collision and the white contour marks the Steam forecast.](docs/guide/answer-v77.webp)
 
 | 1 · Both spells travel | 2 · The shots stop | 3 · The field stays |
 | --- | --- | --- |
@@ -187,11 +202,15 @@ Your reachable doors depend on the seed and the path you took. The table shows t
 - **Three or four.** Compare who can actually finish a room alone. Give the weaker route a partner who can protect or displace. Trade a spare scroll while you still share a room.
 - **Five to eight.** Start by covering two routes. Send a durable front line and a reliable damage source to each. In a shared fight, check the two strongest hits before adding a third attack. More casters can mean more interceptions and friendly fire.
 
+**Follow a split.** The gold line shows your route. A light blue **Meet** marker identifies a next-floor destination also reachable from your friends’ other selected rooms. It reveals no room contents. At the stairs you can watch a fight or prepare a champion’s spells after the spellbook opens. The next floor waits for every surviving squad.
+
+![Your choice B and Piper’s A both lead to the next Meet marker. The rooms themselves stay hidden.](docs/guide/split-v77.webp)
+
 **One callout is usually enough.** Mark the enemy you are scouting. As the second player, wait for the clue to arrive, complete it if necessary and aim at the revealed landing. Check the live preview again after a friend edits a route. A free opening report after regrouping saves those AP for your own turn.
 
 ### What enemies can see
 
-After the opening duels, rivals compare reachable landings, affordable shots and visible terrain. They consider how long protection, healing and hazards will last. They see public cooldowns and whether your spell could combine with the ground. They can try to move you into a hazard after a hit. They cannot read a private order. A purchased scout does not reroll their move.
+After the opening duels, rivals compare reachable landings, affordable shots and visible terrain. They consider how long protection, healing and hazards will last. With four or more opposing fighters on the field, they also avoid hexes exposed to multiple clear shots. Separate your casters to cover different exits. When the edge closes, enemies prioritise staying inside. They see public cooldowns and whether your spell could combine with the ground. They can try to move you into a hazard after a hit. They cannot read a private order. A purchased scout does not reroll their move.
 
 | If a rival… | Try this |
 | --- | --- |
@@ -263,7 +282,7 @@ At a reward, check the **recipient** first. A fragile caster might benefit more 
 
 ### Equipment
 
-Each fighter can carry **one charm and one scroll**. River stone gives Ward 2, Swallow pin gives Haste, Clear lens gives Clarity and Iron knot gives Anchored. These benefits last for the first two exchanges.
+Each fighter can carry **one charm and one scroll**. Replacing a recruit passes both remaining items to their successor. A spent scroll stays spent. River stone gives Ward 2, Swallow pin gives Haste, Clear lens gives Clarity and Iron knot gives Anchored. These benefits last for the first two exchanges.
 
 Scrolls offer **Immolate, Frostbite, Bulwark, Gale, Mend** or **Essence Theft**. A failed cast keeps the scroll. A shot intercepted after release spends it. Move supplies between party members between rooms. Choosing a replacement at a reward overwrites the old item. [Compare exact effects and trade rules.](docs/field-guide/supplies.md)
 
@@ -295,6 +314,13 @@ The numbers above describe current Tower battles. Other modes and older saves ha
 **Wheel** zooms · **drag** pans · **View** fits the battlefield · **Ctrl + Z** undoes a draft edit. Open **Guide** for effects and counters. Resume from the same browser or Windows profile. [Back up or transfer a save](https://hex.onetruepath.chatgpt.site/saves). Keep exported files private because they can include access to matches.
 
 ## Tower test climbs
+
+[Decision changes and playtest guide](docs/tower-playtest-v77.md) · [Matched results by seed](docs/tower-decisions-v77.csv)
+
+On the same seeds and pilot policies, **9 of 32 solo climbs** cleared in both builds. Solo fights lasting at least twelve rounds fell from **14 of 89 to 11 of 91** after the duels. With six to eight players staying together, **6 of 24** later fights finished within two turns, down from **14 of 24**. Every group staying together still cleared. These results describe automated players. A new group’s understanding, enjoyment and difficulty still need playtesting.
+
+<details>
+<summary>Previous duration study and network checks · version 76</summary>
 
 [Results by seed, squad and door](docs/tower-duration-v76.csv) · [Simulation code](scripts/tower-expeditions.mjs) · [Online checks](tests/http-tower-steps.mjs)
 
@@ -349,6 +375,8 @@ A zero means a service room. The online checks used the full field clock for the
 - The script chooses recruits, recovery and training by a fixed policy. It validates each seat’s orders and carries wounds, rewards and learned spells upstairs. It does not imitate human scouting, trades or live communication. The HTTP checks below exercise separate seats over the network.
 - The CSV includes 37 prior-build comparisons and 63 revised runs. In the last column, **4B-2-5-W** means floor 4, path B, two squads, five exchanges, victory. **L** records a loss and **S** a service room. Exchanges in simultaneous rooms count separately.
 - A field expiry counts a one-turn tile that disappears at cleanup. A field hit is a resolved one-point terrain hit on either team. The two hazard columns track rival positions against the **previous** board. A spell may transform that ground before it hurts anyone.
+
+</details>
 
 </details>
 

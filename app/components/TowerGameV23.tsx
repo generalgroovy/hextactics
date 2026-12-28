@@ -4,7 +4,7 @@ import {spellReadout} from '../../lib/spell-readout';
 import {definitions,Term} from './GameHints';
 import {elementGuide} from '../../lib/trail-guidance';
 import {TowerSupplies,TowerSupplyRecipient} from './TowerSuppliesV45';
-import {towerScrollSpell,carryTowerSupplies} from '../../lib/tower-supplies-v45';
+import {towerCharm,towerScrollSpell,carryTowerSupplies} from '../../lib/tower-supplies-v45';
 import {useEffect,useMemo,useRef,useState,type CSSProperties,type ReactNode} from 'react';
 import TowerRouteChoices from './TowerRouteMap';
 import {TOWER_STARTERS,TOWER_SESSION_KEY,createTowerRun,towerRoomChoices,towerRewardChoices,chooseTowerRoom,towerBattleConfig,finishTowerBattle,claimTowerReward,towerAvailableSpells,updateTowerLoadout,createTowerSession,restoreTowerSession,type TowerRun,type TowerRoom,type TowerReward,type TowerSession,type TowerActor,updateTowerBuild,type TowerBuild,type TowerHeroStart,towerHeroStart,founderFrom,isHeroClimb,towerReplaceableActors,transferTowerSupply} from '../../lib/tower-v23';
@@ -183,6 +183,36 @@ function SpellPrize({run,reward,preview,choose}:{run:TowerRun;reward:TowerReward
   <button type="button" className="t22-primary" onClick={()=>choose(selected?.actor.id,selected?.id)}>{selected?'Learn & equip':'Learn spell'}</button>
  </>;
 }
+export function ReplacementDetails({run,actor,choice}:{run:TowerRun;actor:TowerActor;choice:TowerReward}){
+ const option=choice.actor&&towerRecruitComparison(run,choice.actor).find(o=>o.replaceId===actor.id);
+ const keep=[actor.charmId&&towerCharm(actor.charmId).name,actor.scrollSpellId&&getSpell(actor.scrollSpellId).name+' scroll'].filter(Boolean);
+ if(!option)return null;
+ return <span className="hx-replace">
+  <strong>Replace {actorName(actor)}</strong>
+  <small>{actor.hp}/{actor.maxHp??8} → {choice.actor!.hp}/{choice.actor!.maxHp??8} HP</small>
+  {option.lostBonds.length>0&&<small>Lose {option.lostBonds.join(', ')}</small>}
+  {option.gainedBonds.length>0&&<small>Gain {option.gainedBonds.join(', ')}</small>}
+  {!!keep.length&&<small>Keep {keep.join(' + ')}</small>}
+ </span>;
+}
+
+export function FinishTrail({run}:{run:TowerRun}){
+ const rooms=[...run.history];
+ if(run.phase==='lost'&&run.currentRoom&&!rooms.some(r=>r.id===run.currentRoom?.id))rooms.push(run.currentRoom);
+ return <section className="hx-run-record" aria-label="Run record">
+  <strong>Seed <code>{run.seed}</code></strong>
+  <ol aria-label="Your route">{rooms.map(room=>{
+   const stopped=run.phase==='lost'&&room.floor===run.floor;
+   const lane=String.fromCharCode(65+Number(room.id.split('-').at(-1)));
+   const note=['Floor '+room.floor+' · '+room.name,room.kind==='elite'?'Elite':undefined,room.enemies.map(actorName).join(' · '),stopped?'Defeated':undefined].filter(Boolean).join('\n');
+   return <li key={room.id} tabIndex={0} data-tip={note} aria-label={note} data-stopped={stopped}>
+    <small>{room.floor}</small><b>{room.floor===9?'★':lane}</b>
+   </li>;
+  })}</ol>
+  <span>{run.history.length}/9 cleared · {run.learnedSpells.length} spells</span>
+ </section>;
+}
+
 export function TowerRewardChoices({run,rewards,onChoose}:{run:TowerRun;rewards:TowerReward[];onChoose:(reward:TowerReward,recipientActorId?:string,swapSpellId?:string)=>void}){
  if(isHeroClimb(run)&&run.floor<=2)return <FirstPrize run={run} rewards={rewards} onChoose={onChoose}/>;
  return <div className="t22-choices">{rewards.map(reward=>{
@@ -236,13 +266,13 @@ export default function TowerGameV23(){
      {run.phase==='route'&&<><TowerRouteChoices run={run} onScout={scout} onChoose={enter}/></>}
      {run.phase==='reward'&&<><TowerRewardChoices run={run} rewards={rewards} onChoose={(reward,recipient,swap)=>claim(reward,undefined,recipient,swap)}/></>}
      {run.phase==='battle'&&<article className="t22-pause"><RoomMark kind={run.currentRoom?.kind??'combat'}/><h2>Battle paused</h2><p className="td-sr">Your orders and the latest round are saved.</p><BattleResumeContext battle={session?.battle}/><button type="button" className="t22-primary" onClick={()=>setScreen('battle')}>Resume battle</button></article>}
-     {(run.phase==='won'||run.phase==='lost')&&<article className="t22-summary"><div className="t22-summary-portraits">{run.party.map(member=><Portrait key={member.id} actor={member} size={100}/>)}</div><h2>{run.phase==='won'?'Tower cleared':'Party defeated'}</h2><p>{run.phase==='won'?'All nine floors complete. Retry this seed to test another route.':'Try a different route, save a recovery room, or bring a different party.'}</p><dl><div><dt>Rooms cleared</dt><dd>{run.history.length}</dd></div><div><dt>Spells known</dt><dd>{run.learnedSpells.length}</dd></div></dl><div className="t22-summary-actions"><button type="button" className="t22-primary" onClick={()=>start(true)}>Retry this seed</button><button type="button" onClick={()=>{setSeed(freshSeed());setConfirmRestart(true)}}>New climb</button></div></article>}
+     {(run.phase==='won'||run.phase==='lost')&&<article className="t22-summary"><div className="t22-summary-portraits">{run.party.map(member=><Portrait key={member.id} actor={member} size={100}/>)}</div><h2>{run.phase==='won'?'Tower cleared':'Party defeated'}</h2><FinishTrail run={run}/><div className="t22-summary-actions"><button type="button" className="t22-primary" onClick={()=>start(true)}>Retry this seed</button><button type="button" onClick={()=>{setSeed(freshSeed());setConfirmRestart(true)}}>New climb</button></div></article>}
     </section></div>
   </>}
   <TowerDialog open={!!actor} title={actor?`${actorName(actor)} · spells`:'Spells'} onClose={()=>{setActorId(null);setInitialSpellId(undefined)}} className="t22-spell-dialog">{actor&&run&&run.phase==='route'&&!actor.creatureId&&<button type="button" className="t22-secondary" onClick={()=>{setBuildActorId(actor.id);setActorId(null)}}>Reassign affinities & spells</button>}{actor&&run&&<TowerSupplies actor={actor} party={run.party} editable={run.phase==='route'} onTransfer={(target,slot)=>safely(()=>save(createTowerSession(transferTowerSupply(run,actor.id,target,slot))))}/>} {actor&&run&&<TowerLoadout key={`${actor.id}:${initialSpellId??''}`} initialSpellId={initialSpellId} run={run} actor={actor} spellModel={run.phase==='battle'?session?.battle?.spellModel??null:CURRENT_SPELL_MODEL} onChange={editLoadout}/>}</TowerDialog>
   <TowerDialog open={!!buildActorId} title="Reconfigure champion" onClose={()=>setBuildActorId(null)} className="t22-build-dialog">{configuredActor&&<TowerCharacterBuilder key={configuredActor.id} initial={{championId:configuredActor.championId,name:actorName(configuredActor),affinities:configuredActor.affinities,loadout:configuredActor.loadout}} budget={affinityTotal(configuredActor.affinities)} learnedSpells={run?.learnedSpells??[]} allowIdentity={false} onSave={saveBuild} onCancel={()=>setBuildActorId(null)}/>}</TowerDialog>
   <TowerDialog open={!!enemyInspection} title={enemyInspection?`${actorName(enemyInspection)} · enemy`:"Enemy"} onClose={()=>setEnemyInspection(null)} className="t22-enemy-dialog">{enemyInspection&&<TowerEnemyInspection actor={enemyInspection} spellModel={run?.phase==='battle'?session?.battle?.spellModel??null:CURRENT_SPELL_MODEL}/>}</TowerDialog>
-  <TowerDialog open={!!recruit} title="Make room in the party" onClose={()=>setRecruit(null)}><p>{recruit?.name} can join if a companion leaves. Your starting champions stay.</p><div className="t22-replacements">{(run?towerReplaceableActors(run):[]).map(member=><button type="button" key={member.id} onClick={()=>recruit&&claim(recruit,member.id)}><Portrait actor={member} size={64}/><span><strong>Replace {actorName(member)}</strong><Health actor={member}/></span></button>)}</div><button type="button" className="t22-secondary" onClick={()=>setRecruit(null)}>Keep the party · choose another reward</button></TowerDialog>
+  <TowerDialog open={!!recruit} title="Make room in the party" onClose={()=>setRecruit(null)}><p>{recruit?.name} can join if a companion leaves. Your starting champions stay.</p><div className="t22-replacements">{(run?towerReplaceableActors(run):[]).map(member=><button type="button" key={member.id} onClick={()=>recruit&&claim(recruit,member.id)}><Portrait actor={member} size={64}/><ReplacementDetails run={run!} actor={member} choice={recruit!}/></button>)}</div><button type="button" className="t22-secondary" onClick={()=>setRecruit(null)}>Keep the party · choose another reward</button></TowerDialog>
   <TowerDialog open={confirmRestart} title={active?'Start a new climb?':'Choose your next climb'} onClose={()=>setConfirmRestart(false)} className="t22-restart-dialog"><p>{active?'This replaces the current tower run. Story progress is separate.':'A new seed changes the rooms, enemies and rewards.'}</p>{configuration}<label className="t22-label">Seed<input aria-label="New tower seed" value={seed} onChange={event=>setSeed(event.target.value)} maxLength={24} autoCapitalize="none" autoComplete="off" spellCheck={false}/></label><div className="t22-dialog-actions"><button type="button" onClick={()=>setSeed(freshSeed())}>Different seed</button><button type="button" className="t22-primary" disabled={!seed.trim()} onClick={()=>start()}>Start climb</button></div></TowerDialog>
   <TowerDialog open={rules} title="Rules & saves" onClose={closeRules}><ol className="t22-rules"><li>Start with one champion and one spell. Learn a second spell after your first win. Recruit an ally after your second.</li><li><strong>Scout or enter blind.</strong> Each living champion scouts once per floor. Friends see the same discovery. An event costs your first fighter 2 HP and requires 3 HP to enter.</li><li><strong>Health carries over.</strong> {session?.run.fixedRooms?'Heal 1 HP after each opening duel. Later victories restore 2 HP and bring fallen or badly hurt allies back to at least 3 HP.':'Everyone recovers 1 HP after a win.'}</li><li><strong>Gear.</strong> Each fighter carries one <Term>Charm</Term> and one <Term>Scroll</Term>. Replacing either discards the old one.</li><li><strong>Combat.</strong> Everyone moves first, then spells fly together. Defeat the enemy team.</li><li><strong>Seed and saves.</strong> Room and reward choices stay fixed when you reload. Tower progress is separate from the story.</li></ol>{legacyAvailable&&<p><a href="/tower/legacy-v22">Continue your previous tower run</a></p>}<section className="t22-backups" aria-label="Tower saves"><h3>Tower saves</h3><p>Progress stays in this browser. Export a backup to continue on another device.</p><p><a href="/saves">All saves &amp; seats</a></p>{backupError&&<p className="t22-error" role="alert">{backupError}</p>}<button type="button" onClick={exportBackup} disabled={!session}>Export tower save</button><label className="t22-label">Import tower save<input type="file" accept=".json,application/json" onChange={event=>{const file=event.target.files?.[0];event.target.value='';void readBackup(file)}}/></label>{importDraft&&<div className="t22-import-preview"><strong>{importDraft.run.seed} · Floor {importDraft.run.floor}</strong><p>{importDraft.run.party.map(actorName).join(' · ')}<br/>{importDraft.run.phase==='battle'?`Round ${importDraft.battle?.round} battle` : cap(importDraft.run.phase)} · {importDraft.run.learnedSpells.length} known spells</p><button type="button" className="t22-primary" onClick={importBackup}>Import this tower save</button><button type="button" onClick={()=>{importVersion.current++;setImportDraft(null)}}>Cancel import</button></div>}</section><button type="button" className="t22-primary" onClick={closeRules}>Close</button></TowerDialog>
  </main>;

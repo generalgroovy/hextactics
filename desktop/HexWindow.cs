@@ -138,7 +138,11 @@ internal sealed class HexWindow : Form {
                     string frame=value.Trim('"');
                     if(frame=="complete") break;
                     if(frame=="failed" || i==699) { Environment.ExitCode=3; break; }
-                    if(frame=="ridge" || frame=="area" || frame=="aim-ridge" || frame=="review-aim" || frame=="enemy-ridge" || frame=="flight" || frame=="intercept" || frame=="regroup" || frame=="split" || frame=="answer" || frame=="lane" || frame=="report-pair" || frame=="intel" || frame=="target" || frame=="assist" || frame=="lobby" || frame=="duo" || frame=="switch" || frame=="prize" || frame=="compare" || frame=="stay" || frame=="range" || frame=="view" || frame=="rivals" || frame=="hud" || frame=="route-party" || frame=="route-known" || frame=="route" || frame=="zoom" || frame=="orders" || frame=="move" || frame=="cast" || frame=="impact" || frame=="settle" || frame=="manual" || frame=="tip" || frame=="scouted" || frame=="advanced" || frame=="pair" || frame=="pair-ready" || frame=="setup" || frame=="mix" || frame=="worldseed" || frame=="teams" || frame=="ground" || frame=="fields" || frame=="howto" || frame=="packed" || frame=="atlas" || frame=="readout" || frame=="overview" || frame=="chain" || frame=="carrier" || frame=="clash" || frame=="joined" || frame=="launch" || frame=="guarded" || frame=="plan-detail" || frame=="plan-eight" || frame=="plan-locked" || frame=="plan-clash") {
+                    // QA frame names become basenames. Only allow slugs from
+                    // the isolated check build so a new scene cannot silently hang.
+                    if(frame.Length>0) {
+                        if(!System.Text.RegularExpressions.Regex.IsMatch(frame,@"\A[a-z0-9][a-z0-9-]{0,47}\z"))
+                            throw new Exception("Invalid camera frame name");
                         using(var f=File.Create(scratch+"-"+frame+".png")) await core.CapturePreviewAsync(CoreWebView2CapturePreviewImageFormat.Png,f);
                         await core.ExecuteScriptAsync("document.body.dataset.cameraFrame=''");
                     }

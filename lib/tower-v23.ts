@@ -1,3 +1,4 @@
+import {towerRewardPreview} from './tower-reward-preview-v42.ts';
 import {towerProvince} from './lands.ts';
 import {allyDeck,pairedDraft} from './tower-recipes.ts';
 export {towerRecruitLink} from './tower-recipes.ts';
@@ -364,7 +365,14 @@ export function towerRewardChoices(run:TowerRun):TowerReward[]{
    const order=run.party[0].loadout.slice(0,2).map(id=>getSpell(id).element);
    const lessons=order.flatMap(element=>train.filter(choice=>choice.element===element));
    const options=[...new Set([...lessons,...train])];
-   return missing?[options[0],heal]:options.slice(0,2);
+   // Affinity breakpoints can improve a locked signature but leave the
+   // two available spells unchanged. Lead with a real, visible improvement.
+   const nextDuel=options.find(option=>{
+    const preview=towerRewardPreview(run,option);
+    return preview?.kind==='train'&&preview.spells.some(spell=>run.party[0].loadout.slice(0,2).includes(spell.id));
+   });
+   const first=nextDuel??options[0];
+   return missing?[first,heal]:[first,...options.filter(option=>option!==first)].slice(0,2);
   }
   if(run.floor===2)return recruitRewards(run).slice(0,run.fixedRooms&&kind==='elite'?3:2);
   if(run.floor===3){
@@ -393,8 +401,16 @@ export function claimTowerReward(run:TowerRun,rewardId:string,replaceActorId?:st
  if(reward.kind==='heal')party=party.map(actor=>({...actor,hp:Math.min(actor.maxHp??8,actor.hp+reward.amount!)}));
  if(reward.kind==='train')party=party.map(actor=>actor.id===reward.actorId?{...actor,affinities:{...actor.affinities,[reward.element!]:(actor.affinities[reward.element!]??0)+reward.amount!}}:actor);
  if(reward.kind==='recruit'){
-  if(party.length===3){const replaceable=new Set(towerReplaceableActors(current).map(actor=>actor.id)),index=party.findIndex(actor=>actor.id===replaceActorId&&replaceable.has(actor.id));if(index<0)throw new Error('Choose a recruit or creature to replace. Starting champions stay.');party.splice(index,1);}
-  party.push(clone(reward.actor!));learnedSpells.push(...kitSpells([reward.actor!]));
+  const recruit=clone(reward.actor!);
+  if(party.length===3){
+   const replaceable=new Set(towerReplaceableActors(current).map(actor=>actor.id));
+   const index=party.findIndex(actor=>actor.id===replaceActorId&&replaceable.has(actor.id));
+   if(index<0)throw new Error('Choose a recruit or creature to replace. Starting champions stay.');
+   const [leaving]=party.splice(index,1);
+   if(leaving.charmId)recruit.charmId=leaving.charmId;
+   if(leaving.scrollSpellId)recruit.scrollSpellId=leaving.scrollSpellId;
+  }
+  party.push(recruit);learnedSpells.push(...kitSpells([reward.actor!]));
  }
  const advanced={...current};delete advanced.scouting;
  const next=validateTowerRun({...advanced,party,learnedSpells:[...new Set(learnedSpells)].sort(),floor:current.floor+1,phase:'route',history:[...current.history,current.currentRoom!],currentRoom:null});

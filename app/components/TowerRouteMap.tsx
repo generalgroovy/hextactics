@@ -11,7 +11,7 @@ import './tower-route-map.css';
 import './route-focus.css';
 
 type Sign=TowerRoom['kind']|'boss';
-// Small hand-pixelled map signs stay legible in a ten-lane fork.
+// Shared map signs for the current fork and visited rooms.
 function Signpost({kind}:{kind:Sign}){
  return <svg className="td-sign" data-sign={kind} aria-hidden="true" viewBox="0 0 16 16" shapeRendering="crispEdges">
   {kind==='combat'?<><path fill="#d0edeb" d="M1 1h3v1h1v1h1v1h1v1h1v1h1v1h1v1h1v1h1v3H9v-1H8v-1H7V9H6V8H5V7H4V6H3V5H2V4H1ZM12 1h3v3h-1v1h-1v1h-1v1h-1v1h-1V7H9V6H8V5h1V4h1V3h1V2h1ZM4 9h1V8h1v1h1v1h1v1H7v1H4Z"/><path fill="#ffb562" d="M1 13h2v-2H2V9h2v1h1v1h1v1h1v2H5v-1H3v2H1Zm12-2v2h2v2h-2v-2h-2v1H9v-2h1v-1h1v-1h1V9h2v2Z"/></>:kind==='elite'?<><path fill="#ff927c" d="M0 1h2v3h2V3h8v1h2V1h2v5h-2v5h-3v3H9v-2H7v2H5v-3H2V6H0Z"/><path fill="#532535" d="M4 6h3v3H4Zm5 0h3v3H9ZM7 9h2v2H7Z"/></>:kind==='camp'?<><path fill="#7bdbae" d="M1 12h1v-2h2V8h1V6h1V4h1V2h2v2h1v2h1v2h1v2h2v2h1v2H1Z"/><path fill="#204554" d="M7 8h2v2h1v2h1v2H5v-2h1v-2h1Z"/></>:kind==='recruit'?<path fill="#79caf4" d="M2 3h7v1h5v6H8V9H4v6H2ZM6 1h2v2H6Z"/>:kind==='boss'?<path fill="#ffcc72" d="M1 2h3v3h2V2h4v3h2V2h3v6h-2v5h2v2H9v-5H7v5H1v-2h2V8H1Z"/>:<path fill="#d5aeff" d="M4 1h8v2h2v5h-2v1h-2v2H6V8h2V7h2V4H6v2H2V3h2Zm2 12h4v3H6Z"/>}
@@ -38,7 +38,17 @@ export function committedPreviewId(rooms:readonly Pick<TowerRoom,'id'>[],preview
 }
 export function TowerRouteMap({run,selected,committed,onSelect,roomPlayers={},disabled=false,scoutedIds=new Set(run.scouting?.reports.map(report=>report.roomId))}:{scoutedIds?:ReadonlySet<string>;run:TowerRun;selected?:string;committed?:string|null;onSelect?:(id:string)=>void;roomPlayers?:Record<string,string[]>;disabled?:boolean}){
  const graph=towerRouteGraph(run.seed,run.routePlayers),lanes=graph.filter(node=>node.floor===1).length,{width,height,position}=routeMapLayout(lanes);
- const rooms=Array.from({length:9},(_,index)=>towerFloorRooms({...run,floor:index+1,phase:'route'})).flat(),available=new Set(towerRoomChoices({...run,phase:'route'}).map(room=>room.id)),visited=new Set(run.history.map(room=>room.id));
+ // Hidden floors need connectivity only. Do not construct future enemies,
+ // terrain and prize data on each mouse or network update.
+ const current={...run,phase:'route' as const};
+ const rooms=[...run.history,...towerFloorRooms(current)];
+ const byId=new Map(rooms.map(room=>[room.id,room]));
+ const available=new Set(towerRoomChoices(current).map(room=>room.id)),visited=new Set(run.history.map(room=>room.id));
+ const branch=graph.find(n=>n.id===selected);
+ const friends=graph.filter(n=>n.floor===run.floor&&n.id!==selected&&roomPlayers[n.id]?.length);
+ const meeting=new Set(friends.length?branch?.next.filter(id=>friends.every(n=>n.next.includes(id))):[]);
+ const routes=new Set([...visited,...available,...friends.map(n=>n.id)]);
+ for(const n of graph)if(n.floor>=run.floor&&routes.has(n.id))for(const id of n.next)routes.add(id);
  return <section className="trm-map" aria-label="Tower route map" onKeyDown={event=>{
   if(disabled||!['ArrowLeft','ArrowRight'].includes(event.key))return;
   const items=Array.from(event.currentTarget.querySelectorAll<HTMLButtonElement>('.trm-node[data-current=true]'));
@@ -54,15 +64,17 @@ export function TowerRouteMap({run,selected,committed,onSelect,roomPlayers={},di
    {Array.from({length:9},(_,index)=>index+1).map(floor=><span className="trm-floor" data-active={floor===run.floor} key={floor} style={{top:`${position(floor,0).y/height*100}%`}} aria-hidden="true">{floor}</span>)}
    <svg viewBox={`0 0 ${width} ${height}`} preserveAspectRatio="none" aria-hidden="true" className="trm-paths">
     {graph.flatMap(node=>node.next.map(id=>{
+     if(!routes.has(node.id)||!routes.has(id))return null;
      const next=graph.find(entry=>entry.id===id)!,a=position(node.floor,node.lane),b=position(next.floor,next.lane),taken=visited.has(node.id)&&(visited.has(next.id)||run.currentRoom?.id===next.id);
-     return <path key={`${node.id}:${id}`} d={`M${a.x} ${a.y} C${a.x} ${a.y-15} ${b.x} ${b.y+15} ${b.x} ${b.y}`} data-past={node.floor<run.floor-1||undefined} data-to-choice={next.id===selected&&visited.has(node.id)||undefined} className={taken?'is-travelled':selected===node.id?'is-option':node.floor===run.floor-1&&visited.has(node.id)?'is-next':''}/>;
+     return <path key={`${node.id}:${id}`} d={`M${a.x} ${a.y} C${a.x} ${a.y-15} ${b.x} ${b.y+15} ${b.x} ${b.y}`} data-friend={meeting.has(id)&&friends.includes(node)||undefined} data-distant={node.floor>run.floor||undefined} data-past={node.floor<run.floor-1||undefined} data-to-choice={next.id===selected&&visited.has(node.id)||undefined} className={taken?'is-travelled':selected===node.id?'is-option':node.floor===run.floor-1&&visited.has(node.id)?'is-next':''}/>;
     }))}
    </svg>
    {graph.map(node=>{
-    const room=rooms.find(room=>room.id===node.id)!,point=position(node.floor,node.lane),canChoose=node.floor===run.floor&&available.has(node.id),done=visited.has(node.id),people=roomPlayers[node.id]??[],revealed=done||scoutedIds.has(node.id),name=revealed?room.name:'Unscouted',path=node.floor===9?'Final room':`Path ${roomPath(node.id)}`,chosen=committed===node.id;
-    const hint=revealed?towerRoomIntel(room).risk:'';
-    return <button type="button" key={node.id} className="trm-node" data-path-id={node.id} data-mark={!revealed?'hidden':node.floor===9?'boss':room.kind} style={{left:`${point.x/width*100}%`,top:`${point.y/height*100}%`}} data-current={canChoose} data-visited={done} data-chosen={selected===node.id} data-committed={chosen} data-forward={node.floor===run.floor+1&&graph.some(a=>a.id===selected&&a.next.includes(node.id))||undefined} data-future={node.floor>run.floor} data-company={people.length>0} aria-label={`Floor ${node.floor}, ${path}, ${name}${chosen?', chosen destination':''}${canChoose?', preview available':done?', visited':', not reachable now'}${people.length?`, ${people.join(', ')}`:''}`} aria-pressed={canChoose?selected===node.id:undefined} aria-disabled={!canChoose||disabled} tabIndex={canChoose?0:-1} onClick={()=>canChoose&&!disabled&&onSelect?.(node.id)} data-tip={`${path} · ${name}${chosen?' · Chosen':''}${hint?` · ${hint}`:''}${people.length?` · ${people.join(', ')}`:''}`}>
-     <span aria-hidden="true">{done?'✓':canChoose&&node.floor!==9?<strong className="trm-path-letter">{roomPath(node.id)}</strong>:!revealed?<span className="trm-mystery">?</span>:<Signpost kind={room.floor===9?'boss':room.kind}/>}</span>
+    const room=byId.get(node.id)!,point=position(node.floor,node.lane),canChoose=node.floor===run.floor&&available.has(node.id),done=visited.has(node.id),people=roomPlayers[node.id]??[],revealed=!!room&&(done||scoutedIds.has(node.id)),name=revealed?room.name:'Unscouted',path=node.floor===9?'Final room':`Path ${roomPath(node.id)}`,chosen=committed===node.id;
+    const hint=meeting.has(node.id)?'Both routes can meet here':revealed?towerRoomIntel(room).risk:'';
+    return <button type="button" key={node.id} className="trm-node" data-path-id={node.id} data-meet={meeting.has(node.id)||undefined} data-unreachable={!routes.has(node.id)||undefined} data-mark={!revealed?'hidden':node.floor===9?'boss':room.kind} style={{left:`${point.x/width*100}%`,top:`${point.y/height*100}%`}} data-current={canChoose} data-visited={done} data-chosen={selected===node.id} data-committed={chosen} data-forward={node.floor===run.floor+1&&graph.some(a=>a.id===selected&&a.next.includes(node.id))||undefined} data-future={node.floor>run.floor} data-company={people.length>0} aria-label={`Floor ${node.floor}, ${path}, ${name}${meeting.has(node.id)?', can regroup here':''}${chosen?', chosen destination':''}${canChoose?', preview available':done?', visited':', not reachable now'}${people.length?`, ${people.join(', ')}`:''}`} aria-pressed={canChoose?selected===node.id:undefined} aria-disabled={!canChoose||disabled} tabIndex={canChoose?0:-1} onClick={()=>canChoose&&!disabled&&onSelect?.(node.id)} data-tip={`${path} · ${name}${chosen?' · Chosen':''}${hint?` · ${hint}`:''}${people.length?` · ${people.join(', ')}`:''}`}>
+     <span aria-hidden="true">{meeting.has(node.id)?'◆':done?'✓':canChoose&&node.floor!==9?<strong className="trm-path-letter">{roomPath(node.id)}</strong>:!revealed?<span className="trm-mystery">?</span>:<Signpost kind={room.floor===9?'boss':room.kind}/>}</span>
+     {meeting.has(node.id)&&<strong className="hx-meet-name" aria-hidden="true">Meet</strong>}
      {people.length>=1&&<b aria-hidden="true" data-path-party={chosen?'mine':'ally'}>{people.length}</b>}
      {canChoose&&<em className="fx-path" aria-hidden="true">
        {revealed&&<Signpost kind={node.floor===9?'boss':room.kind}/>}

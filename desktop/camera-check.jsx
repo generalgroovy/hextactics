@@ -3,7 +3,7 @@ import '../app/globals.css';
 import {createRoot} from 'react-dom/client';
 import TowerBattle from '../app/components/TowerBattleV23';
 import TowerLobby from '../app/components/TowerLobby';
-import {TowerRewardChoices} from '../app/components/TowerGameV23';
+import {FinishTrail,TowerRewardChoices} from '../app/components/TowerGameV23';
 import {getSpell} from '../lib/spells-v20.ts';
 import '../app/components/coop-tower-v23.css';
 import Route from '../app/components/TowerRouteMap';
@@ -18,7 +18,7 @@ import '../app/components/highlands.css';
 import {PLAYABLE_CHAMPIONS} from '../lib/roster-v13.ts';
 import {TILE_STEP_X,surfacePoint,ELEVATION_STEP,TILE_HALF_HEIGHT} from '../lib/battlefield-geometry.ts';
 import {createSharedTowerBattle,sharedControlledActorIds} from '../lib/tower-shared-battle-v23.ts';
-import {towerRoomChoices,createTowerRun,towerHeroStart,chooseTowerRoom,towerBattleConfig} from '../lib/tower-v23.ts';
+import {towerRewardChoices,towerRoomChoices,createTowerRun,towerHeroStart,chooseTowerRoom,towerBattleConfig} from '../lib/tower-v23.ts';
 import {chooseAIPlan,previewField,resolveRound,createTowerBattle} from '../lib/tactics-v22.ts';
 
 const root=createRoot(document.getElementById('game'));
@@ -197,6 +197,13 @@ async function checkRidge(){
  const edit=get('.hx-edit-shot'),commit=get('.bc41-commit');
  expect(edit&&commit&&!commit.disabled&&edit.getBoundingClientRect().bottom<=commit.getBoundingClientRect().top,'order tools overlap or cannot confirm');
  await frame('review-aim');
+ const shift=get('.hx-spare');
+ expect(shift?.textContent.includes('Aim L10')&&shift.getBoundingClientRect().bottom<=commit.getBoundingClientRect().top,'missing adjacent aim');
+ await event('.hx-spare');
+ expect(draft.orders[0]?.cast?.q===2&&draft.orders[0]?.move?.q===-1&&!get('.hx-spare')&&get('[data-outcome="enemy-0"]')?.textContent.includes('1 HP'),'re-aim did not spare caster');
+ await frame('spared');
+ await event('[aria-label="Undo order"]');
+ expect(JSON.stringify(draft)===kept,'undo must restore the previous aim');
  await event('.hx-edit-shot');
  expect(!draft.orders[0].cast&&draft.orders[0].move.q===-1&&get('[data-reach=cast]'),'edit did not keep landing');
  await event('.bc41-actions button:nth-child(2)');
@@ -266,7 +273,25 @@ async function run(){
  await frame('regroup');
  get('[data-path-id="'+paths[1].id+'"]').click();await pause(290);
  expect(get('.hx-trail[data-split=true]')&&!get('.trp43-threats'),'separate route hint');
+ expect(get('.trm-node[data-meet=true]')&&!get('.trm-node[data-meet=true] [data-sign]'),'regroup path missing or disclosed a room');
  await frame('split');
+ const stop={...afterSplit,phase:'lost',currentRoom:path};
+ root.render(<main className="t22-game tactics t39-menu td-night td-between"><article className="t22-summary"><h2>Party defeated</h2><FinishTrail run={stop}/></article></main>);
+ await waitFor('.hx-run-record');
+ expect(get('.hx-run-record [data-stopped=true]')&&get('.hx-run-record code').textContent==='FIRE','missing run record');
+ await frame('trail');
+ const prizeRun=chooseTowerRoom(createTowerRun('FIRE',towerHeroStart('oll_i')),'floor-1-0');
+ prizeRun.phase='reward';prizeRun.party[0].hp--;
+ root.render(<main className="t22-game tactics t39-menu td-night td-between">
+  <header className="t22-header">Tower</header><section className="t22-run-heading"><div><h1>Choose a reward</h1></div></section>
+  <div className="t22-run-layout"><section className="t22-floor-content" style={{gridColumn:'1/-1'}}>
+  <TowerRewardChoices run={prizeRun} rewards={towerRewardChoices(prizeRun)} onChoose={noop}/></section></div></main>);
+ await waitFor('.th-prizes');
+ expect(get('.th-prizes').textContent.includes('Ember')&&get('.th-prizes').textContent.includes('Floor 2'),'delayed upgrade in opening');
+ const gain=get('.th-prizes .tc-gain small');
+ await frame('first-prize');
+ record(['gain',getComputedStyle(gain).fontSize,getComputedStyle(gain).color,getComputedStyle(gain).webkitTextFillColor]);
+ expect(gain&&parseFloat(getComputedStyle(gain).fontSize)>=16&&getComputedStyle(gain).color==='rgb(183, 246, 232)','first gain contrast or size');
  record('split and regroup decisions without early information');
  // A close exchange with three different body classes at the same camera scale.
  const closeFight=createSharedTowerBattle(['oh_tipi','s_wayne','treevor_mason'].map((id,seat)=>({
@@ -579,11 +604,13 @@ async function run(){
  expect(budget()==='6 AP','initial reserve');
  expect(get('.tt-steps [aria-current=step]')?.textContent==='Move'&&get('.bc41-phase-caption')?.textContent.includes('Defeat Steezo'),'first objective');
  const moveOffer=get('.tc-example[data-cue=move]'),hereOffer=get('.tc-attacks button');
- expect(moveOffer.textContent.includes('Then hit for 3')&&hereOffer.textContent.includes('Splash for 2'),'opening difference');
+ expect(moveOffer.textContent.includes('1 + 2 AP')&&moveOffer.textContent.includes('Then hit for 3')&&hereOffer.textContent.includes('Splash for 2'),'opening difference');
  previewFocus(moveOffer);await waitFor('[data-plan-ray=water_jet]');await pause(320);
+ expect(get('[data-rehearsal]')?.textContent.includes('3 AP left'),'full move and shot cost');
  await frame('compare');
  expect(!draft.orders.length&&budget()==='6 AP'&&get('.fs-swings')?.textContent.includes('1 HP')&&get('[data-plan-ray=water_jet]')&&!get('.tc-play'),'move preview incorrect or sent');
  previewFocus(hereOffer);await pause(250);
+ expect(get('[data-rehearsal]')?.textContent.includes('4 AP left'),'stay and shoot cost');
  await frame('stay');
  expect(!draft.orders.length&&budget()==='6 AP'&&get('.fs-swings')?.textContent.includes('2 HP'),'stay preview incorrect or sent');
  previewFocus(hereOffer,false);await pause(200);
@@ -665,6 +692,7 @@ async function run(){
    title="Regroup" onLockPlan={()=>{locks++}} onFinish={noop} onExit={noop}/><Hints/></>);
  replyView();await pause(790);
  const counterButton=get('.scout-play[data-response=intercept]');
+ expect(['Water Jet','Ember','Steam'].every(name=>counterButton?.textContent.includes(name)),'interception missing ingredients');
  expect(counterButton&&inFrame('.scout-play')&&get('.ff-rivals[data-regroup=true]'),'missing free intercept');
  const rect=counterButton.getBoundingClientRect();
  expect(counterButton.contains(document.elementFromPoint(rect.x+rect.width/2,rect.y+rect.height/2)),'response not clickable');
@@ -714,7 +742,9 @@ async function run(){
  const solo=createTowerBattle({...towerBattleConfig(chooseTowerRoom(createTowerRun('FIRE',towerHeroStart()),'floor-1-0')),training:2});
  solo.units[1].hp=8;
  const wet=resolveRound(solo,[{orders:[{unitId:'hero',move:{q:-2,r:0},spellId:'water_jet',cast:{q:3,r:0}}]},{orders:[]}]);
- wet.round=3;
+ // The second duel now answers on its opening exchange. The actual
+ // recovery turn follows immediately, while Water Jet's centre is still wet.
+ expect(wet.round===2,'second-duel recovery turn');
  let single={orders:[]};
  const follow=()=>root.render(<><TowerBattle key="next-spell" battle={wet} plan={single} title="Solo" onChange={(_,orders)=>{single=orders;follow()}} onFinish={noop} onExit={noop}/><Hints/></>);
  follow();await pause(500);

@@ -1063,10 +1063,15 @@ export function towerOpeningIntent(state:SimState):TeamPlan{
  const enemies=state.units.filter(u=>u.owner===1&&isAlive(u));
  const orders:Order[]=enemies.map((u,i)=>{
   const guard:Order={unitId:u.id,guard:true};
-  if(!allies.length||!state.tower.training||state.round%2===1)return guard;
-  const target=state.tower.fixed?allies[(Math.floor(state.round/2)-1+i)%allies.length]:allies.find(a=>a.id.includes(':')&&a.id.split(':')[0]===u.id.split(':')[0])??allies[i%allies.length];
+  // The second duel opens with the answerable shot. A coordinated party
+  // otherwise often leaves both duels without seeing a single incoming cast.
+  // Short, single-hex attacks still need the approach turn.
+  const volley=state.tower.fixed&&state.tower.training===2&&battleSpell(state,u.id,u.loadout[0]).shape==='burst';
+  const beat=state.round+(volley?1:0);
+  if(!allies.length||!state.tower.training||beat%2===1)return guard;
+  const target=state.tower.fixed?allies[(Math.floor(beat/2)-1+i)%allies.length]:allies.find(a=>a.id.includes(':')&&a.id.split(':')[0]===u.id.split(':')[0])??allies[i%allies.length];
   const options=availableUnitSpellIds(state,u.id);
-  if(options.length>1&&state.round%4===0)options.reverse();
+  if(options.length>1&&beat%4===(volley?2:0))options.reverse();
   for(const id of options){
    const spell=battleSpell(state,u.id,id);
    if(!spell.damage||!castAvailability(state,u.id,id).available)continue;
@@ -1137,6 +1142,26 @@ export function chooseAIPlan(state: SimState, player: Player, horizon:'impact'|'
     return distance(cell,enemy)<=resolvedSpellRange(enemy,spell,origin,cell)
       &&(!['sweep','wall'].includes(spell.shape)||aimDirection(enemy,cell)>=0)&&aiSight(origin,cell);
   });
+  // A line covered by four different casters is riskier than four spells
+  // on one staff. Price the *extra* firing lanes, never a hidden order.
+  // Leave room to attack and stop yielding ground as the arena closes.
+  const sightLines=new Map<string,number>();
+  const crossfire=(cell:SimCell)=>{
+    if(!tactical||enemies.length<4||zone.phase==='closing')return 0;
+    const id=key(cell),cached=sightLines.get(id);
+    if(cached!==undefined)return cached;
+    const shooters=new Set<string>();
+    for(const {enemy,spell} of publicDamageThreats){
+      if(shooters.has(enemy.id)||!spell.range||spell.shape==='ring')continue;
+      const origin=sightCells.get(key(enemy))!;
+      if(distance(cell,enemy)>resolvedSpellRange(enemy,spell,origin,cell))continue;
+      if((spell.shape==='wall'||spell.shape==='sweep')&&aimDirection(enemy,cell)<0)continue;
+      if(aiSight(origin,cell))shooters.add(enemy.id);
+    }
+    const cost=Math.min(6,Math.max(0,shooters.size-1)*1.8)*(zone.phase==='calm'?1:.45);
+    sightLines.set(id,cost);
+    return cost;
+  };
   const publicPulses=inhabitantPulses(state);
   const forecast=new Map(state.cells.map(cell=>[key(cell),previewField(cell,publicPulses.filter(pulse=>pulse.area.some(point=>same(point,cell))).flatMap(pulse=>pulse.elements))]));
   type LandingForecast={cell:SimCell;weight:number};
@@ -1282,7 +1307,7 @@ export function chooseAIPlan(state: SimState, player: Player, horizon:'impact'|'
       const shelter=tactical&&cell.biome==='forest'&&publicDamageThreats.some(({enemy,spell})=>
         !spell.pierce&&distance(enemy,cell)<=spell.range+spell.radius&&aiSight(sightCells.get(key(enemy))!,cell))
         ?unit.hp<=3?3.5:1:0;
-      const score=endgamePositionValue(state,cell,unit.hp)-(exposed(cell)?unit.hp<=2?2.3:.85:0)+pressure+cleanCentre+proximity+spring+shelter+bondValue+angleValue-clusterRisk+cell.height*.5+scoreField(forecast.get(key(cell))!,unit,unit,cell)+(same(unit,cell)&&targets.length&&(!isFocusedSpellModel(state.spellModel)||cleanCentre||ready.some(spell=>focusZone(spell,cell,cell)!=='centre')) ? 1.75 : 0)
+      const score=endgamePositionValue(state,cell,unit.hp)-(exposed(cell)?unit.hp<=2?2.3:.85:0)+pressure+cleanCentre+proximity+spring+shelter+bondValue+angleValue-clusterRisk-crossfire(cell)+cell.height*.5+scoreField(forecast.get(key(cell))!,unit,unit,cell)+(same(unit,cell)&&targets.length&&(!isFocusedSpellModel(state.spellModel)||cleanCentre||ready.some(spell=>focusZone(spell,cell,cell)!=='centre')) ? 1.75 : 0)
         - (!same(unit, cell) && contested.has(key(cell)) ? 1.5 : 0) - retryPenalty;
       if(joint){
         const support=Math.max(0,...state.units.filter(ally=>isAlive(ally)&&areAllies(state,ally.owner,player)&&ally.hp<ally.maxHp).flatMap(ally=>supportSpells.map(spell=>distance(cell,ally)<=spell.range+spell.radius?Math.min(ally.maxHp-ally.hp,spellAtCell(spell,{q:0,r:0},{q:Math.max(0,distance(cell,ally)-spell.range),r:0}).heal)*3:0)));

@@ -125,7 +125,7 @@ export function FirstPrize({run,rewards,onChoose}:{run:TowerRun;rewards:TowerRew
    const target=change?({Centre:'at centre',Inner:'inside',Rim:'at edge'} as Record<string,string>)[change[1]]:'';
    const effect=unlock?unlock.name+' available on floor 3':draft?draft.name+' can appear as a prize':'Higher '+element+' affinity for future spells';
    const trained=element?element[0].toUpperCase()+element.slice(1):'';
-   const useFrom=boost&&hero.loadout[0]!==boost.id?(hero.loadout[1]===boost.id?'Floor 2':'Floor 3'):null;
+   const useFrom=boost?(hero.loadout.slice(0,2).includes(boost.id)?'Floor 2':'Floor 3'):null;
    const primary=getSpell(hero.loadout[0]);
    const pair=actor&&towerRecruitLink(run,actor),partner=pair?.partner,mix=pair?.result;
    return <article key={reward.id}>
@@ -140,15 +140,15 @@ export function FirstPrize({run,rewards,onChoose}:{run:TowerRun;rewards:TowerRew
      <details><summary>Spell details</summary>
       {actor.loadout.map(id=><TowerSpellPreview key={id} spell={effectiveSpell(actor.championId,id,actor.affinities)}/>)}
      </details>
-    </>:heal?<><span className="th-heart" aria-hidden="true">♥</span><h2>Rest</h2>
+    </>:heal?<><span className="hx-rest"><ChampionFrames id={hero.championId} size={86}/><span aria-hidden="true">♥</span></span><h2>Rest</h2>
      <div className="tc-gain"><strong>{hero.hp} → {Math.min(hero.maxHp??8,hero.hp+(reward.amount??0))} HP</strong><small>{hero.displayName??getChampion(hero.championId).name}</small></div></>:
     <>{element&&<ElementIcon element={element} size={76}/>}<h2>{trained}</h2>
      {train&&<div className="tc-rank"><p>Affinity {train.before} → {train.after}</p>
       <span aria-hidden="true">{Array.from({length:6},(_,i)=><i key={i} data-point={i<train.before?'owned':i<train.after?'gain':'free'}/>)}</span>
      </div>}
-     <div className="tc-gain">
+     <div className="tc-gain" tabIndex={train?.spells.length?0:undefined} data-tip={train?.spells.map(spell=>spell.name+' · '+spell.changes.map(c=>c.label+' '+c.before+' → '+c.after).join(', ')).join('\n')||undefined}>
       {gain&&boost?<><strong>{boost.name}{useFrom&&<em>{useFrom}</em>}</strong>
-       <small>{label} {target} · {gain.before} → {gain.after}{stat.endsWith(' rounds')?' turns':''}</small></>:<small>{effect}</small>}
+       <small>{stat==='Flux'?'Flux cost':label}{target?' '+target:''} · {gain.before} → {gain.after}{stat.endsWith(' rounds')?' turns':''}</small></>:<small>{effect}</small>}
      </div></>}
     <button type="button" className="t22-primary" onClick={()=>onChoose(reward)}>{actor?'Recruit '+reward.name:heal?'Recover '+Math.min((hero.maxHp??8)-hero.hp,reward.amount??0)+' HP':'Train '+trained}</button>
    </article>;

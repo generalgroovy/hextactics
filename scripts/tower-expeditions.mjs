@@ -47,7 +47,7 @@ function fight(entries){
  const shared=entries.length>1;
  let b=shared?S.createSharedTowerBattle(entries):T.createTowerSession(entries[0].run).battle;
  const initial=b.units.filter(u=>!u.owner).reduce((sum,u)=>sum+u.hp,0);
- const m={seats:entries.length,foes:b.units.filter(u=>u.owner).length,turns:0,loss:0,combos:0,fields:[],ko:0,acts:0,hurt:0,enemyHurt:0,overlap:0,collapse:0,fieldHits:0,fieldSteps:0,rescues:0,turnMax:0,expired:0,foeHeals:0,partyHeals:0};
+ const m={seats:entries.length,foes:b.units.filter(u=>u.owner).length,turns:0,loss:0,combos:0,fields:[],ko:0,acts:0,hurt:0,enemyHurt:0,overlap:0,collapse:0,fieldHits:0,fieldSteps:0,rescues:0,turnMax:0,expired:0,foeHeals:0,partyHeals:0,stall:0,drops:0,foeCasts:0,clock:[]};
  const fields=new Set();
  while(b.winner===null){
   assert.ok(++m.turns<=16);
@@ -62,6 +62,14 @@ function fight(entries){
   m.acts+=plan.orders.filter(o=>o.cast||o.strike).length;
   const before=b;
   b=A.resolveRound(b,[plan,foe]);
+  const delta=before.units.map((u,i)=>u.hp-b.units[i].hp);
+  if(!delta.some(n=>n>0))m.stall++;
+  m.drops+=delta.filter(n=>n>0).length;
+  m.foeCasts+=foe.orders.filter(o=>o.cast).length;
+  // Measure resolved HP changes instead of nominal healing, which includes overheal.
+  m.clock.push({loss:delta.reduce((a,n)=>a+Math.max(0,n),0),gains:-delta.reduce((a,n)=>a+Math.min(0,n),0),
+   guards:[plan,foe].map(p=>p.orders.filter(o=>o.guard).length),
+   clashes:b.lastResolution.filter(e=>e.kind==='clash').length});
   for(const event of b.lastResolution){
    if(event.kind==='heal'&&event.amount>0)m[event.owner?'foeHeals':'partyHeals']+=event.amount;
    if(event.kind==='damage'&&event.amount>0){m[event.owner?'enemyHurt':'hurt']+=event.amount;if(event.cause==='collapse')m.collapse+=event.amount;}

@@ -122,3 +122,11 @@ body main.td-combat.t23-battle.bc41-battle.s18-in-battle{
   & .pt-name i[aria-label=Ready]{padding:0 1px}
  }
 }
+#battle .bc41-preview button.hx-spare{
+ display:grid;gap:2px;box-sizing:border-box;width:100%;margin-top:5px;border:1px solid #6abfb2;
+ background:#103d42;color:#b8fff0;box-shadow:none;padding:6px;border-radius:4px;
+ font:600 15px/1.18 var(--readable);text-align:left;
+ & span{color:#eefaf5;font-weight:500;overflow-wrap:anywhere}
+ &:is(:hover,:focus-visible){outline:2px solid #ffdc95;outline-offset:-1px;background:#1a5559}
+}
+#battle .pt-strip button.pt-next[data-risk=true]{background:#66352b;border-color:#ffc39a;color:#fff4d8}

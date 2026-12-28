@@ -10,5 +10,8 @@
 #battle .scout-play:is(:hover,:focus-visible) {background:#285567;outline:1px solid #ffe29a;outline-offset:-1px}
 @media(max-width:1090px){
  #battle .bc41-phase-caption .scout-play {gap:6px;padding:4px 7px}
- #battle .scout-play>span {display:none}
+ #battle .scout-play:not([data-response=intercept])>span {display:none}
+ #battle .scout-play[data-response=intercept] svg {display:none}
+ #battle .scout-play[data-response=intercept] small {display:none}
+ #battle .scout-play[data-response=intercept]>span {font-size:13px}
 }

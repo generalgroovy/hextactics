@@ -22,6 +22,10 @@ export function PlanStrip({view,play,portrait,pin,peek,follow}:{view:PlanView;pl
  const [page,setPage]=useState(0);
  const total=Math.ceil(view.cards.length/8),current=Math.min(page,total-1);
  const group=view.cards.slice(current*8,current*8+8);
+ const offscreen=view.cards.filter((card,index)=>Math.floor(index/8)!==current&&!!card.warning);
+ const issue=offscreen.find(card=>card.warning!=='Effects only')??offscreen[0];
+ const nextPage=(current+1)%total;
+ const help=issue?offscreen.map(c=>c.actor.label+' · '+c.warning+' · page '+(1+Math.floor(view.cards.indexOf(c)/8))).join('\n')+'\nShow page '+(nextPage+1):'Show other allies';
  const related=new Set(play.actors.map(a=>a.id));
  return <div className="t8-intents">
   <div className="pt-strip" role="group" aria-label="Live team plan" data-count={group.length} data-crowded={group.length>5}>
@@ -44,7 +48,7 @@ export function PlanStrip({view,play,portrait,pin,peek,follow}:{view:PlanView;pl
       </span>
      </button>;
    })}
-   {total>1&&<button type="button" className="pt-next" aria-label="Show other allies" onClick={()=>{setPage((current+1)%total);peek()}}>More {current+1}/{total}</button>}
+   {total>1&&<button type="button" className="pt-next" aria-label={help} data-tip={help} data-risk={!!issue} onClick={()=>{setPage(nextPage);peek()}}>{issue?'! '+offscreen.length:'More'} {current+1}/{total}</button>}
   </div>
  </div>;
 }

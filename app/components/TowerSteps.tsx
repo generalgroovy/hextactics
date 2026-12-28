@@ -43,6 +43,7 @@ export function TowerTurns(props:BattleCommandProps&{guide?:GuidedPlan}){
  });
  const opening=move&&canMove?g.opening:undefined;
  const moveLine=opening?.move?.label??cue?.why;
+ const previewCost=opening?.move?g.cueCost+' + '+(opening.move.ap-(g.cueCost??0))+' AP':g.cueCost+' AP';
  const stayLine=opening?.stay?.label??(opening?.move?'Out of reach':undefined);
  const effects=Object.entries(g.life??{}).sort(([,a],[,b])=>Number(b.friendly&&b.delta<0)-Number(a.friendly&&a.delta<0)||Math.abs(b.delta)-Math.abs(a.delta));
  const warning=effects.some(([,c])=>c.friendly&&c.delta<0);
@@ -76,8 +77,8 @@ export function TowerTurns(props:BattleCommandProps&{guide?:GuidedPlan}){
    </button>
   </div>}
   {!done&&move&&cue&&<button type="button" className="tc-example" data-cue="move" disabled={disabled} {...(opening?watch('move'):{})}
-   onClick={()=>g.choose(cue.at)} aria-label={cue.label+' · '+g.cueCost+' AP · '+moveLine}>
-   <StepIcon kind="move"/><div><strong>{cue.label}</strong><small>{moveLine}</small></div><b>{g.cueCost} AP</b>
+   onClick={()=>g.choose(cue.at)} aria-label={cue.label+' · '+previewCost+' · '+moveLine}>
+   <StepIcon kind="move"/><div><strong>{cue.label}</strong><small>{moveLine}</small></div><b>{previewCost}</b>
   </button>}
   {!done&&<div className="tc-attacks" data-at-start={move}>{spells.map(({spell,available,cost,reason,ap})=>{
    const resolved=profileSpell(spell,props.spellModel);

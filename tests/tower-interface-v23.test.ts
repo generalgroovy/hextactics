@@ -23,7 +23,7 @@ function loadSource(filename:string):Record<string,unknown>{
 }
 const picker=loadSource(fileURLToPath(new URL('../app/components/TowerTeamPickerV23.tsx',import.meta.url))),coop=loadSource(fileURLToPath(new URL('../app/components/CoopTowerV23.tsx',import.meta.url))),noop=()=>{};
 const Picker=picker.default as ComponentType<{value:TowerStart;onChange:(next:TowerStart)=>void}>,Member=picker.TowerTeamMemberCard as ComponentType<{member:TowerMemberInput;index:number}>,Builder=loadSource(fileURLToPath(new URL('../app/components/TowerCharacterBuilderV23.tsx',import.meta.url))).default as ComponentType<Record<string,unknown>>;
-const Strip=coop.TowerPlayerStrip as ComponentType<{players:(TowerPlayerSummary|null)[];yourSeat:number;watchSeat:number|null;onWatch:(seat:number|null)=>void}>,Wait=coop.TowerFloorWait as ComponentType<{players:(TowerPlayerSummary|null)[];waitingFor:number[];sharedFloor:number;onWatch:(seat:number)=>void}>;
+const Strip=coop.TowerPlayerStrip as ComponentType<{players:(TowerPlayerSummary|null)[];yourSeat:number;watchSeat:number|null;onWatch:(seat:number|null)=>void}>,Wait=coop.TowerFloorWait as typeof import('../app/components/CoopTowerV23').TowerFloorWait;
 const html=(element:ReturnType<typeof createElement>)=>renderToStaticMarkup(element).replaceAll('&#x27;',"'").replaceAll('&amp;','&');
 function champion(id:string):TowerMemberInput{const actor=towerChampion(id,'preview');return {kind:'champion',build:{championId:id,name:actor.displayName!,affinities:actor.affinities,loadout:actor.loadout}}}
 function player(seat:number,phase:TowerPlayerSummary['phase']='battle'):TowerPlayerSummary{const run=createTowerRun('SQUADS',seat%2?'dusk':'steam');return {seat,name:`Player ${seat+1}`,start:run.starts[0],ready:true,alive:phase!=='lost',floor:3,phase,party:run.party,currentRoomName:'Boiler room',round:2}}
@@ -62,7 +62,11 @@ test('six-player switcher identifies watched and own squads and distinguishes de
 
 test('checkpoint waiting names only unfinished squads and explains the shared spell reward',()=>{
  const players=[player(0,'barrier'),player(1,'battle'),player(2,'reward'),player(3,'lost')],markup=html(createElement(Wait,{players,waitingFor:[1,2],sharedFloor:3,onWatch:noop}));
- assert.match(markup,/Floor 3 is still in progress/);assert.match(markup,/Watch Player 2/);assert.match(markup,/Watch Player 3/);assert.doesNotMatch(markup,/Watch Player 4/);assert.match(markup,/Spells discovered on this floor are shared at the stairs/);
+ assert.match(markup,/2 squads left on floor 3/);assert.match(markup,/Watch Player 2/);assert.match(markup,/View squad · Player 3/);
+ assert.match(markup,/Choosing a reward/);assert.doesNotMatch(markup,/Player 1|Player 4|Prepare spells/);
+ assert.match(markup,/spells are shared when everyone finishes/);
+ const ready=html(createElement(Wait,{players,waitingFor:[1],sharedFloor:3,onWatch:noop,prepare:noop}));
+ assert.match(ready,/One squad left on floor 3/);assert.match(ready,/Prepare spells/);
 });
 
 test('a chosen room identifies the remaining players and can be withdrawn before the group enters',()=>{

@@ -118,3 +118,13 @@ body .b24-campaign .story-first{
  & button.c19-primary{min-width:245px;min-height:54px;font:600 19px/1.3 system-ui}
 }
 body .b24-campaign :is(.c19-party-companions,.c19-companion-slots):has(>button:only-child){grid-template-columns:1fr}
+/* Outside combat the battle's --readable token has no scope. */
+body main.t22-game.tactics.td-night{--readable:"Segoe UI",system-ui,sans-serif}
+body main.t22-game.tactics.td-night .t22-floor-content .th-prizes[data-lesson="1"] article .tc-gain{
+ background:#0d2434!important;border:1px solid #335569!important;border-radius:6px;padding:12px!important;
+ & strong{color:#fff3dc!important;font:650 clamp(17px,1.35vw,21px)/1.22 var(--readable)!important}
+ & small{display:block;-webkit-text-fill-color:#b7f6e8!important;color:#b7f6e8!important;font:550 clamp(16px,1.2vw,19px)/1.3 var(--readable)!important}
+ & em{font-size:14px!important;color:#ffe7a4!important}
+}
+.th-prizes .hx-rest{position:relative;display:inline-grid;place-items:center;width:86px;height:76px}
+.th-prizes .hx-rest>span:last-child{position:absolute;top:-2px;right:-6px;color:#ff947b;font:800 32px/1 var(--readable);text-shadow:1px 2px #35101b}
