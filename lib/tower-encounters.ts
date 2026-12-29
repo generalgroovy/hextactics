@@ -1,5 +1,32 @@
 import type { Element } from './game.ts';
-import type { SimCell, TowerBattleConfig } from './tactics-v22.ts';
+import type { SimCell, TowerBattleConfig, SimState, Order } from './tactics-v22.ts';
+
+/** New runs alone use these deployments. The same door puts the same
+ * opponents on the same tiles, even if a squad joins or leaves. */
+export function rivalPost(room: TowerBattleConfig, index: number) {
+  // 4. A shield and its neighbour fit in one burst. Centre both elements
+  // on the shield, or split the area between it and the mobile wing.
+  if (room.stage === 4) return [{q:3,r:0}, {q:3,r:-1}][index];
+  // 5. Repeat from an angle. A close wing threatens the approach while
+  // the champion is too far away to catch with the same centred burst.
+  if (room.stage === 5) return [{q:4,r:-2}, {q:2,r:2}, {q:5,r:1}][index];
+  // 7–8. Leave a clean shot on the point, but force the party to
+  // choose between advancing down the lane or protecting its flanks.
+  if (room.stage === 7) return [{q:3,r:0}, {q:4,r:-4}, {q:0,r:4}][index];
+  if (room.stage === 8) return [{q:4,r:1}, {q:5,r:-3}, {q:1,r:4}][index];
+  // 9. Two champions hold opposite wings. Their companion is exposed.
+  if (room.stage === 9) return [{q:5,r:-4}, {q:1,r:4}, {q:3,r:0}][index];
+  return (room.encounter==='boss'?[{q:4,r:0},{q:6,r:-4},{q:3,r:4}]:[{q:3,r:0},{q:5,r:-3},{q:2,r:3}])[index];
+}
+
+/** This opening is a public commitment. Never generate the wing's
+ * private order to display it, even when playing alone. */
+export function publicGuard(game: SimState): Order | undefined {
+  if (game.tower?.stage !== 4 || game.round !== 1 || game.winner !== null) return;
+  const lead = game.tower.enemies[0];
+  if (lead && game.units.some(u => u.id === lead.id && u.hp > 0 && u.owner === 1))
+    return {unitId:lead.id, guard:true};
+}
 
 type Room = Pick<TowerBattleConfig, 'mapId' | 'training' | 'environment' | 'variation'>;
 type Cue = { id: string; name: string; hint: string };

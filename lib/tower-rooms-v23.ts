@@ -1,3 +1,4 @@
+import {publicGuard} from './tower-encounters.ts';
 import {canRegroup,splitLastFloor,secondClue} from './tower-regroup.ts';
 import {towerOpposition} from './tower-squad-plan.ts';
 import {matchesTrade,tradeSupplies,type TowerOffer,type TowerExchange} from './tower-trade.ts';
@@ -204,7 +205,10 @@ function launchChosenRooms(data:Envelope):void {
   if(members.length===1){const player=members[0];player.session=createTowerSession(player.session!.run);player.enemyPlan=chooseAIPlan(player.session.battle!,1);continue;}
   const battle=createSharedTowerBattle(members.map(player=>({seat:player.seat,run:player.session!.run})));
   const reunion=!battle.tower.training&&members.some((p,i)=>members.slice(i+1).some(q=>canRegroup(p.session!.run,q.session!.run)));
-  const openingRead=reunion?(battle.tower.enemies.find(u=>!u.creatureId)??battle.tower.enemies[0])?.id:undefined;
+  // The stationary defender is already public. A reunion reveals
+  // its partner instead, so the detour still buys information.
+  const hidden=battle.tower.enemies.filter(u=>u.id!==publicGuard(battle)?.unitId);
+  const openingRead=reunion?(hidden.find(u=>!u.creatureId)??hidden[0])?.id:undefined;
   (data.battles??=[]).push({...(openingRead?{openingRead}:{}),id:`${door}:${members.map(player=>player.seat).join('-')}`,seats:members.map(player=>player.seat),battle,enemyPlan:towerOpposition(battle),readySeats:[]});
  }
 }
@@ -309,6 +313,7 @@ export async function actTowerRoom(db:RoomDatabase,code:string,token:string,inpu
     if(!actor||group&&battle.tower.controllers?.[actor.id]!==seat)return fail('NOT_YOURS','Select one of your living fighters.',403);
     if(value.mode!==undefined&&!isScoutMode(value.mode))return fail('INVALID_SCOUT','Choose a scouting option.');
     if(battle.units.some(u=>u.scouted&&(!group||battle.tower.controllers?.[u.id]===seat)))return fail('SCOUT_USED','Your next scout is available next round.',409);
+    if(publicGuard(battle)?.unitId===id)return fail('SCOUT_SHARED','Guard is already visible. Scout the other rival.',409);
     const existing=battleScouts(data,player).find(s=>s.order.unitId===id);
     if(value.mode==='assist'?!existing?.mode:!!existing)return fail('SCOUT_SHARED','Report changed. Your scout is still ready.',409);
     // No step change. Existing and in-flight drafts stay editable.

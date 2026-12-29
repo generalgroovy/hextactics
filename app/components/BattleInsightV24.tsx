@@ -1,4 +1,5 @@
 "use client";
+import {wardDetail} from '../../lib/tower-company';
 import {ink,inkContent} from './CombatText';
 import {useEffect,useId,useLayoutEffect,useRef,useState,type CSSProperties,type ReactNode} from 'react';
 import {createPortal} from 'react-dom';
@@ -20,9 +21,9 @@ export function BattleInsight({label,title,children,color,className='',ariaLabel
  return <><button ref={trigger} type="button" className={`b24-insight-trigger ${className}`} style={{'--insight-color':color} as CSSProperties} aria-label={ariaLabel??title} aria-haspopup="dialog" aria-expanded={open} aria-controls={open?id:undefined} onPointerEnter={event=>{if(event.pointerType==='mouse')show()}} onPointerLeave={delayClose} onFocus={show} onBlur={delayClose} onClick={()=>{clearTimer();if(pinned)close();else{setPinned(true);setOpen(true)}}}>{label}</button>{open&&typeof document!=='undefined'&&createPortal(<div ref={card} id={id} className="b24-insight" role="dialog" aria-modal="false" aria-label={title} style={position} onPointerEnter={clearTimer} onPointerLeave={delayClose} onFocus={clearTimer} onBlur={delayClose}><header><strong>{ink(title)}</strong><button type="button" aria-label={`Close ${title} details`} onClick={()=>close(true)}>×</button></header>{inkContent(children)}</div>,trigger.current?.closest('dialog')??document.body)}</>;
 }
 
-export function StatusChips({statuses,label='Active conditions'}:{statuses:Partial<Record<StatusId,Status>>;label?:string}){
+export function StatusChips({statuses,label='Active conditions',stage}:{stage?:number;statuses:Partial<Record<StatusId,Status>>;label?:string}){
  const entries=activeStatusInsights(statuses);if(!entries.length)return null;
- return <div className="b24-statuses" aria-label={label}>{entries.map(entry=><BattleInsight key={entry.id} title={entry.name} color={entry.color} ariaLabel={`${entry.name}${entry.powerLabel?` ${entry.powerLabel}`:''}, ${entry.durationLabel}. Inspect effect.`} label={<><span aria-hidden="true" className="b24-status-symbol">{entry.symbol}</span><span>{ink(entry.name)}{entry.id==='ward'?` ${entry.power}`:''}</span><small>{entry.turns}r</small></>}><p className="b24-insight-duration">{entry.durationLabel} · active now</p><p>{ink(entry.effect)}</p><p className="b24-insight-counter">{ink(entry.clearRule)}</p></BattleInsight>)}</div>;
+ return <div className="b24-statuses" aria-label={label}>{entries.map(entry=><BattleInsight key={entry.id} title={entry.name} color={entry.color} ariaLabel={`${entry.name}${entry.powerLabel?` ${entry.powerLabel}`:''}, ${entry.durationLabel}. Inspect effect.`} label={<><span aria-hidden="true" className="b24-status-symbol">{entry.symbol}</span><span>{ink(entry.name)}{entry.id==='ward'?` ${entry.power}`:''}</span><small>{entry.turns}r</small></>}><p className="b24-insight-duration">{entry.durationLabel} · active now</p><p>{ink(stage&&entry.id==='ward'?wardDetail.effect+' '+wardDetail.timing:entry.effect)}</p><p className="b24-insight-counter">{ink(stage&&entry.id==='ward'?wardDetail.answer:entry.clearRule)}</p></BattleInsight>)}</div>;
 }
 
 export function CombatVitals({unit}:{unit:{hp:number;maxHp:number;flux:number;maxFlux:number}}){return <small className="b24-vitals"><span className="b24-health" style={{'--fill':`${Math.max(0,Math.min(100,unit.hp/unit.maxHp*100))}%`} as CSSProperties}><b>{unit.hp}</b>/{unit.maxHp} HP</span><span className="b24-flux" style={{'--fill':`${Math.max(0,Math.min(100,unit.flux/unit.maxFlux*100))}%`} as CSSProperties}><b>{unit.flux}</b>/{unit.maxFlux} Flux</span></small>}

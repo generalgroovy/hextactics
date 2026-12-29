@@ -29,12 +29,12 @@ test('River stone adds its own two points. Old runs retain their opening and can
  const run=enter(7);run.party[0].charmId='river-stone';
  const current=A.createTowerBattle(T.towerBattleConfig(run));
  assert.deepEqual(current.units[0].statuses.ward,{turns:3,power:5});
- const {formation,...earlier}=run;
+ const {formation,encounters,...earlier}=run;
  const old=A.createTowerBattle(T.towerBattleConfig(earlier));
  assert.deepEqual(old.units[0].statuses.ward,{turns:2,power:2});
  assert.deepEqual(A.restoreSimState(JSON.parse(JSON.stringify(old))),old);
  assert.throws(()=>createSharedTowerBattle([{seat:1,run},{seat:4,run:earlier}]));
- const {formation:f,...previous}=hero('steezo');
+ const {formation:f,encounters:e,...previous}=hero('steezo');
  assert.deepEqual(T.validateTowerRun(previous),previous);
  assert.throws(()=>T.validateTowerRun({...previous,formation:2}),/formation/);
  assert.throws(()=>A.validateTowerBattleConfig({...current.tower,formation:2}),/formation/);

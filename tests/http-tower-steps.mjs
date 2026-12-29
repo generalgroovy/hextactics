@@ -9,6 +9,7 @@ import {crowdRecoil} from '../lib/tower-company.ts';
 import {projectPlan,focusPlan} from '../lib/plan-trace.ts';
 import {towerOpeningIntent} from '../lib/tactics-v22.ts';
 import {traceTurn} from '../lib/turn-trace.ts';
+import {publicGuard} from '../lib/tower-encounters.ts';
 import {openingPairs} from '../lib/tower-pairing.ts';
 import {comboOffer} from '../lib/tower-intent.ts';
 setDefaultResultOrder('ipv4first');
@@ -82,6 +83,7 @@ async function run(){
   assert.equal(room.session.battle.units.filter(u=>u.owner===1).length,1);
   assert.equal(room.session.run.fixedRooms,1);
   assert.equal(room.session.run.formation,1);
+  assert.equal(room.session.run.encounters,1);
   assert.equal(room.session.battle.tower.formation,1);
   assert.ok(room.session.battle.units.every(u=>!u.creatureId&&!u.charmId&&!u.scrollSpellId));
  }
@@ -139,6 +141,8 @@ async function run(){
    }else if(rooms[0].session.battle){
     if(split&&floor===4){
      const read=rooms[0].battleScouts[0];
+     assert.ok(publicGuard(rooms[0].session.battle));
+     assert.notEqual(read.order.unitId,publicGuard(rooms[0].session.battle).unitId);
      assert.ok(read.regroup&&read.seat===-1&&!read.mode);
      assert.ok(rooms.every(r=>r.battleScouts.length===1&&r.battleScouts[0].regroup&&r.session.battle.units.every(u=>!u.scouted)));
      const actorId=rooms[0].sharedBattle.controlledActorIds[0],stored=rooms[0].session.battle.units[0].stamina;
@@ -149,9 +153,15 @@ async function run(){
     }else assert.ok(rooms.every(r=>!r.battleScouts.length),'free report repeated');
     if(floor>2&&floor<=5&&(!split||floor!==4)){
      const b=rooms[0].session.battle;
-     const enemyId=b.units.find(u=>u.owner===1&&u.hp>0).id;
+     const anchor=publicGuard(b);
+     const enemyId=b.units.find(u=>u.owner===1&&u.hp>0&&u.id!==anchor?.unitId).id;
      const actor=s=>b.units.find(u=>u.owner===0&&u.hp>0&&b.tower.controllers[u.id]===s);
      const mode=floor===5?'full':'move';
+     if(floor===4){
+      assert.ok(anchor);
+      assert.equal(await act(0,'recon',{actorId:actor(0).id,enemyId:anchor.unitId,mode},409),'SCOUT_SHARED');
+      await http(0);
+     }
      await act(0,'recon',{actorId:actor(0).id,enemyId,mode});
      await everyone(http);
      assert.ok(rooms.every(r=>r.session.battle.units.find(u=>u.id===actor(0).id).stamina===actor(0).stamina-(mode==='full'?2:1)));

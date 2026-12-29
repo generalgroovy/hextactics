@@ -9,7 +9,7 @@ export const sharedActorId=(seat:number,id:string)=>`seat-${seat}:${id}`;
 export function createSharedTowerBattle(entries:readonly {seat:number;run:TowerRun}[]):SimState {
  if(entries.length<2||entries.length>8||new Set(entries.map(entry=>entry.seat)).size!==entries.length)throw new Error('A shared battle needs two to eight different squads.');
  const ordered=[...entries].sort((a,b)=>a.seat-b.seat),configs=ordered.map(entry=>towerBattleConfig(entry.run)),first=configs[0];
- if(ordered.some(entry=>!Number.isInteger(entry.seat)||entry.seat<0||entry.seat>7)||configs.some(config=>config.id!==first.id||config.formation!==first.formation||config.variation!==first.variation||config.training!==first.training||config.mapId!==first.mapId||config.environment!==first.environment))throw new Error('Squads must choose the same floor and door.');
+ if(ordered.some(entry=>!Number.isInteger(entry.seat)||entry.seat<0||entry.seat>7)||configs.some(config=>config.id!==first.id||config.stage!==first.stage||config.formation!==first.formation||config.variation!==first.variation||config.training!==first.training||config.mapId!==first.mapId||config.environment!==first.environment))throw new Error('Squads must choose the same floor and door.');
  const allies=configs.flatMap((config,index)=>config.allies.map(actor=>({...actor,id:sharedActorId(ordered[index].seat,actor.id)})));
  const fixed=!!first.fixed;
  if(configs.some(c=>!!c.fixed!==fixed||fixed&&JSON.stringify(c.enemies)!==JSON.stringify(first.enemies)))throw Error('The squads have different room rules.');

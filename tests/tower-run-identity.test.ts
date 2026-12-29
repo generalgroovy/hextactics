@@ -19,7 +19,7 @@ function offerings(run:T.TowerRun){
 }
 
 test('the run marker survives reload without upgrading old founders or changing floor one lessons',()=>{
- const fresh=create(),{formation,variation,...legacy}=fresh;
+ const fresh=create(),{formation,variation,encounters,...legacy}=fresh;
  assert.equal(formation,1);
  assert.equal(variation,1);
  assert.deepEqual(restore(fresh),fresh);

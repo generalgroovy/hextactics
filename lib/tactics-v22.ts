@@ -12,7 +12,7 @@ import {alliedClashValue} from './clash-choice-v41.ts';
 import {countersElementPulse} from './element-counter-v41.ts';
 /** Tower rules22: carried wounds, readable overtime, and consensual linked volleys. */
 import {staminaLeft,staminaProfile,stepAP,actionAP,spellAP,scoutCost,isScoutMode,clueOnly,type ScoutMode,STRIKE_AP,staminaNext} from './tower-stamina.ts';
-import {paintEncounter} from './tower-encounters.ts';
+import {paintEncounter,rivalPost,publicGuard} from './tower-encounters.ts';
 import { PLAYABLE_CHAMPIONS as CHAMPIONS, getChampion,validateAffinityAllocation,affinityTotal } from './roster-v13.ts';
 import {getCreature,teamPerkEffects,CREATURE_PERKS,CREATURE_BOND_RADIUS} from './campaign-creatures-v20.ts';
 import type {AffinityAllocation} from './roster-v11.ts';
@@ -71,7 +71,7 @@ export type TowerActor = {id:string;championId:string;creatureId?:string;display
 // Squads control fighters within one of two combat sides. Keep Arena's
 // player count separate from co-op ownership.
 export type TowerController=Player|6|7;
-export type TowerBattleConfig = {formation?:1;variation?:1;fixed?:true;training?:1|2;id:string;mapId:string;allies:TowerActor[];enemies:TowerActor[];learnedSpells:string[];mode?:'solo'|'coop';controllers?:Record<string,TowerController>;encounter?:'combat'|'elite'|'boss';environment?:'plain'|'flooded'|'embers'|'draft'};
+export type TowerBattleConfig = {stage?:4|5|7|8|9;formation?:1;variation?:1;fixed?:true;training?:1|2;id:string;mapId:string;allies:TowerActor[];enemies:TowerActor[];learnedSpells:string[];mode?:'solo'|'coop';controllers?:Record<string,TowerController>;encounter?:'combat'|'elite'|'boss';environment?:'plain'|'flooded'|'embers'|'draft'};
 export type SimState = { rulesVersion: 22;pace?:1;spellModel?:SpellModel;projectileModel?:'volume';retirements?:{unitId:string;round:number}[];tower:TowerBattleConfig; version: number; mapId: string; playerCount:PlayerCount;mode:MatchMode;teams:number[];boardRadius:number; round: number; scores: number[]; learnedSignatures:string[][]; units: SimUnit[]; cells: SimCell[]; inhabitants?:Inhabitant[]; log: string[]; winner: Player | 'draw' | null; lastResolution: SimEvent[] };
 const CONTROL: StatusId[] = ['rooted', 'chilled', 'concussed', 'blind'];
 const AILMENTS: StatusId[] = ['burn', 'wither', ...CONTROL];
@@ -137,8 +137,9 @@ export type GameConfig=TowerBattleConfig;
 export type ActorDefinition=Pick<SimUnit,'id'|'championId'|'displayName'|'kind'|'creatureId'|'owner'|'affinities'|'loadout'|'maxHp'|'maxFlux'|'charmId'|'scrollSpellId'>;
 /** Room configuration is the source of actor identity; it cannot grant arbitrary stats or creature kits. */
 export function validateTowerBattleConfig(input:unknown):TowerBattleConfig {
- const value=object(input,['id','mapId','allies','enemies','learnedSpells','mode','controllers','encounter','environment','training','fixed','variation','formation'],'Tower room');
+ const value=object(input,['id','mapId','allies','enemies','learnedSpells','mode','controllers','encounter','environment','training','fixed','variation','formation','stage'],'Tower room');
  if(value.formation!==undefined&&(value.formation!==1||value.variation!==1||value.fixed!==true))throw Error('Unknown Tower formation.');
+ if(value.stage!==undefined&&(value.formation!==1||value.training!==undefined||![4,5,7,8,9].includes(value.stage as number)))throw Error('Unknown encounter stage.');
  if(value.variation!==undefined&&value.variation!==1)throw Error('Unknown encounter rules.');
  if(value.fixed!==undefined&&value.fixed!==true)throw Error('Unknown deployment rules.');
  if(value.training!==undefined&&value.training!==1&&value.training!==2)throw new Error('Invalid opening spell limit.');
@@ -179,7 +180,7 @@ export function validateTowerBattleConfig(input:unknown):TowerBattleConfig {
  if(allies.some(actor=>![0,1,2,3,4,5,6,7].includes(rawControllers[actor.id] as number))||mode==='solo'&&Object.values(rawControllers).some(seat=>seat!==0)||mode==='coop'&&new Set(Object.values(rawControllers)).size<2)throw new Error('Every ally needs a valid controller.');
  const controllers=Object.fromEntries(allies.map(actor=>[actor.id,rawControllers[actor.id]])) as Record<string,TowerController>;
  if(Object.values(controllers).some(controller=>allies.filter(actor=>controllers[actor.id]===controller).length>3))throw new Error('Each controller can bring at most three fighters.');
- return {...(value.formation===1?{formation:1 as const}:{}),...(value.variation===1?{variation:1 as const}:{}),...(value.fixed===true?{fixed:true as const}:{}),...(value.training===1||value.training===2?{training:value.training as 1|2}:{}),id:value.id,mapId,allies,enemies,learnedSpells,mode:mode as 'solo'|'coop',controllers,encounter:encounter as TowerBattleConfig['encounter'],environment:environment as TowerBattleConfig['environment']};
+ return {...(value.stage?{stage:value.stage as TowerBattleConfig['stage']}:{}),...(value.formation===1?{formation:1 as const}:{}),...(value.variation===1?{variation:1 as const}:{}),...(value.fixed===true?{fixed:true as const}:{}),...(value.training===1||value.training===2?{training:value.training as 1|2}:{}),id:value.id,mapId,allies,enemies,learnedSpells,mode:mode as 'solo'|'coop',controllers,encounter:encounter as TowerBattleConfig['encounter'],environment:environment as TowerBattleConfig['environment']};
 }
 export function towerActorDefinitions(input:TowerBattleConfig):ActorDefinition[]{
  const config=validateTowerBattleConfig(input);
@@ -196,10 +197,13 @@ export function createTowerBattle(input:TowerBattleConfig):SimState {
    if(!tower.training){
     // Leave room between flankers. A radius-two burst should have to
     // choose a wing. Reserves approach behind the founder's lane.
-    if(owner)return (tower.encounter==='boss'?[{q:4,r:0},{q:6,r:-4},{q:3,r:4}]:[{q:3,r:0},{q:5,r:-3},{q:2,r:3}])[index];
+    if(owner)return rivalPost(tower,index);
     const seat=tower.controllers![tower.allies[index].id],lane=lanes.indexOf(seat);
     const depth=tower.allies.slice(0,index).filter(a=>tower.controllers![a.id]===seat).length;
     const r=(lane%2?1:-1)*Math.ceil(lane/2)*2+(lane===0&&depth?(depth===1?-1:1):0);
+    // A lone squad starts abreast. Both recruits can reach the same
+    // opening as their leader instead of spending Ward just catching up.
+    if(tower.stage&&lanes.length===1)return [{q:-3,r:0},{q:-2,r:-1},{q:-3,r:1}][depth];
     const reserve=tower.formation&&lanes.length>1?depth*2:0;
     return {q:-3-depth-reserve-Math.floor(r/2),r};
    }
@@ -415,6 +419,7 @@ export function orderAP(state:SimState,unit:SimUnit,order?:Order){
 // Scouting is immediate. Its cost and target survive draft edits, saves,
 // reconnects and unlocking. The target's actual order stays with the server.
 export function scoutEnemy(state:SimState,actorId:string,enemyId:string,plan:TeamPlan,mode?:ScoutMode):SimState{
+ if(publicGuard(state)?.unitId===enemyId)throw Error('Guard is already visible. Scout the other rival.');
  if(mode!==undefined&&!isScoutMode(mode))throw Error('Choose a scouting option.');
  // The introductory encounters already show every order. Accept their old single-AP requests.
  const kind=mode??(state.tower.training?undefined:'full'),cost=scoutCost(kind);
@@ -833,7 +838,14 @@ export function resolveRound(state:SimState,plans:TeamPlan[],options:{preview?:b
     const burn = !cleanse && !wet.has(unit.id) ? unit.statuses.burn?.power ?? 0 : 0;
     const recoil = releasedCasts.filter((cast) => cast.caster.id === unit.id).reduce((sum, cast) => sum + (cast.spell.selfDamage ?? 0), 0);
     damages.set(unit.id, spellDamage + strikeDamage + burn + recoil + Number(linkedTarget===unit.id) + Number(!!combo));
-    if (total > 0||melee.length) delete next.units.find((entry) => entry.id === unit.id)!.statuses.ward;
+    if ((total > 0||melee.length)&&unit.statuses.ward) {
+      // Guard covers the first point. Unspent Ward survives chip damage
+      // until its normal expiry. Sandblast bypasses it without consuming it.
+      const current=next.units.find(entry=>entry.id===unit.id)!.statuses;
+      const left=ward?Math.min(ward,Math.max(0,shield-rawStrike)):unit.statuses.ward.power;
+      if(state.tower.stage&&left&&current.ward)current.ward.power=left;
+      else delete current.ward;
+    }
     const recovery=fieldHealing(effects,state.units.find(u=>u.id===unit.id)!,unit,unit.guard);
     const healers=friendly.filter(c=>c.spell.heal>0);
     const mending=usesFormation(state.tower)&&healers.length>1
@@ -861,7 +873,11 @@ export function resolveRound(state:SimState,plans:TeamPlan[],options:{preview?:b
   for(const unit of snapshot.units.filter(isAlive)){
     const flare=state.tower.fixed&&getCell(next,unit.q,unit.r)?.terrain==='solar_flare';
     const amount=heals.get(unit.id)??0,tax=(cleansed.has(unit.id)||flare?0:unit.statuses.wither?.power??0)+towerHealingTax(state);
-    heals.set(unit.id,Math.max(0,amount-tax));remainingHealingTax.set(unit.id,Math.max(0,tax-amount));
+    // A crowded cast trades health for tempo. Cap total recovery once,
+    // including terrain, drain and later bonds. Guard or Strike to recover.
+    const gain=Math.max(0,amount-tax);
+    heals.set(unit.id,state.tower.stage&&pressed.has(unit.id)?Math.min(1,gain):gain);
+    remainingHealingTax.set(unit.id,Math.max(0,tax-amount));
   }
   // Equal competing theft requests share only the Flux available after all spell costs; remainder stays.
   for (const victim of next.units.filter(isAlive)) {
@@ -986,7 +1002,8 @@ export function resolveRound(state:SimState,plans:TeamPlan[],options:{preview?:b
     const effects=teamPerkEffects(sources.map(source=>source.creatureId!));if(!effects.perkIds.length)continue;
     const label=effects.perkIds.map(id=>CREATURE_PERKS.find(perk=>perk.id===id)!.name).join(' + ');
     // Wither taxes aggregate recovery once, even though bonds happen after ordinary deaths.
-    const healing=Math.min(unit.maxHp-unit.hp,Math.max(0,effects.heal-(remainingHealingTax.get(unit.id)??0)));
+    const roomForHealing=state.tower.stage&&pressed.has(unit.id)?1-(heals.get(unit.id)??0):unit.maxHp;
+    const healing=Math.min(roomForHealing,unit.maxHp-unit.hp,Math.max(0,effects.heal-(remainingHealingTax.get(unit.id)??0)));
     if(healing){unit.hp+=healing;emit(next,{kind:'heal',unitId:unit.id,owner:unit.owner,q:unit.q,r:unit.r,amount:healing,text:`${label}: ${name(unit)} recovers ${healing} health.`});}
     if(effects.flux){const gain=Math.min(effects.flux,unit.maxFlux-unit.flux);unit.flux+=gain;if(gain)emit(next,{kind:'surface',unitId:unit.id,owner:unit.owner,q:unit.q,r:unit.r,text:`${label}: ${name(unit)} recovers ${gain} Flux.`});}
     for(const [id,enabled] of [['ward',effects.ward],['haste',effects.haste],['clarity',effects.clarity]] as const)if(enabled){mergeStatus(unit.statuses,{id,turns:1,power:1});emit(next,{kind:'surface',unitId:unit.id,owner:unit.owner,q:unit.q,r:unit.r,status:id,text:`${label}: ${name(unit)} gains ${id} for the next exchange.`});}
@@ -1125,6 +1142,7 @@ export function chooseAIPlan(state: SimState, player: Player, horizon:'impact'|'
     delete copy.scouted;delete copy.scoutMode;return copy;
   })};
   if(player===1&&state.tower?.training&&state.winner===null)return towerOpeningIntent(state);
+  const openingGuard=player===1?publicGuard(state):undefined;
   const tax=towerHealingTax(state);
   const readsClock=horizon==='field'&&state.spellModel===CURRENT_SPELL_MODEL;
   const future=(cell:SimCell,unit:SimUnit)=>!readsClock||!cell.ttl||cell.ttl<=1?0:
@@ -1265,6 +1283,7 @@ export function chooseAIPlan(state: SimState, player: Player, horizon:'impact'|'
   // Their sealed plans remain private; the same choice is computed independently.
   const centreContender=state.mode==='teams'&&zone.nextSafeRadius===0&&zone.phase!=='calm'?state.units.filter(unit=>isAlive(unit)&&areAllies(state,unit.owner,player)&&(same(unit,zone.centre)||legalMoves(state,unit.id).some(cell=>same(cell,zone.centre)))).sort((a,b)=>Number(same(b,zone.centre))-Number(same(a,zone.centre))||b.hp-a.hp||distance(a,zone.centre)-distance(b,zone.centre)||a.id.localeCompare(b.id))[0]?.id:undefined;
   for (const unit of own) {
+    if(openingGuard?.unitId===unit.id){orders.push(openingGuard);reserved.add(key(unit));continue;}
     const bouncedLanding = movementEvents.find((event) => event.kind === 'bounce' && event.unitId === unit.id && event.to && !occupant(state, event.to))?.to;
     // A revealed interception is evidence that repeating this firing line can
     // waste another exchange. Only consider still-living opposing casters that
@@ -1365,6 +1384,7 @@ export function chooseAIPlan(state: SimState, player: Player, horizon:'impact'|'
   let landings = sortedUnits(state.units.filter(unit=>isAlive(unit)&&areAllies(state,unit.owner,player))).map((unit) => ({ ...unit, ...(orders.find((order) => order.unitId === unit.id)?.move ?? point(unit)) }));
   let possibleAllies = [...landings, ...own.filter((unit) => { const landing = landings.find((entry) => entry.id === unit.id)!; return !same(unit, landing) && contested.has(key(landing)); })];
   for (const order of orders) {
+    if(openingGuard?.unitId===order.unitId)continue;
     const unit = own.find((entry) => entry.id === order.unitId)!; let best = 0; let choice: { spell: Spell; target: Point; move?:Point } | undefined;
     const initialMove=order.move,baseline=initialMove??point(unit),scored=landingScores.get(unit.id)??[];
     const blocked=new Set([...orders.filter(other=>other.unitId!==unit.id).map(other=>key(other.move??own.find(ally=>ally.id===other.unitId)!)),...alliedOtherSeats.map(key)]);
@@ -1592,6 +1612,7 @@ export function chooseAIPlan(state: SimState, player: Player, horizon:'impact'|'
   const strikes=new Map<string,number>();
   const alreadyFinished=(u:SimUnit)=>Number(tactical&&(strikes.get(u.id)??0)>=u.hp+1+shotWard(sightCells.get(key(u))!,u.statuses.ward?.power??0));
   if(!original.tower.training)for(const order of orders){
+    if(openingGuard?.unitId===order.unitId)continue;
     const clashed=original.lastResolution.some(e=>e.kind==='clash'&&e.participants?.includes(order.unitId));
     // In the open company format every extra spell can feed a healing field.
     // Prefer a clean finish or a low-cost adjacent hit in a shrinking arena.

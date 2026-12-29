@@ -1,7 +1,7 @@
 "use client";
 
 import {ink} from './CombatText';
-import {crowdTip,healTip} from '../../lib/tower-company';
+import {formationTip,healTip,wardDetail} from '../../lib/tower-company';
 import {PROVINCES,provinceArt,peopleOf} from '../../lib/lands';
 import {useEffect,useId,useImperativeHandle,type Ref,useMemo,useRef,useState,type KeyboardEvent} from 'react';
 import {createPortal} from 'react-dom';
@@ -18,14 +18,14 @@ import {COMBAT_CLOCK} from '../../lib/combat-consequence-v44';
 import {getSpell} from '../../lib/spells-v20';
 import {BattleInsight} from './BattleInsightV24';
 
-export type CombatReferenceProps={initialTab?:ReferenceTab;initialField?:string;formation?:boolean;spellIds?:readonly string[];caster?:ReferenceCaster;tower?:boolean;pace?:1;spellModel?:SpellModel};
+export type CombatReferenceProps={initialTab?:ReferenceTab;initialField?:string;formation?:boolean;stage?:number;spellIds?:readonly string[];caster?:ReferenceCaster;tower?:boolean;pace?:1;spellModel?:SpellModel};
 const LABELS:Record<ReferenceTab,string>={elements:'Elements',interactions:'Mixtures',spells:'Spells',forms:'Map & aim',statuses:'Statuses'};
 const PAGE_SIZE=8;
 
 function Recipe({elements}:{elements:readonly Element[]}){return <span className="cr-recipe">{elements.map(element=><span key={element} data-tip={elementName(element)}><ElementIcon element={element} size={20}/><span className="cr-sr">{elementName(element)} </span></span>)}</span>}
 
 /** The same reference is available before a run, between rooms and during combat. */
-export function CombatReference({initialTab='elements',spellIds,caster,tower=false,pace,spellModel}:CombatReferenceProps){
+export function CombatReference({initialTab='elements',spellIds,caster,tower=false,pace,spellModel,stage}:CombatReferenceProps){
  const [tab,setTab]=useState<ReferenceTab>(initialTab),[query,setQuery]=useState(''),[element,setElement]=useState<Element|'all'>('all'),[size,setSize]=useState(0),[purpose,setPurpose]=useState<ReferencePurpose|'all'>('all'),[level,setLevel]=useState(0),[source,setSource]=useState<SpellReferenceFilter['source']>('all'),[scope,setScope]=useState(spellIds?.length?'equipped':'all'),[page,setPage]=useState(0);
  const id=useId(),tabs=useRef<(HTMLButtonElement|null)[]>([]);
  const spellRows=useMemo(()=>filterReferenceSpells({query,element,level,source,...(scope==='equipped'&&spellIds?.length?{spellIds}:{})},spellModel).map(spell=>referenceSpellRow(spell,caster,spellModel)),[query,element,level,source,scope,spellIds,caster,spellModel]);
@@ -68,7 +68,7 @@ export function CombatReference({initialTab='elements',spellIds,caster,tower=fal
    </>}
    {tab==='statuses'&&<>
     <div className="cr-principle"><p className="cr-note">Timers count planning turns. Refreshing keeps the greater strength and longer duration.</p><BattleInsight className="cr-rule-button" title="When effects happen" label="Timing"><ol>{COMBAT_CLOCK.map(beat=><li key={beat.id}><strong>{beat.name}.</strong> {beat.rule}</li>)}</ol></BattleInsight></div>
-    <div className="cr-table-wrap"><table><caption className="cr-sr">Combat statuses, timing and counterplay</caption><thead><tr><th scope="col">Status</th><th scope="col">Changes</th><th scope="col">Answer</th></tr></thead><tbody>{REFERENCE_STATUSES.map(status=>{const detail=referenceStatusDetail(status.id,spellModel);return <tr key={status.id}><th scope="row"><BattleInsight className="cr-inspect" title={status.name} ariaLabel={`Inspect ${status.name} status`} label={<span className="cr-name"><span aria-hidden="true" className="cr-status-icon">{status.symbol}</span>{ink(status.name)}<span className="cr-info" aria-hidden="true">i</span></span>}><p>{ink(status.description)}</p><p><strong>Timing:</strong> {detail.timing}</p><p><strong>Ends / counter:</strong> {status.clearRule}</p>{detail.examples.length>0&&<p><strong>Examples:</strong> {detail.examples.join(' · ')}.</p>}</BattleInsight><small>{statusDuration(status.id,spellModel)}</small></th><td>{ink(detail.effect)}</td><td>{ink(detail.answer)}</td></tr>})}</tbody></table></div>
+    <div className="cr-table-wrap"><table><caption className="cr-sr">Combat statuses, timing and counterplay</caption><thead><tr><th scope="col">Status</th><th scope="col">Changes</th><th scope="col">Answer</th></tr></thead><tbody>{REFERENCE_STATUSES.map(status=>{const base=referenceStatusDetail(status.id,spellModel),carry=stage&&status.id==='ward',detail=carry?{...base,...wardDetail}:base;return <tr key={status.id}><th scope="row"><BattleInsight className="cr-inspect" title={status.name} ariaLabel={`Inspect ${status.name} status`} label={<span className="cr-name"><span aria-hidden="true" className="cr-status-icon">{status.symbol}</span>{ink(status.name)}<span className="cr-info" aria-hidden="true">i</span></span>}><p>{ink(carry?detail.effect:status.description)}</p><p><strong>Timing:</strong> {detail.timing}</p><p><strong>Ends / counter:</strong> {carry?detail.answer:status.clearRule}</p>{detail.examples.length>0&&<p><strong>Examples:</strong> {detail.examples.join(' · ')}.</p>}</BattleInsight><small>{statusDuration(status.id,spellModel)}</small></th><td>{ink(detail.effect)}</td><td>{ink(detail.answer)}</td></tr>})}</tbody></table></div>
    </>}
    {(tab==='spells'||tab==='interactions')&&<nav className="cr-pages" aria-label={`${LABELS[tab]} pages`}><BattleInsight className="cr-rule-button" title="Healing modifiers" label="Healing"><p>Wither reduces total healing once per exchange. Cleanse removes Wither.{tower&&<> Tower overtime cuts healing {pace?'by 1 from round 5, 2 from round 7 and 3 from round 10':'by 1 from round 6, then 2 from round 9'} (minimum 0). This applies once per fighter across spells, fields and creature bonds. Cleanse cannot remove overtime.</>}</p></BattleInsight>{tower&&tab==='spells'&&<BattleInsight className="cr-rule-button" title="Tower scrolls" label="Scrolls"><p>A scroll uses the fighter’s normal cast action once. It uses printed spell values, costs no Flux even while Concussed, and bypasses affinity, learning and cooldown requirements.</p><p>Actual release consumes it, including when intercepted. A fizzled cast keeps the scroll. Scrolls do not add a permanent learned spell.</p></BattleInsight>}<span role="status">{count} {tab==='spells'?'spells':'mixtures'} · {currentPage+1}/{pages}</span><button type="button" aria-label="Previous page" disabled={currentPage===0} onClick={()=>setPage(currentPage-1)}>←</button><button type="button" aria-label="Next page" disabled={currentPage+1===pages} onClick={()=>setPage(currentPage+1)}>→</button></nav>}
   </div>
@@ -92,14 +92,14 @@ const keywords:Entry[]=[
  {name:'Clash',brief:'Spells meet',color:'#ffdd93',symbol:'✧',detail:'Projectiles meeting in flight form a field at contact. Neither shot reaches its original target. Hover a planned interaction for its effect.'}
 ];
 const briefStatus:Record<string,string>={burn:'Damage next turn',wet:'Extinguishes Burn',chilled:'−1 movement',rooted:'Cannot move',concussed:'+1 spell cost',blind:'−1 reach',ward:'Blocks damage',clarity:'Stops new control',anchored:'Resists displacement',haste:'+1 movement',wither:'Less healing · Gloom',resolve:'Stops repeat control'};
-export function QuickGuide({caster,spellModel,formation}:CombatReferenceProps){
+export function QuickGuide({caster,spellModel,formation,stage}:CombatReferenceProps){
  const [chosen,setChosen]=useState<Entry>(keywords[0]),[hover,setHover]=useState<Entry>();
  const detail=hover??chosen;
  const rules=formation?keywords.concat([
-  {name:'Crowded',symbol:'▲',color:'#ffb184',brief:'Cast −2 HP',detail:crowdTip},
+  {name:'Crowded',symbol:'▲',color:'#ffb184',brief:'Cast −2 HP',detail:formationTip({stage})},
   {name:'Healing',symbol:'+',color:'#87efbf',brief:'Best spell wins',detail:healTip}
  ]):keywords;
- const status=REFERENCE_STATUSES.map(s=>({name:s.name,brief:briefStatus[s.id],detail:s.description+' '+s.clearRule,symbol:s.symbol,color:s.color,active:!!caster?.statuses?.[s.id]}));
+ const status=REFERENCE_STATUSES.map(s=>({name:s.name,brief:briefStatus[s.id],detail:stage&&s.id==='ward'?wardDetail.effect+' '+wardDetail.timing+' '+wardDetail.answer:s.description+' '+s.clearRule,symbol:s.symbol,color:s.color,active:!!caster?.statuses?.[s.id]}));
  const list=(name:string,rows:(Entry&{active?:boolean})[])=><section aria-label={name}><h3>{name}</h3>
   {rows.map(row=><button type="button" key={row.name} data-current={row.active||undefined} aria-pressed={chosen.name===row.name} onPointerEnter={()=>setHover(row)} onPointerLeave={()=>setHover(undefined)} onFocus={()=>setHover(row)} onBlur={()=>setHover(undefined)} onClick={()=>{setChosen(row);setHover(undefined)}} aria-describedby="hx-guide-detail">
     <i data-surface={row.mark} style={{color:row.color}} aria-hidden="true">{row.symbol}</i>

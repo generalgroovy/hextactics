@@ -28,7 +28,7 @@ export type TowerEntry=TowerHeroStart|TowerStart;
 export type TowerStarterInput=string|TowerEntry;
 export function isHeroClimb(run:Pick<TowerRun,'starts'>){return run.starts[0].members.length===1}
 export type TowerRoom={id:string;floor:number;kind:'combat'|'elite'|'recruit'|'camp'|'event';name:string;flavor:string;description:string;enemies:TowerActor[];mapId:string;environment:NonNullable<TowerBattleConfig['environment']>};
-export type TowerRun={format:3;fixedRooms?:1;variation?:1;formation?:1;atlas?:1;mode:'solo';suppliesModel?:'v45';routePlayers?:number;encounterModel?:'motifs44';encounterVariant?:0|1|2;starts:[TowerEntry];seed:string;starterId:string;floor:number;phase:TowerPhase;party:TowerActor[];learnedSpells:string[];history:TowerRoom[];currentRoom:TowerRoom|null;scouting?:FloorScouting};
+export type TowerRun={format:3;fixedRooms?:1;variation?:1;formation?:1;encounters?:1;atlas?:1;mode:'solo';suppliesModel?:'v45';routePlayers?:number;encounterModel?:'motifs44';encounterVariant?:0|1|2;starts:[TowerEntry];seed:string;starterId:string;floor:number;phase:TowerPhase;party:TowerActor[];learnedSpells:string[];history:TowerRoom[];currentRoom:TowerRoom|null;scouting?:FloorScouting};
 export type TowerReward={id:string;kind:'spell'|'train'|'heal'|'recruit'|'charm'|'scroll';charmId?:TowerCharmId;name:string;description:string;flavor?:string;spellId?:string;actorId?:string;element?:Element;amount?:number;actor?:TowerActor};
 export type TowerSession={format:3;run:TowerRun;battle:SimState|null;plan:TeamPlan;previous?:SimState};
 const clone=<T>(value:T):T=>JSON.parse(JSON.stringify(value));
@@ -128,7 +128,7 @@ export function createTowerRun(seed:string,starter:TowerStarterInput='steam',rou
  // their recorded graph and encounter variant for deterministic restoration.
  const fixed=start.members.length===1;
  if(fixed){routePlayers=1;encounterVariant=0}
- return {format:3,...(fixed?{fixedRooms:1 as const,variation:1 as const,formation:1 as const}:{}),atlas:1,mode:'solo',suppliesModel:'v45',routePlayers,encounterModel:'motifs44',encounterVariant,starts:[start],seed:seedText(seed),starterId:start.starterId,floor:1,phase:'route',party,learnedSpells:kitSpells(party),history:[],currentRoom:null};
+ return {format:3,...(fixed?{fixedRooms:1 as const,variation:1 as const,formation:1 as const,encounters:1 as const}:{}),atlas:1,mode:'solo',suppliesModel:'v45',routePlayers,encounterModel:'motifs44',encounterVariant,starts:[start],seed:seedText(seed),starterId:start.starterId,floor:1,phase:'route',party,learnedSpells:kitSpells(party),history:[],currentRoom:null};
 }
 export function towerStartingAffinity(run:Pick<TowerRun,'starts'>):4|5|7|10 {
  return run.starts[0].members.reduce<number>((sum,member)=>sum+(member.kind==='champion'?5:2),0) as 4|5|7|10;
@@ -258,7 +258,7 @@ export function chooseTowerRoom(run:TowerRun,roomId:string):TowerRun{
 function runLibrary(run:TowerRun):string[]{return run.learnedSpells.filter(id=>teachable.has(id));}
 export function towerBattleConfig(run:TowerRun):TowerBattleConfig{
  if(run.phase!=='battle'||!run.currentRoom?.enemies.length)throw new Error('This room has no battle.');
- return validateTowerBattleConfig({...(run.fixedRooms?{fixed:true}:{}),...(run.variation?{variation:run.variation}:{}),...(run.formation?{formation:run.formation}:{}),id:`tower:${run.seed}:${run.currentRoom.id}`,mapId:run.currentRoom.mapId,allies:clone(run.party),enemies:clone(run.currentRoom.enemies),learnedSpells:runLibrary(run),mode:run.mode,...(isHeroClimb(run)&&run.floor<=2?{training:run.floor}:{}),controllers:Object.fromEntries(run.party.map(actor=>[actor.id,towerController(run,actor.id)])),encounter:run.floor===9?'boss':run.currentRoom.kind==='elite'?'elite':'combat',environment:run.currentRoom.environment});
+ return validateTowerBattleConfig({...(run.encounters&&run.formation&&run.floor>2?{stage:run.floor}:{}),...(run.fixedRooms?{fixed:true}:{}),...(run.variation?{variation:run.variation}:{}),...(run.formation?{formation:run.formation}:{}),id:`tower:${run.seed}:${run.currentRoom.id}`,mapId:run.currentRoom.mapId,allies:clone(run.party),enemies:clone(run.currentRoom.enemies),learnedSpells:runLibrary(run),mode:run.mode,...(isHeroClimb(run)&&run.floor<=2?{training:run.floor}:{}),controllers:Object.fromEntries(run.party.map(actor=>[actor.id,towerController(run,actor.id)])),encounter:run.floor===9?'boss':run.currentRoom.kind==='elite'?'elite':'combat',environment:run.currentRoom.environment});
 }
 /** Extra field ticks should not turn a knockout into a chain of one-HP
  * starts. The opening duels and historic party saves retain +1 recovery. */
@@ -471,10 +471,11 @@ export function shareTowerSpells(run:TowerRun,spellIds:readonly string[]):TowerR
 }
 /** Strict structural validation; unknown saves are rejected rather than silently starting over. */
 export function validateTowerRun(input:unknown):TowerRun{
- if(!plain(input)||input.format!==3||Object.keys(input).some(key=>!['format','fixedRooms','variation','formation','atlas','mode','suppliesModel','starts','seed','starterId','floor','phase','party','learnedSpells','history','currentRoom','scouting','routePlayers','encounterModel','encounterVariant'].includes(key)))throw new Error('This tower run could not be read.');
+ if(!plain(input)||input.format!==3||Object.keys(input).some(key=>!['format','fixedRooms','variation','formation','encounters','atlas','mode','suppliesModel','starts','seed','starterId','floor','phase','party','learnedSpells','history','currentRoom','scouting','routePlayers','encounterModel','encounterVariant'].includes(key)))throw new Error('This tower run could not be read.');
  if(input.fixedRooms!==undefined&&(input.fixedRooms!==1||input.routePlayers!==1||input.encounterVariant!==0||input.encounterModel!=='motifs44'))throw Error('Invalid fixed Tower route.');
  if(input.variation!==undefined&&(input.variation!==1||input.fixedRooms!==1))throw Error('Unsupported Tower variation.');
  if(input.formation!==undefined&&(input.formation!==1||input.variation!==1))throw Error('Unsupported Tower formation.');
+ if(input.encounters!==undefined&&(input.encounters!==1||input.formation!==1))throw Error('Unsupported Tower encounters.');
  if(input.atlas!==undefined&&input.atlas!==1)throw new Error('Unsupported world map.');
  if(input.suppliesModel!==undefined&&input.suppliesModel!=='v45')throw new Error('Unsupported tower supplies.');
  if(input.encounterModel!==undefined&&input.encounterModel!=='motifs44'||input.encounterVariant!==undefined&&(![0,1,2].includes(input.encounterVariant as number)||input.encounterModel!=='motifs44'))throw new Error('Unsupported tower encounter generation.');

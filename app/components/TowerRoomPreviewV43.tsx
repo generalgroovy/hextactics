@@ -76,7 +76,7 @@ export default function TowerRoomPreviewV43({room,run,clues,doubleScout,regroup,
  const withFriends=partyNames.length>Number(chosen);
  const alone=routes&&splitOption&&!withFriends;
  const openingWard=known&&!service&&run.formation&&room.floor>2&&!withFriends;
- const wardHint='One squad starts with '+singleWard+' Ward per fighter for up to 3 turns. The first damaging volley spends it.'+(cooperative?' Joining a friend gives up this protection.':'');
+ const wardHint='One squad starts with '+singleWard+' Ward per fighter for up to 3 turns.'+(run.encounters?' Unused block carries over.':' The first damaging volley spends it.')+(cooperative?' Joining a friend gives up this protection.':'');
  const soloWarning=alone&&(!known||!service);
  const fullRecovery=run.fixedRooms&&run.floor>2;
  const recovery=fullRecovery?'After a win everyone heals 2 HP, up to maximum. Anyone still below 3 HP returns at 3 or their maximum.':'After a win everyone recovers 1 HP.';
