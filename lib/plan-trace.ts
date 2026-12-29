@@ -4,6 +4,7 @@ import {guardCover} from './tower-reactions.ts';
 import {threatensAlly} from './combat-ai-v16.ts';
 import {lifeChanges} from './field-reading.ts';
 import {traceTurn,type TurnActor,type Contact} from './turn-trace.ts';
+import {fieldClock} from './turn-counterplay.ts';
 import {fieldNote} from './board-ink.ts';
 import {formatTile} from './board-labels-v17.ts';
 import type {IntentMark} from './tower-intent.ts';
@@ -91,46 +92,65 @@ export function projectPlan(state:SimState,input:PlanOptions){
    ?[{from:a.release,to:a.stop,aid:!!a.spell&&!threatensAlly(a.spell)}]:[]);
  const steps=actors.flatMap(a=>a.side==='foe'&&!same(a.origin,a.release)?[{from:a.origin,to:a.release}]:[]);
  const uncertain=!!input.partial||known.length!==enemies.length;
- return {after,trace,cards,pressed,orders,life,covered,positioned,marks,rays,steps,uncertain,trial:input.trial};
+ return {after,byCell,trace,cards,pressed,orders,life,covered,positioned,marks,rays,steps,uncertain,trial:input.trial};
 }
 
 export const mixKey=(c:Contact)=>JSON.stringify([c.kind,c.id,c.people,c.base,c.creature,key(c.center)]);
-export function focusPlan(view:PlanView,selected:string|null,follow?:string,mix?:string,hover?:Point|null){
+export function focusPlan(view:PlanView,selected:string|null,follow?:string,mix?:string,hover?:Point|null,landings:readonly Point[]=view.after.cells){
  const {actors,contacts}=view.trace;
  const byId=(id?:string|null)=>actors.find(a=>a.id===id);
  const direct=mix?contacts.find(c=>mixKey(c)===mix):undefined;
- const touched=hover&&!follow&&!direct?contacts.find(c=>c.cells.some(p=>same(p,hover))):undefined;
  const chosen=byId(follow)??byId(view.trial)??byId(selected);
+ const touched=hover&&!follow&&!direct?contacts.find(c=>(!view.trial||c.people.includes(view.trial))&&c.cells.some(p=>same(p,hover))):undefined;
  // A single cell of incidental ground at the rim is still inspectable.
  // Lead with the target result until the player points to that cell.
  const featured=contacts.filter(c=>c.kind!=='ground'||c.priority%100>=18||c.cells.length>1);
  const preferred=chosen&&featured.find(c=>c.people.includes(chosen.id));
- const contact=direct??touched??preferred??(!follow?featured[0]:undefined);
+ // A team reaction is a useful starting point for an idle player. Once a
+ // fighter acts, never replace their own shot with a distant ally's mix.
+ const idle=!follow&&!view.trial&&(!chosen||chosen.kind==='wait'&&chosen.move==='Stay');
+ const contact=direct??touched??preferred??(idle?featured[0]:undefined);
  const primary=contact&&!contact.people.includes(chosen?.id??'')?byId(contact.people[0]):chosen;
  const source=primary?.kind==='wait'&&primary.move==='Stay'&&!follow&&!contact
   ?view.cards.find(c=>c.actor.kind==='cast'||c.warning)?.actor??primary:primary;
  const members=actors.filter(a=>contact?contact.people.includes(a.id):a===source);
  const involved=new Set(members.map(a=>a.id));
+ const cells=contact?.cells??source?.area??[];
+ const footprint=new Set(cells.map(key));
+ const target=source?.target&&!source.meeting&&(!contact||footprint.has(key(source.target)))?source.target:undefined;
  const impact=actors.filter(a=>a.after!==a.before||a.blocked||a.push||a.status.length||a.surface);
- const weight=(a:TurnActor)=>(a.side!=='foe'&&a.after<a.before?100:0)+(a.contributors.some(id=>involved.has(id))?40:0)+(a.after===0?10:0)+Math.abs(a.after-a.before);
- impact.sort((a,b)=>weight(b)-weight(a));
+ // Only three results fit beside the battlefield. Keep the intended
+ // target, a threatened friend, and the caster visible before incidental
+ // losses like recoil in a different squad.
+ function priority(a:TurnActor){
+  if(target&&same(a.release,target))return 0;
+  const hurt=a.side!=='foe'&&a.after<a.before;
+  const related=involved.has(a.id)||footprint.has(key(a.release))||a.contributors.some(id=>involved.has(id));
+  if(hurt&&(!a.after||related))return 1;
+  if(a===source)return 2;
+  return related?3:hurt?4:5;
+ }
+ impact.sort((a,b)=>priority(a)-priority(b)||Math.abs(b.after-b.before)-Math.abs(a.after-a.before));
  const focus=source?.id;
  const card=view.cards.find(c=>c.actor===source);
- const warning=card?.warning?card:view.cards.find(c=>c.warning&&c.actor.side==='mine'&&c.warning!=='Effects only'&&c.warning!=='Heal covered'&&(!contact||c.warning!=='Crowded'));
- const cells=contact?.cells??source?.area??[];
+ const warning=card?.warning?card:idle?view.cards.find(c=>c.warning&&c.actor.side==='mine'&&c.warning!=='Effects only'&&c.warning!=='Heal covered'&&(!contact||c.warning!=='Crowded')):undefined;
  const points=[...members.flatMap(a=>[a.origin,a.release,...(a.target&&!a.meeting?[a.target]:[])]),...cells];
  const marks=new Map([...view.marks].filter(([k,m])=>{
   if(m.rule==='Enemy aim'||m.danger||m.rule==='Enemy support')return true;
-  if(contact&&cells.some(p=>key(p)===k))return true;
+  if(contact&&footprint.has(k))return true;
   if(follow||direct)return m.casters.includes(focus??'');
   return m.center||m.casters.includes(focus??'')||m.mix;
  }));
  const crowdedTiles=new Set<string>();
  const moving=view.positioned.find(u=>u.id===selected);
  if(moving&&view.positioned.length>3&&usesFormation(view.after.tower)){
-  for(const p of view.after.cells)if(crowded({...moving,q:p.q,r:p.r},view.positioned))crowdedTiles.add(key(p));
+  const {id,hp,owner}=moving;
+  for(const {q,r} of landings)if(crowded({id,hp,owner,q,r},view.positioned))crowdedTiles.add(key({q,r}));
  }
- const combo=impact.some(a=>a.amounts.some(x=>x.name==='Combo')&&cells.some(p=>same(p,a.release)));
- return {contact,focus,card,crowdedTiles,actors:members,warning,impact,points,marks,combo,cells,
+ // A flight can cover the same hex as an entirely different scoring hit.
+ const combo=contact?.kind!=='flight'&&impact.some(a=>footprint.has(key(a.release))&&a.amounts.some(x=>x.name==='Combo')
+  &&members.some(c=>!c.meeting&&c.target&&same(c.target,a.release)&&c.unit.owner!==a.unit.owner&&c.spell?.damage));
+ const time=contact?.time??(card?.actor.field&&cells.length?fieldClock(card.actor.field.id,cells,view.byCell):undefined);
+ return {contact,focus,card,crowdedTiles,actors:members,warning,impact,points,marks,combo,cells,time,
   index:contact?contacts.indexOf(contact):-1,count:contacts.length};
 }

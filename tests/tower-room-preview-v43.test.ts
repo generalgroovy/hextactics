@@ -129,3 +129,24 @@ test('a lone squad sees the split risk without disclosing an unscouted door',()=
  assert.match(known,/\+2 HP/);assert.match(known,/below 3 HP/);
  assert.doesNotMatch(known,/Spell loot · \+1 HP/);
 });
+test('a scouted camp only offers actual recovery when someone is hurt',()=>{
+ const run={...createTowerRun('CAMP-SCOUT',towerHeroStart()),floor:3};
+ const room=towerRoomChoices(run).find(item=>item.kind==='camp')!;
+ const scoutReports=scoutFactsForRoom(run,room);
+ const offer=(r:TowerRun)=>text(html({...props(r),room,scoutReports})).split('Offer')[1];
+ assert.doesNotMatch(offer(run),/Rest/);
+ const hurt={...run,party:run.party.map(actor=>({...actor,hp:(actor.maxHp??8)-2}))};
+ assert.match(offer(hurt),/Rest \+2 HP total/);
+ assert.doesNotMatch(html({...props(hurt),room}),/HP total/);
+});
+
+test('opening protection is shown only in a scouted lone full fight and updates as friends join',()=>{
+ const run={...createTowerRun('WARD-ROUTE',towerHeroStart()),floor:4};
+ const room=towerRoomChoices(run)[0],scoutReports=scoutFactsForRoom(run,room).slice(0,1);
+ const shared={...props(run),cooperative:true,scoutReports};
+ assert.match(html(shared),/\+3 Ward/);
+ assert.match(html({...shared,chosen:true,partyNames:['You']}),/\+3 Ward/);
+ assert.doesNotMatch(html({...shared,partyNames:['Piper']}),/hx-door-ward/);
+ assert.doesNotMatch(html({...shared,run:{...run,formation:undefined}}),/hx-door-ward/);
+ assert.doesNotMatch(html({...shared,scoutReports:[]}),/hx-door-ward/);
+});

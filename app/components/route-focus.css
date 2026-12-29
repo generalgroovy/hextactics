@@ -66,6 +66,18 @@ body main.t43-route-screen .t22-header>strong {display:none!important}
  color:#132735!important;font-size:14px!important;line-height:18px!important;padding:0!important;width:19px!important;height:19px!important;
  border-radius:4px!important;box-shadow:none!important;border:1px solid #152c39!important}
 #route .trm-node[data-mark=hidden] .td-sign{display:none!important}
+#route .trm-node .fx-path:has(.hx-door-lines) {max-width:76%}
+#route .hx-door-lines {display:grid;line-height:1.04}
+#route .hx-door-lines>span {overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+#route .hx-door-lines>span:first-child {font-weight:650}
+#route .trm-node:not([data-chosen=true],[data-committed=true]):is([data-mark=elite],[data-mark=event]) .hx-door-lines>span:first-child {color:#ffb6a2!important}
+#route .trm-node:not([data-chosen=true],[data-committed=true]):is([data-mark=camp],[data-mark=recruit]) .hx-door-lines>span:first-child {color:#9eebd8!important}
+@container(max-width:640px){
+ #route .trm-node .fx-path:has(.hx-door-lines) .td-sign{display:none!important}
+}
+#route .trp43:focus-visible{outline:2px solid #70ddcf;outline-offset:-3px}
+#route .trp43 .trp43-section-label .hx-door-ward{color:#9fe2ff;font-size:14px;font-weight:600}
+#route .trm-door-copy small{min-width:0;overflow:hidden}
 #route .trm-room .trp43 {
  background:#152e3b!important;box-shadow:none!important;border:0!important;border-radius:7px!important;
  padding:clamp(12px,1.3vw,20px)!important;gap:12px!important;min-height:0;max-height:100%;

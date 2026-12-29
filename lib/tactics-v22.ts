@@ -431,11 +431,23 @@ export function scoutEnemy(state:SimState,actorId:string,enemyId:string,plan:Tea
  return {...state,units:state.units.map(u=>u===actor?{...u,stamina:staminaLeft(u)-cost,scouted:enemyId,...(kind?{scoutMode:kind}:{})}:u)};
 }
 
-export function legalMoves(state: SimState, unitId: string): SimCell[] {
+/** Preserve board order and the actual path cost, including climbs and slides.
+ * A caller comparing landings should only need one path search. */
+export function legalMoveCosts(state: SimState, unitId: string): {cell:SimCell;ap:number}[] {
   if (state.rulesVersion !== RULES_VERSION || state.winner !== null) return [];
   const unit = state.units.find((entry) => entry.id === unitId); if (!unit || !isAlive(unit)) return [];
   const paths = movementPaths(state, unit);
-  return state.cells.filter((cell) => {const route=paths.get(key(cell));return !!route&&stepAP(unit,route.cost)<=staminaLeft(unit)});
+  const reserve=staminaLeft(unit),moves:{cell:SimCell;ap:number}[]=[];
+  for(const cell of state.cells){
+    const route=paths.get(key(cell));
+    if(!route)continue;
+    const ap=stepAP(unit,route.cost);
+    if(ap<=reserve)moves.push({cell,ap});
+  }
+  return moves;
+}
+export function legalMoves(state: SimState, unitId: string): SimCell[] {
+  return legalMoveCosts(state,unitId).map(move=>move.cell);
 }
 function clearSight(state: SimState, from: SimCell, target: SimCell, cells?:ReadonlyMap<string,SimCell>): boolean {
   const range = distance(from, target); if (range <= 1) return true;

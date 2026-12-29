@@ -1,4 +1,5 @@
-import {distance,legalCasts,legalMoves,movementAP,castIssue,type SimState} from './tactics-v22.ts';
+import {distance,legalCasts,legalMoveCosts,castIssue,type SimState} from './tactics-v22.ts';
+import {actionAP,staminaLeft} from './tower-stamina.ts';
 import {projectPlan,type PlanOptions,type PlanView} from './plan-trace.ts';
 import {crowded} from './tower-company.ts';
 import {formatTile} from './board-labels-v17.ts';
@@ -51,12 +52,19 @@ export function openCastingLane(state:SimState,input:PlanOptions,base:PlanView,i
  const card=base.cards.find(c=>c.actor.id===id);
  if(base.trial||!card?.actor.crowded||card.ready||card.actor.meeting||!input.owned.includes(id)||!order?.cast||!order.spellId)return;
  const actor=card.actor,at=actor.release,start=actor.unit;
- const spots=[start,...legalMoves(state,id)].filter(p=>distance(p,at)&&
-  !base.positioned.some(u=>u.id!==id&&!distance(u,p))&&
-  !crowded({...start,q:p.q,r:p.r},base.positioned)&&!castIssue(state,start,order.spellId!,!!order.scroll,p,order.cast!))
-  .map(p=>({p,ap:movementAP(state,start,p)}))
-  .sort((a,b)=>a.ap-b.ap||distance(a.p,at)-distance(b.p,at)||a.p.q-b.p.q||a.p.r-b.p.r);
- for(const {p,ap} of spots.slice(0,5)){
+ const budget=staminaLeft(start)-actionAP(order);
+ const spots=[{cell:start,ap:0},...legalMoveCosts(state,id)]
+  .filter(({cell:p,ap})=>ap<=budget&&distance(p,at)&&
+    !base.positioned.some(u=>u.id!==id&&!distance(u,p))&&
+    !crowded({...start,q:p.q,r:p.r},base.positioned))
+  .sort((a,b)=>a.ap-b.ap||distance(a.cell,at)-distance(b.cell,at)||a.cell.q-b.cell.q||a.cell.r-b.cell.r);
+ // Check sight and range lazily. Test the same first five legal origins,
+ // without a separate movement search for every candidate on the board.
+ let tried=0;
+ for(const {cell:p,ap} of spots){
+  if(tried===5)break;
+  if(castIssue(state,start,order.spellId,!!order.scroll,p,order.cast))continue;
+  tried++;
   const move=distance(start,p)?{q:p.q,r:p.r}:undefined;
   const orders=input.orders.map(o=>o.unitId===id?{...o,move}:o);
   const next=projectPlan(state,{...input,orders,trial:id});

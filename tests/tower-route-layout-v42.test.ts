@@ -8,7 +8,7 @@ import {fileURLToPath} from 'node:url';
 import {createElement,type ComponentType} from 'react';
 import {renderToStaticMarkup} from 'react-dom/server';
 import ts from 'typescript';
-import {createTowerRun,towerFloorRooms,type TowerRun} from '../lib/tower-v23.ts';
+import {createTowerRun,towerFloorRooms,towerHeroStart,type TowerRun} from '../lib/tower-v23.ts';
 
 const nodeRequire=createRequire(import.meta.url),modules=new Map<string,{exports:Record<string,unknown>}>();
 function loadSource(filename:string):Record<string,unknown>{
@@ -109,4 +109,39 @@ test('joining a new destination updates its preview once while later inspection 
  assert.equal(committedPreviewId(rooms,'floor-1-1','floor-1-7',null),'floor-1-1','withdrawing keeps the inspected room');
  assert.equal(committedPreviewId(rooms,'floor-1-1','floor-1-7','floor-1-2'),'floor-1-2','a direct replacement previews the new destination');
  assert.equal(committedPreviewId(rooms,'floor-1-1',null,'floor-2-0'),'floor-1-1','an unavailable destination cannot steal the preview');
+});
+test('unscouted doors, including the last door, have visible labels, never an encounter clue from another seed',()=>{
+ const run={...createTowerRun('DOOR-LABELS',towerHeroStart()),floor:4};
+ const other={...createTowerRun('STALE-CLUE',towerHeroStart()),floor:4};
+ const report=scoutFactsForRoom(other,towerFloorRooms(other)[1])[0];
+ const blind=render({run}),stale=render({run,scoutReports:[report],scoutFeed:[{report,name:'Fern',seat:1}]});
+ assert.equal(stale,blind);
+ assert.doesNotMatch(blind,/hx-door-lines|trp43-reward|hx-door-ward/);
+ const summit=render({run:{...run,floor:9}});
+ assert.match(summit,/class="trm-path-letter">9<\/strong>/);
+ assert.doesNotMatch(summit,/data-sign="boss"|trp43-threats/);
+});
+
+test('scouted risks are visible on the fitted map, with enemy counts in the accessible label',()=>{
+ const run={...createTowerRun('DOOR-LABELS',towerHeroStart()),floor:4};
+ const rooms=towerFloorRooms(run),scoutReports=rooms.slice(0,2).map(room=>scoutFactsForRoom(run,room)[0]);
+ const html=render({run,scoutReports}),map=html.split('<nav class="trm-doors"')[0];
+ assert.match(map,/class="hx-door-lines"><span>Battle<\/span>/);
+ assert.match(map,/class="hx-door-lines"><span>Elite<\/span>/);
+ assert.match(map,/aria-label="Floor 4, Path B, [^"]*Elite · \d+ enemies/);
+ assert.equal((map.match(/hx-door-lines/g)??[]).length,2);
+ assert.ok(!html.includes(rooms[2].name));
+});
+
+test('previewing a replacement never counts your current choice as a friend to regroup with',()=>{
+ const run={...createTowerRun('MY-CHOICE',towerHeroStart()),floor:4};
+ const [one,two]=towerFloorRooms(run);
+ const props={run,committed:one.id,selected:two.id};
+ const map=(people:string[])=>renderToStaticMarkup(createElement(RouteMapView,{...props,roomPlayers:{[one.id]:people}}));
+ assert.doesNotMatch(map(['You']),/data-meet="true"/);
+ assert.match(map(['You','Piper']),/data-meet="true"/);
+ const solo=render({run,cooperative:true,lockedChoice:one.id,roomPlayers:{[one.id]:['You']}});
+ const cards=solo.match(/<nav class="trm-doors"[^>]*>([\s\S]*?)<\/nav>/)![1];
+ assert.doesNotMatch(cards,/Together/);
+ assert.match(cards,/Chosen/);
 });

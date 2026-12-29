@@ -54,7 +54,7 @@ export function PlanStrip({view,play,portrait,pin,peek,follow}:{view:PlanView;pl
  </div>;
 }
 
-export function PlanSignal({view,play,cycle,following}:{view:PlanView;play:PlanFocus;cycle:()=>void;following:boolean}){
+export function PlanSignal({view,play,cycle,following,onReturn}:{view:PlanView;play:PlanFocus;cycle:()=>void;following:boolean;onReturn?:()=>void}){
  const c=play.contact,card=play.card;
  const top=play.impact[0],change=top&&outcome(top);
  const danger=!!top&&top.side!=='foe'&&top.after<top.before;
@@ -66,6 +66,7 @@ export function PlanSignal({view,play,cycle,following}:{view:PlanView;play:PlanF
   {card.action!=='Move'&&<>{card.actor.kind!=='wait'&&<SpellMark actor={card.actor}/>}{ink(card.action)} {card.actor.destination}</>}
   {card.cover.length>0&&<b>Shields {card.cover.length===1?card.cover[0]:card.cover.length+' allies'}</b>}
   {card.actor.field&&<span className="pt-effect">{ink(card.actor.field.name)}</span>}
+  {play.count>0&&<button type="button" className="pt-next" onClick={cycle} aria-label="Show other predicted interactions" data-tip="Inspect another reaction without changing this order">Mixes {play.count}</button>}
  </span>;
  if(!c)return null;
  return <span className="pt-signal" data-plan-cause={c.kind}>
@@ -74,6 +75,7 @@ export function PlanSignal({view,play,cycle,following}:{view:PlanView;play:PlanF
     <Ingredients c={c} actors={play.actors}/><b>→</b><strong>{ink(c.name)}</strong>
    </span>
    {danger?<b className="pt-risk">{top.label} {change}</b>:c.kind==='flight'?<b className="pt-stop">No direct hits</b>:play.combo?<b className="pt-combo">+1</b>:null}
+   {onReturn&&<button type="button" className="pt-next" onClick={onReturn} aria-label="Return to my order" data-tip="Return to my order (Esc)">Back</button>}
    {play.count>1&&<button type="button" className="pt-next" onClick={cycle} aria-label="Next predicted interaction" data-tip="Show the next interaction and its area">Mix {play.index+1}/{play.count}</button>}
  </span>;
 }
@@ -81,15 +83,9 @@ export function PlanSignal({view,play,cycle,following}:{view:PlanView;play:PlanF
 export function PlanResult({view,play}:{view:PlanView;play:PlanFocus}){
  const c=play.contact,rule=c?.rule??play.card?.actor.field?.rule;
  const list=play.impact;
- // An interaction group can span several rings. Its replay focus may
- // be a struck fighter on the rim, so it cannot stand for the whole field.
  const fieldId=c?.id??play.card?.actor.field?.id;
- const footprint=new Set(play.cells.map(p=>p.q+','+p.r));
- const clocks=fieldId?view.after.cells.filter(t=>t.ttl&&footprint.has(t.q+','+t.r)
-  &&(t.terrain===fieldId||fieldId==='ice'&&t.ice)).map(t=>t.ttl!):[];
- const low=Math.min(...clocks),high=Math.max(...clocks);
- const time=clocks.length?(low===high?String(low):low+'–'+high)+' turn'+(high===1?'':'s')
-  :fieldId&&footprint.size?'Impact only':'';
+ const time=play.time??'';
+ const hiddenRisk=list.slice(3).filter(a=>a.side!=='foe'&&a.after<a.before).length;
  const name=c?.name??play.card?.actor.field?.name;
  if(!list.length&&!rule&&!play.warning)return null;
  const explanation=[estimate(view),...(rule?[name+' · '+time+' · '+rule]:[]),...list.map(a=>a.label+' · '+outcome(a)+' '+a.status.join(' · ')+'\n'+a.detail)].join('\n');
@@ -99,7 +95,7 @@ export function PlanResult({view,play}:{view:PlanView;play:PlanFocus}){
     <SideBadge side={a.side}/><span>{a.label}</span><b>{a.before!==a.after?a.before+' → '+(a.after?a.after+' HP':'KO'):outcome(a)}</b>
     {a.effectsOnly?.length?<small>2 hits · {a.effectsOnly.length} effects only</small>:(a.surface||a.status[0])&&a.before!==a.after&&<small>{ink(a.surface??a.status[0])}</small>}
   </div>)}
-  {list.length>3&&<small>+{list.length-3} more</small>}
-  {fieldId&&<div className="pt-rule"><ReactionCue id={fieldId} time={c?.time??time} refresh={c?.refresh} flight={c?.kind==='flight'}/></div>}
+  {list.length>3&&<small data-risk={!!hiddenRisk}>+{list.length-3} more{hiddenRisk>0&&' · '+hiddenRisk+(hiddenRisk===1?' ally hurt':' allies hurt')}</small>}
+  {fieldId&&<div className="pt-rule"><ReactionCue id={fieldId} time={time} refresh={c?.refresh} flight={c?.kind==='flight'}/></div>}
  </section>;
 }
