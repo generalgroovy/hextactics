@@ -1,0 +1,27 @@
+name: Tower checks
+on:
+  push:
+    branches: [main]
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  tower:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version: '24.18.0'
+          package-manager-cache: false
+      - run: npm run install:ci
+      - run: npm run typecheck
+      - run: npm run docs:check
+      - run: node --experimental-strip-types scripts/field-guide.mjs --check
+      - name: Tower rules, projection, rooms and saves
+        run: node --experimental-strip-types --test --test-concurrency=2 "tests/tower-*.test.ts" "tests/plan-*.test.ts" "tests/element-*.test.ts"
+      - run: npm run build
+      - run: npm run assets:check
