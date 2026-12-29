@@ -170,7 +170,7 @@ const fields = group([...COMBINATIONS].sort((a,b) => a.elements.length - b.eleme
         (answer ? '<br>+' + cap(answer.element) + ' → ' + link('fields', answer.mix.name) : '')];
     })))).join('\n\n');
 const statusTable = table(['Status','Duration','Effect'], REFERENCE_STATUSES.map(s => [s.symbol + ' **' + s.name + '**', s.duration,
-  s.id === 'ward' ? 'Absorbs ordinary spell damage and then any Strike damage using the same pool. A hit consumes it. Piercing spells bypass it. A new Ward starts next round.' : sentences(s.description) + (['wet','wither','concussed'].includes(s.id)?' '+sentences(s.clearRule):'')]));
+  s.id === 'ward' ? 'Absorbs ordinary spell damage and then any Strike damage using the same pool. Guard blocks first. In new Tower climbs, unused Ward lasts until its timer ends. Piercing spells bypass it. A new Ward starts next round.' : sentences(s.description) + (['wet','wither','concussed'].includes(s.id)?' '+sentences(s.clearRule):'')]));
 const charms = table(['Charm','Opening effect'], TOWER_CHARMS.map(c => [anchor(c.name), sentences(c.description)]));
 const scrolls = table(['Scroll','School',...spellHead.slice(2)], TOWER_SCROLLS.map(id => spellRow(getSpell(id), true)));
 const trail = table(['Charm','Element','Effect'], Object.values(CHARMS).map(c => [anchor(c.name), cap(c.element), sentences(c.text)]));

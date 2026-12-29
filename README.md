@@ -221,11 +221,24 @@ The order of ingredients does not matter. The final mixture replaces the earlier
 
 **Try this with two players.** One friend checks where the enemy will stand. The other completes the report. If Ember threatens your back line, cross it with Water Jet. If you both have a clean shot on the same enemy, compare the cost of halving spell damage with Steam against using a different pair.
 
+### Learn a play, then change it
+
+| Where | Read the board | Try |
+| --- | --- | --- |
+| 1–2 | A rival shows its orders. | Step out of the marked area and aim at the landing. |
+| 3 | You have your first ally. | Look for two spells you can put on one hex. |
+| 4 | The shield marks a rival who Guards in place for one turn. | Aim two different elements at that hex. Select the rival’s name to find it. Scout the other rival or reunite after a split for a free read. |
+| 5 | The enemies start further apart. | Use the edge of a burst to cover a second lane. Decide if taking a recruit instead is worth skipping the fight. |
+| 7–8 | Opponents approach from both sides. | Keep one ally available to interrupt a shot or cover a wounded friend. |
+| 9 | Two champions cover opposite wings. | Expose a flank by taking out the companion, or close on a champion first. |
+
+**Menu → Help & settings → Tactical hints** lets you choose examples, automatic help or hints on request. The game remembers each skill on this device. A successful turn shortens an example to a clue. Repeat it independently to put the clue behind **Hint**. You can reopen an example or reset hints without spending AP. Hazards, forecasts and what your friends have planned stay visible.
+
 ### Keep a lane open
 
-**One squad in the room.** After the first two duels, every fighter in a lone squad starts with **Ward 3**. It lasts up to three turns. The first damaging volley spends it. River stone brings it to 5. This also helps when you take a door alone in a shared climb.
+**One squad in the room.** After the first two duels, every fighter in a lone squad starts with **Ward 3**. It lasts up to three turns. Guard absorbs the first point. Only damage that reaches Ward spends its points. River stone brings it to 5. Your allies start beside you so both can reach the same target. This also helps when you take a door alone in a shared climb.
 
-**Several squads together.** Your recruits deploy behind you. Count the other allies within two hexes **after movement**. Three or more makes you **Crowded**. Releasing a spell costs 2 HP and each direct spell hit or heal is capped at 1. Fields, control and combinations still work. You can step away, Strike or Guard.
+**Several squads together.** Your recruits deploy behind you. Count the other allies within two hexes **after movement**. Three or more makes you **Crowded**. Releasing a spell costs 2 HP and each direct spell hit or heal is capped at 1. The caster can also recover at most 1 HP that turn, including bonds and terrain. Fields, control and combinations still work. You can step away, Strike or Guard.
 
 | Crowded · stay here | Full power · spend 1 AP |
 | --- | --- |
@@ -373,7 +386,11 @@ The numbers above describe current Tower battles. Other modes and older saves ha
 
 ## Tower test climbs
 
-The same 64 automated solo climbs cleared **25 times**, up from **11**. Four to eight players sharing a room took a median **5 turns** per fight after the duels, up from **3**. All ten of these groups still won. Slower solo fights and forgiving group finales remain open questions for playtesting.
+[Current matched climbs and replay commands](docs/tower-discovery-v82.md) · [Results by run](docs/tower-discovery-v82.csv) · [Edit the new impacts](asset-sources/forge/README.md)
+
+In 32 companion climbs on FIRE and MOSS, automated solo clears went from **9 to 13**. Four to eight players sharing doors cleared **9 of 10**. These scripts compare the rules with the same decision policies. Measuring learning requires new players.
+
+**Earlier benchmark.** The same 64 automated solo climbs cleared **25 times**, up from **11**. Four to eight players sharing a room took a median **5 turns** per fight after the duels, up from **3**. All ten of these groups still won.
 
 [Version 79 balance, live checks and playtest guide](docs/tower-formation-v79.md) · [85 matched climbs](docs/tower-formation-v79.csv)
 

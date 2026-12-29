@@ -139,7 +139,7 @@ Fresh **Clarity** stops incoming control straight away. Newly cast **Ward** and 
 | ⌘ **Rooted** | 1 round | No movement next round. Casting and Guard still work. Grants Resolve against repeated control. |
 | ✦ **Concussed** | 1 round | Spells cost 1 extra Flux next round. Movement and Guard are unaffected. Earth force reaches 2 against you. Cleanse removes the mark. |
 | ◌ **Blind** | 1 round | Spell reach drops by 1 next round, to a minimum of 1. Self-targeted spells remain self-targeted. |
-| ◇ **Ward** | 1–4 rounds | Absorbs ordinary spell damage and then any Strike damage using the same pool. A hit consumes it. Piercing spells bypass it. A new Ward starts next round. |
+| ◇ **Ward** | 1–4 rounds | Absorbs ordinary spell damage and then any Strike damage using the same pool. Guard blocks first. In new Tower climbs, unused Ward lasts until its timer ends. Piercing spells bypass it. A new Ward starts next round. |
 | ☼ **Clarity** | 1–4 rounds | Blocks new Blind, Rooted, Chilled and Concussed, including this round. Does not remove existing effects. |
 | ▰ **Anchored** | 1–4 rounds | Blocks pushes and pulls. You can still move voluntarily. New Anchored starts next round. |
 | » **Haste** | 1–4 rounds | Gain 1 movement effort next round. Rooted still prevents movement. Chilled plus Haste gives 4 effort. |

@@ -127,7 +127,19 @@ Run `npm run typecheck`, `npm test` and `npm run docs:check`. Stop the local ser
 
 **Exercises.** Add an ice landing to the movement test and prove the displayed AP matches the charged AP. Introduce a new scout hint without revealing a door label before a scout spends a clue. Extend the storage test with a denied write after one successful key and verify rollback. Finally, run equivalent heroes on ordinary and elite routes and record where each loss occurs.
 
+## One fight from encounter to animation
+
+1. [Run generation](lib/tower-v23.ts) records `encounters: 1` on new single-champion runs. The active battle carries its combat floor in `tower.stage`. Old saves keep the previous deployment and mitigation. [Rival positions](lib/tower-encounters.ts) depend on the stage. Reserve opponents and hazards before placing extra squads.
+2. On floor four, `publicGuard` is one public order shared by the rival planner and UI. The planner reserves that hex before the partner moves. [The service](lib/tower-rooms-v23.ts) refuses duplicate scouting and uses the other enemy for a reunion. Check that the wing stays private during an ordinary opening.
+3. [Resolution](lib/tactics-v22.ts) charges existing block across spell and melee damage. Carry only the remaining Ward points. A crowded cast caps combined healing once, including the later bond pass. The forecast runs the resolver with disclosed orders. A settled actual turn can differ if a private shot intercepted a projectile.
+4. [Hint tracking](lib/tower-practice.ts) consumes a local submission once, matching battle, version, actor and effect in the resolved trace. Examples fade per tactic. A dodged shot or a crowded release can restore a cue. [The hook](app/components/TowerHints.tsx) stores only settings and skill counts in local storage. Clearing that storage or changing devices loses this preference. Shared browser profiles share the preference.
+5. [Pixel Forge](https://github.com/generalgroovy/sprites/tree/91d5e0a386259067332b950732743d3fcd8307cb) exports six eight-frame clips. [The importer](scripts/import-impact.mjs) compares the editable layers to the atlas. [Impact selection](lib/impact-art.ts) groups events by actual region and contact so a mixture gets a readable result. The production renderer uses one PNG. [Rebuild the 540 ms clips](asset-sources/forge/README.md).
+
+**Exercise.** In [the opening fixture](tests/tower-lesson.test.ts), replace Ember with Guard. No second element arrives, so the bonus should disappear. Add a check that previewing the edit leaves the AP, draft and hint score untouched. Run `node --experimental-strip-types --test tests/tower-lesson.test.ts tests/tower-practice.test.ts tests/element-impact.test.ts`. See [the full-run comparison](docs/tower-discovery-v82.md) for what to measure next.
+
 ## Design references
+
+The [Into the Breach designer interview](https://www.gamedeveloper.com/game-platforms/road-to-the-igf-subset-games-i-into-the-breach-i-) and [configurable help examples](https://gameaccessibilityguidelines.com/silence-hints/) suggested two testable choices. Expose one reliable target in a moving fight, and let someone ask for an example without spending an action.
 
 [Into the Breach](https://subsetgames.com/itb.html) makes enemy intent useful by exposing it before commitment. HEX gives a partial version to scouting and preserves uncertainty elsewhere. [Mega Crit's co-op design](https://www.megacrit.com/news/2026-02-19-release-date-trailer/) gives teammates interactions specific to the group. In HEX, friends finish one another's reports, combine real trajectories and regroup. [W3C guidance on colour](https://www.w3.org/WAI/WCAG22/Understanding/use-of-color.html) and [keyboard operation](https://www.w3.org/WAI/WCAG22/Understanding/keyboard.html) informed the text labels and focus behaviour. These are design criteria, not a conformance claim.
 

@@ -21,6 +21,9 @@ jobs:
       - run: npm run typecheck
       - run: npm run docs:check
       - run: node --experimental-strip-types scripts/field-guide.mjs --check
+      - run: node --experimental-strip-types scripts/import-impact.mjs --check
+      - name: Impact rendering and champion motion
+        run: node --experimental-strip-types --test --test-concurrency=2 tests/character-craft-v16.test.ts tests/resolution-render-v16.test.ts tests/turn-trace.test.ts
       - name: Tower rules, projection, rooms and saves
         run: node --experimental-strip-types --test --test-concurrency=2 "tests/tower-*.test.ts" "tests/plan-*.test.ts" "tests/element-*.test.ts"
       - run: npm run build
