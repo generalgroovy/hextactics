@@ -35,6 +35,8 @@ Choose **Oh Tipi** in Tower. In the first battle, find the enemy’s red mark an
 | Stay and fire Water Jet · 2 AP, 1 Flux | 4 | Splash 3 less Guard 1 leaves **2 HP** |
 | Step to I10 and fire Water Jet · 1 + 2 AP, 1 Flux | 3 | Centre 4 less Guard 1 leaves **1 HP** |
 
+Look for the difference between the two shots. If moving gives a clean centre hit, the top line shows how much extra damage the step buys. Other casts, blends on the target and friendly fire can change that comparison.
+
 The first prize leads with a change to an opening spell. Check the name and the new number. In the second duel, a rival with a burst can shoot first. Short-range rivals wait for the approach. Check the marked area before stepping in.
 
 **Read the colour.** A deeper fill means more time left. A burst leaves a field for **3 turns** at its centre, **2** on the next ring and **1** farther out. Hover for an exact count. Shots that collide use their meeting hex as the centre. Single-use reactions disappear on impact.
@@ -66,7 +68,16 @@ The first prize leads with a change to an opening spell. Check the name and the 
 
 **Example with Oh Tipi.** Start on 6 AP. Scout the full plan for 2, spend 1 to move up to three effort and 2 to cast Water Jet. That leaves 1 AP. Recover 3 to start the next exchange with 4. A longer move costs a second point. If a friend already scouted the same rival, use their report instead.
 
-**Save a teammate.** After a full-fight splash is aimed, check for **Aim … · Save … HP** below the forecast. This compares up to six legal neighbouring centres and keeps the move, spell and cost. The second line compares total damage to the enemy team. You can spare someone without giving up a hit, or choose to trade damage for safety. Check terrain and statuses yourself. New orders can still change the outcome.
+**Compare one change.** In a full battle, hover over or focus the teal option above the forecast. The board and HP estimates show the alternative privately. Move away or press **Esc** to return. Click to edit one order, then **Undo** to get the original back. Your group only sees the edit. You still decide when to press **Ready**.
+
+| What just happened | What to try |
+| --- | --- |
+| Your rival moved clear | Scout their **Move** for 1 AP. **Lead the shot** targets the revealed landing. |
+| A blast only caught the edge | **Centre hit** compares damage from the same casting position. |
+| A third spell adds no direct damage | **Split fire** can hit a second rival. Keep the original aim if the field matters more. |
+| Two direct heals cover the same ally | **Share healing** shows another ally your spell could reach. |
+
+**Save a teammate.** After a full-fight splash is aimed, check for **Aim … · Save … HP** above the forecast. This compares up to six legal neighbouring centres and keeps the move, spell and cost. The second line compares total damage to the enemy team. You can spare someone without giving up a hit, or choose to trade damage for safety. Check terrain and statuses yourself. New orders can still change the outcome.
 
 | K10 · Oh Tipi loses 1 HP to the splash | L10 · one step farther, both outcomes improve |
 | --- | --- |
@@ -219,7 +230,7 @@ The order of ingredients does not matter. The final mixture replaces the earlier
 | Crowded · stay here | Full power · spend 1 AP |
 | --- | --- |
 | [![Oh Tipi pays two HP to hit Steezo for one.](docs/guide/crowded-v79.webp)](docs/guide/crowded-v79.webp) | [![One step to H12 keeps the aim at L10 and restores the four-point hit.](docs/guide/open-lane-v79.webp)](docs/guide/open-lane-v79.webp) |
-| Water Jet at L10. Oh Tipi goes **8 → 6**. Steezo goes **4 → 3**. | Choose **Move to H12 · Full power**. Oh Tipi keeps **8 HP**. The same aim now predicts a **KO**. |
+| Water Jet at L10. Oh Tipi goes **8 → 6**. Steezo goes **4 → 3**. | Choose **Move to H12 · 1 AP**. Oh Tipi keeps **8 HP**. The same aim now predicts a **KO**. |
 
 These forecasts assume the rival stays put. The suggestion edits your move only. You can undo it. Check the preview again when a teammate moves. Formation rules apply to **new Tower runs**. Existing saves keep their original rules.
 
@@ -315,6 +326,8 @@ The first slot opens on floor one and the second on floor two. Recruit after the
 ## Choose your prize
 
 At a reward, check the **recipient** first. A fragile caster might benefit more from surviving the next opening than from a new spell. Recruit and camp rooms can replace a fight, changing what is offered.
+
+**New pair** marks a field your squad can make by equipping the prize. Try different slots before deciding. For example, Gust and Radiant Bolt can create Lightbend, granting Haste and extra reach. Replacing Ember might cost your last way to make Solar Flare. **None · learn only** keeps your current spells and puts the new one in the spellbook.
 
 | Choice | When to take it |
 | --- | --- |

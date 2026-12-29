@@ -55,6 +55,19 @@ Use FIRE and Oh Tipi. The [opening comparison](README.md#your-first-turn) shows 
 | --- | --- |
 | [![Water Jet and Ember on a collision course](docs/guide/steam-v79.webp)](docs/guide/steam-v79.webp) | [![Both projectiles stopped in Steam](docs/guide/intercept-v79.webp)](docs/guide/intercept-v79.webp) |
 
+## Teach through a decision
+
+[Game Accessibility Guidelines](https://gameaccessibilityguidelines.com/full-list/) recommends contextual guidance and stationary controls. A player should be able to compare an outcome on the real board without taking the risk first.
+
+| Question | Source of evidence | Boundary |
+| --- | --- | --- |
+| Is the step worth 1 AP? | [Opening comparison](lib/opening-choice.ts) uses two public forecasts and the rival’s HP after Guard. | Suppress the claim when other casters or a blend on the target could explain the difference. |
+| Can I aim this better? | [Comparison](lib/tower-comparison.ts) checks crowding, friendly fire, then [retargeting](lib/tower-second-look.ts). | The comparison reads a settled owned cast. At most three new targets are tested for retargeting. The preview is never fed back into the search. |
+| Why did I miss? | [Turn trace](lib/turn-trace.ts) compares the rival's origin and release against the cast area. | A later push, blocked hit or projectile collision is a different event. |
+| What does this reward unlock? | [Prize pair](lib/tower-prize-pair.ts) compares available field masks before and after a possible swap. | It considers equipped, affordable spells and available signatures of living squad members on clear ground. It cannot promise the casters will have enough AP, sight or Flux next turn. |
+
+Trace the first row with FIRE. For the second, put Steezo at (2, −3), reveal a move to (2, 0), and aim Water Jet at the old position. The [fixture](tests/tower-second-look.test.ts) tests the new order. The [Windows UI check](desktop/camera-check.jsx) counts writes while focusing it, applying it and undoing it. Expect 0, 1 and 2 writes respectively and zero Ready messages. When changing this feature, keep the offer above the result so a changed list of predicted injuries cannot move the control out from under the pointer.
+
 ## Persistence and online ordering
 
 **Solo.** A seed fixes geography under the current rules. It carries no save, roster or private seat. `validateTowerRun` reconstructs each recorded lane from the run, checks mechanics and refreshes presentation copy. Comparing a whole serialized room would make a spelling correction invalidate saves. [Checkpoint writes](lib/tower-checkpoint.ts) compare the last observed record, preserve one previous climb before replacement and verify writes. A tab can fall back to session storage. An optimistic browser check cannot make two independent tabs transactional.

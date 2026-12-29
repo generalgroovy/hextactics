@@ -18,7 +18,7 @@ import '../app/components/highlands.css';
 import {PLAYABLE_CHAMPIONS} from '../lib/roster-v13.ts';
 import {TILE_STEP_X,surfacePoint,ELEVATION_STEP,TILE_HALF_HEIGHT} from '../lib/battlefield-geometry.ts';
 import {createSharedTowerBattle,sharedControlledActorIds} from '../lib/tower-shared-battle-v23.ts';
-import {towerRewardChoices,towerRoomChoices,createTowerRun,towerHeroStart,chooseTowerRoom,towerBattleConfig} from '../lib/tower-v23.ts';
+import {towerChampion,towerRewardChoices,towerRoomChoices,createTowerRun,towerHeroStart,chooseTowerRoom,towerBattleConfig} from '../lib/tower-v23.ts';
 import {chooseAIPlan,previewField,resolveRound,createTowerBattle} from '../lib/tactics-v22.ts';
 
 const root=createRoot(document.getElementById('game'));
@@ -127,6 +127,29 @@ async function tryChoices(){
  get('[data-kind=spell] button.t22-primary').click();
  expect(info().includes('2 Flux · reach 5')&&!saved[0]&&!saved[1],'learn-only kept old swap');
  record('reward compare, recipient, actual slot, learn-only reset');
+ const kit=createTowerRun('FIRE','steam'),ally=towerChampion('steezo','ally-1');
+ kit.phase='reward';kit.floor=4;
+ kit.party[0].affinities={water:3,fire:1,air:1};
+ ally.affinities={fire:3,light:1,air:1};ally.loadout=['ember','radiant_bolt','tailwind','cauterize'];
+ kit.party=[kit.party[0],ally];
+ const gust={id:'spell:gust',kind:'spell',spellId:'gust',name:'Gust',description:''};
+ const beforeKit=JSON.stringify(kit.party);
+ root.render(<main key="kit" className="t22-game tactics t39-menu td-night td-between">
+  <header className="t22-header">Tower</header>
+  <section className="t22-run-heading"><div><h1>Choose a reward</h1></div></section>
+  <div className="t22-run-layout"><section className="t22-floor-content" style={{gridColumn:'1/-1'}}>
+   <TowerRewardChoices run={kit} rewards={[gust,healing]} onChoose={noop}/>
+  </section></div></main>);
+ await pause(310);
+ const slot=await waitFor('.hx-slot select');
+ expect(get('.prize-new')&&get('.prize-link').textContent.includes('Lightbend')&&get('.prize-use').textContent.includes('Haste')&&slot.value==='','missing new pair or silent equip');
+ slot.value='2';slot.dispatchEvent(new Event('change',{bubbles:true}));await pause(240);
+ expect(get('.prize-loss')?.textContent.includes('Solar Flare'),'missing risk when replacing Ember');
+ expect(fits('.prize-link')&&fits('.prize-loss')&&fits('[data-kind=spell] button.t22-primary'),'reward pair decision offscreen');
+ await frame('pair-prize');
+ slot.value='0';slot.dispatchEvent(new Event('change',{bubbles:true}));await pause(180);
+ expect(!get('.prize-loss')&&beforeKit===JSON.stringify(kit.party),'stale risk or mutated party');
+ record('new reaction, swap trade-off, party unchanged');
 }
 async function checkRidge(){
  const scene=createTowerBattle({...towerBattleConfig(chooseTowerRoom(createTowerRun('FIRE',towerHeroStart()),'floor-1-0')),training:2});
@@ -199,6 +222,13 @@ async function checkRidge(){
  await frame('review-aim');
  const shift=get('.hx-spare');
  expect(shift?.textContent.includes('Aim L10')&&shift.getBoundingClientRect().bottom<=commit.getBoundingClientRect().top,'missing adjacent aim');
+ const anchored=shift.getBoundingClientRect().top;
+ await event('.hx-spare','pointerover');
+ expect(get('[data-comparison=save]')&&kept===JSON.stringify(draft)&&get('[data-outcome="enemy-0"]')?.textContent.includes('1 HP'),'save comparison not local or incorrect');
+ expect(Math.abs(anchored-shift.getBoundingClientRect().top)<2,'preview moved its own trigger');
+ await frame('try-spare');
+ await event('.hx-spare','pointerout');
+ expect(!get('[data-comparison]')&&kept===JSON.stringify(draft),'pointer left a changed plan');
  await event('.hx-spare');
  expect(draft.orders[0]?.cast?.q===2&&draft.orders[0]?.move?.q===-1&&!get('.hx-spare')&&get('[data-outcome="enemy-0"]')?.textContent.includes('1 HP'),'re-aim did not spare caster');
  await frame('spared');
@@ -339,7 +369,15 @@ async function run(){
  };
  root.render(<><TowerBattle key="model-sizes" battle={closeFight} controlledActorIds={sharedControlledActorIds(closeFight,0)}
   plan={{orders:[]}} title="Shared" onChange={noop} onFinish={noop} onLockPlan={noop} onExit={noop}/><Hints/></>);
- await pause(900);
+ // Wait for the camera to finish fitting the party. Under load a timer
+ // alone can fire before the view has painted even one animation frame.
+ await waitFor('.px-battlefield [data-pick-fighter="enemy-0"]');
+ const fitsParty=()=>{
+  const svg=get('.px-battlefield');
+  return TILE_STEP_X*svg.getScreenCTM().a>=Math.min(210,svg.clientWidth/5.35);
+ };
+ for(let i=0;i<100&&!fitsParty();i++)await pause(80);
+ await pause(120);
  const compact=measureFormation();
  checkSpacing('three players');
  const hit=get('[data-pick-fighter="enemy-0"]').getBoundingClientRect();
@@ -486,6 +524,10 @@ async function run(){
   draw(false);await pause(510);draw(true);await waitFor('.playback-v44 button');await pause(210);
   expect(get('.playback-v44 button'),'no live playback '+scene);
   if(scene==='clash'){
+   // Use the player's slow playback option so the capture can observe
+   // the actual approach and impact even under a busy WebView renderer.
+   const speed=get('.playback-v44 select');
+   speed.value='.5';speed.dispatchEvent(new Event('change',{bubbles:true}));await pause(50);
    get('.playback-v44 button:nth-child(2)').click();await pause(320);
    get('.tt-actor').click();await pause(260);
    expect(get('[data-trace-paths=flight]')&&get('.playback-v44 button[aria-pressed=true]'),'paused caster route');
@@ -499,11 +541,12 @@ async function run(){
     const freeze=async ms=>{
      const anim=get('[data-clash-at] .hx-flash-frames image').getAnimations()[0];expect(anim,'missing clash clock');
      control().click();
-     for(let i=0;i<180&&Number(anim.currentTime)<ms;i++)await pause(15);
+     for(let i=0;i<210&&Number(anim.currentTime)<ms;i++)await new Promise(requestAnimationFrame);
      control().click();await pause(130);
      expect(control().getAttribute('aria-pressed')==='true','could not freeze live flight');
     };
     await freeze(launch+(meet-launch)*.46);
+    record(['sampled shot',launch,meet,heads.map(h=>getComputedStyle(h).opacity)]);
     expect(heads.every(h=>h.querySelector('.hx-flight')&&getComputedStyle(h).opacity==='1'),'invisible projectile');
     // A nested SVG's DOM bounding box may include the whole clipped atlas.
     // Measure the visible 80×80 frame through its actual screen transform.
@@ -536,6 +579,8 @@ async function run(){
  await exercise('guarded',firstGame,[jet],[{unitId:'enemy-0',guard:true}],['hero']);
  expect(get('[data-change=enemy-0]').textContent.includes('4 → 1 HP')&&get('[data-change=enemy-0]').textContent.includes('1 blocked'),'lost guard mitigation');
  record('in-flight cancellation, Guard, capped health');
+ await exercise('evaded',firstGame,[jet],[{unitId:'enemy-0',move:{q:-1,r:2},guard:true}],['hero']);
+ expect(get('[data-evade="enemy-0"]')?.textContent.includes('Aim at the landing'),'clean dodge missing from review');
  const run=chooseTowerRoom(createTowerRun('FIRE','steam'),'floor-1-0');
  let s=createTowerBattle(towerBattleConfig(run)),plan={orders:[]};
  const update=(state,orders)=>{s=state;plan=orders;show()};
@@ -603,6 +648,8 @@ async function run(){
  guided();await pause(580);
  expect(budget()==='6 AP','initial reserve');
  expect(get('.tt-steps [aria-current=step]')?.textContent==='Move'&&get('.bc41-phase-caption')?.textContent.includes('Defeat Steezo'),'first objective');
+ expect(get('[data-opening-trade]')?.textContent.includes('centre hit +1 damage'),'missing step vs splash comparison');
+ await frame('trade');
  const moveOffer=get('.tc-example[data-cue=move]'),hereOffer=get('.tc-attacks button');
  expect(moveOffer.textContent.includes('1 + 2 AP')&&moveOffer.textContent.includes('Then hit for 3')&&hereOffer.textContent.includes('Splash for 2'),'opening difference');
  previewFocus(moveOffer);await waitFor('[data-plan-ray=water_jet]');await pause(320);
@@ -670,6 +717,7 @@ async function run(){
  expect(get('.hx-team-play')?.dataset.partner===fire.id&&!get('.tc-example'),'missing or duplicated partner offer');
  previewFocus(get('.hx-team-play'));await pause(420);
  expect(get('[data-stage=Preview]')&&get('[data-plan-cause=overlap]')&&!mine.orders[0]?.cast&&!ready,'preview changed orders');
+ expect(get('.hx-team-play .hx-mix-use')?.textContent.includes('blocks sight'),'co-op Steam effect missing');
  await frame('assist');
  await press('.hx-team-play');
  expect(!ready&&mine.orders[0]?.cast?.q===3&&budget()==='3 AP','joint aim must remain editable');
@@ -762,6 +810,11 @@ async function run(){
  correct();await pause(740);
  expect(get('.hx-formation[data-risk]')&&get('[data-open-lane]'),'missing formation fix');
  await frame('crowded-cast');
+ previewFocus(get('[data-open-lane]'));await pause(310);
+ expect(get('[data-comparison=lane]')&&!get('.hx-formation[data-risk]')&&!corrected.orders[0].move,'lane preview already changed the move');
+ await frame('try-lane');
+ window.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true,cancelable:true}));await pause(180);
+ expect(get('.hx-formation[data-risk]')&&!get('[data-comparison]')&&corrected.orders[0]?.cast,'Escape discarded original draft');
  await press('[data-open-lane]');
  expect(corrected.orders[0]?.move&&corrected.orders[0].cast.q===2&&!get('.hx-formation[data-risk]'),'flank changed the aim or failed to clear the cost');
  await frame('open-lane');
@@ -773,6 +826,29 @@ async function run(){
  await frame('guide-formation');
  await press('[aria-label="Close combat reference"]');
  record('clear casting lane, same shot and live crowd warning');
+ const drill=createTowerBattle({id:'lead',mapId:'RING',fixed:true,variation:1,formation:1,mode:'coop',
+   allies:[towerChampion('oh_tipi','a0')],enemies:[towerChampion('steezo','b0')],controllers:{a0:0},learnedSpells:[]});
+ drill.cells=drill.cells.map(({q,r})=>({q,r,well:false,height:0,biome:'plain',terrain:'plain'}));
+ drill.units.forEach((unit,i)=>Object.assign(unit,{q:i?2:-2,r:i?-3:0,statuses:{},hp:8}));
+ let leadPlan={orders:[{unitId:'a0',cast:{q:2,r:-3},spellId:'water_jet'}]},writes=0,locksHere=0;
+ const firstAim=JSON.stringify(leadPlan);
+ const showLead=()=>root.render(<><TowerBattle key="lead" battle={drill} plan={leadPlan} controlledActorIds={['a0']}
+  scouts={[{seat:0,mode:'move',order:{unitId:'b0',move:{q:2,r:0}}}]} title="Aim" onLockPlan={()=>locksHere++}
+  onChange={(_,orders)=>{writes++;leadPlan=orders;showLead()}} onExit={noop} onFinish={noop}/><Hints/></>);
+ showLead();await pause(590);
+ const adjust=await waitFor('[data-try=lead]');
+ expect(adjust.textContent.includes('8 → 4 HP'),'wrong before and after');
+ await frame('aim-old');
+ previewFocus(adjust);await pause(260);
+ expect(get('[data-comparison=lead]')&&get('[data-outcome=b0]')?.textContent.includes('4 HP')&&!writes&&!locksHere,'lead preview sent a change');
+ await frame('aim-new');
+ previewFocus(adjust,false);await pause(210);
+ expect(!get('[data-comparison]')&&JSON.stringify(leadPlan)===firstAim,'focus preview changed the draft');
+ await press('[data-try=lead]');
+ expect(writes===1&&!locksHere&&leadPlan.orders[0].cast.r===0&&!get('[data-try=lead]'),'changing aim must edit once without locking');
+ await press('[aria-label="Undo order"]');
+ expect(writes===2&&JSON.stringify(leadPlan)===firstAim&&!locksHere,'undo did not restore exact aim');
+ record('visible landing, isolated comparison, one edit, undo');
  const solo=createTowerBattle({...towerBattleConfig(chooseTowerRoom(createTowerRun('FIRE',towerHeroStart()),'floor-1-0')),training:2});
  solo.units[1].hp=8;
  const wet=resolveRound(solo,[{orders:[{unitId:'hero',move:{q:-2,r:0},spellId:'water_jet',cast:{q:3,r:0}}]},{orders:[]}]);
@@ -783,6 +859,7 @@ async function run(){
  const follow=()=>root.render(<><TowerBattle key="next-spell" battle={wet} plan={single} title="Solo" onChange={(_,orders)=>{single=orders;follow()}} onFinish={noop} onExit={noop}/><Hints/></>);
  follow();await pause(500);
  expect(get('.hx-team-play')?.textContent.includes('Ember'),'no prepared-field follow-up');
+ expect(/Water|Flood/.test(get('.hx-team-play .hx-partner')?.textContent??'')&&get('.hx-mix-use')?.textContent.includes('blocks sight'),'prepared field did not explain recipe and effect');
  await frame('setup');
  await press('.hx-team-play');
  expect(single.orders[0]?.spellId==='ember'&&get('.tc-moment')?.textContent.includes('Combo +1'),'follow-up did not use the offered spell');
