@@ -8,7 +8,11 @@ using Microsoft.Web.WebView2.Core;
 using Microsoft.Web.WebView2.WinForms;
 
 internal sealed class HexWindow : Form {
-    const string Origin = "https://hex.onetruepath.chatgpt.site";
+    const string Origin = "https://hex.iffyotp.chatgpt.site";
+    const string PreviousOrigin = "https://hex.onetruepath.chatgpt.site";
+    const string ProfilePath = "/.hex-local-profile";
+    const string Stores = "({local:localStorage,session:sessionStorage})";
+    string profilePage;
     readonly string assets = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "game") + Path.DirectorySeparatorChar;
     readonly WebView2 game = new WebView2();
     readonly string check;
@@ -31,7 +35,7 @@ internal sealed class HexWindow : Form {
         Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath);
         BackColor = Color.FromArgb(21,32,41);
         MinimumSize = new Size(1000,680);
-        ClientSize = new Size(1366,768);
+        ClientSize = check == "map" ? new Size(1080,704) : new Size(1366,768);
         StartPosition = FormStartPosition.CenterScreen;
         if(check == null) WindowState = FormWindowState.Maximized;
         else { Opacity = 0.01; ShowInTaskbar = false; }
@@ -62,7 +66,9 @@ internal sealed class HexWindow : Form {
             core.Settings.IsGeneralAutofillEnabled = false;
             core.NewWindowRequested += (s,a) => { a.Handled=true; };
             core.NavigationStarting += (s,a) => {
-                if(!a.Uri.StartsWith(Origin + "/", StringComparison.OrdinalIgnoreCase)) a.Cancel=true;
+                if (profilePage != null) {
+                    if (a.Uri != profilePage) a.Cancel = true;
+                } else if(!a.Uri.StartsWith(Origin + "/", StringComparison.OrdinalIgnoreCase)) a.Cancel=true;
             };
             core.AddWebResourceRequestedFilter("*",CoreWebView2WebResourceContext.All);
             core.WebResourceRequested += Request;
@@ -76,15 +82,62 @@ internal sealed class HexWindow : Form {
                     fullscreen = !fullscreen;
                 }
             };
+            if(check == null || check == "profile") await RestoreProfile(core);
             if(check != null) core.NavigationCompleted += Verify;
-            string mode=check=="story"?"/story":check=="fight"?"/fight":check=="arena"?"/skirmish":check=="practice"?"/practice":check=="saves"?"/saves":null;
-            core.Navigate(Origin + (mode ?? (check=="friends" ? "/tower?play=friends" : check=="resume" || check == "turn" || check == "hero" || check == "guide" || check == "play" || check=="aim" || check=="ready" || check=="review" || check=="impact" || check=="hover" || check=="scout" || check=="climb" || check=="casthero" ? "/tower" : "/")));
+            string mode=check=="map"?"/tower?seed=FIRE":check=="story"?"/story":check=="fight"?"/fight":check=="arena"?"/skirmish":check=="practice"?"/practice":check=="saves"?"/saves":null;
+            core.Navigate(Origin + (mode ?? (check=="friends" || check=="service" ? "/tower?play=friends" : check=="resume" || check == "turn" || check == "hero" || check == "guide" || check == "play" || check=="aim" || check=="ready" || check=="review" || check=="impact" || check=="hover" || check=="scout" || check=="climb" || check=="casthero" ? "/tower" : "/")));
             game.Focus();
         } catch(Exception ex) { Fail(ex); }
+    }
+    // Never navigate to an old website to recover a profile. During this step
+    // both origins get a blank offline document, with all subrequests blocked.
+    async Task ProfilePage(CoreWebView2 core, string origin, string script) {
+        profilePage = origin + ProfilePath;
+        var loaded = new TaskCompletionSource<bool>();
+        EventHandler<CoreWebView2NavigationCompletedEventArgs> onLoad =
+            (s,e) => loaded.TrySetResult(e.IsSuccess);
+        core.NavigationCompleted += onLoad;
+        try {
+            core.Navigate(profilePage);
+            if (await Task.WhenAny(loaded.Task, Task.Delay(15000)) != loaded.Task ||
+                !loaded.Task.Result || core.Source != profilePage)
+                throw new Exception("Could not open the offline save profile.");
+        } finally { core.NavigationCompleted -= onLoad; }
+        if (await core.ExecuteScriptAsync(script + "\n;typeof HexProfile === 'object'") != "true")
+            throw new Exception("Could not load the save reader.");
+    }
+    async Task RestoreProfile(CoreWebView2 core) {
+        string script = File.ReadAllText(Path.Combine(assets,"profile.js"));
+        try {
+            await ProfilePage(core, Origin, script);
+            if (check == "profile")
+                await core.ExecuteScriptAsync("localStorage.setItem('confluence-name','newer')");
+            if (await core.ExecuteScriptAsync("HexProfile.completed("+Stores+")") == "true") return;
+            await ProfilePage(core, PreviousOrigin, script);
+            if (check == "profile")
+                await core.ExecuteScriptAsync("localStorage.setItem('confluence-name','old');localStorage.setItem('hex-confluence-tower-v23','fixture');localStorage.setItem('not-game-data','ignore')");
+            // ExecuteScriptAsync encodes a string as a JSON string literal.
+            // Transfer just that literal between these two local documents.
+            string payload = await core.ExecuteScriptAsync("HexProfile.read("+Stores+")");
+            if (String.IsNullOrEmpty(payload) || !payload.StartsWith("\""))
+                throw new Exception("Cannot read the previous profile. Its saves are still in place.");
+            await ProfilePage(core, Origin, script);
+            if (await core.ExecuteScriptAsync("HexProfile.receive("+payload+","+Stores+")") != "true")
+                throw new Exception("Cannot copy the previous profile. Free some storage and reopen the game. Your old saves are still in place.");
+            if (check == "profile" && await core.ExecuteScriptAsync(
+                "localStorage['confluence-name']==='newer' && localStorage['hex-confluence-tower-v23']==='fixture' && !localStorage['not-game-data'] && HexProfile.completed("+Stores+")") != "true")
+                throw new Exception("The offline save migration failed.");
+        } finally { profilePage = null; }
     }
     void Request(object sender,CoreWebView2WebResourceRequestedEventArgs a) {
         var env = game.CoreWebView2.Environment;
         var uri = new Uri(a.Request.Uri);
+        if (profilePage != null) {
+            var ok = a.Request.Uri == profilePage && a.Request.Method == "GET";
+            var pageBytes = System.Text.Encoding.UTF8.GetBytes(ok ? "<!doctype html><title>HEX Tactics</title><body style='background:#152029'>" : "");
+            a.Response = env.CreateWebResourceResponse(new MemoryStream(pageBytes), ok?200:404, ok?"OK":"Unavailable","Content-Type: text/html; charset=utf-8\r\nCache-Control: no-store\r\nContent-Security-Policy: default-src 'none'; style-src 'unsafe-inline'");
+            return;
+        }
         if(uri.Scheme == "data" || uri.Scheme == "blob") return;
         bool ours = uri.GetLeftPart(UriPartial.Authority) == Origin;
         string path = Uri.UnescapeDataString(uri.AbsolutePath);
@@ -112,14 +165,16 @@ internal sealed class HexWindow : Form {
                 return;
             }
         }
-        // Online rooms share the service and invite URLs with the web client. Checks never use a network.
+        // Only the explicit service check may contact a live Tower API. Other
+        // checks (including profile migration) run without network access.
+        if (check == "service" && ours && path == "/api/tower-v23" && a.Request.Method == "POST") return;
         if(check == null && ours && (path.StartsWith("/api/") || path.StartsWith("/_next/") || path.StartsWith("/v16"))) return;
         a.Response = env.CreateWebResourceResponse(new MemoryStream(),404,"Unavailable","Content-Type: text/plain");
     }
     // WebView2 navigation can finish before the client has restored the run.
     // Wait for the specific state before clicking and before asserting a saved move.
     async Task WaitForCheck(string condition,string message) {
-        for(int i=0;i<80;i++) {
+        for(int i=0;i<280;i++) {
             if(await game.CoreWebView2.ExecuteScriptAsync("!!("+condition+")")=="true") return;
             await Task.Delay(125);
         }
@@ -150,6 +205,34 @@ internal sealed class HexWindow : Form {
                 }
                 var log=await core.ExecuteScriptAsync("document.body.dataset.cameraLog || 'No camera check bundle'");
                 File.WriteAllText(scratch+".txt",log);
+                Close();
+                return;
+            }
+            if(check=="map"){
+                const string key = "hex-confluence-tower-v23";
+                const string saved = "JSON.parse(localStorage.getItem('"+key+"'))?.run?.seed";
+                const string before = "JSON.parse(localStorage.getItem('"+key+"-previous'))?.run?.seed";
+                if(resumeStage==0){
+                    await WaitForCheck("document.querySelector('[aria-label=\"Tower seed\"]')?.value==='FIRE' && document.querySelector('.t41-play-style a:last-child')?.href.includes('seed=FIRE')","Missing map link");
+                    await core.ExecuteScriptAsync("document.querySelector('button[type=submit].t22-primary').click()");
+                    await WaitForCheck(saved+"==='FIRE'","Missing first climb");
+                    resumeStage=1;core.Navigate(Origin + "/tower?seed=MOSS");return;
+                }
+                await WaitForCheck("document.querySelector('.t22-restart-dialog[open]') && "+saved+"==='FIRE'","Map link replaced the existing save");
+                if(resumeStage==1){
+                    using(var f=File.Create(scratch+"-switch.png")) await core.CapturePreviewAsync(CoreWebView2CapturePreviewImageFormat.Png,f);
+                    await core.ExecuteScriptAsync("document.querySelector('.t22-restart-dialog .t22-dialog-actions button').click()");
+                    await WaitForCheck("!location.search && "+saved+"==='FIRE' && document.querySelector('.tc-example')","Could not cancel the challenge");
+                    resumeStage=2;core.Navigate(Origin + "/tower?seed=MOSS");return;
+                }
+                await core.ExecuteScriptAsync("document.querySelector('.t22-restart-dialog .t22-dialog-actions button.t22-primary').click()");
+                await WaitForCheck(saved+"==='MOSS' && "+before+"==='FIRE' && document.querySelector('.tc-example')","Missing checkpoint");
+            }
+            if(check=="service"){
+                await WaitForCheck("document.querySelector('.ct-join button.t22-primary')", "Missing lobby form");
+                await core.ExecuteScriptAsync("document.querySelector('.ct-join button.t22-primary').click()");
+                await WaitForCheck("!!localStorage.getItem('hex-tower-coop-last-v23')", "The live lobby did not open.");
+                File.WriteAllText(scratch+".txt","Created a private test lobby using the desktop client.");
                 Close();
                 return;
             }

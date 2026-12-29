@@ -1,3 +1,4 @@
+import {towerSeed as seedText} from './tower-seed.ts';
 import {towerRewardPreview} from './tower-reward-preview-v42.ts';
 import {towerProvince} from './lands.ts';
 import {allyDeck,pairedDraft} from './tower-recipes.ts';
@@ -42,7 +43,7 @@ function shuffled<T>(values:readonly T[],seed:string):T[]{
  for(let index=result.length-1;index>0;index--){const other=Math.floor(random()*(index+1));[result[index],result[other]]=[result[other],result[index]];}
  return result;
 }
-function seedText(input:string):string{if(typeof input!=='string')throw new Error('Use a seed of 1–24 letters or numbers.');const seed=input.trim().toUpperCase();if(!/^[A-Z0-9][A-Z0-9 -]{0,23}$/.test(seed))throw new Error('Use a seed of 1–24 letters or numbers.');return seed;}
+
 export function towerChampion(id:string,actorId:string,budget=5):TowerActor{const champion=getChampion(id),affinities=allocateAffinityBudget(id,budget);return {id:actorId,championId:id,displayName:champion.name,affinities,loadout:defaultLoadout(id,affinities),hp:8,maxHp:8,maxFlux:6};}
 export function towerCreature(id:string,actorId:string):TowerActor{const creature=getCreature(id);return {id:actorId,championId:creature.championId,creatureId:id,displayName:creature.name,affinities:{...creature.affinities},loadout:[...creature.loadout],hp:creature.maxHp,maxHp:creature.maxHp,maxFlux:creature.maxFlux};}
 const starterPresets=[
@@ -217,12 +218,29 @@ function roomAt(run:EncounterRun,lane:number,kind:TowerRoom['kind']):TowerRoom{
   const mapId=`arena:2:TOWER-${district?'R'+district.id+'-':''}${hash(roomSeed).toString(36).toUpperCase()}-${run.floor}${motif?`:m44-${motif}`:''}`;
   return {id:`floor-${run.floor}-${lane}`,floor:run.floor,kind,name:district?district.name+' · '+landmark:name,flavor:district?.lore??flavor,description:description+(motif&&battle?` ${TOWER_MOTIF_INFO[motif].detail}`:''),enemies:battle?battleEnemies(run,lane,kind==='elite'):[],mapId,environment};
 }
-/** Every displayed fork is reproducible from the seed, including its enemy preview. */
+/** A seeded lane is pure. Validate only the recorded lane during restore.
+ * Do not materialize every alternative and its enemies for each past floor. */
+function laneCount(run:TowerRun){
+ return run.floor===TOWER_FLOORS?1:towerBranchCount(run.routePlayers);
+}
+function roomForLane(run:TowerRun,lane:number):TowerRoom{
+ if(run.floor===TOWER_FLOORS)return roomAt(run,0,'combat');
+ const kinds:TowerRoom['kind'][]=isHeroClimb(run)&&run.floor===3?['camp','event','camp']:run.floor===3?['recruit','camp','event']:run.floor===6?['camp','recruit','event']:['combat','elite',run.floor===5?'recruit':run.floor===8?'camp':'combat'];
+ return roomAt(run,lane,kinds[lane%kinds.length]);
+}
+function recordedRoom(run:TowerRun,floor:number,id:unknown){
+ if(typeof id!=='string')return;
+ const at={...run,floor};
+ // Compare the entire canonical ID. Never parse a matching numeric prefix
+ // from a mismatched floor, legacy seed, fractional lane or trailing junk.
+ for(let lane=0;lane<laneCount(at);lane++){
+  if(id==='floor-'+floor+'-'+lane)return roomForLane(at,lane);
+ }
+}
+
 export function towerFloorRooms(run:TowerRun):TowerRoom[]{
  if(run.phase!=='route')return [];
- if(run.floor===9)return [roomAt(run,0,'combat')];
- const kinds:TowerRoom['kind'][]=isHeroClimb(run)&&run.floor===3?['camp','event','camp']:run.floor===3?['recruit','camp','event']:run.floor===6?['camp','recruit','event']:['combat','elite',run.floor===5?'recruit':run.floor===8?'camp':'combat'];
- return Array.from({length:towerBranchCount(run.routePlayers)},(_,lane)=>roomAt(run,lane,kinds[lane%kinds.length]));
+ return Array.from({length:laneCount(run)},(_,lane)=>roomForLane(run,lane));
 }
 export function towerRoomChoices(run:TowerRun):TowerRoom[]{
  if(isHeroClimb(run)&&run.floor===1)return towerFloorRooms(run).slice(0,1);
@@ -488,11 +506,11 @@ export function validateTowerRun(input:unknown):TowerRun{
  const roomMechanics=(room:TowerRoom)=>JSON.stringify({id:room.id,floor:room.floor,kind:room.kind,enemies:room.enemies,mapId:room.mapId,environment:room.environment});
  const history:TowerRoom[]=[];let currentRoom:TowerRoom|null=null;
  for(let index=0;index<run.history.length;index++){
-  const historical=run.history[index],expected=towerFloorRooms({...run,floor:index+1,phase:'route'}).find(room=>room.id===historical?.id);
+  const historical=run.history[index],expected=recordedRoom(run,index+1,historical?.id);
   if(!expected||roomMechanics(expected)!==roomMechanics(historical))throw new Error('Tower room history changed.');history.push(expected);
  }
  if(run.phase==='route'){if(run.currentRoom!==null)throw new Error('A route choice is already pending.');}
- else {const expected=towerFloorRooms({...run,phase:'route'}).find(room=>room.id===run.currentRoom?.id);if(!expected||roomMechanics(expected)!==roomMechanics(run.currentRoom!))throw new Error('This room is not on the tower route.');if(['battle','lost','won'].includes(run.phase)&&!expected.enemies.length)throw new Error('This room has no battle.');if(run.phase==='won'&&run.floor!==9)throw new Error('The tower is not cleared yet.');currentRoom=expected;}
+ else {const expected=recordedRoom(run,run.floor,run.currentRoom?.id);if(!expected||roomMechanics(expected)!==roomMechanics(run.currentRoom!))throw new Error('This room is not on the tower route.');if(['battle','lost','won'].includes(run.phase)&&!expected.enemies.length)throw new Error('This room has no battle.');if(run.phase==='won'&&run.floor!==9)throw new Error('The tower is not cleared yet.');currentRoom=expected;}
  const scouting=run.scouting===undefined?undefined:validateFloorScouting(run,towerFloorRooms({...run,phase:'route'}),run.scouting);
  // Prose is presentation, not save identity: future copy edits must not erase a climb.
  return clone({...run,starts,party:config.allies.map(actor=>run.phase==='lost'?{...actor,hp:0}:actor),history,currentRoom,...(scouting?{scouting}:{})});

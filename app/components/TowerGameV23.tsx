@@ -28,6 +28,8 @@ import './tower-v23.css';
 import './tower-resume-context.css';
 import TowerHero,{FirstPrize,ClimbHint} from './TowerHero';
 import TowerMode from './TowerModeV41';
+import {linkedSeed,shareTowerMap} from '../../lib/tower-seed';
+import {persistClimb} from '../../lib/tower-checkpoint';
 import {TowerSpellPreview,TowerBondPreview} from './TowerKitPreviewV23';
 import './tower-menu-v39.css';
 import {towerRoomIntel} from '../../lib/tower-scouting';
@@ -50,6 +52,17 @@ const cap=(value:string)=>value.charAt(0).toUpperCase()+value.slice(1);
 const actorName=(actor:TowerActor)=>actor.displayName??(actor.creatureId?getCreature(actor.creatureId).name:getChampion(actor.championId).name);
 const actorIdentity=(actor:TowerActor)=>actor.creatureId?`${cap(getCreature(actor.creatureId).strengthClass)} · ${cap(getCreature(actor.creatureId).role)}`:getChampion(actor.championId).race;
 const roomLabel=(room:TowerRoom)=>room.floor===9?'Boss':({combat:'Battle',elite:'Elite',camp:'Rest',event:'Odd company',recruit:'Recruit'} as const)[room.kind];
+const previousKey=TOWER_SESSION_KEY+'-previous';
+function ShareMap({seed}:{seed:string}){
+ const [copied,setCopied]=useState(false),[manual,setManual]=useState('');
+ async function copy(){
+  const url=shareTowerMap(location.origin,seed);
+  try{await navigator.clipboard.writeText(url);setCopied(true)}
+  catch{setManual(url)}
+ }
+ return manual?<input readOnly aria-label="Map link" autoFocus value={manual} onFocus={e=>e.target.select()}/>:
+  <button type="button" aria-live="polite" onClick={copy} data-tip="Same map, fresh climb. The link only contains the seed.">{copied?'Map link copied':'Copy map link'}</button>;
+}
 const freshSeed=()=>`tower-${Math.random().toString(36).slice(2,8)}`;
 function storageRead(key:string){try{return readCampaignStorage(key,localStorage,sessionStorage)}catch{return null}}
 function storageWrite(key:string,value:string){try{return writeCampaignStorage(key,value,localStorage,sessionStorage)}catch{return false}}
@@ -237,16 +250,85 @@ export default function TowerGameV23(){
  const [session,setSession]=useState<TowerSession|null>(null),[loaded,setLoaded]=useState(false),[screen,setScreen]=useState<'route'|'battle'>('route'),[seed,setSeed]=useState(''),[startTeam,setStartTeam]=useState<TowerHeroStart>(()=>towerHeroStart()),[error,setError]=useState(''),[saveWarning,setSaveWarning]=useState(''),[notice,setNotice]=useState(''),[actorId,setActorId]=useState<string|null>(null),[enemyInspection,setEnemyInspection]=useState<TowerActor|null>(null),[initialSpellId,setInitialSpellId]=useState<string>(),[recruit,setRecruit]=useState<TowerReward|null>(null),[confirmRestart,setConfirmRestart]=useState(false),[rules,setRules]=useState(false),[importDraft,setImportDraft]=useState<TowerSession|null>(null),[backupError,setBackupError]=useState('');
  const [buildActorId,setBuildActorId]=useState<string|null>(null),[legacyAvailable,setLegacyAvailable]=useState(false);
  const importVersion=useRef(0),saveAllowed=useRef(true),heading=useRef<HTMLHeadingElement|null>(null),run=session?.run,partyDisplay=run?.party.map(member=>{const current=session?.battle?.units.find(unit=>unit.owner===0&&unit.id===member.id);return current?{...carryTowerSupplies(member,current.spentScroll),hp:current.hp}:member})??[],actor=partyDisplay.find(member=>member.id===actorId),active=!!run&&run.phase!=='won'&&run.phase!=='lost';
- useEffect(()=>{setSeed(freshSeed());setLegacyAvailable(!!storageRead('hex-confluence-tower-v22'));const raw=storageRead(TOWER_SESSION_KEY);if(raw)try{const saved=restoreTowerSession(raw);setSession(saved);if(saved.battle&&saved.run.phase==='battle')setScreen('battle');setSeed(saved.run.seed);setStartTeam(founderFrom(saved.run.starts[0]))}catch{const kept=storageWrite(`${TOWER_SESSION_KEY}-recovery-${Date.now()}`,raw);saveAllowed.current=kept;setSaveWarning(kept?'The unreadable tower save was kept for recovery. You can start a fresh climb.':'The tower save could not be read. It has been left untouched; this tab will not overwrite it.')}setLoaded(true)},[]);
- function save(next:TowerSession){setSession(next);setError('');if(!saveAllowed.current)return;if(!storageWrite(TOWER_SESSION_KEY,JSON.stringify(next)))setSaveWarning('Progress cannot be saved. Keep this tab open, or export a backup under Rules.');else try{if(sessionStorage.getItem(TOWER_SESSION_KEY)!==null)setSaveWarning('Progress is saved for this tab only. Export a backup under Rules before closing it.')}catch{}}
+ const savedText=useRef<string|null>(null);
+ const [hasPrevious,setHasPrevious]=useState(false),[mapLink,setMapLink]=useState('');
+ useEffect(()=>{
+  let linked:string|undefined;
+  try{linked=linkedSeed(location.search)}catch(problem){setError((problem as Error).message)}
+  setSeed(linked??freshSeed());setMapLink(linked??'');
+  setHasPrevious(!!storageRead(previousKey));
+  setLegacyAvailable(!!storageRead('hex-confluence-tower-v22'));
+  const raw=storageRead(TOWER_SESSION_KEY);
+  savedText.current=raw;
+  if(raw)try{
+   const saved=restoreTowerSession(raw);
+   setSession(saved);setStartTeam(founderFrom(saved.run.starts[0]));
+   if(linked&&linked!==saved.run.seed)setConfirmRestart(true);
+   else{
+    setSeed(saved.run.seed);
+    if(saved.battle&&saved.run.phase==='battle')setScreen('battle');
+   }
+  }catch{
+   const kept=storageWrite(`${TOWER_SESSION_KEY}-recovery-${Date.now()}`,raw);
+   saveAllowed.current=kept;
+   setSaveWarning(kept?'The unreadable save was kept for recovery.':'Unreadable save preserved. This tab will not overwrite it.');
+  }
+  setLoaded(true);
+ },[]);
+ function clearMapLink(){
+  setMapLink('');
+  const url=new URL(location.href);
+  if(url.searchParams.has('seed')){
+   url.searchParams.delete('seed');
+   history.replaceState(history.state,'',url);
+  }
+ }
+ function closeRestart(){
+  setConfirmRestart(false);
+  if(mapLink&&run){
+   clearMapLink();setSeed(run.seed);setStartTeam(founderFrom(run.starts[0]));
+   if(session?.battle)setScreen('battle');
+  }
+ }
+ function save(next:TowerSession,replace=false){
+  if(saveAllowed.current){
+   const text=JSON.stringify(next),prior=replace&&session?JSON.stringify(session):undefined;
+   const result=persistClimb({read:storageRead,write:storageWrite},TOWER_SESSION_KEY,savedText.current,text,prior);
+   if(result==='backup')throw new Error('Cannot keep the previous climb. Export it and free storage before starting over.');
+   if(result==='changed'){
+    const warning='Another tab changed this climb. Export your turn under Rules or reload to use the saved turn.';
+    if(replace)throw new Error(warning);
+    saveAllowed.current=false;setSaveWarning(warning);
+   }else if(result==='saved'){
+    savedText.current=text;
+    if(prior)setHasPrevious(true);
+    try{
+     setSaveWarning(sessionStorage.getItem(TOWER_SESSION_KEY)!==null||sessionStorage.getItem(previousKey)!==null
+      ?'A climb is saved for this tab only. Export it under Rules before closing.':'');
+    }catch{}
+   }else{
+    if(replace&&session)throw new Error('Storage is full. Your current climb is still open.');
+    setSaveWarning('Progress cannot be saved. Keep this tab open or export a backup under Rules.');
+   }
+  }else if(replace&&session)throw new Error('Export this climb under Rules before reloading. The saved version has changed.');
+  setSession(next);setError('');
+ }
+ function previewPrevious(){
+  importVersion.current++;setImportDraft(null);setBackupError('');
+  try{
+   const raw=storageRead(previousKey);
+   if(!raw)throw new Error('The previous climb is no longer available.');
+   setImportDraft(restoreTowerSession(raw));
+  }catch(problem){setBackupError((problem as Error).message)}
+ }
  function closeRules(){importVersion.current++;setImportDraft(null);setBackupError('');setRules(false)}
  function exportBackup(){if(!session)return;try{const text=JSON.stringify(createTowerSession(session.run,session.battle,session.plan,session.previous),null,2),url=URL.createObjectURL(new Blob([text],{type:'application/json'})),link=document.createElement('a');link.href=url;link.download=`hex-tower-${session.run.seed.toLowerCase().replaceAll(' ','-')}.json`;link.click();setTimeout(()=>URL.revokeObjectURL(url),1000);setBackupError('')}catch(problem){setBackupError((problem as Error).message)}}
  async function readBackup(file?:File){const version=++importVersion.current;setImportDraft(null);setBackupError('');if(!file)return;try{if(file.size>8000000)throw new Error('Choose a tower save smaller than 8 MB.');const saved=restoreTowerSession(await file.text());if(saved.run.mode!=='solo')throw new Error('Rejoin cooperative climbs with their room code.');if(version===importVersion.current)setImportDraft(saved)}catch(problem){if(version===importVersion.current)setBackupError((problem as Error).message)}}
- function importBackup(){if(!importDraft)return;try{const prior=session?JSON.stringify(session):storageRead(TOWER_SESSION_KEY);if(prior&&!storageWrite(`${TOWER_SESSION_KEY}-before-import`,prior))throw new Error('The current save could not be preserved. Export it before importing.');saveAllowed.current=true;save(importDraft);setSeed(importDraft.run.seed);setStartTeam(founderFrom(importDraft.run.starts[0]));setScreen('route');setActorId(null);setRecruit(null);setNotice('Tower save imported. The previous run remains in browser recovery storage.');closeRules();moveFocus()}catch(problem){setBackupError((problem as Error).message)}}
+ function importBackup(){if(!importDraft)return;try{const prior=session?JSON.stringify(session):storageRead(TOWER_SESSION_KEY);if(prior&&!storageWrite(`${TOWER_SESSION_KEY}-before-import`,prior))throw new Error('The current save could not be preserved. Export it before importing.');saveAllowed.current=true;save(importDraft,true);clearMapLink();setSeed(importDraft.run.seed);setStartTeam(founderFrom(importDraft.run.starts[0]));setScreen('route');setActorId(null);setRecruit(null);setNotice('Climb loaded.');closeRules();moveFocus()}catch(problem){setBackupError((problem as Error).message)}}
  function safely(action:()=>void){try{action()}catch(problem){setError((problem as Error).message)}}
  function moveFocus(){requestAnimationFrame(()=>heading.current?.focus())}
  function start(sameSeed=false){safely(()=>{const first=createTowerRun(sameSeed&&run?run.seed:seed,sameSeed&&run?founderFrom(run.starts[0]):startTeam);
- const next=chooseTowerRoom(first,towerRoomChoices(first)[0].id);save(createTowerSession(next));setScreen('battle');setActorId(null);setInitialSpellId(undefined);setConfirmRestart(false);setNotice('');moveFocus()})}
+ const next=chooseTowerRoom(first,towerRoomChoices(first)[0].id);save(createTowerSession(next),true);clearMapLink();setScreen('battle');setActorId(null);setInitialSpellId(undefined);setConfirmRestart(false);setNotice('');moveFocus()})}
  function scout(actorId:string,roomId:string){if(!run)return;safely(()=>{const next=scoutTowerRoom(run,actorId,roomId);save(createTowerSession(next));setNotice('')})}
  function enter(id:string){if(!run)return;safely(()=>{const next=chooseTowerRoom(run,id),battle=next.phase==='battle'?createTowerBattle(towerBattleConfig(next)):null;save(createTowerSession(next,battle));setNotice('');if(battle)setScreen('battle');else moveFocus()})}
  function battleChange(battle:SimState,plan:TeamPlan,previous?:SimState){if(!run)return;safely(()=>save(createTowerSession(run,battle,plan,previous)))}
@@ -257,23 +339,23 @@ export default function TowerGameV23(){
  function saveBuild(build:TowerBuild){if(run&&configuredActor)safely(()=>{save(createTowerSession(updateTowerBuild(run,configuredActor.id,build)));setBuildActorId(null);setNotice(`${build.name} updated.`)})}
  const configuration=<TowerHero value={startTeam} onChange={setStartTeam}/>;
  if(screen==='battle'&&session?.battle&&run)return <><TowerBattle battle={session.battle} plan={session.plan} previous={session.previous} onChange={battleChange} onFinish={finishBattle} onExit={()=>setScreen('route')} finalRoom={run.floor===9} title={`Floor ${run.floor} · ${run.currentRoom?.name??'Battle'}`}/>{saveWarning&&<p className="t22-battle-save" role="status">{saveWarning}</p>}{error&&<p className="t22-battle-save t22-error" role="alert">{error}</p>}</>;
- return <main className={`t22-game tactics t39-menu td-night${run?.phase==='route'?' t43-route-screen':run?' td-between':''}`}><header className="t22-header"><a href="/" aria-label="HEX Tactics home">← Home</a><strong><svg className="td-turret" viewBox="0 0 16 18" aria-hidden="true"><path fill="currentColor" d="M7 0h1v5H7ZM8 1h6v2h-4v1H8Z M2 5h3v2h2V5h2v2h2V5h3v5h-1v1h-1v4h2v2H2v-2h2v-4H3v-1H2Z"/><path d="M7 12h2v5H7Z" fill="#16293a"/></svg>Tower</strong><TowerMode/><nav aria-label="Tower options"><CombatReferenceButton spellModel={run?.phase==='battle'?session?.battle?.spellModel:CURRENT_SPELL_MODEL} tower/><button type="button" onClick={()=>setRules(true)}>Rules</button>{run&&<button type="button" onClick={()=>setConfirmRestart(true)}>New run</button>}</nav></header>
+ return <main className={`t22-game tactics t39-menu td-night${run?.phase==='route'?' t43-route-screen':run?' td-between':''}`}><header className="t22-header"><a href="/" aria-label="HEX Tactics home">← Home</a><strong><svg className="td-turret" viewBox="0 0 16 18" aria-hidden="true"><path fill="currentColor" d="M7 0h1v5H7ZM8 1h6v2h-4v1H8Z M2 5h3v2h2V5h2v2h2V5h3v5h-1v1h-1v4h2v2H2v-2h2v-4H3v-1H2Z"/><path d="M7 12h2v5H7Z" fill="#16293a"/></svg>Tower</strong><TowerMode seed={mapLink||undefined}/><nav aria-label="Tower options"><CombatReferenceButton spellModel={run?.phase==='battle'?session?.battle?.spellModel:CURRENT_SPELL_MODEL} tower/><button type="button" onClick={()=>setRules(true)}>Rules</button>{run&&<button type="button" onClick={()=>setConfirmRestart(true)}>New run</button>}</nav></header>
   {saveWarning&&<p className="t22-banner t22-warning" role="status">{saveWarning}</p>}{error&&<p className="t22-banner t22-error" role="alert">{error}</p>}
-  {!loaded?<div className="t22-loading" role="status">Opening tower…</div>:!run?<section className="th-setup"><h1 className="td-sr">Choose your champion</h1>{configuration}<div className="th-start"><form onSubmit={event=>{event.preventDefault();start()}}><details><summary>Map seed</summary><label className="t22-label">Seed<input aria-label="Tower seed" value={seed} onChange={event=>setSeed(event.target.value)} maxLength={24} autoCapitalize="none" autoComplete="off" spellCheck={false}/></label><button type="button" className="t22-seed-shuffle" aria-label="Choose a new seed" onClick={()=>setSeed(freshSeed())}>↻</button></details><button type="submit" className="t22-primary" disabled={!seed.trim()}>Start climb</button></form></div>{legacyAvailable&&<p><a className="t22-legacy-link" href="/tower/legacy-v22">Continue your previous tower run</a></p>}</section>:<>
+  {!loaded?<div className="t22-loading" role="status">Opening tower…</div>:!run?<section className="th-setup"><h1 className="td-sr">Choose your champion</h1>{configuration}<div className="th-start"><form onSubmit={event=>{event.preventDefault();start()}}><details><summary>{mapLink?`Map · ${seed}`:'Map seed'}</summary><label className="t22-label">Seed<input aria-label="Tower seed" value={seed} onChange={event=>setSeed(event.target.value)} maxLength={24} autoCapitalize="none" autoComplete="off" spellCheck={false}/></label><button type="button" className="t22-seed-shuffle" aria-label="Choose a new seed" onClick={()=>setSeed(freshSeed())}>↻</button></details><button type="submit" className="t22-primary" disabled={!seed.trim()}>Start climb</button></form></div>{legacyAvailable&&<p><a className="t22-legacy-link" href="/tower/legacy-v22">Continue your previous tower run</a></p>}</section>:<>
    {run.phase!=='route'&&<TowerVista chart/>}<section className="t22-run-heading"><div><span className="t22-floor-label">{run.phase==='won'?'Floor 9':run.phase==='lost'?`Stopped on floor ${run.floor}`:`Floor ${run.floor} of 9`}</span><h1 ref={heading} tabIndex={-1}>{run.phase==='won'?'Tower complete':run.phase==='lost'?'Defeat':run.phase==='battle'?run.currentRoom?.name:run.phase==='reward'?isHeroClimb(run)&&run.floor===2?'Choose your first ally':run.currentRoom?.kind==='combat'||run.currentRoom?.kind==='elite'?'Choose a reward':run.currentRoom?.name:'Choose a room'}</h1></div><div className="t22-seed-readout"><span>Seed</span><code>{run.seed}</code></div>{run.phase!=='route'&&<TowerRouteProgress run={run}/>}</section>
    <div className="t22-run-layout"><aside className="t22-party" aria-label="Your party"><header><h2>{run.party.length===1?'Your champion':'Party'}</h2>{run.party.length>1&&<span>{run.party.length}/3</span>}</header><ClimbHint run={run}/><div className="t22-party-members">{partyDisplay.map(member=><button type="button" key={member.id} className="t22-party-member" disabled={isHeroClimb(run)&&run.floor<=2} onClick={()=>{setInitialSpellId(undefined);setActorId(member.id)}} aria-label={`${actorName(member)}, ${member.hp} of ${member.maxHp} health.${isHeroClimb(run)&&run.floor<=2?'':member.creatureId?' View techniques.':' View and change spells.'}`}><Portrait actor={member} size={70}/><span className="t22-party-copy"><strong>{actorName(member)}</strong><small>{actorIdentity(member)}</small><Health actor={member}/>{isHeroClimb(run)&&run.floor<=2?<small>{getSpell(member.loadout[0]).name}</small>:<Affinities actor={member}/>} </span><span className="t22-party-open" aria-hidden="true">›</span></button>)}</div>{!!run.history.length&&<details className="t22-run-history"><summary>{run.history.length} {run.history.length===1?'room':'rooms'} cleared</summary><ol>{run.history.map(room=><li key={room.id}><b>{room.floor}</b><span>{room.name}</span><small>{roomLabel(room)}</small></li>)}</ol></details>}</aside>
     <section className="t22-floor-content" aria-label="Current floor">{notice&&<div className="t22-notice" role="status"><span>{notice}</span><button type="button" aria-label="Dismiss update" onClick={()=>setNotice('')}>×</button></div>}
      {run.phase==='route'&&<><TowerRouteChoices run={run} onScout={scout} onChoose={enter}/></>}
      {run.phase==='reward'&&<><TowerRewardChoices run={run} rewards={rewards} onChoose={(reward,recipient,swap)=>claim(reward,undefined,recipient,swap)}/></>}
      {run.phase==='battle'&&<article className="t22-pause"><RoomMark kind={run.currentRoom?.kind??'combat'}/><h2>Battle paused</h2><p className="td-sr">Your orders and the latest round are saved.</p><BattleResumeContext battle={session?.battle}/><button type="button" className="t22-primary" onClick={()=>setScreen('battle')}>Resume battle</button></article>}
-     {(run.phase==='won'||run.phase==='lost')&&<article className="t22-summary"><div className="t22-summary-portraits">{run.party.map(member=><Portrait key={member.id} actor={member} size={100}/>)}</div><h2>{run.phase==='won'?'Tower cleared':'Party defeated'}</h2><FinishTrail run={run}/><div className="t22-summary-actions"><button type="button" className="t22-primary" onClick={()=>start(true)}>Retry this seed</button><button type="button" onClick={()=>{setSeed(freshSeed());setConfirmRestart(true)}}>New climb</button></div></article>}
+     {(run.phase==='won'||run.phase==='lost')&&<article className="t22-summary"><div className="t22-summary-portraits">{run.party.map(member=><Portrait key={member.id} actor={member} size={100}/>)}</div><h2>{run.phase==='won'?'Tower cleared':'Party defeated'}</h2><FinishTrail run={run}/><div className="t22-summary-actions"><button type="button" className="t22-primary" onClick={()=>start(true)}>Retry this seed</button><button type="button" onClick={()=>{setSeed(freshSeed());setConfirmRestart(true)}}>New climb</button><ShareMap key={run.seed} seed={run.seed}/></div></article>}
     </section></div>
   </>}
   <TowerDialog open={!!actor} title={actor?`${actorName(actor)} · spells`:'Spells'} onClose={()=>{setActorId(null);setInitialSpellId(undefined)}} className="t22-spell-dialog">{actor&&run&&run.phase==='route'&&!actor.creatureId&&<button type="button" className="t22-secondary" onClick={()=>{setBuildActorId(actor.id);setActorId(null)}}>Reassign affinities & spells</button>}{actor&&run&&<TowerSupplies actor={actor} party={run.party} editable={run.phase==='route'} onTransfer={(target,slot)=>safely(()=>save(createTowerSession(transferTowerSupply(run,actor.id,target,slot))))}/>} {actor&&run&&<TowerLoadout key={`${actor.id}:${initialSpellId??''}`} initialSpellId={initialSpellId} run={run} actor={actor} spellModel={run.phase==='battle'?session?.battle?.spellModel??null:CURRENT_SPELL_MODEL} onChange={editLoadout}/>}</TowerDialog>
   <TowerDialog open={!!buildActorId} title="Reconfigure champion" onClose={()=>setBuildActorId(null)} className="t22-build-dialog">{configuredActor&&<TowerCharacterBuilder key={configuredActor.id} initial={{championId:configuredActor.championId,name:actorName(configuredActor),affinities:configuredActor.affinities,loadout:configuredActor.loadout}} budget={affinityTotal(configuredActor.affinities)} learnedSpells={run?.learnedSpells??[]} allowIdentity={false} onSave={saveBuild} onCancel={()=>setBuildActorId(null)}/>}</TowerDialog>
   <TowerDialog open={!!enemyInspection} title={enemyInspection?`${actorName(enemyInspection)} · enemy`:"Enemy"} onClose={()=>setEnemyInspection(null)} className="t22-enemy-dialog">{enemyInspection&&<TowerEnemyInspection actor={enemyInspection} spellModel={run?.phase==='battle'?session?.battle?.spellModel??null:CURRENT_SPELL_MODEL}/>}</TowerDialog>
   <TowerDialog open={!!recruit} title="Make room in the party" onClose={()=>setRecruit(null)}><p>{recruit?.name} can join if a companion leaves. Your starting champions stay.</p><div className="t22-replacements">{(run?towerReplaceableActors(run):[]).map(member=><button type="button" key={member.id} onClick={()=>recruit&&claim(recruit,member.id)}><Portrait actor={member} size={64}/><ReplacementDetails run={run!} actor={member} choice={recruit!}/></button>)}</div><button type="button" className="t22-secondary" onClick={()=>setRecruit(null)}>Keep the party · choose another reward</button></TowerDialog>
-  <TowerDialog open={confirmRestart} title={active?'Start a new climb?':'Choose your next climb'} onClose={()=>setConfirmRestart(false)} className="t22-restart-dialog"><p>{active?'This replaces the current tower run. Story progress is separate.':'A new seed changes the rooms, enemies and rewards.'}</p>{configuration}<label className="t22-label">Seed<input aria-label="New tower seed" value={seed} onChange={event=>setSeed(event.target.value)} maxLength={24} autoCapitalize="none" autoComplete="off" spellCheck={false}/></label><div className="t22-dialog-actions"><button type="button" onClick={()=>setSeed(freshSeed())}>Different seed</button><button type="button" className="t22-primary" disabled={!seed.trim()} onClick={()=>start()}>Start climb</button></div></TowerDialog>
-  <TowerDialog open={rules} title="Rules & saves" onClose={closeRules}><ol className="t22-rules"><li>Start with one champion and one spell. Learn a second spell after your first win. Recruit an ally after your second.</li><li><strong>Scout or enter blind.</strong> Each living champion scouts once per floor. Friends see the same discovery. An event costs your first fighter 2 HP and requires 3 HP to enter.</li><li><strong>Health carries over.</strong> {session?.run.fixedRooms?'Heal 1 HP after each opening duel. Later victories restore 2 HP and bring fallen or badly hurt allies back to at least 3 HP.':'Everyone recovers 1 HP after a win.'}</li><li><strong>Gear.</strong> Each fighter carries one <Term>Charm</Term> and one <Term>Scroll</Term>. Replacing either discards the old one.</li><li><strong>Combat.</strong> Everyone moves first, then spells fly together. Defeat the enemy team.</li><li><strong>Seed and saves.</strong> Room and reward choices stay fixed when you reload. Tower progress is separate from the story.</li></ol>{legacyAvailable&&<p><a href="/tower/legacy-v22">Continue your previous tower run</a></p>}<section className="t22-backups" aria-label="Tower saves"><h3>Tower saves</h3><p>Progress stays in this browser. Export a backup to continue on another device.</p><p><a href="/saves">All saves &amp; seats</a></p>{backupError&&<p className="t22-error" role="alert">{backupError}</p>}<button type="button" onClick={exportBackup} disabled={!session}>Export tower save</button><label className="t22-label">Import tower save<input type="file" accept=".json,application/json" onChange={event=>{const file=event.target.files?.[0];event.target.value='';void readBackup(file)}}/></label>{importDraft&&<div className="t22-import-preview"><strong>{importDraft.run.seed} · Floor {importDraft.run.floor}</strong><p>{importDraft.run.party.map(actorName).join(' · ')}<br/>{importDraft.run.phase==='battle'?`Round ${importDraft.battle?.round} battle` : cap(importDraft.run.phase)} · {importDraft.run.learnedSpells.length} known spells</p><button type="button" className="t22-primary" onClick={importBackup}>Import this tower save</button><button type="button" onClick={()=>{importVersion.current++;setImportDraft(null)}}>Cancel import</button></div>}</section><button type="button" className="t22-primary" onClick={closeRules}>Close</button></TowerDialog>
+  <TowerDialog open={confirmRestart} title={mapLink?`Play ${mapLink}?`:active?'Start a new climb?':'Choose your next climb'} onClose={closeRestart} className="t22-restart-dialog"><p>{active?`Your current climb (${run?.seed}) will be kept under Rules as the previous climb.`:'A new seed changes the rooms, enemies and rewards.'}</p>{error&&<p role="alert">{error}</p>}{configuration}<label className="t22-label">Seed<input aria-label="New tower seed" value={seed} onChange={event=>setSeed(event.target.value)} maxLength={24} autoCapitalize="none" autoComplete="off" spellCheck={false}/></label><div className="t22-dialog-actions">{mapLink?<button type="button" onClick={closeRestart}>Keep my climb</button>:<button type="button" onClick={()=>setSeed(freshSeed())}>Different seed</button>}<button type="button" className="t22-primary" disabled={!seed.trim()} onClick={()=>start()}>Start climb</button></div></TowerDialog>
+  <TowerDialog open={rules} title="Rules & saves" onClose={closeRules}><ol className="t22-rules"><li>Start with one champion and one spell. Learn a second spell after your first win. Recruit an ally after your second.</li><li><strong>Scout or enter blind.</strong> Each living champion scouts once per floor. Friends see the same discovery. An event costs your first fighter 2 HP and requires 3 HP to enter.</li><li><strong>Health carries over.</strong> {session?.run.fixedRooms?'Heal 1 HP after each opening duel. Later victories restore 2 HP and bring fallen or badly hurt allies back to at least 3 HP.':'Everyone recovers 1 HP after a win.'}</li><li><strong>Gear.</strong> Each fighter carries one <Term>Charm</Term> and one <Term>Scroll</Term>. Replacing either discards the old one.</li><li><strong>Combat.</strong> Everyone moves first, then spells fly together. Defeat the enemy team.</li><li><strong>Seed and saves.</strong> Room and reward choices stay fixed when you reload. Tower progress is separate from the story.</li></ol>{legacyAvailable&&<p><a href="/tower/legacy-v22">Continue your previous tower run</a></p>}<section className="t22-backups" aria-label="Tower saves"><h3>Tower saves</h3><p>Progress stays in this browser. Export a backup to continue on another device.</p><p><a href="/saves">All saves &amp; seats</a></p>{backupError&&<p className="t22-error" role="alert">{backupError}</p>}{run&&<ShareMap key={run.seed} seed={run.seed}/>}{hasPrevious&&<button type="button" onClick={previewPrevious}>Previous climb</button>}<button type="button" onClick={exportBackup} disabled={!session}>Export tower save</button><label className="t22-label">Import tower save<input type="file" accept=".json,application/json" onChange={event=>{const file=event.target.files?.[0];event.target.value='';void readBackup(file)}}/></label>{importDraft&&<div className="t22-import-preview"><strong>{importDraft.run.seed} · Floor {importDraft.run.floor}</strong><p>{importDraft.run.party.map(actorName).join(' · ')}<br/>{importDraft.run.phase==='battle'?`Round ${importDraft.battle?.round} battle` : cap(importDraft.run.phase)} · {importDraft.run.learnedSpells.length} known spells</p><button type="button" className="t22-primary" onClick={importBackup}>Load this climb</button><button type="button" onClick={()=>{importVersion.current++;setImportDraft(null)}}>Cancel</button></div>}</section><button type="button" className="t22-primary" onClick={closeRules}>Close</button></TowerDialog>
  </main>;
 }

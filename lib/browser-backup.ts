@@ -17,6 +17,7 @@ const EXACT_KEYS = new Set([
 const KEY_PATTERNS = [
   /^confluence-(?:tactics|loadouts)-v(?:[4-9]|1[0-6])$/,
   /^hex-confluence-campaign-(?:profile-v(?:19|20)|match-v(?:19|20)|session-v20)(?:-before-import|-recovery-\d{1,16})?$/,
+  /^hex-confluence-tower-v23-previous$/,
   /^hex-confluence-tower-v2[1-3](?:-before-import|-recovery-\d{1,16})?$/,
   /^hex-tower-coop-(?:last|name|pending)-v2[23]$/,
   new RegExp(`^hex-tower-coop-seat-v2[23]:${CODE}$`),
