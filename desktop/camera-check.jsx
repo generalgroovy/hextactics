@@ -240,7 +240,34 @@ async function checkRidge(){
  expect(draft.orders[0].guard&&!get('[data-pick]')&&!get('[data-effect-boundary]'),'Guard kept stale spell or movement');
  record('high ground hit testing, pinned reach, move, aim, preview, confirm, edit, Guard');
 }
+async function checkLead(){
+ const drill=createTowerBattle({id:'lead',mapId:'RING',fixed:true,variation:1,formation:1,mode:'coop',
+   allies:[towerChampion('oh_tipi','a0'),towerChampion('oll_i','a1')],enemies:[towerChampion('steezo','b0')],controllers:{a0:0,a1:1},learnedSpells:[]});
+ drill.cells=drill.cells.map(({q,r})=>({q,r,well:false,height:0,biome:'plain',terrain:'plain'}));
+ drill.units.forEach((unit,i)=>{[unit.q,unit.r]=[[-2,0],[-3,3],[2,-3]][i];unit.statuses={}});
+ let leadPlan={orders:[{unitId:'a0',cast:{q:2,r:-3},spellId:'water_jet'}]},writes=0,locksHere=0;
+ const firstAim=JSON.stringify(leadPlan);
+ const showLead=()=>root.render(<><TowerBattle key="lead" battle={drill} plan={leadPlan} controlledActorIds={['a0']}
+  scouts={[{seat:0,mode:'move',order:{unitId:'b0',move:{q:2,r:0}}}]} title="Aim" onLockPlan={()=>locksHere++}
+  onChange={(_,orders)=>{writes++;leadPlan=orders;showLead()}} onExit={noop} onFinish={noop}/><Hints/></>);
+ showLead();await pause(590);
+ const adjust=await waitFor('[data-try=lead]');
+ expect(adjust.textContent.includes('8 → 4 HP'),'wrong before and after');
+ await frame('aim-old');
+ previewFocus(adjust);await pause(260);
+ expect(get('[data-comparison=lead]')&&get('[data-outcome=b0]')?.textContent.includes('4 HP')&&!writes&&!locksHere,'lead preview sent a change');
+ await frame('aim-new');
+ previewFocus(adjust,false);await pause(210);
+ expect(!get('[data-comparison]')&&JSON.stringify(leadPlan)===firstAim,'focus preview changed the draft');
+ adjust.click();await pause(310);
+ expect(writes===1&&!locksHere&&leadPlan.orders[0].cast.r===0&&!get('[data-try=lead]'),'changing aim must edit once without locking');
+ get('[aria-label="Undo order"]').click();await pause(310);
+ expect(writes===2&&JSON.stringify(leadPlan)===firstAim&&!locksHere,'undo did not restore exact aim');
+ record('visible landing, isolated comparison, one edit, undo');
+}
+
 async function run(){
+ await checkLead();
  await checkRidge();
  await tryChoices();
  const entries=Array.from({length:8},(_,seat)=>{
@@ -826,29 +853,6 @@ async function run(){
  await frame('guide-formation');
  await press('[aria-label="Close combat reference"]');
  record('clear casting lane, same shot and live crowd warning');
- const drill=createTowerBattle({id:'lead',mapId:'RING',fixed:true,variation:1,formation:1,mode:'coop',
-   allies:[towerChampion('oh_tipi','a0')],enemies:[towerChampion('steezo','b0')],controllers:{a0:0},learnedSpells:[]});
- drill.cells=drill.cells.map(({q,r})=>({q,r,well:false,height:0,biome:'plain',terrain:'plain'}));
- drill.units.forEach((unit,i)=>Object.assign(unit,{q:i?2:-2,r:i?-3:0,statuses:{},hp:8}));
- let leadPlan={orders:[{unitId:'a0',cast:{q:2,r:-3},spellId:'water_jet'}]},writes=0,locksHere=0;
- const firstAim=JSON.stringify(leadPlan);
- const showLead=()=>root.render(<><TowerBattle key="lead" battle={drill} plan={leadPlan} controlledActorIds={['a0']}
-  scouts={[{seat:0,mode:'move',order:{unitId:'b0',move:{q:2,r:0}}}]} title="Aim" onLockPlan={()=>locksHere++}
-  onChange={(_,orders)=>{writes++;leadPlan=orders;showLead()}} onExit={noop} onFinish={noop}/><Hints/></>);
- showLead();await pause(590);
- const adjust=await waitFor('[data-try=lead]');
- expect(adjust.textContent.includes('8 → 4 HP'),'wrong before and after');
- await frame('aim-old');
- previewFocus(adjust);await pause(260);
- expect(get('[data-comparison=lead]')&&get('[data-outcome=b0]')?.textContent.includes('4 HP')&&!writes&&!locksHere,'lead preview sent a change');
- await frame('aim-new');
- previewFocus(adjust,false);await pause(210);
- expect(!get('[data-comparison]')&&JSON.stringify(leadPlan)===firstAim,'focus preview changed the draft');
- await press('[data-try=lead]');
- expect(writes===1&&!locksHere&&leadPlan.orders[0].cast.r===0&&!get('[data-try=lead]'),'changing aim must edit once without locking');
- await press('[aria-label="Undo order"]');
- expect(writes===2&&JSON.stringify(leadPlan)===firstAim&&!locksHere,'undo did not restore exact aim');
- record('visible landing, isolated comparison, one edit, undo');
  const solo=createTowerBattle({...towerBattleConfig(chooseTowerRoom(createTowerRun('FIRE',towerHeroStart()),'floor-1-0')),training:2});
  solo.units[1].hp=8;
  const wet=resolveRound(solo,[{orders:[{unitId:'hero',move:{q:-2,r:0},spellId:'water_jet',cast:{q:3,r:0}}]},{orders:[]}]);
