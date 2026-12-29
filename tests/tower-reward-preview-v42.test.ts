@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createTowerRun,towerChampion,towerCreature,type TowerReward} from '../lib/tower-v23.ts';
 import {effectiveSpell,getSignature,getSpell} from '../lib/spells-v20.ts';
+import {prizePair} from '../lib/tower-prize-pair.ts';
 import {trainingSpellStatChanges,towerRewardPreview} from '../lib/tower-reward-preview-v42.ts';
 
 const training=(actorId:string,element:'fire'|'water'|'air'|'light'='water',amount=1):TowerReward=>({id:'train',kind:'train',name:'Practice',description:'',actorId,element,amount});
@@ -79,4 +80,52 @@ test('reward inspection cannot change party, library, or the offered reward',()=
  towerRewardPreview(run,reward);towerRewardPreview(run,{id:'spell',kind:'spell',name:'Wet',description:'',spellId:'water_jet'});
  assert.equal(JSON.stringify({run,reward}),before);
  assert.equal(towerRewardPreview(run,training(run.party[1].id)),null);
+});
+function rewardSquad(){
+ const run=createTowerRun('FIRE','steam'),hero=run.party[0],partner=towerChampion('steezo','ally-1');
+ hero.affinities={water:3,fire:1,air:1};
+ partner.affinities={fire:3,light:1,air:1};
+ partner.loadout=['ember','radiant_bolt','tailwind','cauterize'];
+ run.party=[hero,partner];
+ return run;
+}
+
+test('prizes surface a new pair before a familiar field, with a specific partner and reversible swap consequence',()=>{
+ const run=rewardSquad(),before=JSON.stringify(run);
+ const learn=prizePair(run,'hero','gust');
+ // Ember is first, but Oh Tipi and Steezo can already make Arcstorm.
+ // Only Steezo knows Light and Air, so it takes Gust to cast both in one turn.
+ assert.equal(learn?.gained,true);
+ assert.equal(learn?.link?.result.id,'lightbend');
+ assert.equal(learn?.link?.partner.id,'radiant_bolt');
+ assert.equal(learn?.partner?.id,'ally-1');
+ assert.deepEqual(learn?.lost,[]);
+ assert.deepEqual(prizePair(run,'hero','gust','ember')?.lost.map(field=>field.id),['solar_flare']);
+ assert.deepEqual(prizePair(run,'hero','gust','water_jet')?.lost,[]);
+ assert.equal(JSON.stringify(run),before);
+});
+
+test('backup casters, a duplicate ingredient and an available signature preserve existing fields',()=>{
+ const run=rewardSquad();
+ run.party.push(towerCreature('creature-fire-cinder','backup'));
+ assert.deepEqual(prizePair(run,'hero','gust','ember')?.lost,[]);
+ run.party[2].hp=0;
+ assert.deepEqual(prizePair(run,'hero','gust','ember')?.lost.map(field=>field.id),['solar_flare']);
+ run.party[0].loadout=['water_jet','ember','cauterize','backdraft'];
+ run.party[0].affinities={water:3,fire:2,air:1};
+ assert.deepEqual(prizePair(run,'hero','gust','ember')?.lost,[]);
+ assert.deepEqual(prizePair(run,'hero','gust','water_jet')?.lost,[],'the signature still supplies Water');
+ run.party[0].affinities.water=2;
+ assert.ok(prizePair(run,'hero','gust','water_jet')?.lost.some(field=>field.id==='steam'));
+});
+
+test('the preview never promises a team pairing for an invalid swap, a locked spell or a lone caster',()=>{
+ const run=rewardSquad();
+ assert.equal(prizePair(run,'hero','gust','missing'),undefined);
+ assert.equal(prizePair(run,'hero','stone'),undefined);
+ run.party[0].maxFlux=1;
+ assert.equal(prizePair(run,'hero','gust'),undefined);
+ run.party[0].maxFlux=6;
+ run.party.pop();
+ assert.equal(prizePair(run,'hero','gust'),undefined);
 });

@@ -36,6 +36,11 @@ body main.td-night .t22-reward .prize-cast {
  & .prize-change{justify-content:space-between}
  & .prize-link b,& .prize-change b{color:var(--brass,#ffdb8e)}
  & .prize-link{cursor:help}
+ & .prize-ally{font-weight:400;color:#c6dce5;overflow-wrap:anywhere}
+ & .prize-new{color:var(--foam,#89dfd1);margin-inline-start:auto}
+ & .prize-use{flex-basis:100%;color:#c6dce5;line-height:1.2}
+ & .prize-loss{color:#ffb6a2;cursor:help}
+ & :is(.prize-loss,.prize-link):focus-visible{outline:2px solid #89dfd1;outline-offset:2px}
 }
 body main.td-night .t22-reward .hx-slot{font-size:14px;min-width:0;width:100%;align-items:center;display:flex}
 body main.td-night .t22-reward .hx-slot select{min-width:0;flex:1}

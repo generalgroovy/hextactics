@@ -17,7 +17,8 @@ import type {Element} from '../../lib/game';
 import ChampionFrames from './ChampionFrames';
 import CombatCreature from './CombatCreatureV19';
 import ElementIcon from './ElementIcon';
-import {towerKitLinks} from '../../lib/tower-kit-links';
+import {prizePair} from '../../lib/tower-prize-pair';
+import {reactionCue} from '../../lib/turn-counterplay';
 import {towerRule} from '../../lib/tower-elements';
 import SpellFootprint,{SHAPE_NAME} from './SpellFootprint';
 import TowerBattle from './TowerBattleV23';
@@ -171,18 +172,27 @@ function SpellPrize({run,reward,preview,choose}:{run:TowerRun;reward:TowerReward
  const recipient=preview.recipients.find(r=>r.id===selected?.actor.id)??preview.recipients.find(r=>r.eligible);
  const caster=run.party.find(a=>a.id===recipient?.id);
  const found=caster?effectiveSpell(caster.championId,reward.spellId!,caster.affinities):getSpell(reward.spellId!);
- const partners=caster?run.party.filter(a=>a.id!==caster.id&&a.hp>0):[];
- const partnerIds=partners.flatMap(a=>a.loadout);
- const [link]=towerKitLinks(found,partnerIds);
- const partner=link&&partners.find(a=>a.loadout.includes(link.partner.id));
+ const pairing=useMemo(()=>caster?prizePair(run,caster.id,found.id,selected?.id):undefined,[run,caster,found.id,selected?.id]);
+ const {partnerIds=[],link,partner,gained,lost=[]}=pairing??{};
+ const cue=link&&reactionCue(link.result.id);
+ const mixHint=partner&&link?[
+  selected?'Overlap both casts on clear ground.':'If equipped, overlap both casts on clear ground.',
+  (gained?'New pair · ':'')+actorName(partner)+' · '+found.name+' + '+link.partner.name+' = '+link.result.name+' · '+towerRule(link.result.id),
+  cue?.answer,
+ ].filter(Boolean).join('\n'):undefined;
  const replaces=selected&&effectiveSpell(selected.actor.championId,selected.id,selected.actor.affinities);
  return <>
   <section className="prize-cast" aria-live="polite" aria-label="Spell preview" data-caster={caster?.id}>
-   <strong>{recipient?.name??'Base spell'}</strong>
+   <strong>{recipient?.name??'Base spell'}{partner&&<span className="prize-ally"> with {actorName(partner)}</span>}</strong>
    <TowerSpellPreview spell={found} partnerIds={partnerIds}/>
-   {partner&&link&&<div className="prize-link" tabIndex={0} data-tip={actorName(partner)+' · '+found.name+' + '+link.partner.name+' · '+towerRule(link.result.id)}>
-    <ElementIcon spell={link.partner} size={19}/> + {link.partner.name} = <b>{link.result.name}</b>
+   {partner&&link&&<div className="prize-link" tabIndex={0} role="group" data-tip={mixHint} aria-label={mixHint}>
+    <ElementIcon spell={link.partner} size={18}/> + {link.partner.name} = <b>{link.result.name}</b>
+    {gained&&<span className="prize-new">New pair</span>}
+    {cue&&<span className="prize-use">{cue.effect}</span>}
    </div>}
+   {lost.length>0&&<span className="prize-loss" tabIndex={0} data-tip="This swap removes the last equipped pair for each field shown. You can put the old spell back later.">
+    {lost.length===1?'Pair lost':'Pairs lost'} · {lost.map(field=>field.name).join(' · ')}
+   </span>}
    {replaces&&<div className="prize-change" aria-label="Swap comparison">
     <span>Flux <b>{replaces.cost} → {found.cost}</b></span><span>Reach <b>{replaces.range} → {found.range}</b></span>
    </div>}
