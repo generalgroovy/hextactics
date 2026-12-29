@@ -157,7 +157,7 @@ export function jointAim(state:SimState,plan:TeamPlan,id:string,spellId:string,l
   const extraSources=[contact?.base,contact?.creature,...view.trace.actors.filter(a=>a.id!==id&&a.id!==partner&&
    mark.casters.includes(a.id)).map(a=>a.spell?.name)].filter((s):s is string=>!!s);
   return {at:{q,r},tile:formatTile(at,state.boardRadius),partner,partnerSpell,victim,spellId,scroll,flux:availability.cost,
-   effect,alreadyLinked,extraSources,area:counts.get(effect.name)!,otherFields};
+   effect,alreadyLinked,extraSources,field:contact?.id,base:contact?.base,refresh:contact?.refresh,area:counts.get(effect.name)!,otherFields};
  }
 }
 

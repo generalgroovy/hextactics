@@ -1,5 +1,6 @@
 "use client";
 import {useState,type ReactNode,type CSSProperties} from 'react';
+import type {CastComparison} from '../../lib/tower-comparison';
 import {SIDES} from '../../lib/board-ink';
 import type {TurnActor} from '../../lib/turn-trace';
 import {fieldCounter} from '../../lib/tower-elements';
@@ -13,7 +14,7 @@ const foot=<svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><p
 
 const outcome=(a:TurnActor)=>a.after===0?'KO':a.after===a.before?a.blocked?'Block '+a.blocked:a.surface??(a.push?'Pushed':a.status[0]??''):(a.after>a.before?'+':'−')+Math.abs(a.after-a.before)+' HP';
 function estimate(v:PlanView){
- return [v.trial?'Only you see this preview. Choose a tile to share it.':'Based on current orders.',
+ return [v.trial?'Only you see this preview. Choose the action to edit the draft.':'Based on current orders.',
   v.uncertain?'Unscouted rivals are shown staying put without acting.':'',
   'Includes revealed actions and protection. Excludes random critical hits.'].filter(Boolean).join(' ');
 }
@@ -80,7 +81,21 @@ export function PlanSignal({view,play,cycle,following,onReturn}:{view:PlanView;p
  </span>;
 }
 
-export function PlanResult({view,play}:{view:PlanView;play:PlanFocus}){
+/** This stays above the estimate so the pointer never chases a moving target
+ * when the number of affected fighters changes. Only click edits the order. */
+export function CompareButton({idea,active,uncertain,preview,choose}:{
+ idea:CastComparison;active:boolean;uncertain:boolean;preview:(active:boolean)=>void;choose:()=>void;
+}){
+ const hint=[idea.title,idea.effect,idea.reason,uncertain?'Uses visible plans only.':'','Choose to edit. U to undo.'].filter(Boolean).join(' · ');
+ return <button type="button" className="hx-spare" data-open-lane={idea.kind==='lane'?'':undefined}
+   data-try={idea.kind} data-previewing={active||undefined} aria-label={hint}
+   onPointerEnter={()=>preview(true)} onPointerLeave={()=>preview(false)}
+   onFocus={()=>preview(true)} onBlur={()=>preview(false)} onClick={()=>{preview(false);choose()}}>
+   <strong>{idea.title}</strong><span>{idea.effect}</span>
+ </button>;
+}
+
+export function PlanResult({view,play,comparing=false}:{view:PlanView;play:PlanFocus;comparing?:boolean}){
  const c=play.contact,rule=c?.rule??play.card?.actor.field?.rule;
  const list=play.impact;
  const fieldId=c?.id??play.card?.actor.field?.id;
@@ -90,7 +105,7 @@ export function PlanResult({view,play}:{view:PlanView;play:PlanFocus}){
  if(!list.length&&!rule&&!play.warning)return null;
  const explanation=[estimate(view),...(rule?[name+' · '+time+' · '+rule]:[]),...list.map(a=>a.label+' · '+outcome(a)+' '+a.status.join(' · ')+'\n'+a.detail)].join('\n');
  return <section className="pt-result" aria-label="Expected outcome" data-tip={explanation} tabIndex={0}>
-  <strong>{view.uncertain?'If rivals stay':view.trial?'Preview':'Expected'}</strong>
+  <strong>{view.trial||comparing?'Preview':view.uncertain?'If rivals stay':'Expected'}{(view.trial||comparing)&&view.uncertain?' · visible plans':''}</strong>
   {list.slice(0,3).map(a=><div key={a.id} data-outcome={a.id} data-risk={a.side!=='foe'&&a.before>a.after}>
     <SideBadge side={a.side}/><span>{a.label}</span><b>{a.before!==a.after?a.before+' → '+(a.after?a.after+' HP':'KO'):outcome(a)}</b>
     {a.effectsOnly?.length?<small>2 hits · {a.effectsOnly.length} effects only</small>:(a.surface||a.status[0])&&a.before!==a.after&&<small>{ink(a.surface??a.status[0])}</small>}

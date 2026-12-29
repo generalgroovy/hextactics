@@ -6,7 +6,7 @@ import {spareAlly} from '../lib/tower-alternative.ts';
 import {projectPlan} from '../lib/plan-trace.ts';
 import {towerRewardPreview} from '../lib/tower-reward-preview-v42.ts';
 import {PLAYABLE_CHAMPIONS} from '../lib/roster-v13.ts';
-import {openingChoice} from '../lib/opening-choice.ts';
+import {openingChoice,openingTrade} from '../lib/opening-choice.ts';
 import {towerCue} from '../lib/tower-guidance.ts';
 
 const start=(hero='oh_tipi')=>T.createTowerRun('FIRE',T.towerHeroStart(hero));
@@ -20,6 +20,11 @@ test('compare a step plus Water Jet against staying while preserving the origina
  const cue=towerCue(game,u,[],new Map(),'move','water_jet')!;
  const stay=openingChoice(game,u,'water_jet',plans,new Map());
  const step=openingChoice(game,u,'water_jet',plans,new Map(),cue.at);
+ assert.deepEqual(openingTrade(step,stay),{extra:1,damage:1});
+ assert.equal(openingTrade({...step!,risk:true},stay),undefined);
+ assert.equal(openingTrade(step,{...stay!,after:step!.after}),undefined);
+ const allied={...step!,view:{...step!.view,orders:[...step!.view.orders,{unitId:'friend',cast:cue.at}]}};
+ assert.equal(openingTrade(allied,stay),undefined);
  assert.deepEqual([stay?.ap,stay?.after,step?.ap,step?.after],[2,2,3,1]);
  assert.equal(JSON.stringify({game,plans}),before);
 });
@@ -73,6 +78,9 @@ test('shifting a splash conserves a move, saves HP and respects ownership, trial
  A.validatePlan(scene,0,{orders:changed.orders});
  const result=projectPlan(scene,changed);
  assert.deepEqual(result.trace.actors.map(a=>a.after),[8,1]);
+ assert.equal(advice.view.trial,id);
+ assert.deepEqual(advice.view.orders,changed.orders);
+ assert.deepEqual(advice.view.after,result.after);
  assert.equal(spareAlly(scene,changed,result,id),undefined);
  assert.equal(spareAlly(scene,options,{...view,trial:id},id),undefined);
  assert.equal(spareAlly(scene,{...options,owned:[]},view,id),undefined);

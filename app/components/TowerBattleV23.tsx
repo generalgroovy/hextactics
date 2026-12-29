@@ -1,14 +1,14 @@
 "use client";
 import {spellReadout} from '../../lib/spell-readout';
-import {openingChoice} from '../../lib/opening-choice';
+import {openingChoice,openingTrade} from '../../lib/opening-choice';
 import {towerRule} from '../../lib/tower-elements';
 import {MixSignal} from './FieldSignal';
 import {combinationFor,combinationById} from '../../lib/element-rules';
 import {ink} from './CombatText';
 import {towerCharm,towerScrollSpell} from '../../lib/tower-supplies-v45';
-import {PlanStrip,PlanSignal,PlanResult} from './PlanTrace';
+import {PlanStrip,PlanSignal,PlanResult,CompareButton} from './PlanTrace';
 import {crowdTip,usesFormation,singleWard} from '../../lib/tower-company';
-import {spareAlly,openCastingLane} from '../../lib/tower-alternative';
+import {compareCast} from '../../lib/tower-comparison';
 import {projectPlan,focusPlan,mixKey} from '../../lib/plan-trace';
 import {distance} from '../../lib/game';
 import {TeamPlay} from './TeamPlay';
@@ -158,8 +158,9 @@ export default function TowerBattleV23({battle:game,readySeats,squadMenu,scouts,
  const [markHover,setMarkHover]=useState<Point|null>(null);
  const [readingMap,setReadingMap]=useState<'terrain'|'enemy'|undefined>();
  const [previewReply,setPreviewReply]=useState(false),[previewLink,setPreviewLink]=useState(false),[scoutTarget,setScoutTarget]=useState<string>();
+ const [trying,setTrying]=useState<string>();
  const [peek,setPeek]=useState<string>(),[pin,setPin]=useState<string>(),[mixFocus,setMixFocus]=useState<string>();
- const clearFocus=()=>{setPin(undefined);setPeek(undefined);setMixFocus(undefined)};
+ const clearFocus=()=>{setTrying(undefined);setPin(undefined);setPeek(undefined);setMixFocus(undefined)};
  useEffect(clearFocus,[selected,kind,game.mapId,game.round,resolving,spellId]);
  const projection=useMemo(()=>{
   const orders=combinedPlan.orders;
@@ -261,7 +262,7 @@ export default function TowerBattleV23({battle:game,readySeats,squadMenu,scouts,
   }
   return undefined;
  },[opening,follow,mixFocus,joinTrial,hover,targets,cue,compare,unit,game]);
- const view=useMemo(()=>{
+ const baseView=useMemo(()=>{
   if(rehearsal)return rehearsal.view;
   if(resolving||game.winner!==null||spectator)return;
   const trial=counterTrial??(joinTrial&&unit?{unitId:unit.id,move:order?.move,cast:joinTrial.at,spellId:joinTrial.spellId,...(joinTrial.scroll?{scroll:true as const}:{})}:suggest&&chosen&&unit?{unitId:unit.id,move:order?.move,cast:suggest,spellId:chosen.id,...(usingScroll?{scroll:true as const}:{})}:undefined);
@@ -270,18 +271,18 @@ export default function TowerBattleV23({battle:game,readySeats,squadMenu,scouts,
   return projectPlan(game,{orders,ready:readySeats,owned:controlledActorIds??living.map(x=>x.id),names:allyNames,
     trial:trial||projection!==combinedPlan.orders?unit?.id:undefined,revealed:known?.map(r=>r.order),partial:known?.some(r=>!!r.mode)});
  },[resolving,game,spectator,sharing,projection,combinedPlan,unit,order,chosen?.id,usingScroll,suggest,joinTrial,counterTrial,known,controlledActorIds,allyNames,readySeats,rehearsal]);
- // Compare only a settled shot. Trials, shared hovers and enemy reports
- // never authorize changing someone else's order.
- const alternative=useMemo(()=>{
-  if(!canPlan||lesson||!unit||decision.step!=='review'||!order?.cast||!view||view.trial)return;
-  return spareAlly(game,{orders:combinedPlan.orders,ready:readySeats,owned:controlledActorIds??[unit.id],
-   names:allyNames,revealed:known?.map(r=>r.order),partial:known?.some(r=>!!r.mode)},view,unit.id);
- },[game,canPlan,unit,lesson,decision.step,order,view,combinedPlan,readySeats,controlledActorIds,allyNames,known]);
- const lane=useMemo(()=>{
-  if(!canPlan||lesson||!unit||decision.step!=='review'||!order?.cast||!view||view.trial||!view.pressed.has(unit.id))return;
-  return openCastingLane(game,{orders:combinedPlan.orders,ready:readySeats,owned:controlledActorIds??[unit.id],
-   names:allyNames,revealed:known?.map(r=>r.order),partial:known?.some(r=>!!r.mode)},view,unit.id);
- },[game,canPlan,unit,lesson,decision.step,order,view,combinedPlan,readySeats,controlledActorIds,allyNames,known]);
+ // Only compare an owned, settled draft. Keep the two projections separate.
+ const suggestion=useMemo(()=>{
+  if(!canPlan||lesson||!unit||decision.step!=='review'||!order?.cast||!baseView||baseView.trial)return;
+  return compareCast(game,{orders:combinedPlan.orders,ready:readySeats,owned:controlledActorIds??living.map(a=>a.id),
+   names:allyNames,revealed:known?.map(r=>r.order),partial:known?.some(r=>!!r.mode)},baseView,unit.id);
+ },[game,canPlan,unit,lesson,decision.step,order,baseView,combinedPlan,readySeats,controlledActorIds,allyNames,known]);
+ const idea=!follow&&!mixFocus?suggestion:undefined;
+ const ideaKey=idea&&JSON.stringify([selected,game.version,idea.kind,idea.patch,idea.effect]);
+ // If a teammate changes the offer the old preview is immediately invalid.
+ const comparing=trying&&trying===ideaKey?idea:undefined;
+ useEffect(()=>{setTrying(undefined)},[ideaKey]);
+ const view=comparing?.view??baseView;
  // Only legal movement targets can show a crowd warning. No board-wide
  // proximity pass when following a spell, aiming, or reviewing an order.
  const playPlan=useMemo(()=>view&&focusPlan(view,selected,follow,peek||joinTrial?undefined:mixFocus,joinTrial?undefined:markHover,
@@ -300,7 +301,7 @@ export default function TowerBattleV23({battle:game,readySeats,squadMenu,scouts,
   teamCamera.current?.(focusPlan(view,selected,undefined,mixKey(next)).points);
  };
  const actorPlan=view?.trace.actors.find(a=>a.id===unit?.id);
- const boardAim=studying||actorPlan?.kind==='fizzle'?undefined:counterTrial?counterTrial.cast:joinTrial?.at??aim??suggest??rehearsal?.aim;
+ const boardAim=studying||actorPlan?.kind==='fizzle'?undefined:comparing?actorPlan?.target:counterTrial?counterTrial.cast:joinTrial?.at??aim??suggest??rehearsal?.aim;
  const boardArea=useMemo(()=>!boardAim?[]:actorPlan?.kind==='cast'?actorPlan.area:area,[boardAim,actorPlan,area]);
  const preview=useMemo(()=>{
   if(!lesson||!unit||!view||(!hasAction(order)&&!trialAim&&!rehearsal&&!studying&&!view.cards.some(c=>c.actor.side==='ally'&&c.actor.kind==='cast')))return;
@@ -322,22 +323,14 @@ export default function TowerBattleV23({battle:game,readySeats,squadMenu,scouts,
   const meeting=studying?undefined:actorPlan?.meeting;
   const hit=meeting&&view.after.lastResolution.find(e=>e.kind==='clash'&&e.participants?.includes(unit.id));
   const field=hit?.q!=null&&hit.r!=null?{q:hit.q,r:hit.r,radius:hit.radius??1}:undefined;
-  return {steps:view.steps,rays:view.rays,meeting,field,life:view.life,suggested:!!counterTrial||!!joinTrial||!!suggest||!!rehearsal,cue:counterTrial?.move&&!counterTrial.cast&&reply?{kind:'move',at:counterTrial.move,label:reply.label,why:reply.tip}:joinTrial?undefined:rehearsal?(rehearsal.move&&cue?{...cue,at:rehearsal.move}:undefined):studying||aim&&targets.some(t=>same(t,aim))?undefined:cue};
- },[view,unit,actorPlan,studying,suggest,joinTrial,counterTrial,reply,cue,aim,targets,rehearsal]);
+  return {steps:view.steps,rays:view.rays,meeting,field,life:view.life,suggested:!!comparing||!!counterTrial||!!joinTrial||!!suggest||!!rehearsal,cue:counterTrial?.move&&!counterTrial.cast&&reply?{kind:'move',at:counterTrial.move,label:reply.label,why:reply.tip}:joinTrial?undefined:rehearsal?(rehearsal.move&&cue?{...cue,at:rehearsal.move}:undefined):studying||aim&&targets.some(t=>same(t,aim))?undefined:cue};
+ },[view,unit,actorPlan,studying,comparing,suggest,joinTrial,counterTrial,reply,cue,aim,targets,rehearsal]);
  const planResult=playPlan&&view&&!lesson&&(view.orders.some(o=>o.cast||o.guard||o.strike)||known?.length||playPlan.impact.length>0)
-  ?<><PlanResult view={view} play={playPlan}/>
-   {lane&&!studying&&<button type="button" className="hx-spare" data-open-lane=""
-     data-tip={'Same aim at full power · '+lane.ap+' AP to move. Based on visible plans. Undo with U.'}
-     onClick={()=>{setHover(null);edit({move:lane.move});audio.current?.playUi('select')}}>
-     <strong>{lane.move?'Move to '+lane.tile:'Stay here'} · Full power</strong>
-     <span>Same aim · Move {lane.ap} AP</span>
-   </button>}
-   {alternative&&!lane&&!studying&&<button type="button" className="hx-spare"
-    data-tip={'Shift the aim one hex · same move and cost\n'+alternative.detail+'\nCurrent plans only · Undo with U'}
-    onClick={()=>{setHover(null);edit({cast:alternative.at});audio.current?.playUi('select')}}>
-    <strong>Aim {alternative.tile} · Save {alternative.saved} HP</strong>
-    <span>{alternative.ally} · {alternative.cost===0?'Same damage':(alternative.cost>0?'−':'+')+Math.abs(alternative.cost)+' damage'}</span>
-   </button>}
+  ?<>
+   {idea&&ideaKey&&!studying&&<CompareButton key={ideaKey} idea={idea} active={!!comparing} uncertain={view.uncertain}
+    preview={active=>setTrying(active?ideaKey:undefined)}
+    choose={()=>{setHover(null);edit(idea.patch);audio.current?.playUi('select')}}/>}
+   <PlanResult view={view} play={playPlan} comparing={!!comparing}/>
   </>:undefined;
  const friendly=chosen&&threatensAlly(chosen)&&actorPlan?.kind==='cast'?view!.positioned.filter(other=>actorPlan.area.some(p=>same(p,other))):[];
  const landing=kind==='move'&&hover&&targets.some(point=>same(point,hover))?hover:order?.move??unit,landingNote=landing?landingBoundaryNote(game,landing):null;
@@ -494,16 +487,17 @@ export default function TowerBattleV23({battle:game,readySeats,squadMenu,scouts,
  useEffect(()=>{if(!enemiesOpen){setPreviewEnemyId(null);setScoutTarget(undefined)}},[enemiesOpen]);
  useEffect(()=>{setScoutTarget(undefined)},[scoutId,game.round,selected]);
  function leave(){audio.current?.cancel();onExit()}
- useEffect(()=>{const keydown=(event:KeyboardEvent)=>{if(event.key==='Escape'&&studying){event.preventDefault();clearFocus();setFocus(x=>x+1);return}if(!canPlan||!unit)return;
+ useEffect(()=>{const keydown=(event:KeyboardEvent)=>{if(event.key==='Escape'&&comparing){event.preventDefault();setTrying(undefined);return}
+ if(event.key==='Escape'&&studying){event.preventDefault();clearFocus();setFocus(x=>x+1);return}if(!canPlan||!unit)return;
  if((event.ctrlKey||event.metaKey)&&event.key.toLowerCase()==='z'&&!event.altKey&&!((event.target as HTMLElement)?.closest?.('input,textarea,select,[contenteditable=true]'))){
    event.preventDefault();if(event.shiftKey)redo();else undo();return;
  }
  const command=gameShortcut(event);if(!command)return;event.preventDefault();if(command==='move'||command==='cancel'){
    if(command==='cancel'&&hasAction(order))restart('action');
    else if(command==='cancel'||movementBudget(unit,game)>0)restart('move');
-  }else if(command==='guard')guard();else if(command==='undo')undo();else{const id=availableUnitSpellIds(game,unit.id)[Number(command.slice(-1))-1];if(id)chooseSpell(id)}};window.addEventListener('keydown',keydown);return()=>window.removeEventListener('keydown',keydown)},[canPlan,game,unit,plan,history,redoHistory,kind,usingScroll,order,studying]);
+  }else if(command==='guard')guard();else if(command==='undo')undo();else{const id=availableUnitSpellIds(game,unit.id)[Number(command.slice(-1))-1];if(id)chooseSpell(id)}};window.addEventListener('keydown',keydown);return()=>window.removeEventListener('keydown',keydown)},[canPlan,game,unit,plan,history,redoHistory,kind,usingScroll,order,studying,comparing]);
  const boardRules=useMemo<BattlefieldSpellRules>(()=>({getSpell,effectiveSpell,spellForCast:(state,id,spell,scroll)=>battleSpell(previous&&state.version===previous.version?previous:game,id,spell,scroll??(id===selected&&usingScroll)),spellArea:(state,id,spell,target,from)=>spellArea(previous&&state.version===previous.version?previous:game,id,spell,target,from,resolving?game.lastResolution.find(event=>event.kind==='cast'&&event.unitId===id)?.scroll:(id===selected&&usingScroll?true:combinedPlan.orders.find(order=>order.unitId===id)?.scroll)),projectedVolley:(_state,player,draft)=>projectedVolley(reviewState(game),player,draft,false,{rules:previewRules})}),[game,previous,combinedPlan,selected,usingScroll,previewRules,resolving]);
- const battlefield=useMemo(()=><Board afterFields={view?.after.cells} onReadMode={setReadingMap} decisionStep={decision.step} onBack={studying?()=>{clearFocus();setHover(null)}:canPlan&&!spectator&&(kind==='cast'||hasAction(order))?()=>restart(hasAction(order)?'action':'move'):undefined} planning={playPlan} studying={studying} trace={play} traceSelection={reading.actor} rosterHover={rosterHover} onFighterHover={hoverBoard} guide={guide} covered={view?.covered} landingAP={moveCost} frameEncounter enemyThreat={enemyThreat} previewEnemyId={previewEnemyId} spellRules={boardRules} state={presented} previousState={presentedPrevious} endgameZone={zone} previousEndgameZone={oldZone} plan={view&&!view.trial?{orders:view.orders}:combinedPlan} player={0} selected={selected} kind={kind} onCell={(q,r)=>cell({q,r})} interactive={canPlan} resolving={resolving} playback={{phase,active:playing,key:run,clock:playbackControl.clock}} onReplay={()=>previous&&playback(game)} legalTargets={targets} affectedTargets={boardArea} aimTarget={boardAim} forecast={counterTrial||joinTrial||lesson||studying||actorPlan?.meeting||actorPlan?.kind==='fizzle'?null:forecast} spellId={counterTrial?.spellId??joinTrial?.spellId??(kind==='cast'?chosen?.id:undefined)} onPreviewCell={p=>{if(!studying)setHover(old=>old&&p&&same(old,p)?old:p)}} onInspectUnit={setInspection} focusRequest={focus} boardRadius={game.boardRadius} presentationOnlyRules sharedAlliedOrders={!!onLockPlan||spectator} teamCamera={teamCamera} sharedMarks={sharedMarks} onMarkHover={setMarkHover} controllableUnitIds={game.units.filter(actor=>actor.owner===0&&owns(actor.id)).map(actor=>actor.id)} unitPresentation={Object.fromEntries(game.units.map(actor=>[actor.id,{color:SIDES[sideOf(actor.owner===0,owns(actor.id))].color,label:actor.owner===0?spectator&&inSquad(actor.id)?watchedParty:owns(actor.id)?'Your party':allyNames[actor.id]??'Ally':'Enemy party',name:actorName(actor),creatureId:actor.creatureId}]))}/>,[play,reading.actor,rosterHover,game,presented,presentedPrevious,zone,oldZone,combinedPlan,controlledActorIds,selected,kind,canPlan,resolving,phase,playing,run,previous,targets,boardArea,boardAim,chosen?.id,order,plan,focus,sound,boardRules,forecast,spectator,spectatorName,enemyThreat,previewEnemyId,sharedMarks,allyNames,guide,moveCost,view,playPlan,studying,joinTrial,counterTrial]);
+ const battlefield=useMemo(()=><Board afterFields={view?.after.cells} onReadMode={setReadingMap} decisionStep={decision.step} onBack={comparing?()=>setTrying(undefined):studying?()=>{clearFocus();setHover(null)}:canPlan&&!spectator&&(kind==='cast'||hasAction(order))?()=>restart(hasAction(order)?'action':'move'):undefined} planning={playPlan} studying={studying} trace={play} traceSelection={reading.actor} rosterHover={rosterHover} onFighterHover={hoverBoard} guide={guide} covered={view?.covered} landingAP={comparing?.kind==='lane'?comparing.cost:moveCost} frameEncounter enemyThreat={enemyThreat} previewEnemyId={previewEnemyId} spellRules={boardRules} state={presented} previousState={presentedPrevious} endgameZone={zone} previousEndgameZone={oldZone} plan={view&&(!view.trial||comparing)?{orders:view.orders}:combinedPlan} player={0} selected={selected} kind={kind} onCell={(q,r)=>cell({q,r})} interactive={canPlan} resolving={resolving} playback={{phase,active:playing,key:run,clock:playbackControl.clock}} onReplay={()=>previous&&playback(game)} legalTargets={targets} affectedTargets={boardArea} aimTarget={boardAim} forecast={comparing||counterTrial||joinTrial||lesson||studying||actorPlan?.meeting||actorPlan?.kind==='fizzle'?null:forecast} spellId={counterTrial?.spellId??joinTrial?.spellId??(kind==='cast'?chosen?.id:undefined)} onPreviewCell={p=>{if(!studying)setHover(old=>old&&p&&same(old,p)?old:p)}} onInspectUnit={setInspection} focusRequest={focus} boardRadius={game.boardRadius} presentationOnlyRules sharedAlliedOrders={!!onLockPlan||spectator} teamCamera={teamCamera} sharedMarks={sharedMarks} onMarkHover={setMarkHover} controllableUnitIds={game.units.filter(actor=>actor.owner===0&&owns(actor.id)).map(actor=>actor.id)} unitPresentation={Object.fromEntries(game.units.map(actor=>[actor.id,{color:SIDES[sideOf(actor.owner===0,owns(actor.id))].color,label:actor.owner===0?spectator&&inSquad(actor.id)?watchedParty:owns(actor.id)?'Your party':allyNames[actor.id]??'Ally':'Enemy party',name:actorName(actor),creatureId:actor.creatureId}]))}/>,[play,reading.actor,rosterHover,game,presented,presentedPrevious,zone,oldZone,combinedPlan,controlledActorIds,selected,kind,canPlan,resolving,phase,playing,run,previous,targets,boardArea,boardAim,chosen?.id,order,plan,focus,sound,boardRules,forecast,spectator,spectatorName,enemyThreat,previewEnemyId,sharedMarks,allyNames,guide,moveCost,view,playPlan,studying,joinTrial,counterTrial,comparing]);
  const commandSpells:TowerCommandSpell[]=unit?availableUnitSpellIds(game,unit.id).filter(id=>!usingScroll||id!==chosen?.id).map(id=>({...referenceSpellRow(getSpell(id),{championId:unit.championId,affinities:unit.affinities,statuses:unit.statuses},game.spellModel),...castAvailability(game,unit.id,id,false,order?.move),ap:spellAP(id),recovery:unit.cooldowns[id]})):[];
  if(unit&&usingScroll&&chosen)commandSpells.push({...towerScrollCommand(game,unit.id,chosen.id),...castAvailability(game,unit.id,chosen.id,true,order?.move),ap:1});
  // The resolved draft already includes protection, movement and team hits.
@@ -559,10 +553,12 @@ export default function TowerBattleV23({battle:game,readySeats,squadMenu,scouts,
   if(game.winner!==null)return undefined;
   if(readingMap==='enemy')return 'Enemy reach · possible moves and spells';
   if(readingMap==='terrain')return 'Inspect tiles · numbers show rounds left';
+  if(comparing)return <span className="pt-signal" data-comparison={comparing.kind}>
+   <span>{comparing.reason.split('\n')[0]}</span><strong>Click to use · Esc to return</strong></span>;
   if(rehearsal&&!studying&&unit){
    const cast=spellAP(rehearsal.spellId);
    return <span data-rehearsal="" data-tip="This tries both steps. Choose a move, then aim. Nothing is sent until you choose.">
-    <b>Preview</b> · {rehearsal.move?'Move '+(rehearsal.ap-cast)+' + ':''}{ink(rehearsal.spell)} {cast} · <b>{staminaLeft(unit)-rehearsal.ap} AP left</b>
+    <b>Preview · {rehearsal.hit}</b> · {rehearsal.move?'Move '+(rehearsal.ap-cast)+' + ':''}{ink(rehearsal.spell)} {cast} · <b>{staminaLeft(unit)-rehearsal.ap} AP left</b>
    </span>;
   }
   if(!studying&&markHover&&unit&&(decision.step==='aim'||decision.step==='move')&&
@@ -621,6 +617,8 @@ export default function TowerBattleV23({battle:game,readySeats,squadMenu,scouts,
   if(lesson&&kind==='move'){
    const rivals=game.units.filter(a=>a.owner===1&&alive(a));
    if(cue?.kind==='move'&&game.round===1){
+    const trade=openingTrade(opening?.move,opening?.stay);
+    if(trade&&rivals.length===1)return <span data-opening-trade=""><b>Defeat {actorName(rivals[0])}</b> · <strong className="tt-teal">Move {trade.extra} AP · centre hit +{trade.damage} damage</strong></span>;
     const why=opening?.move&&!opening.stay?'Move into range':
      opening?.move&&opening.stay&&opening.move.after<opening.stay.after?'Follow the footprints or cast from here':'Move to a teal dot or choose a spell';
     return <><b>Defeat {rivals.length===1?actorName(rivals[0]):'all rivals'}</b> · <strong className="tt-teal">{why}</strong></>;
@@ -676,12 +674,12 @@ export default function TowerBattleV23({battle:game,readySeats,squadMenu,scouts,
 <div className="s18-workspace" data-watching={spectator||undefined} data-enemies-open={enemiesOpen} data-player-count="2" data-party={living.length}><aside className="s18-orders"><header><strong>{spectator?watchedParty:game.tower.training?'Defeat the rivals':'Your party'}</strong>{spectator&&<span>Watching</span>}</header>{(!game.tower.training||spectator)&&<div className="s18-unit-tabs" data-team={spectator?'ally':'mine'} data-count={shown.units.filter(actor=>actor.owner===0&&inSquad(actor.id)).length}>{shown?.units.filter(actor=>actor.owner===0&&inSquad(actor.id)).map(actor=>{const queued=combinedPlan.orders.find(entry=>entry.unitId===actor.id);return <button key={actor.id} data-related={boardHover===actor.id||undefined} onPointerEnter={()=>hoverRoster(actor.id)} onPointerLeave={()=>hoverRoster(null)} onFocus={()=>hoverRoster(actor.id)} onBlur={()=>hoverRoster(null)} disabled={resolving||(!spectator&&!alive(actor))} aria-pressed={selected===actor.id} data-ready={!!(queued?.cast||queued?.guard||queued?.strike)} data-next={nextActor&&nextActor.id===actor.id} aria-label={`${actorName(actor)}. ${actor.hp} health. ${queuedOrderLabel(reviewState(game),combinedPlan,actor.id)}`} onClick={()=>spectator?setInspection(actor.id):select(actor.id)}><Portrait unit={actor}/><strong>{actorName(actor)}</strong><span className="bm-squad-mark" aria-hidden="true"><SideBadge side={spectator?'ally':'mine'}/></span>{alive(actor)?<CombatVitals unit={actor}/>:<small>Defeated</small>}{!spectator&&!resolving&&game.winner===null&&<span className="s18-queued-action">{queuedOrderLabel(reviewState(game),combinedPlan,actor.id)}</span>}</button>})}</div>}
    {!spectator&&controlledActorIds&&shown.units.some(actor=>actor.owner===0&&!owns(actor.id))&&<details className="t23-allied-squads"><summary><SideBadge side="ally"/><span>Allies · {shown.units.filter(actor=>actor.owner===0&&!owns(actor.id)&&alive(actor)).length} standing</span></summary><div>{shown.units.filter(actor=>actor.owner===0&&!owns(actor.id)).map(actor=><button type="button" key={actor.id} data-related={boardHover===actor.id||undefined} onPointerEnter={()=>hoverRoster(actor.id)} onPointerLeave={()=>hoverRoster(null)} onFocus={()=>hoverRoster(actor.id)} onBlur={()=>hoverRoster(null)} onClick={()=>setInspection(actor.id)}><Portrait unit={actor} size={32}/><span><strong>{actorName(actor)}</strong><small>{allyNames[actor.id]??'Ally'} · {actor.hp}/{actor.maxHp} HP</small></span></button>)}</div></details>}{spectator?<section className="t23-watch-panel"><h2>{game.winner===null?'Watching live':game.winner===0?'Room cleared':'Squad defeated'}</h2><p>{game.winner===null?'Their orders and resolved rounds update here. You can inspect fighters without changing their plans.':'They are reviewing the result.'}</p>{previous&&<><button onClick={()=>setReportOpen(true)}>Round report</button>{!playing&&<button onClick={()=>playback(game)}>Replay last round</button>}</>}{playing&&!rail&&<PlaybackControlsV44 clock={playbackControl.clock}/>}<button className="s18-primary" onClick={onExit}>Return to my squad</button></section>:resolving?<section className="s18-resolution c20-resolution">
     <h2>{playing?({move:'Movement',cast:'Casting',impact:'Elemental effects',settle:'Results'}[phase]):game.winner===null?`Round ${previous?.round??Math.max(1,game.round-1)} complete`:game.winner===0?finalRoom?'Tower cleared':'Room cleared':game.winner==='draw'?'Both parties fell':'Run ended'}</h2>
-    {review&&resolvedTurn&&play?<TraceReview portrait={a=><Portrait unit={a.unit} size={26}/>} trace={resolvedTurn} play={play} select={selectAction} pick={contact=>readPlay({contact})} inspect={setInspection}/>:!rail&&<PhaseHighlights state={reviewState(game)} phase={phase}/>}
+    {review&&resolvedTurn&&play?<TraceReview advise={spectator||locked||game.winner!==null?undefined:game.tower.training?'training':'scout'} portrait={a=><Portrait unit={a.unit} size={26}/>} trace={resolvedTurn} play={play} select={selectAction} pick={contact=>readPlay({contact})} inspect={setInspection}/>:!rail&&<PhaseHighlights state={reviewState(game)} phase={phase}/>}
     {review?<div className="c20-review-actions"><button className="s18-primary" disabled={busy} onClick={game.winner===null?continuePlanning:onFinish}>{game.winner===null?`Plan round ${game.round}`:game.winner===0?finalRoom?'Finish climb':'Choose reward':'See run'}</button><div className="c20-review-tools"><button onClick={()=>setReportOpen(true)} aria-label="Round report">Report</button><button disabled={!previous} onClick={()=>playback(game)}>Replay</button></div></div>:!rail&&<PlaybackControlsV44 clock={playbackControl.clock}/>}
    </section>:game.winner!==null?<section className="s18-result c20-result">
     <h2>{game.winner===0?finalRoom?'Tower cleared':'Room cleared':game.winner==='draw'?'Both parties fell':'Run ended'}</h2>{game.winner===0&&!finalRoom&&<p>Health carries over.</p>}
     <button className="s18-primary" onClick={onFinish}>{game.winner===0?finalRoom?'Finish climb':'Choose reward':'See run'}</button><button onClick={()=>setReportOpen(true)}>Round report</button>
-   </section>:unit&&alive(unit)?<Command crowded={view?.pressed.has(unit.id)} commitDisabled={ready<living.length&&(living.length===1||ready===0)} guardDetail={guardDetail} stamina={<><TowerStamina unit={unit} move={moveCost} action={actionAP(order)}/>
+   </section>:unit&&alive(unit)?<Command crowded={view?.pressed.has(unit.id)} commitDisabled={ready<living.length&&(living.length===1||ready===0)} guardDetail={guardDetail} stamina={<><TowerStamina unit={unit} move={comparing?.kind==='lane'?comparing.cost:moveCost} action={actionAP(order)}/>
     {view?.pressed.has(unit.id)&&!order?.guard&&!order?.strike?<small className="hx-formation" data-risk="true" tabIndex={0} data-tip={crowdTip}>Crowded · cast −2 HP · hit or heal ≤1</small>:
      usesFormation(game.tower)&&game.tower.mode==='solo'&&game.round===1&&unit.statuses.ward&&<small className="hx-formation" tabIndex={0} data-tip={'One squad starts with Ward '+singleWard+' for 3 turns. The first damaging volley spends it. River stone adds 2.'}>Opening Ward · {unit.statuses.ward.power} block</small>}
     </>} guide={lesson?{cue:preferredPartner&&link&&kind==='cast'&&cue&&same(cue.at,link.at)?undefined:cue,opening,compare:setCompare,combine:link?.effect.combo&&cue&&kind==='cast'&&same(link.at,cue.at)?(partner?'With '+(allyNames[partner.id]??actorName(partner)):'Use the field')+' · +1':undefined,choose:cell,reopen:restart,moveCost,cueCost:cue?.kind==='move'?movementAP(game,unit,cue.at):undefined,life:preview?.life,names:Object.fromEntries(view?.trace.actors.map(a=>[a.id,a.label])??[]),actionCost:actionAP(order),suggested:!!view?.trial,moment:preview?.moment,changes:preview?.changes,counter,cooperative:sharing,noTarget:kind==='cast'&&!cue&&!!chosen?.damage,focusName:focusTarget?actorName(focusTarget):undefined}:undefined} spellModel={game.spellModel} name={actorName(unit)} identity={unit.creatureId?getCreature(unit.creatureId).family:getChampion(unit.championId).race} portrait={<Portrait unit={unit} size={72}/>} unit={unit} spells={commandSpells} selectedSpellId={chosen?.id} kind={kind} movement={movementBudget(unit,game)} disabled={!canPlan} locked={locked}

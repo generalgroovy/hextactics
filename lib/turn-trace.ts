@@ -10,6 +10,7 @@ import {combinationFor,recoveryName} from './element-rules.ts';
 import {fieldNote,sideOf,type Relation} from './board-ink.ts';
 import {crowded,crowdTip,usesFormation} from './tower-company.ts';
 import {activeField,fieldClock,surfaceResult} from './turn-counterplay.ts';
+import {scoutCost} from './tower-stamina.ts';
 import {formatTile} from './board-labels-v17.ts';
 
 const key=(p:Point)=>p.q+','+p.r;
@@ -29,6 +30,24 @@ export type Contact={
 };
 export type TurnTrace={actors:TurnActor[];contacts:Contact[]};
 export type TraceFocus={actors:TurnActor[];contact?:Contact;focus?:string};
+
+/** Explain an empty shot from the recorded turn alone. Release is the position
+ * after walking and before pushes or slides caused by an impact. */
+export function evadedShot(trace:TurnTrace,shot?:TurnActor,advise?:'training'|'scout'){
+ if(!advise||shot?.side!=='mine'||shot.kind!=='cast'||shot.meeting||!shot.after||!shot.spell?.damage||!shot.target)return;
+ const center=key(shot.target);
+ const area=new Set(shot.area.map(key));
+ if(!area.has(center))return;
+ const rivals=trace.actors.filter(a=>a.side==='foe');
+ const rival=rivals.find(a=>key(a.origin)===center);
+ if(!rival?.after||key(rival.release)===center)return;
+ // A splash, a fully blocked hit or another target taking the shot is not a miss.
+ if(rivals.some(a=>area.has(key(a.release))||a.contributors.includes(shot.id)||a.effectsOnly?.includes(shot.id)))return;
+ const hint=advise==='training'?'Look for the rival’s move before you aim.'
+  :'Next round, open Scout and choose Move ('+scoutCost('move')+' AP) to see the planned landing.';
+ return {id:rival.id,label:rival.label+' moved clear · Aim at the landing',
+  detail:rival.label+' left the blast area before '+shot.spell.name+' landed. '+hint};
+}
 export function traceTurn(before:SimState,after:SimState,owned:readonly string[],friends:Record<string,string>={}):TurnTrace{
  const events=after.lastResolution,clashes=events.filter(e=>e.kind==='clash'&&e.meeting);
  const actors=before.units.filter(isAlive).map((u):TurnActor=>{

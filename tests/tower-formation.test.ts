@@ -77,6 +77,8 @@ test('crowded spells cost HP once and leave full fields. Spreading restores powe
  const fix=openCastingLane(game,input,base,'a0')!;
  assert.ok(fix?.move);
  const better=projectPlan(game,{...input,orders:[{...shot,move:fix.move}]});
+ assert.equal(fix.view.trial,'a0');
+ assert.deepEqual(fix.view.after,better.after);
  assert.equal(better.cards[0].actor.crowded,undefined);
  assert.equal(better.cards[0].actor.after,8);
  assert.ok(better.after.units.at(-1)!.hp<actual.units.at(-1)!.hp);

@@ -11,6 +11,7 @@ body .td-combat.t23-battle .s18-field button.hx-team-play {
  & .hx-bonus {color:#ffdc7a}
  & .hx-cell {color:#e1eae4}
  & .hx-victim {color:#ffb69e;flex-shrink:2}
+ & .hx-mix-use {min-width:0;overflow:hidden;text-overflow:ellipsis;font-weight:500;color:#d9ece7}
  & .hx-send {display:flex;align-items:center;gap:10px;padding:4px 8px;margin-left:auto;min-width:0;border-radius:3px;background:#95e3c9;color:#11292c}
  & .hx-send span {font-variant-numeric:tabular-nums}
  &:is(:hover,:focus-visible) {background:#294b52!important;border-color:#ffc963!important}
@@ -19,7 +20,7 @@ body .td-combat.t23-battle .s18-field button.hx-team-play {
 @media (max-width:1060px) {
  body .td-combat.t23-battle .s18-field button.hx-team-play {
   gap:5px;
-  & .hx-victim {display:none}
+  & .hx-victim,.hx-mix-use {display:none}
   & .hx-pair-icons svg {width:16px}
  }
 }

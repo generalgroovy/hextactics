@@ -2,7 +2,7 @@
 import {useState,type CSSProperties,type ReactNode} from 'react';
 import {SIDES} from '../../lib/board-ink';
 import type {ResolutionPhase} from '../../lib/feedback-v16';
-import {actionPages,type TurnActor,type Contact,type TraceFocus,type TurnTrace} from '../../lib/turn-trace';
+import {actionPages,evadedShot,type TurnActor,type Contact,type TraceFocus,type TurnTrace} from '../../lib/turn-trace';
 import {ink} from './CombatText';
 import {reactionCue} from '../../lib/turn-counterplay';
 import {ReactionCue} from './ReactionCue';
@@ -67,7 +67,7 @@ export function TurnRail({portrait,trace,play,phase,review,select}:RailProps){
  {pages.length>1&&<button type="button" className="tt-page" aria-label="Show other fighters" onClick={()=>setPage((page+1)%pages.length)}>More<br/>{page+1} / {pages.length}</button>}</>
 }
 
-export function TraceReview({trace,play,select,pick,inspect,portrait}:{portrait:(a:TurnActor)=>ReactNode;trace:TurnTrace;play:TraceFocus;select:(id:string)=>void;pick:(index:number)=>void;inspect:(id:string)=>void}){
+export function TraceReview({trace,play,select,pick,inspect,portrait,advise}:{advise?:'training'|'scout';portrait:(a:TurnActor)=>ReactNode;trace:TurnTrace;play:TraceFocus;select:(id:string)=>void;pick:(index:number)=>void;inspect:(id:string)=>void}){
  const c=play.contact,focus=play.actors.find(a=>a.id===play.focus)??play.actors[0],index=c?trace.contacts.indexOf(c):-1;
  const others=trace.contacts.length-(c?1:0);
  const contributors=new Set(play.actors.map(a=>a.id));
@@ -76,11 +76,13 @@ export function TraceReview({trace,play,select,pick,inspect,portrait}:{portrait:
  const changes=trace.actors.filter(a=>a.before!==a.after||a.blocked||a.status.length||a.push||a.surface)
   .sort((a,b)=>inside(b)-inside(a)||Number(related(b))-Number(related(a))||Number(b.side==='mine')-Number(a.side==='mine')||Math.abs(b.after-b.before)-Math.abs(a.after-a.before));
  const ground=c?.id??focus?.field?.id;
+ const evade=!c&&evadedShot(trace,focus,advise);
  return <section className="tt-review" aria-label="What happened">
   {focus&&<div className="tt-route" style={actorStyle(focus)} data-tip={actorTip(focus)}>
    <div><SideBadge side={focus.side}/><strong>{focus.label}</strong>{focus.owner&&!focus.label.includes(focus.name)&&<small>{focus.name}</small>}</div>
    <div>{focus.move}<span>·</span><SpellMark actor={focus}/>{focus.meeting?'Intercepted':focus.kind==='strike'?'Strike':focus.kind==='fizzle'?'Missed':focus.kind==='cast'?'Cast':focus.action}{focus.destination&&!focus.meeting?' '+focus.destination:''}</div>
   </div>}
+  {evade&&<small data-evade={evade.id} data-tip={evade.detail} tabIndex={0} aria-label={evade.label+' · '+evade.detail}>{evade.label}</small>}
   {changes.length>0&&<div className="tt-changes" aria-label="Total change this turn">
    {changes.map((a,i)=><div key={a.id} className="tt-result"><button type="button" style={actorStyle(a)} data-change={a.id} data-loss={a.before>a.after} onClick={()=>inspect(a.id)} data-tip={actorTip(a)}>
     <SideBadge side={a.side}/><strong>{a.label}</strong><b>{a.before!==a.after?a.before+' → '+(a.after===0?'KO':a.after+' HP'):a.after+' HP'}</b>

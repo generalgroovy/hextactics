@@ -21,7 +21,7 @@ export function spareAlly(state:SimState,input:PlanOptions,base:PlanView,id:stri
  const near=legalCasts(state,id,order.move,order.spellId,!!order.scroll)
   .filter(p=>distance(center,p)===1)
   .sort((a,b)=>a.r-b.r||a.q-b.q);
- let best:{score:number;at:{q:number;r:number};tile:string;ally:string;saved:number;cost:number;detail:string}|undefined;
+ let best:{score:number;at:{q:number;r:number};tile:string;ally:string;saved:number;cost:number;detail:string;view:PlanView}|undefined;
  for(const {q,r} of near){
   const at={q,r},orders=input.orders.map(o=>o.unitId===id?{...o,cast:at}:o);
   const next=projectPlan(state,{...input,orders,trial:id});
@@ -39,7 +39,7 @@ export function spareAlly(state:SimState,input:PlanOptions,base:PlanView,id:stri
   const score=better.filter(a=>a.after===0).length*100+saved*4-cost;
   if(best&&score<=best.score)continue;
   const detail=actors.filter(a=>delta(a)).map(a=>a.label+' · '+a.after+' → '+byId.get(a.id)!.after+' HP').join('\n');
-  best={score,at,tile:formatTile(at,state.boardRadius),ally:better.length===1?better[0].label:'Team',saved,cost,detail};
+  best={score,at,view:next,tile:formatTile(at,state.boardRadius),ally:better.length===1?better[0].label:'Team',saved,cost,detail};
  }
  return best;
 }
@@ -78,6 +78,6 @@ export function openCastingLane(state:SimState,input:PlanOptions,base:PlanView,i
     distance(a.release,b.release)>0||!!a.meeting!==!!b.meeting||b.kind!==a.kind);
   });
   if(worse)continue;
-  return {move,tile:formatTile(p,state.boardRadius),ap,saved:shot.after-actor.after};
+  return {move,tile:formatTile(p,state.boardRadius),ap,saved:shot.after-actor.after,view:next};
  }
 }

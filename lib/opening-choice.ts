@@ -33,3 +33,19 @@ export function openingChoice(game:SimState,actor:SimUnit,spellId:string,publicP
  return {move,aim:cue.at,view,hit,spell:spell.name,spellId,target:target.label,after:target.after,risk,
    label:risk?'Allies at risk':move&&!otherCast?'Then '+outcome.toLowerCase():outcome,ap:movementAP(game,actor,move)+spellAP(spellId)};
 }
+
+/** Name the trade only when these are two clean shots by the same caster.
+ * Guard and HP caps are already reflected in the rival's projected HP. */
+export function openingTrade(move?:OpeningChoice,stay?:OpeningChoice){
+ if(!move?.move||!stay||stay.move||move.hit!=='Centre'||stay.hit!=='Splash'||
+    move.risk||stay.risk||move.ap<=stay.ap||move.after>=stay.after||
+    move.spellId!==stay.spellId||move.target!==stay.target||move.view.trial!==stay.view.trial)return;
+ for(const shot of [move,stay]){
+  if(shot.view.orders.some(o=>o.unitId!==shot.view.trial&&(o.cast||o.strike)))return;
+  const rival=shot.view.trace.actors.find(a=>a.side==='foe');
+  if(!rival||rival.push||!rival.amounts.length||rival.amounts.some(x=>x.amount>0&&x.from!==shot.view.trial))return;
+  // Incidental blends at the far edge can lie outside the target's hex.
+  if(shot.view.trace.contacts.some(c=>c.cells.some(p=>same(p,rival.release))))return;
+ }
+ return {extra:move.ap-stay.ap,damage:stay.after-move.after};
+}
