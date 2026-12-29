@@ -2,7 +2,7 @@ import {readFile,readdir,access} from 'node:fs/promises';
 import {fileURLToPath} from 'node:url';
 import path from 'node:path';
 const root=fileURLToPath(new URL('../',import.meta.url));
-const files=[path.join(root,'README.md')];
+const files=['README.md','LEARNING.md','desktop/README.md','docs/tower-formation-v79.md'].map(name=>path.join(root,name));
 for(const dir of ['docs/handbook','docs/field-guide']){
  const folder=path.join(root,dir);
  files.push(...(await readdir(folder)).filter(name=>name.endsWith('.md')).map(name=>path.join(folder,name)));

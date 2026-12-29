@@ -1,8 +1,10 @@
 # HEX Tactics for Windows
 
-Launch **HEX Tactics.exe** with the game directory and the runtime DLLs beside it. The game uses the Windows WebView2 Runtime in a standalone window. The x64 build includes the game logic, fonts, sprites, maps and interface. Solo Tower works offline. Co-op requires internet access to the same service as [HEX Tactics](https://hex.onetruepath.chatgpt.site/tower?play=friends).
+Launch **HEX Tactics.exe** with the game directory and the runtime DLLs beside it. The game uses the Windows WebView2 Runtime in a standalone window. The x64 build includes the game logic, fonts, sprites, maps and interface. Solo Tower works offline. Co-op requires internet access to the same service as [HEX Tactics](https://hex.iffyotp.chatgpt.site/tower?play=friends).
 
 The desktop app has its own save profile in `%LOCALAPPDATA%\HexTacticsProfile`. Use **More modes → Saves** to back up progress or transfer a save between the web and desktop versions. Keep exported private match access to yourself.
+
+The first launch after the hosting change copies missing game records inside your local WebView2 profile. It keeps existing destination keys and leaves the previous data intact. The browser has separate storage. Imported saves can include private room credentials.
 
 ## Build from the repository root
 
@@ -16,6 +18,8 @@ The build pins the WebView2 SDK package and verifies its hash. Supply an extract
 
 ## Checks
 
+Use **--check profile** to exercise synthetic old and new storage in an isolated profile. **--check map** opens FIRE at a smaller window size, cancels and then accepts a switch to MOSS, and checks the previous run. **--check service** is the explicit online exception. It creates a private test lobby against the public Tower service. Never include a profile or room token in a release.
+
 Pass `--check home`, `--check hero`, `--check turn`, `--check guide` or `--check play` to the executable. Checks use disposable profiles, block external requests and produce a text report and a PNG in the temporary directory using the process ID. The play check submits an opening turn with the built-in suggested moves. Inspect the result, especially the health badges, borders and the right edge of the enemy panel at 125% display scaling.
 
 Run the simulation and service tests from the project directory. Verify the public multiplayer API separately after publishing matching web and server code. Desktop builds are versioned by their source and do not silently update from the network.
@@ -24,7 +28,7 @@ Run the simulation and service tests from the project directory. Verify the publ
 
 * New Tower runs share a three-lane map, seeded encounters and room-specific supplies. The party, injuries and eligibility still determine which rewards a fighter can use. Previous saves retain their original routes and encounter rules.
 * All fighters move first. Strike targets a specific adjacent enemy. The two fighters must still be adjacent and within one height step when attacks release. It costs no Flux, deals 2 base damage and can be blocked by Guard or Ward. It creates no projectile or surface.
-* Damaging spells and strikes in new climbs have a 5% chance of +1 damage before protection. The result is deterministic per map, round, attacker and target. Previews omit random bonuses. Centre bonuses are separate.
+* Strikes have a 5% chance of +1 damage. Spells earn their bonus by centring a target. After the opening duels a lone squad starts with Ward 3. Three other allies within two hexes make a caster Crowded at release.
 * F1 toggles the quick guide. Hover over a row to read it, click to pin it, and choose All tables for the complete reference. Use the minus, plus and overview controls to frame the board.
 
 ## Camera and controls

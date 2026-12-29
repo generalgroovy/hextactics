@@ -1,6 +1,6 @@
 # HEX Tactics
 
-[Play solo](https://hex.onetruepath.chatgpt.site/tower) · [Play with friends](https://hex.onetruepath.chatgpt.site/tower?play=friends) · [Windows setup](desktop/README.md) · [Run locally](#run-locally)
+[Play solo](https://hex.iffyotp.chatgpt.site/tower) · [Play with friends](https://hex.iffyotp.chatgpt.site/tower?play=friends) · [Windows setup](desktop/README.md) · [Run locally](#run-locally) · [Learn the code](LEARNING.md)
 
 **Defeat the enemy team and climb nine floors.** Everyone moves at once, then everyone casts at once. Aim where your target will land. An incoming fireball can become cover if you meet it with water.
 
@@ -15,6 +15,10 @@
 | [Equipment and supplies](docs/field-guide/supplies.md) | Four Tower charms, six scrolls, recovery, trades and 16 separate Moontrail charms |
 
 ## Your first turn
+
+**Try the same map.** Open [FIRE solo](https://hex.iffyotp.chatgpt.site/tower?seed=FIRE) or [host FIRE with friends](https://hex.iffyotp.chatgpt.site/tower?play=friends&seed=FIRE). The host still needs to send a private invite to play together. **Copy map link** under Rules shares only the seed. It starts an independent attempt.
+
+If you already have a different solo run, choose **Keep my climb** to go back or confirm the switch. **Rules → Previous climb** previews the last run you replaced. Check its party and floor before you load it. Export a file to keep more than one previous run.
 
 Choose **Oh Tipi** in Tower. In the first battle, find the enemy’s red mark and check whether they will move. The opening floors show their plans for free.
 
@@ -71,6 +75,8 @@ The first prize leads with a change to an opening spell. Check the name and the 
 **Play turn** resolves the introduction. Later use **End turn** in solo or **Ready** with friends.
 
 **Change your mind.** Edit the action to keep the route. Edit the move to rethink the landing. Undo reverses a draft edit. A purchased scout already gave you information and keeps its cost. Guard is free. Check any fighters left without actions before using **Guard rest**.
+
+If a friend makes a combination elsewhere, your selected fighter keeps their own target and effect. **Mixes** inspects other reactions. **Back** or **Esc** returns to the current order without changing it.
 
 ### When the turn plays
 
@@ -192,11 +198,13 @@ The order of ingredients does not matter. The final mixture replaces the earlier
 
 | Decision | How it works |
 | --- | --- |
-| **Invite** | [Create a private lobby](https://hex.onetruepath.chatgpt.site/tower?play=friends). Share the invite link. Two to eight players each choose a champion and fight together on floor one. |
+| **Invite** | [Create a private lobby](https://hex.iffyotp.chatgpt.site/tower?play=friends). Share the invite link. Two to eight players each choose a champion and fight together on floor one. |
 | **Scout a door** | From floor two each living champion can uncover one shared clue per floor. Check a friend’s discovery before spending your own scout. |
 | **Join** | Pick the same door. Watch teammates’ draft routes, targets and expected collisions update live. A changed order can break a combo. Check the shared preview before locking. |
 | **Split** | Resolve rooms independently and watch other teams while waiting. Everyone advances together after rewards. Clearing different rooms earns two clues on the next floor’s first combat scout. |
 | **Regroup** | Reuniting reveals one enemy’s opening plan free. Offer trades after a shared clear or before the first lock in a shared room. The other player accepts. |
+
+**Read the route.** An unscouted path keeps its secrets. Scouting reveals the door type, a clue and the current risks. A camp shows how many HP your party can actually recover. A friend's destination appears on the map. Selecting your own path alone does not count as regrouping.
 
 **Combat scouting uses AP.** Spend 1 to learn an enemy’s movement, spell or target. A teammate can finish the report for 1 more. Pay 2 yourself to reveal everything. Hover a suggested response to preview it. Selecting it drafts an order you can still change.
 
@@ -339,16 +347,16 @@ Scrolls offer **Immolate, Frostbite, Bulwark, Gale, Mend** or **Essence Theft**.
 
 | Mode | Best for |
 | --- | --- |
-| [Tower](https://hex.onetruepath.chatgpt.site/tower) | Solo or [2–8 players](https://hex.onetruepath.chatgpt.site/tower?play=friends). Learn by playing and build a new party each climb. |
-| [Story](https://hex.onetruepath.chatgpt.site/story) | Lasting character progression and encounters with teachers |
-| [Practice](https://hex.onetruepath.chatgpt.site/practice) | Four short positioning puzzles |
-| [Duel](https://hex.onetruepath.chatgpt.site/fight) | Quick pair battles against the computer or a friend |
-| [Arena](https://hex.onetruepath.chatgpt.site/skirmish) | Private matches for 2–6 people, with party building and team options |
-| [Home](https://hex.onetruepath.chatgpt.site/) → More modes → Moontrail | A five-fight expedition with a separate set of [route charms](docs/field-guide/supplies.md#moontrail-charms) |
+| [Tower](https://hex.iffyotp.chatgpt.site/tower) | Solo or [2–8 players](https://hex.iffyotp.chatgpt.site/tower?play=friends). Learn by playing and build a new party each climb. |
+| [Story](https://hex.iffyotp.chatgpt.site/story) | Lasting character progression and encounters with teachers |
+| [Practice](https://hex.iffyotp.chatgpt.site/practice) | Four short positioning puzzles |
+| [Duel](https://hex.iffyotp.chatgpt.site/fight) | Quick pair battles against the computer or a friend |
+| [Arena](https://hex.iffyotp.chatgpt.site/skirmish) | Private matches for 2–6 people, with party building and team options |
+| [Home](https://hex.iffyotp.chatgpt.site/) → More modes → Moontrail | A five-fight expedition with a separate set of [route charms](docs/field-guide/supplies.md#moontrail-charms) |
 
 The numbers above describe current Tower battles. Other modes and older saves have their own rules.
 
-**Wheel** zooms · **drag** pans · **View** fits the battlefield · **Ctrl + Z** undoes a draft edit. Open **Guide** for effects and counters. Resume from the same browser or Windows profile. [Back up or transfer a save](https://hex.onetruepath.chatgpt.site/saves). Keep exported files private because they can include access to matches.
+**Wheel** zooms · **drag** pans · **View** fits the battlefield · **Ctrl + Z** undoes a draft edit. Open **Guide** for effects and counters. Resume from the same browser or Windows profile. [Back up or transfer a save](https://hex.iffyotp.chatgpt.site/saves). Keep exported files private because they can include access to matches.
 
 ## Tower test climbs
 

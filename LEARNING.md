@@ -1,0 +1,121 @@
+# Rebuilding HEX Tactics
+
+[Play the opening](https://hex.iffyotp.chatgpt.site/tower?seed=FIRE) · [Player handbook](README.md) · [Operations](docs/handbook/DEVELOPMENT.md) · [Windows](desktop/README.md)
+
+HEX Tactics is a simultaneous-turn game about predicting where people and spells will meet. An order describes an **intention**. A preview is the consequence of the information currently available. A replay explains what actually happened. Keep those three things separate when extending the game.
+
+## One screen, four kinds of state
+
+```mermaid
+flowchart LR
+  A[Input and selection] --> B[Draft orders]
+  B --> C[Project visible plans]
+  C --> D[Preview on the board]
+  B --> E[Ready]
+  E --> F[Validate each side]
+  F --> G[Resolve movement then spells]
+  G --> H[Next state and events]
+  H --> I[Review and replay]
+  H --> J[Save or room commit]
+  J --> A
+```
+
+| Lifetime | Shape | Authority |
+| --- | --- | --- |
+| Pointer or key | Hovered cell, selected actor, camera, rehearsal | React. Closing a preview must leave AP and orders intact. |
+| One draft | `TeamPlan.orders`, each addressed by `unitId` | Owner of that fighter. A scout purchases information immediately and survives Undo. |
+| One fight | `SimState` with cells, units, statuses, clock, winner and `lastResolution` | [Tactical engine](lib/tactics-v22.ts). Solo runs locally. Shared turns resolve on the server. |
+| One climb | `TowerSession` with run, optional battle, draft and previous state | [Progression](lib/tower-v23.ts). In co-op each player retains a separate party and rewards even while sharing the board. |
+
+The file suffixes are historical boundaries. The current Tower uses v23 progression with the v22 tactical engine and later spell profiles. Older routes, protocols and stored records still use older files. Follow imports from a route before editing a similarly named module.
+
+## Read the source in this order
+
+1. [Tower entry](app/tower/page.tsx) selects [solo](app/components/TowerGameV23.tsx) or [friends](app/components/CoopTowerV23.tsx). [Root](app/page.tsx) starts Moontrail and still routes old links. Use `/tower?seed=FIRE` for the Tower. A seed on the bare root has a legacy meaning.
+2. [Run and session](lib/tower-v23.ts) define creation, validation and progression. Find `createTowerRun`, `chooseTowerRoom`, `createTowerSession`, `finishTowerBattle` and `claimTowerReward`. The usual cycle is route → battle → reward → route. Services skip battle. Defeat ends the run. The ninth win finishes it.
+3. [Battle component](app/components/TowerBattleV23.tsx) connects input, draft, playback and presentation. Trace `revise` and `projectPlan` before following [the board renderer](app/components/PixelBattlefieldV16.tsx). Resolution is independent of animation speed.
+4. [Plan projection](lib/plan-trace.ts) and [review](lib/turn-trace.ts) turn rule data into UI. [Plan strip](app/components/PlanTrace.tsx), [replay strip](app/components/TurnTrace.tsx) and [reaction cues](app/components/ReactionCue.tsx) present it.
+5. [Spells](lib/spells-v20.ts), [element rules](lib/element-rules.ts), [profiles](lib/spell-profile-v42.ts), [champions](lib/roster-v13.ts) and [creatures](lib/campaign-creatures-v20.ts) provide definitions. Inspect the resolved spell for a particular caster before changing the definition.
+6. [Co-op client](lib/tower-client-v23.ts), [entry API](app/api/tower-v23/route.ts), [room API](app/api/tower-v23/%5Bcode%5D/route.ts), [room service](lib/tower-rooms-v23.ts) and [shared battle](lib/tower-shared-battle-v23.ts) form the network path.
+7. [Windows entry](desktop/main.jsx) mounts the same React screens in [WebView2](desktop/HexWindow.cs). [esbuild](desktop/bundle.mjs) creates the local bundle. The website uses React and Next-style routes through [Vinext and Vite](vite.config.ts) on a Worker. [Drizzle migrations](drizzle/) define D1 storage. The hot room update uses parameterized SQL directly.
+
+`public/` holds runtime art and fonts. `asset-sources/` preserves source material. `app/components/` holds the game views and their styles. `components/` also contains shared UI infrastructure. `tests/` includes engine cases, HTTP clients and fixtures. `scripts/` holds installation, build, handbook, diagnostics and balancing tools. Generated output and local databases are disposable only when they contain no work you need.
+
+## Walk a turn by hand
+
+Use FIRE and Oh Tipi. The [opening comparison](README.md#your-first-turn) shows the difference between landing a splash and centring Water Jet. Inspect the draft before and after each click.
+
+1. **Find a landing.** Axial cells use `q,r` and six directions. `movementPaths` is a bounded Dijkstra search. Queue entries sort by cost and coordinates for reproducible ties. A continuous ice slide forms one edge with intermediate cells for animation. `legalMoveCosts` reuses the computed effort for AP. A geometric radius alone cannot represent flood costs or ice.
+2. **Check a cast.** Test range and sight from the proposed landing. Validate the joint AP budget, spell access, Flux and cooldown. A contested landing changes the real origin. Validate again at release.
+3. **Preview.** `projectPlan` uses known orders and calls `resolveRound` in draft mode. Missing orders do not gain imaginary Guard. `focusPlan` chooses a contact involving the selected actor, unless the player inspects another mix. It prioritizes the intended target and threatened allies. Never pass hidden enemy orders to this projection.
+4. **Commit.** Locked omissions become Guard. Resolve both sides’ movement first. Check release positions, then simultaneous strikes, projectile contact, area overlap and field effects. Resolve protection, damage, healing, displacement, ground and the closing edge. Replay from the event record and the preceding state.
+5. **Account for timing.** Water and Fire meeting in flight cancel both direct hits and create Steam at the meeting. Overlapping blasts can still hit their target. A field timer belongs to a hex. A status timer belongs to a fighter. A fresh field and a refresh can have different consequences.
+
+| Before release | What actually happened |
+| --- | --- |
+| [![Water Jet and Ember on a collision course](docs/guide/steam-v79.webp)](docs/guide/steam-v79.webp) | [![Both projectiles stopped in Steam](docs/guide/intercept-v79.webp)](docs/guide/intercept-v79.webp) |
+
+## Persistence and online ordering
+
+**Solo.** A seed fixes geography under the current rules. It carries no save, roster or private seat. `validateTowerRun` reconstructs each recorded lane from the run, checks mechanics and refreshes presentation copy. Comparing a whole serialized room would make a spelling correction invalidate saves. [Checkpoint writes](lib/tower-checkpoint.ts) compare the last observed record, preserve one previous climb before replacement and verify writes. A tab can fall back to session storage. An optimistic browser check cannot make two independent tabs transactional.
+
+**Desktop.** Changing the service origin changes the storage namespace. The native shell opens two offline documents with network access blocked, uses the [same allowlist and rollback code](lib/browser-backup.ts) as manual exports and [copies missing keys once](desktop/profile.ts). Newer destination entries and originals survive. The browser has separate storage. A private export can contain seat access and must stay out of Git and logs.
+
+**Friends.** Match a seat to its room, serialize writes, and retry with the same operation identity. Requests have a 12 second read or 30 second command deadline including the body. The room service checks the seat, run and step, then applies the command. A conditional row update compares the version. Conflicting writes retry against fresh data. A bounded list of 32 receipts per player makes short retries safe.
+
+```text
+edit r7 → send draft → press Ready → wait for the draft, keep input locked
+                    ↘ newer poll v12 arrives first
+                      late reply v11 acknowledges r7
+                      adopt the v12 plan unless r8 exists
+```
+
+This is why a local edit number and server version are distinct. A later unchanged poll may contain no body. A client cannot wait for that poll to repair the plan. The server groups players by door and resolves a shared battle when its required seats are ready. Other rooms progress independently. The stairs synchronize floor advancement. Only earned information goes to a spectator.
+
+## Build, debug and change it
+
+From a clean checkout use Node 24 and the committed lockfile. In Windows PowerShell use `npm.cmd` if script policy blocks `npm`.
+
+```sh
+npm run install:ci
+npm run db:local
+npm run dev -- --hostname 127.0.0.1
+```
+
+Open [the fixed-seed local game](http://127.0.0.1:5173/tower?seed=FIRE). Test two seats in separate browser profiles. The local database is separate from the deployed database. See [setup and migration history](docs/handbook/DEVELOPMENT.md) before applying migrations to an older checkout.
+
+| Task | Where to start | Independent check |
+| --- | --- | --- |
+| Understand a wrong prediction | Break at `projectPlan` and `resolveRound`. Compare orders, release, target, contact cells and actual event list. | [Five-caster regression](tests/plan-focus.test.ts). An isolated Water shot shows its own target even while allies make Steam. |
+| Change a field | Update [element mechanics](lib/element-rules.ts), [the explanation](lib/tower-elements.ts) and [the short response](lib/turn-counterplay.ts). | Compare [formation, refresh and landing](tests/tower-counterplay.test.ts). Regenerate the handbook only after the rule passes. |
+| Adjust a reward | Start at `towerRewardChoices` and `claimTowerReward`. Compare [the displayed result](lib/tower-reward-preview-v42.ts) with the resulting fighter. | On an injured party check total HP recovered, capped overheal and what changes when a member is replaced. |
+| Investigate a stuck seat | Inspect the action, step, room version, edit revision and response status. Never log access tokens or entire snapshots. | [Reconnect tests](tests/tower-reconnect.test.ts) exercise a hanging response and an overtaken draft. |
+| Update a save format | Keep historical input readable. Add a fixture for the prior format and keep prose out of identity checks. | [Handoff tests](tests/tower-handoff.test.ts) cover collisions, quota failure and lane validation. |
+
+```sh
+node --experimental-strip-types --test tests/plan-focus.test.ts tests/tower-reconnect.test.ts tests/tower-handoff.test.ts
+node --experimental-strip-types scripts/bench-tower-restore.mjs 20
+node --experimental-strip-types scripts/tower-expeditions.mjs 1 party FIRE
+node --experimental-strip-types tests/http-tower-steps.mjs 5173 4 split
+```
+
+Only the last command needs a running server. The benchmark reports five warm samples of eight end-of-route records, in milliseconds per validation. Use the same Node build, hardware and load when comparing. The simulation makes deterministic choices. Separate seat checks exercise synchronization. Neither tells you whether a new player understood a loss. [Test strategy and limitations](docs/tower-formation-v79.md) give the controlled comparison.
+
+Run `npm run typecheck`, `npm test` and `npm run docs:check`. Stop the local server before `npm run build` and `npm run assets:check`. The latter checks generated client references. Build the Windows shell separately using [the Windows instructions](desktop/README.md). A Git push alone does not publish the hosted Worker.
+
+## Rebuild in increasing order of risk
+
+1. **A board and two counters.** Generate a radius-two axial grid. Draw 19 unique cells. An unobstructed centre has exactly six neighbours. Check reach by accumulated cost.
+2. **A sealed turn.** Support one move, Guard and one spell. Swap the order in which the opposing players submit. Positions and HP must match. A blocked move must never spend Flux on an illegal cast.
+3. **Two elements.** Implement timed projectile collision, overlap and a field clock. Intercept Fire with Water, then repeat with overlapping impacts. Assert zero direct hits only in the first case.
+4. **An inspectable draft.** Build a preview by reusing the resolver. Add a second ally and change only their hidden rival order. The preview must not change until a report reveals it. Compare the chosen forecast with the replay from public orders.
+5. **One campaign loop.** Build seeded doors, one reward, restoration and a checkpoint. Close after a move before choosing a spell. Verify that loading returns the editable move. Replace the run and restore the old seed.
+6. **Independent squads.** Add a versioned room and private seats. Deliver the same Ready twice and reorder a draft reply. The round advances once. Split on one floor, watch a friend, then reunite and resolve a shared fight.
+
+**Exercises.** Add an ice landing to the movement test and prove the displayed AP matches the charged AP. Introduce a new scout hint without revealing a door label before a scout spends a clue. Extend the storage test with a denied write after one successful key and verify rollback. Finally, run equivalent heroes on ordinary and elite routes and record where each loss occurs.
+
+## Design references
+
+[Into the Breach](https://subsetgames.com/itb.html) makes enemy intent useful by exposing it before commitment. HEX gives a partial version to scouting and preserves uncertainty elsewhere. [Mega Crit's co-op design](https://www.megacrit.com/news/2026-02-19-release-date-trailer/) gives teammates interactions specific to the group. In HEX, friends finish one another's reports, combine real trajectories and regroup. [W3C guidance on colour](https://www.w3.org/WAI/WCAG22/Understanding/use-of-color.html) and [keyboard operation](https://www.w3.org/WAI/WCAG22/Understanding/keyboard.html) informed the text labels and focus behaviour. These are design criteria, not a conformance claim.
+
+For implementation background see [reactive versus derived state](https://react.dev/learn/you-might-not-need-an-effect), [storage write failures](https://developer.mozilla.org/en-US/docs/Web/API/Storage/setItem), [WebView2 content trust](https://learn.microsoft.com/en-us/microsoft-edge/webview2/concepts/security) and [Node test isolation](https://nodejs.org/download/docs/v24.19.0/api/test.html). Polling fits small turn-based rooms with occasional bursts. Revisit the transport if measured delivery delay or request volume becomes the bottleneck. Keep the version checks and receipt semantics when changing it.

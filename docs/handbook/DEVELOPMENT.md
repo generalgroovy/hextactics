@@ -59,7 +59,7 @@ Run these network suites sequentially on a constrained local machine. They each 
 
 ## Publishing
 
-The public game at [hex.onetruepath.chatgpt.site](https://hex.onetruepath.chatgpt.site) uses Sites, a Worker and a D1 database. The source repository and the hosted project have separate release histories. [.openai/hosting.json](../../.openai/hosting.json) specifies the local database binding. Keep account identifiers, credentials and live data outside the repository.
+The public game at [hex.iffyotp.chatgpt.site](https://hex.iffyotp.chatgpt.site) uses Sites, a Worker and a D1 database. The source repository and the hosted project have separate release histories. [.openai/hosting.json](../../.openai/hosting.json) specifies the local database binding. Keep account identifiers, credentials and live data outside the repository.
 
 For a release, integrate the reviewed application changes into the current hosting checkout. Keep its deployment configuration, database and save formats intact. Build and verify there, then publish through the hosting provider. Check the deployed assets and play through independent private seats. A static upload of `dist/client/` would omit server rendering and the room APIs.
 
