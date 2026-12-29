@@ -6,6 +6,7 @@
 .pf-turn .pf-paint{background-size:1600% 3000%;background-position-y:calc((var(--pf-base-row) + var(--pf-view))*100%/29)}
 .pf-manual .pf-paint{animation:none}
 .pf-walk .pf-direction{animation:var(--pf-route-facings,none) var(--px-route-duration,1600ms) steps(1,end) both}
+.pf-walk .pf-paint{animation-duration:var(--hex-stride-ms,var(--pf-duration))}
 .pf-paused .pf-paint,.pf-paused .pf-direction{animation-play-state:paused}
 @media(prefers-reduced-motion:reduce){
  .pf-paint,.pf-direction{animation:none!important}

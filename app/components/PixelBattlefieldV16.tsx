@@ -3,6 +3,8 @@
 import type {TraceFocus} from '../../lib/turn-trace';
 import ElementIcon from './ElementIcon';
 import {CastLight,FieldAccent,Arcana} from './Arcana';
+import {impactArt} from '../../lib/impact-art';
+import {routeGait} from '../../lib/actor-clock';
 import {fieldAccents} from '../../lib/magic-art';
 import {reactionPresentation} from '../../lib/reaction-presentation-v44';
 import {HighlandPaints,HighlandGround} from './HighlandGround';
@@ -87,7 +89,7 @@ import CharacterSpeechV45 from './CharacterSpeechV45';
 import PlanningElementV45 from './PlanningElementV45';
 
 export type BattlefieldSpellRules={getSpell:typeof baseGetSpell;effectiveSpell:typeof baseEffectiveSpell;spellArea:typeof baseSpellArea;projectedVolley:typeof baseProjectedVolley;spellForCast?:(state:SimState,unitId:string,spellId:string,scroll?:boolean)=>FocusedSpell};
-type Props = {afterFields?:readonly Pick<SimState['cells'][number],'q'|'r'|'ttl'|'terrain'|'ice'>[];onReadMode?:(mode:'terrain'|'enemy'|undefined)=>void;decisionStep?:import('../../lib/tower-decision').DecisionStep;onBack?:()=>void;planning?:import('../../lib/plan-trace').PlanFocus;studying?:boolean;trace?:TraceFocus;traceSelection?:string;rosterHover?:string|null;onFighterHover?:(id:string|null)=>void;covered?:ReadonlyMap<string,Point>;landingAP?:number;guide?:import('../../lib/tower-guidance').BoardGuide;frameEncounter?:boolean;teamCamera?:Ref<(points:Point[])=>void>;sharedMarks?:ReadonlyMap<string,import('../../lib/tower-intent').IntentMark>;onMarkHover?:(p:Point|null)=>void;enemyThreat?:(unitId:string)=>EnemyThreatPreview|null;previewEnemyId?:string|null;spellRules?:BattlefieldSpellRules;state:SimState;plan:TeamPlan;player:0|1;selected:string|null;kind:'move'|'cast';onCell:(q:number,r:number)=>void;onInspectUnit?:(id:string)=>void;interactive:boolean;previousState?:SimState;resolving?:boolean;onReplayChange?:(active:boolean)=>void;playback?:{phase:ResolutionPhase;active:boolean;key:number;clock?:PlaybackClockV44};onReplay?:()=>void;legalTargets?:Point[];showOrders?:boolean;spellId?:string;affectedTargets?:Point[];aimTarget?:Point;forecast?:PlanningForecast|null;onPreviewCell?:(point:Point|null)=>void;focusRequest?:number;unitPresentation?:Readonly<Record<string,{color:string;label:string;name?:string;creatureId?:string}>>;deploymentZones?:readonly {label:string;color:string;tiles:readonly Point[]}[];boardRadius?:number;presentationOnlyRules?:boolean;controllableUnitIds?:readonly string[];sharedAlliedOrders?:boolean;endgameZone?:EndgameForecast;previousEndgameZone?:EndgameForecast};
+type Props = {afterFields?:readonly Pick<SimState['cells'][number],'q'|'r'|'ttl'|'terrain'|'ice'>[];onReadMode?:(mode:'terrain'|'enemy'|undefined)=>void;decisionStep?:import('../../lib/tower-decision').DecisionStep;onBack?:()=>void;planning?:import('../../lib/plan-trace').PlanFocus;studying?:boolean;trace?:TraceFocus;traceSelection?:string;rosterHover?:string|null;onFighterHover?:(id:string|null)=>void;knownGuards?:ReadonlySet<string>;covered?:ReadonlyMap<string,Point>;landingAP?:number;guide?:import('../../lib/tower-guidance').BoardGuide;frameEncounter?:boolean;teamCamera?:Ref<(points:Point[])=>void>;sharedMarks?:ReadonlyMap<string,import('../../lib/tower-intent').IntentMark>;onMarkHover?:(p:Point|null)=>void;enemyThreat?:(unitId:string)=>EnemyThreatPreview|null;previewEnemyId?:string|null;spellRules?:BattlefieldSpellRules;state:SimState;plan:TeamPlan;player:0|1;selected:string|null;kind:'move'|'cast';onCell:(q:number,r:number)=>void;onInspectUnit?:(id:string)=>void;interactive:boolean;previousState?:SimState;resolving?:boolean;onReplayChange?:(active:boolean)=>void;playback?:{phase:ResolutionPhase;active:boolean;key:number;clock?:PlaybackClockV44};onReplay?:()=>void;legalTargets?:Point[];showOrders?:boolean;spellId?:string;affectedTargets?:Point[];aimTarget?:Point;forecast?:PlanningForecast|null;onPreviewCell?:(point:Point|null)=>void;focusRequest?:number;unitPresentation?:Readonly<Record<string,{color:string;label:string;name?:string;creatureId?:string}>>;deploymentZones?:readonly {label:string;color:string;tiles:readonly Point[]}[];boardRadius?:number;presentationOnlyRules?:boolean;controllableUnitIds?:readonly string[];sharedAlliedOrders?:boolean;endgameZone?:EndgameForecast;previousEndgameZone?:EndgameForecast};
 type Unit = SimState['units'][number];
 const key=(point:Point)=>`${point.q},${point.r}`;
 const same=(left:Point,right:Point)=>left.q===right.q&&left.r===right.r;
@@ -185,7 +187,7 @@ function StatusAura({unit}:{unit:Unit}) {return <g pointerEvents="none" shapeRen
   {unit.statuses.ward&&<path className="px-aura-ward" d="M-30-54v-14l30-14 30 14v14M-30-17v16L0 15 30-1v-16" fill="none" stroke="#f0dda2" strokeWidth="2" strokeDasharray="8 4"/>}
   {unit.statuses.haste&&<path className="px-aura-haste" d="M-30-2h-9v3h-8M27 5h10V2h9" fill="none" stroke="#bdeace" strokeWidth="3"/>}
 </g>}
-export default function PixelBattlefieldV16({afterFields,onReadMode,decisionStep,onBack,planning,studying,trace,traceSelection,rosterHover,onFighterHover,guide,landingAP,covered,frameEncounter=false,state,plan,player,selected,kind,onCell,onInspectUnit,interactive,previousState,resolving=false,onReplayChange,playback,onReplay,legalTargets=[],showOrders=true,spellId,affectedTargets=[],aimTarget,forecast,onPreviewCell,focusRequest=0,unitPresentation,deploymentZones=[],boardRadius=9,presentationOnlyRules=false,controllableUnitIds,sharedAlliedOrders=false,teamCamera,sharedMarks,onMarkHover,endgameZone,previousEndgameZone,spellRules,enemyThreat,previewEnemyId}:Props) {
+export default function PixelBattlefieldV16({afterFields,onReadMode,decisionStep,onBack,planning,studying,trace,traceSelection,rosterHover,onFighterHover,guide,landingAP,knownGuards,covered,frameEncounter=false,state,plan,player,selected,kind,onCell,onInspectUnit,interactive,previousState,resolving=false,onReplayChange,playback,onReplay,legalTargets=[],showOrders=true,spellId,affectedTargets=[],aimTarget,forecast,onPreviewCell,focusRequest=0,unitPresentation,deploymentZones=[],boardRadius=9,presentationOnlyRules=false,controllableUnitIds,sharedAlliedOrders=false,teamCamera,sharedMarks,onMarkHover,endgameZone,previousEndgameZone,spellRules,enemyThreat,previewEnemyId}:Props) {
   const host='campaign' in state?state.units.find(u=>u.owner===1)?.championId:undefined;
   const land=provinceForMap(state.mapId,undefined,host?champion(host).race:undefined);
   const instance=useId().replace(/:/g,'');
@@ -331,6 +333,7 @@ export default function PixelBattlefieldV16({afterFields,onReadMode,decisionStep
   const [manualPlan,setManualPlan]=useState(false);
   const currentLens=useBoardCamera(svgRef,view,viewingExchange?!detached:!!guide&&!manualPlan&&kind==='cast',viewingExchange?playback?.clock:undefined);
   const towerMix=frameEncounter&&!!(state as {tower?:{fixed?:boolean}}).tower?.fixed;
+  const impacts=useMemo(()=>impactArt(castAreas,events,state.units,towerMix?finalFields:undefined),[castAreas,events,state.units,towerMix,finalFields]);
   const screenScale=Math.max((zoom?focusSize.width:bounds.right-bounds.left)/viewport.width,(zoom?focusSize.height:bounds.bottom-bounds.top)/viewport.height);
   const viewCenter=zoom?safeCamera:{x:(bounds.left+bounds.right)/2,y:(bounds.top+bounds.bottom)/2};
   const liveMaterials=useMemo(()=>zoom&&!viewingExchange?planningMaterialCells(state.cells,{...viewCenter,width:focusSize.width,height:focusSize.height}):new Set<string>(),[state.cells,zoom,viewingExchange,viewCenter.x,viewCenter.y,focusSize.width,focusSize.height]);
@@ -675,8 +678,8 @@ export default function PixelBattlefieldV16({afterFields,onReadMode,decisionStep
     const creature=unitPresentation?.[unit.id]?.creatureId;
     const focus=unit.id===(studying?planning?.focus:selected)&&!viewingExchange;
     return {...at,id:unit.id,body:creature?getCreature(creature).strengthClass:champion(unit.championId).body,
-      compact:frameEncounter&&visibleUnits.length>4&&!focus&&!guide?.life?.[unit.id]&&!covered?.has(unit.id),
-      cover:!!covered?.has(unit.id)};
+      compact:frameEncounter&&visibleUnits.length>4&&!focus&&!guide?.life?.[unit.id]&&!covered?.has(unit.id)&&!knownGuards?.has(unit.id),
+      cover:!!covered?.has(unit.id)||!!knownGuards?.has(unit.id)};
   });
   const places=arrangeFighters(fighters,screenScale);
   useLayoutEffect(()=>{
@@ -747,10 +750,18 @@ export default function PixelBattlefieldV16({afterFields,onReadMode,decisionStep
     const contextualStatus=visibleUnits.length<=4||isSelected||activeUnit?.id===unit.id;
     const number=state.units.filter(entry=>entry.owner===unit.owner).findIndex(entry=>entry.id===unit.id)+1;
     const direction=activeResolution?resolutionFacing(phase,old||unit,motions.get(unit.id)?.movePath||[],cast,unit.owner===0?2:6):order?.cast?facing(order.move||unit,order.cast,unit.owner===0?2:6):order?.move?facing(unit,order.move,unit.owner===0?2:6):unit.owner===0?1:7;
-    const sliding=!!move&&!!previousMotionState&&!!movementPath(previousMotionState,unit.id,move.to!)?.some(isIce);
+    const route=motions.get(unit.id)?.movePath;
+    const sliding=!!move&&!!route?.some(at=>{
+      const cell=previousCellIndex.get(key(at));
+      return cell&&isIce(cell);
+    });
     const action:PixelAction=!alive(unit)&&!beforeResults?'defeat':activeResolution&&phase==='move'&&!!move&&!sliding?'walk':activeResolution&&phase==='cast'&&!!cast?'cast':activeResolution&&phase==='impact'&&damaged?'hit':'idle';
     const staticAt=phase==='move'?before:phase==='cast'||phase==='impact'?mid:at;
     const motion={'--px-static-x':`${staticAt.x-at.x}px`,'--px-static-y':`${staticAt.y-at.y}px`,'--px-dx':`${before.x-at.x}px`,'--px-dy':`${before.y-at.y}px`,'--px-mid-dx':`${mid.x-at.x}px`,'--px-mid-dy':`${mid.y-at.y}px`} as CSSProperties;
+    if(action==='walk'&&route?.length&&!creatureId){
+      const stride=routeGait(unit.championId,route.length,PHASE_MS.cast);
+      Object.assign(motion,{'--hex-stride-ms':stride.duration+'ms','--hex-heel-ms':stride.secondFoot+'ms'});
+    }
     const side=relation(unit),lit=frameEncounter&&(viewingExchange?!!(traceSelection||reviewing)&&trace?.focus===unit.id:highlight?highlight===side:pointed===unit.id||!!planning?.contact?.people.includes(unit.id));
     const edge=frameEncounter?{'--trace-edge':SIDES[side].ink,'--trace-width':Math.min(3,Math.max(1.6,screenScale*1.35))+'px'} as CSSProperties:undefined;
     return <g key={unit.id} data-pose={action} data-body={body} style={edge} data-actor-id={frameEncounter?unit.id:undefined} data-relation={frameEncounter?side:undefined} data-lit={lit||undefined} transform={`translate(${at.x},${at.y})`} className={`px-unit${isSelected?' px-unit-selected':''}`} aria-hidden="true" onClick={()=>choose(unit)} onPointerEnter={event=>{if(event.pointerType==='mouse')previewCell(unit)}}>
@@ -869,7 +880,17 @@ export default function PixelBattlefieldV16({afterFields,onReadMode,decisionStep
                   {kind==='move'?planning?.crowdedTiles.has(key(cell))?
                     <path data-crowded-tile="" d="M0 -5L5 4H-5Z" style={{fill:'#ffae64',stroke:'#492531',strokeWidth:1.55}}/>:<circle r="3.15"/>:<path d="M0-4.9 5 0 0 4.9-5 0Z"/>}
                 </g>}
-                {activeResolution&&castAreas.filter(cast=>cast.cells.some(point=>same(point,cell))).map(({event,spell},index)=><g key={`${event.unitId}-${index}`} className="px-spell-impact" data-playback-effect="impact" data-cast-unit={event.unitId} data-cast-spell={event.spellId} data-effect-cell={key(cell)} style={{'--px-cast-color':spellColor(event.spellId,'light'),'--px-impact-delay':`${PHASE_MS.impact}ms`} as CSSProperties}><polygon className="px-impact-fill" points={silhouette} fill="var(--px-cast-color)"/><polygon className="px-impact-edge" points={silhouette} fill="none" stroke="#fff3ce" strokeWidth="3"/>{event.to&&same(event.to,cell)?<g transform="scale(1.2)"><ElementImpact element={spell.element} ice={!!spell.freeze} branch={spell.branch}/></g>:castAccents.get(event.unitId)?.has(key(cell))?<ElementWake element={spell.element}/>:null}</g>)}
+                {activeResolution&&castAreas.filter(cast=>cast.cells.some(point=>same(point,cell))).map(({event,spell},index)=>
+                  <g key={`${event.unitId}-${index}`} className="px-spell-impact" data-playback-effect="impact"
+                    data-cast-unit={event.unitId} data-cast-spell={event.spellId} data-effect-cell={key(cell)}
+                    style={{'--px-cast-color':spellColor(event.spellId,'light'),'--px-impact-delay':`${PHASE_MS.impact}ms`} as CSSProperties}>
+                    <polygon className="px-impact-fill" points={silhouette} fill="var(--px-cast-color)"/>
+                    <polygon className="px-impact-edge" points={silhouette} fill="none" stroke="#fff3ce" strokeWidth="3"/>
+                    {impacts.centers.get(key(cell))===event
+                      ?<ElementImpact element={spell.element} ice={!!spell.freeze} branch={spell.branch}/>
+                      :castAccents.get(event.unitId)?.has(key(cell))&&!impacts.centers.has(key(cell))&&!impacts.accents.has(key(cell))?<ElementWake element={spell.element}/>:null}
+                  </g>
+                )}
                 {activeResolution&&clashAreas.filter(clash=>clash.cells.some(point=>same(point,cell))).map(({event},index)=><g key={`clash-${index}`} className="px-spell-impact px-v16-clash-area" data-playback-effect="impact" data-clash-field={event.terrain} data-effect-cell={key(cell)} style={{'--px-cast-color':combinationFor(event.elements||[])?.color||'#d9ead4','--px-impact-delay':`${PHASE_MS.impact}ms`} as CSSProperties}><polygon className="px-impact-fill" points={silhouette} fill="var(--px-cast-color)"/><polygon className="px-impact-edge" points={silhouette} fill="none" stroke="#fff3ce"/></g>)}
               </g>
             </g>
@@ -1071,13 +1092,8 @@ export default function PixelBattlefieldV16({afterFields,onReadMode,decisionStep
           if(event.kind==='reaction'&&(event as SimEvent&{cause?:string}).cause==='link')return <g key={index} data-playback-effect="impact" data-link-target={event.unitId} transform={`translate(${at.x} ${at.y-44}) scale(${projectileReadabilityScale(screenScale)})`} style={style}><ElementTeamLink/></g>;
           if(towerMix&&event.kind==='reaction'&&event.elements&&event.elements.length>1){
             const mix=combinationFor(event.elements);
-            const first=events.find(e=>e.kind==='reaction'&&e.terrain===event.terrain);
-            if(!mix||event!==first||clashEvents.some(e=>e.terrain===event.terrain))return null;
-            // Put the burst at the aim or occupied landing, never an arbitrary edge of the splash.
-            const tiles=events.filter(e=>e.kind==='reaction'&&e.terrain===event.terrain);
-            const score=(e:SimEvent)=>Number(events.some(c=>c.kind==='cast'&&c.to?.q===e.q&&c.to?.r===e.r))*4+Number(state.units.some(u=>u.q===e.q&&u.r===e.r))*2;
-            const tile=tiles.reduce((a,b)=>score(b)>score(a)?b:a);
-            const center=top({q:tile.q!,r:tile.r!},state);
+            if(!mix||event.q===undefined||event.r===undefined||impacts.accents.get(event.q+','+event.r)!==event)return null;
+            const center=top({q:event.q,r:event.r},state);
             const result=reactionPresentation(mix.elements);
             return <g key={index} data-playback-effect="impact" data-mix={mix.id} transform={`translate(${center.x} ${center.y})`} style={style}>
              <g style={{'--px-impact-delay':PHASE_MS.impact+'ms'} as CSSProperties}>
@@ -1181,6 +1197,11 @@ export default function PixelBattlefieldV16({afterFields,onReadMode,decisionStep
             {!dense&&<><rect x="-25" y="-8" width="54" height="16" rx="3" fill="#121d28" stroke={unit.id===selected?'#ffdf78':'#fff3cf'} strokeWidth={unit.id===selected?2:1}/>
             <rect x="-9" y="-5" width="35" height="6" fill="#583d3a"/>
             <rect x="-9" y="-5" width={35*Math.max(0,shown.hp/shown.maxHp)} height="6" fill={team.ink}/>
+            {!viewingExchange&&knownGuards?.has(unit.id)&&<g data-rival-guard={unit.id} transform="translate(39 0)" pointerEvents="none">
+              <title>{unitName(unit)} Guards here · blocks 1 damage</title>
+              <path d="M-9-8L0-11L9-8V2L6 7L0 11L-6 7L-9 2Z" fill="#572130" stroke="#ffca9f" strokeWidth="1.7"/>
+              <path d="M-3-3L0-5V5M-3 5H3" fill="none" stroke="#fff4e0" strokeWidth="2.4"/>
+            </g>}
             {!viewingExchange&&covered?.has(unit.id)&&<g data-covered={unit.id} transform="translate(39 0)"><title>Ally guards · block 1</title><path d="M-8-7L0-10L8-7V2L5 6L0 10L-5 6L-8 2Z" fill="#123d54" stroke="#92e5ff" strokeWidth="1.7"/><path d="M-4-1H4M0-5V3" stroke="#bdffff" strokeWidth="2.4"/></g>}
             {guide?.life?.[unit.id]&&!inspecting&&(canInteract||planning)&&<HealthPrediction change={guide.life[unit.id]}/>}
             {healthBarTicks(shown.maxHp).map((fraction,i)=><path key={i} d={`M${-9+35*fraction} -5v6`} stroke="#182233" strokeOpacity=".56" strokeWidth=".8"/>)}

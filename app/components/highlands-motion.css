@@ -48,9 +48,9 @@
  }
  .px-unit .pf-hit .pf-direction{animation:hx-hit-flash .42s ease-out both}
  .px-unit .pf-cast .pf-direction{animation:hx-cast-flash var(--pf-duration) ease-in-out both}
- .hx-footfalls path{fill:#fff0c1;animation:hx-step .62s ease-out infinite}
+ .hx-footfalls path{fill:#fff0c1;animation:hx-step var(--hex-stride-ms,.62s) ease-out infinite}
  .hx-footfalls[data-wet=true] path{fill:#a8efff}
- .hx-footfalls path+path{animation-delay:.31s}
+ .hx-footfalls path+path{animation-delay:var(--hex-heel-ms,.31s)}
  /* A single painted cast per ray. Keep the six-cel artwork for low-motion displays. */
  .px-v16-projectile-body>.px16-effect-cels,.px-v16-projectile-body>.px22-flight-wake,
  .px16-framed-impact>.px16-cels-impact,.px16-steam-formation,.px44-reaction-formation,

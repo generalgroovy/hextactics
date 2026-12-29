@@ -1,4 +1,5 @@
 import {Arcana} from './Arcana';
+import {IMPACT_ROWS,IMPACT_HOLDS} from '../../lib/impact-art';
 import {ReactionPulse} from './VolleyArt';
 import type {CSSProperties} from 'react';
 import type {Element} from '../../lib/game';
@@ -88,8 +89,7 @@ export function ElementClash({elements,name,color,delayMs,revealed}:{elements:El
   </g>;
 }
 
-/** Secondary cells remain quiet: their footprint gives range, while just one
- * central, six-cel impact supplies the spectacle. */
+/** Keep the perimeter quiet so a centred hit has a distinctive silhouette. */
 export function ElementWake({element}:{element:Element}) {
   return <g className={`px-v16-area-wake is-${element}`} data-area-wake={element} shapeRendering="crispEdges">
     {element==='water'?<path d="M-29 2h8v-6H21v6h8M-18 9h36M-13 1H1"/>:element==='earth'?<path d="M-26 8h8v-8h8v4H0v-8H9v-5h10v7h8M0 4v10"/>:element==='air'?<path d="M-29 8H8v-4h12V0H9M-19-6H9v-7h9"/>:element==='light'?<path d="M0-16V13M-24-1H24M-13-11v3h3M13 9V6h-3"/>:element==='dark'?<path d="M-24-7h8v-7H8v6h8v8h9v4h-9v10H-7V9h-8V1h-9ZM-6-2H4V5H-6Z"/>:<><path d="M-24 7v-9h5v-9M0 12V-8h5v-9M22 4v-9"/><path d="M-16-16h3M14-20h3"/></>}
@@ -98,7 +98,16 @@ export function ElementWake({element}:{element:Element}) {
 
 export function ElementImpact({element,ice=false,branch}:{element:Element;ice?:boolean;branch?:string}) {
   const kind=spellPresentation({element,branch}).kind,material=ice&&kind==='water'?'ice':kind;
-  return <g style={materialStyle(element)} data-element-family={element}><g className="px-v8-impact-art px16-framed-impact" data-impact-material={material}><ReactionPulse elements={[element]} delay={PHASE_MS.impact}/><SpellStrip material={material} burst/><EffectFrames frames={ELEMENT_EFFECT_FRAMES[material].impact} phase="impact" staticFrame={2}/></g></g>;
+  return <g style={materialStyle(element)} data-element-family={element}>
+    <g className="px-v8-impact-art px16-framed-impact" data-impact-material={material}>
+      {material===element?<svg className="hex-impact" aria-hidden="true" x={-38} y={-40} width="76" height="76" viewBox="0 0 32 32" overflow="hidden">
+        <image href="/art/hex-impact.png" width={32*IMPACT_HOLDS.length} height={32*IMPACT_ROWS.length} y={-32*IMPACT_ROWS.indexOf(element)}/>
+      </svg>:<>
+        <SpellStrip material={material} burst/>
+        <EffectFrames frames={ELEMENT_EFFECT_FRAMES[material].impact} phase="impact" staticFrame={2}/>
+      </>}
+    </g>
+  </g>;
 }
 
 /** A cooperative Link accents one victim. It has no footprint or terrain art. */

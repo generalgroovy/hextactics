@@ -209,6 +209,20 @@ test('real intercepted casts stop at their shared midpoint and show no phantom a
   assert.ok(render(before,after,'impact').includes('data-clash-revealed="true"'),'reduced motion sees the meeting only after its flight time');
 });
 
+test('a Tower Steam landing keeps both casts and replaces the two ingredient bursts with one result',()=>{
+  const {before,after}=exchange();
+  const state=Object.assign(after,{tower:{fixed:true}});
+  const html=renderToStaticMarkup(createElement(Board,{
+    state,previousState:before,frameEncounter:true,plan:{orders:[]},player:0,
+    selected:null,kind:'cast',onCell:()=>{},interactive:false,resolving:true,
+    playback:{active:true,phase:'impact',key:2},
+  }));
+  assert.equal(tags(html,'data-projectile-material').length,2);
+  assert.equal(tags(html,'data-impact-material').length,0);
+  assert.equal(tags(html,'data-mix').filter(tag=>attr(tag,'data-mix')==='steam').length,1);
+  assert.ok(html.includes('data-ink-material="steam"'));
+});
+
 test('large areas use one prominent material impact and quieter surrounding waves',()=>{
   const before=createSimGame();before.cells=before.cells.map(({q,r,well})=>({q,r,well,terrain:'plain',biome:'plain',height:0}));
   Object.assign(before.units[0],{q:0,r:0});

@@ -64,6 +64,20 @@ test('each advanced element has a distinct silhouette in its exact parent palett
   assert.equal(silhouettes.size,6);
 });
 
+test('base spells use one editor-authored strip per centre and keep Ice distinct',()=>{
+  const elements=['fire','water','air','earth','light','dark'] as const;
+  for(const [i,element] of elements.entries()){
+    const impact=renderToStaticMarkup(createElement(ElementImpact,{element}));
+    assert.ok(impact.includes('data-impact-material="'+element+'"'));
+    assert.equal(impact.match(/href="\/art\/hex-impact.png"/g)?.length,1);
+    assert.ok(impact.includes('y="'+(-32*i)+'"'));
+    assert.doesNotMatch(impact,/hex-bloom|px16-effect-cel|arcana.png/);
+  }
+  const ice=renderToStaticMarkup(createElement(ElementImpact,{element:'water',ice:true}));
+  assert.match(ice,/data-impact-material="ice"/);
+  assert.doesNotMatch(ice,/hex-impact.png/);
+});
+
 test('curved movement switches atlas facing at each real waypoint without altering the route',()=>{
   const before=tactics.createSimGame();
   before.cells.forEach(cell=>Object.assign(cell,{terrain:'plain',biome:'plain',height:0,well:false}));

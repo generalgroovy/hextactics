@@ -20,7 +20,22 @@
 
 /* Impact timing gates the footprint; complete drawings retain their contrast
    throughout the six-frame strike, bloom, break-up and residue sequence. */
-.px-board.px-combat-pacing-v16 .px-spell-impact{animation:px16-impact-window 1200ms var(--px-impact-delay,4800ms) steps(1,end) both}
+.px-board.px-combat-pacing-v16 .px-spell-impact{opacity:0;animation:px16-impact-window 1200ms var(--px-impact-delay,4200ms) steps(1,end) forwards}
+/* Pixel Forge holds of 60, 60, 70, 80, 80, 70, 60 and 60 ms.
+   The battle clock scrubs this sheet alongside the projectile and the actor. */
+.hex-impact{width:76px;height:76px;overflow:hidden;pointer-events:none}
+.hex-impact image{image-rendering:pixelated;transform-box:view-box;animation:hex-impact-strip 540ms steps(1,end) var(--px-impact-delay,4200ms) both}
+@keyframes hex-impact-strip{
+  0%{transform:translateX(0);opacity:1}
+  11.11111%{transform:translateX(-32px)}
+  22.22222%{transform:translateX(-64px)}
+  35.18519%{transform:translateX(-96px)}
+  50%{transform:translateX(-128px)}
+  64.81481%{transform:translateX(-160px)}
+  77.77778%{transform:translateX(-192px)}
+  88.88889%{transform:translateX(-224px)}
+  100%{transform:translateX(-224px);opacity:0}
+}
 .px-board.px-combat-pacing-v16 .px-v8-impact-art.px16-framed-impact{animation:none;opacity:1;transform:none}
 .px-board.px-combat-pacing-v16 .px-impact-fill{fill-opacity:.1}
 .px-board.px-combat-pacing-v16 .px-impact-edge{stroke-opacity:.34;stroke-width:1.4}
@@ -58,7 +73,7 @@
 .px-board.px-combat-pacing-v16 .is-living .px-v8-waterlines{animation:px16-water-highlights 4.6s var(--px-material-delay,0s) steps(1,end) infinite}
 .px-board.px-combat-pacing-v16 .px-v9-ice.is-living .px-v9-ice-gleam,.px-board.px-combat-pacing-v16 .px-v9-ice.is-living .px-v9-ice-star{animation:px16-ice-glint 5.3s var(--px-material-delay,0s) steps(1,end) infinite;transform:none}
 @keyframes px16-flight-head{0%{opacity:0;offset-distance:0%}3%,98%{opacity:1}100%{opacity:0;offset-distance:100%}}
-@keyframes px16-impact-window{0%{opacity:0}1%,99%{opacity:1}100%{opacity:0}}
+@keyframes px16-impact-window{0%{opacity:1}100%{opacity:0}}
 @keyframes px16-area-cels{0%{opacity:0}10%{opacity:.7}45%{opacity:.46}78%{opacity:.2}100%{opacity:0}}
 @keyframes px16-pressure-first{0%,16%{opacity:1}17%,100%{opacity:0}}
 @keyframes px16-pressure-second{0%,16%{opacity:0}17%,36%{opacity:.85}37%,100%{opacity:0}}
@@ -77,6 +92,11 @@
 .px-board.px-tactical-overview .px16-cels-surface>.px16-effect-cel{animation:none!important;opacity:0!important}
 .px-board.px-tactical-overview .px16-cels-surface>.px16-effect-cel.is-poster-cel{opacity:1!important}
 @media(prefers-reduced-motion:reduce){
+ /* Still art belongs only to impact. Removing the animation must never show
+    a hit before projectiles arrive or leave it under the results. */
+ .px-board.px-combat-pacing-v16:not([data-playback-phase=impact]) :is(.px-spell-impact,.px22-impact-contours,[data-mix]){visibility:hidden}
+ .px-board.px-combat-pacing-v16[data-playback-phase=impact] .px-spell-impact{opacity:1}
+ .px-board.px-combat-pacing-v16 .hex-impact image{animation:none!important;transform:translateX(-64px)!important}
  .px-board.px-combat-pacing-v16 .px16-effect-cel{animation:none!important;opacity:0!important}
  .px-board.px-combat-pacing-v16 .px16-effect-cel.is-poster-cel{opacity:1!important}
  .px-board.px-combat-pacing-v16 .px-v16-clash[data-clash-revealed=false]{visibility:hidden}
