@@ -32,7 +32,7 @@ export function MomentLine({moment}:{moment?:Moment}){
 }
 
 export type GuidedPlan={opening?:{stay?:import('../../lib/opening-choice').OpeningChoice;move?:import('../../lib/opening-choice').OpeningChoice};compare?:(action?:'move'|'stay')=>void;reopen:(part:'action'|'move')=>void;moveCost:number;actionCost:number;combine?:string;cueCost?:number;cue?:PlayCue;choose:(point:Point)=>void;moment?:Moment;counter?:CounterShot;cooperative:boolean;noTarget:boolean;focusName?:string;changes?:string;suggested?:boolean;life?:Record<string,import('../../lib/field-reading').LifeChange>;names?:Record<string,string>};
-export function TowerTurns(props:BattleCommandProps&{guide?:GuidedPlan}){
+export function TowerTurns(props:BattleCommandProps&{guide?:GuidedPlan&{hint?:import('react').ReactNode}}){
  const g=props.guide!;
  const {order,locked,disabled,spells,selectedSpellId,kind,unit}=props;
  const canMove=props.movement!==0&&!(props.decision?.step==='act'&&kind==='move');
@@ -78,6 +78,7 @@ export function TowerTurns(props:BattleCommandProps&{guide?:GuidedPlan}){
     {!locked&&<b>Edit</b>}
    </button>
   </div>}
+  {!done&&move&&g.hint}
   {!done&&move&&cue&&<button type="button" className="tc-example" data-cue="move" disabled={disabled} {...(opening?watch('move'):{})}
    onClick={()=>g.choose(cue.at)} aria-label={cue.label+' · '+previewCost+' · '+moveLine}>
    <StepIcon kind="move"/><div><strong>{cue.label}</strong><small>{moveLine}</small></div><b>{previewCost}</b>
@@ -93,6 +94,7 @@ export function TowerTurns(props:BattleCommandProps&{guide?:GuidedPlan}){
     <small>{ap&&<>{ap} AP<br/></>}{cost} {ink("Flux")}</small>
    </button>
   })}</div>}
+  {!done&&!move&&g.hint}
   {!done&&!move&&cue&&<button type="button" className="tc-example" data-cue={cue.kind} disabled={disabled}
    onClick={()=>g.choose(cue.at)} aria-label={cue.label+' · '+cue.why}>
    <StepIcon kind={cue.kind}/><div><strong>{pick&&cue.label.startsWith('Aim at ')?'Aim '+pick.spell.name+cue.label.slice(3):cue.label}</strong>{g.combine&&<small>{g.combine}</small>}</div>

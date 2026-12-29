@@ -1,0 +1,19 @@
+#battle :is(.tc-turn,.bc41-preview,.bc41-phase-caption) button.hx-hint{
+ display:inline-flex;align-items:center;justify-content:center;gap:8px;
+ min-width:0;max-width:100%;min-height:32px;padding:5px 10px;
+ font:600 14px/1.2 var(--readable);white-space:normal;
+ border:1px solid #47707f;background:#142f3e;color:#ceeaef;border-radius:4px;
+ cursor:pointer;box-shadow:none;
+ & b{color:#9df2dd}
+ &[data-level="2"]{width:auto;align-self:start;justify-self:start}
+ &:is(:hover,:focus-visible){outline:2px solid #ffdc7f;outline-offset:-1px}
+}
+#battle .bc41-preview button.hx-hint{margin-bottom:4px}
+#battle .bc41-phase-caption button.hx-guard-focus{
+ font:inherit;font-weight:700;color:#ffca9f;background:transparent;
+ border:0;border-bottom:1px dotted currentColor;padding:2px;box-shadow:none;cursor:pointer
+}
+#battle .bc41-phase-caption button.hx-guard-focus:is(:hover,:focus-visible){color:#fff3ca;outline:1px solid currentColor}
+#battle .hx-hint-settings>div{display:flex;align-items:center;justify-content:space-between;gap:10px}
+#battle .hx-hint-settings small{color:#c4deea;font:500 14px/1.3 var(--readable)}
+#battle .hx-hint-settings button{flex:none;padding:6px;border:1px solid #47707f;color:#9df2dd;background:#142f3e;border-radius:4px;cursor:pointer}

@@ -18,7 +18,7 @@ import '../app/components/highlands.css';
 import {PLAYABLE_CHAMPIONS} from '../lib/roster-v13.ts';
 import {TILE_STEP_X,surfacePoint,ELEVATION_STEP,TILE_HALF_HEIGHT} from '../lib/battlefield-geometry.ts';
 import {createSharedTowerBattle,sharedControlledActorIds} from '../lib/tower-shared-battle-v23.ts';
-import {towerChampion,towerRewardChoices,towerRoomChoices,createTowerRun,towerHeroStart,chooseTowerRoom,towerBattleConfig} from '../lib/tower-v23.ts';
+import {towerChampion,towerRewardChoices,towerRoomChoices,towerFloorRooms,createTowerRun,towerHeroStart,chooseTowerRoom,towerBattleConfig} from '../lib/tower-v23.ts';
 import {chooseAIPlan,previewField,resolveRound,createTowerBattle} from '../lib/tactics-v22.ts';
 
 const root=createRoot(document.getElementById('game'));
@@ -266,7 +266,60 @@ async function checkLead(){
  record('visible landing, isolated comparison, one edit, undo');
 }
 
+async function checkDiscovery(){
+ // The --check host isolates this profile from the player's saves.
+ const key='hex.tower.practice.v1';
+ const prior=localStorage.getItem(key);
+ const run={...createTowerRun('FIRE',towerHeroStart()),floor:4};
+ run.party.push(towerChampion('steezo','ally'));
+ const currentRoom=towerFloorRooms(run)[0];
+ const first=createTowerBattle(towerBattleConfig({...run,currentRoom,phase:'battle'}));
+ const cast={q:3,r:0},orders=[
+  {unitId:'hero',move:{q:-2,r:0},spellId:'water_jet',cast},
+  {unitId:'ally',move:{q:-2,r:1},spellId:'ember',cast}];
+ let writes=0,scene=0;
+ const draw=(battle=first,plan={orders:[]},previous)=>root.render(<><TowerBattle key={'lesson'+scene}
+  battle={battle} previous={previous} plan={plan} title="Floor 4" onExit={noop} onFinish={noop}
+  onChange={(...args)=>{writes++;draw(...args)}}/><Hints/></>);
+ try{
+  localStorage.removeItem(key);
+  for(let n=0;n<3;n++){
+   scene++;draw();await waitFor('.hx-guard-focus');await pause(290);
+   const button=get('[data-hint=pair]');
+   expect(get('[data-rival-guard="enemy-0"]')&&!get('[data-rival-guard="enemy-1"]'),'only the public defender gets a shield');
+   if(!n)expect(!button&&document.body.innerText.includes('Aim two elements'),'first example absent');
+   else expect(Number(button?.dataset.level)===n,'expected hint level '+n+' · '+localStorage.getItem(key));
+   await frame(['pair-first','pair-clue','pair-hint'][n]);
+   if(n===2){
+    button.click();await pause(220);
+    expect(document.body.innerText.includes('Aim two elements')&&writes===2,'hint changed plan');
+    get('.hx-guard-focus').click();await pause(260);
+    expect(writes===2,'rival focus changed the plan');
+    break;
+   }
+   draw(first,{orders});await pause(330);
+   const commit=await waitFor('.bc41-commit');
+   expect(!commit.disabled,'cannot resolve the pair');commit.click();
+   for(let i=0;i<60&&JSON.parse(localStorage.getItem(key)||'{}').scores?.pair!==n+1;i++)await pause(90);
+   expect(JSON.parse(localStorage.getItem(key)||'{}').scores?.pair===n+1,'pair credit missing '+localStorage.getItem(key));
+   expect(writes===n+1,'expected a single resolved turn');
+  }
+  get('.ff-menu summary').click();await pause(160);
+  get('[aria-label="Battle help and animation settings"]').click();
+  const select=await waitFor('[aria-label="Tactical hints"]');
+  select.value='always';select.dispatchEvent(new Event('change',{bubbles:true}));
+  await pause(210);
+  expect(JSON.parse(localStorage.getItem(key)).mode==='always','always mode unavailable');
+  get('.hx-hint-settings button').click();await pause(140);
+  expect(!Object.keys(JSON.parse(localStorage.getItem(key)).scores).length&&writes===2,'reset affected game');
+  record('pair on two resolved turns, example to clue to request, settings and reset without AP');
+ } finally {
+  if(prior===null)localStorage.removeItem(key);else localStorage.setItem(key,prior);
+ }
+}
+
 async function run(){
+ await checkDiscovery();
  await checkLead();
  await checkRidge();
  await tryChoices();
