@@ -28,7 +28,7 @@ test('A guarded target has a real two-caster answer. The other rival is still pr
  const preview=projectPlan(b,{orders,owned:['hero','ally'],revealed:[first]});
  const end=A.resolveRound(b,[{orders},enemy]);
  for(const final of [preview.after,end]){
-  const hit=final.lastResolution.find(e=>e.kind==='damage'&&e.unitId===first.unitId)!;
+  const hit:A.SimState['lastResolution'][number]=final.lastResolution.find(e=>e.kind==='damage'&&e.unitId===first.unitId)!;
   assert.equal(hit.amount,4);
   assert.equal(hit.breakdown?.sources.filter(s=>s.kind==='combo').length,1);
   assert.equal(A.getCell(final,3,0)?.terrain,'steam');
