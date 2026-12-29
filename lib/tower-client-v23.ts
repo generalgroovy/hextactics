@@ -5,9 +5,33 @@ export type TowerCredentials={code:string;token:string;seat:number};
 export type TowerResponse={room:TowerRoomSnapshot;code?:string;token?:string;seat?:number};
 export class TowerResponseError extends Error{readonly code:string;readonly status:number;constructor(message:string,code:string,status:number){super(message);this.code=code;this.status=status;}}
 export const TOWER_PENDING_ENTRY_KEY='hex-tower-coop-pending-v23';
-export function isCredentials(value:unknown):value is TowerCredentials{const input=value as TowerCredentials|null;return !!input&&typeof input.code==='string'&&/^[23456789ABCDEFGHJKLMNPQRSTUVWXYZ]{12}$/.test(input.code)&&typeof input.token==='string'&&/^[a-f0-9]{64}$/.test(input.token)&&Number.isInteger(input.seat)&&input.seat>=0&&input.seat<8;}
-export function isSnapshot(value:unknown):value is TowerRoomSnapshot{const input=value as TowerRoomSnapshot|null;return !!input&&input.protocolVersion===23&&typeof input.code==='string'&&Number.isSafeInteger(input.version)&&typeof input.runId==='string'&&typeof input.stepId==='string'&&Array.isArray(input.players)&&input.players.length>=2&&input.players.length<=8&&Number.isInteger(input.yourSeat)&&input.yourSeat>=0&&input.yourSeat<input.players.length;}
-async function response(reply:Response):Promise<TowerResponse>{let body:TowerResponse&{error?:string;code?:string};try{body=await reply.json()}catch{throw new TowerResponseError('The server response could not be read. Try again.','INVALID_RESPONSE',503);}if(!reply.ok)throw new TowerResponseError(body.error??'The climb could not be updated.',body.code??'SERVICE_UNAVAILABLE',reply.status);if(!isSnapshot(body.room))throw new TowerResponseError('Reload to use the current tower rules.','INVALID_RESPONSE',503);return body;}
+const roomCode=/^[23456789ABCDEFGHJKLMNPQRSTUVWXYZ]{12}$/;
+export function isCredentials(value:unknown,expectedCode?:string):value is TowerCredentials{
+ const input=value as TowerCredentials|null;
+ return !!input&&typeof input.code==='string'&&roomCode.test(input.code)
+  &&(expectedCode===undefined||input.code===expectedCode)
+  &&typeof input.token==='string'&&/^[a-f0-9]{64}$/.test(input.token)
+  &&Number.isInteger(input.seat)&&input.seat>=0&&input.seat<8;
+}
+export function isSnapshot(value:unknown):value is TowerRoomSnapshot{
+ const input=value as TowerRoomSnapshot|null;
+ return !!input&&input.protocolVersion===23&&typeof input.code==='string'&&roomCode.test(input.code)
+  &&Number.isSafeInteger(input.version)&&input.version>=0
+  &&typeof input.runId==='string'&&typeof input.stepId==='string'
+  &&Array.isArray(input.players)&&input.players.length>=2&&input.players.length<=8
+  &&Number.isInteger(input.yourSeat)&&input.yourSeat>=0&&input.yourSeat<input.players.length&&!!input.players[input.yourSeat];
+}
+async function response(reply:Response,code?:string):Promise<TowerResponse>{
+ let body:TowerResponse&{error?:string};
+ try{body=await reply.json()}catch{
+  throw new TowerResponseError('The server response could not be read. Try again.','INVALID_RESPONSE',reply.ok?503:reply.status);
+ }
+ if(!reply.ok)throw new TowerResponseError(body?.error??'The climb could not be updated.',body?.code??'SERVICE_UNAVAILABLE',reply.status);
+ if(!isSnapshot(body?.room)||code!==undefined&&code!==body.room.code
+  ||body.code!==undefined&&body.code!==body.room.code||body.seat!==undefined&&body.seat!==body.room.yourSeat)
+  throw new TowerResponseError('Reload to use the current tower rules.','INVALID_RESPONSE',503);
+ return body;
+}
 export type TowerTransientRetry={attempt:1|2;delayMs:number;status?:number};
 export type TowerTransportOptions={
  onRetry?:(retry:TowerTransientRetry)=>void;
@@ -58,13 +82,88 @@ export async function towerTransport(url:string|URL,init:RequestInit={},options:
 }
 const endpoint=(code:string,watch?:number)=>`/api/tower-v23/${encodeURIComponent(code)}${watch===undefined?'':`?watch=${watch}`}`;
 const headers=(token?:string)=>({'X-Confluence-Protocol':'23',...(token?{Authorization:`Bearer ${token}`}:{})});
-export async function enterTowerRoom(body:Record<string,unknown>):Promise<TowerResponse>{return response(await towerTransport('/api/tower-v23',{method:'POST',headers:{...headers(),'Content-Type':'application/json'},body:JSON.stringify(body)}));}
+// One deadline covers headers, retries, backoff and the response stream. A lost
+// acknowledgement must release both the poller and the ordered write queue.
+async function roomRequest(url:string,init:RequestInit,code?:string,view?:TowerRoomSnapshot):Promise<TowerResponse>{
+ const caller=init.signal,controller=new AbortController();
+ const cancel=()=>controller.abort(caller?.reason);
+ if(caller?.aborted)cancel();
+ else caller?.addEventListener('abort',cancel,{once:true});
+ const timeout=new TowerResponseError('Connection timed out. Retry to check the same request.','TIMEOUT',504);
+ const timer=setTimeout(()=>controller.abort(timeout),init.method==='POST'?30000:12000);
+ try{
+  const reply=await towerTransport(url,{...init,signal:controller.signal});
+  const result=reply.status===304&&view?{room:view}:await response(reply,code);
+  controller.signal.throwIfAborted();
+  return result;
+ }catch(error){
+  if(controller.signal.aborted)throw controller.signal.reason;
+  throw error;
+ }finally{
+  clearTimeout(timer);
+  caller?.removeEventListener('abort',cancel);
+ }
+}
+export async function enterTowerRoom(body:Record<string,unknown>):Promise<TowerResponse>{
+ const code=body.action==='join'&&typeof body.code==='string'?body.code.trim().toUpperCase():undefined;
+ return roomRequest('/api/tower-v23',{method:'POST',headers:{...headers(),'Content-Type':'application/json'},body:JSON.stringify(body)},code);
+}
 export async function fetchTowerRoom(code:string,token:string,watch?:number,signal?:AbortSignal,previous?:TowerRoomSnapshot):Promise<TowerResponse>{
  const view=previous?.code===code&&previous.watch?.seat===watch?previous:undefined;
- const reply=await towerTransport(endpoint(code,watch),{headers:{...headers(token),...(view?{'X-Tower-View':towerViewStamp(view)}:{})},cache:'no-store',signal});
- return reply.status===304&&view?{room:view}:response(reply);
+ return roomRequest(endpoint(code,watch),{headers:{...headers(token),...(view?{'X-Tower-View':towerViewStamp(view)}:{})},cache:'no-store',signal},code,view);
 }
-export async function requestTowerAction(code:string,token:string,body:Record<string,unknown>,watch?:number):Promise<TowerResponse>{return response(await towerTransport(endpoint(code,watch),{method:'POST',headers:{...headers(token),'Content-Type':'application/json'},body:JSON.stringify(body)}));}
+export async function requestTowerAction(code:string,token:string,body:Record<string,unknown>,watch?:number):Promise<TowerResponse>{
+ return roomRequest(endpoint(code,watch),{method:'POST',headers:{...headers(token),'Content-Type':'application/json'},body:JSON.stringify(body)},code);
+}
+
+/** Snapshot freshness and local edit acknowledgement are independent. If a
+ * poll overtook the final draft reply, adopt the newest own-seat plan now.
+ * The next poll can return 304, with no new object to trigger a rebase. */
+export function reconcileTowerSnapshot(
+ current:TowerRoomSnapshot|null,incoming:TowerRoomSnapshot,
+ local:{dirty:boolean;revision:number;ackRevision?:number},
+){
+ const room=current&&current.code===incoming.code&&current.version>incoming.version?current:incoming;
+ const changed=!current||current.runId!==room.runId||current.stepId!==room.stepId;
+ const acknowledged=local.ackRevision===local.revision;
+ const adopt=changed||(local.dirty?acknowledged:room!==current);
+ return {room,changed,acknowledged,plan:adopt?(room.session?.plan??{orders:[]}):undefined};
+}
+
+type TowerWrite=()=>Promise<boolean|'retry'>;
+/** Drafts can queue without freezing the board. A deliberate action such as
+ * Ready locks editing immediately, even while a previous draft is in flight.
+ * A manual retry runs the original task, including its identity and guards. */
+export function createTowerWriter(onBusy:(busy:boolean)=>void){
+ let tail=Promise.resolve(),generation=0,busy=false,pending:TowerWrite|undefined;
+ function submit(write:TowerWrite,draft=false):Promise<boolean>{
+  if(!draft&&busy)return Promise.resolve(false);
+  const active=generation;
+  if(!draft){pending=undefined;busy=true;onBusy(true);}
+  const send=async()=>{
+   if(active!==generation)return false;
+   try{
+    const outcome=await write();
+    if(active!==generation)return false;
+    if(!draft&&outcome==='retry')pending=write;
+    return outcome===true;
+   }finally{
+    if(!draft&&active===generation){busy=false;onBusy(false);}
+   }
+  };
+  const result=tail.then(send);
+  tail=result.then(()=>{},()=>{});
+  return result;
+ }
+ return {
+  submit,
+  get busy(){return busy;},
+  retry:()=>pending?submit(pending):undefined,
+  discardRetry:()=>{pending=undefined;},
+  // An old room must neither delay nor unlock a new room's writes.
+  reset(){generation++;tail=Promise.resolve();pending=undefined;busy=false;onBusy(false);},
+ };
+}
 export function prepareTowerEntry(fingerprint:string,newToken:()=>string,local:CampaignStorage,session:CampaignStorage):string{let token:string|undefined;try{const saved=JSON.parse(readCampaignStorage(TOWER_PENDING_ENTRY_KEY,local,session)??'null');if(saved?.fingerprint===fingerprint&&typeof saved.token==='string'&&/^[a-f0-9]{64}$/.test(saved.token))token=saved.token;}catch{}token??=newToken();writeCampaignStorage(TOWER_PENDING_ENTRY_KEY,JSON.stringify({fingerprint,token}),local,session);return token;}
 export function acknowledgeTowerEntry(local:CampaignStorage,session:CampaignStorage):void{writeCampaignStorage(TOWER_PENDING_ENTRY_KEY,'null',local,session);}
 export function preservesTowerEditor(previous:TowerRoomSnapshot|null,next:TowerRoomSnapshot):boolean{return !!previous&&previous.code===next.code&&previous.runId===next.runId&&previous.session?.run.phase==='route'&&next.session?.run.phase==='route'&&previous.session.run.floor===next.session.run.floor;}

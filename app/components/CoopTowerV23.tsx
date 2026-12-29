@@ -12,7 +12,7 @@ import type {TowerRoomSnapshot,TowerPlayerSummary} from '../../lib/tower-rooms-v
 import {TowerSupplies} from './TowerSuppliesV45';
 import {carryTowerSupplies} from '../../lib/tower-supplies-v45';
 import {towerHeroStart,founderFrom,isHeroClimb,towerRoomChoices,towerRewardChoices,towerReplaceableActors,type TowerHeroStart,type TowerStart,type TowerActor,type TowerReward} from '../../lib/tower-v23';
-import {fetchTowerRoom,requestTowerAction,enterTowerRoom,TowerResponseError,isCredentials,prepareTowerEntry,acknowledgeTowerEntry} from '../../lib/tower-client-v23';
+import {fetchTowerRoom,requestTowerAction,enterTowerRoom,TowerResponseError,isCredentials,prepareTowerEntry,acknowledgeTowerEntry,createTowerWriter,preservesTowerEditor,reconcileTowerSnapshot} from '../../lib/tower-client-v23';
 import {readCampaignStorage,writeCampaignStorage} from '../../lib/campaign-storage-v20';
 import {affinityTotal,getChampion} from '../../lib/roster-v13';
 import {getCreature} from '../../lib/campaign-creatures-v20';
@@ -22,6 +22,7 @@ import {FinishTrail,ReplacementDetails,TowerDialog,TowerRoomChoices,TowerRewardC
 import TowerCharacterBuilder from './TowerCharacterBuilderV23';
 import TowerHero,{ClimbHint} from './TowerHero';
 import TowerMode from './TowerModeV41';
+import {linkedSeed} from '../../lib/tower-seed';
 import TowerBattle from './TowerBattleV23';
 import TowerRouteChoices from './TowerRouteMap';
 import TowerPartyRoute from './TowerPartyRouteV43';
@@ -86,27 +87,39 @@ export default function CoopTowerV23(){
  const [customize,setCustomize]=useState(false);
  const [formMode,setFormMode]=useState<'create'|'join'>('create'),[name,setName]=useState(''),[seed,setSeed]=useState(''),[code,setCode]=useState(''),[capacity,setCapacity]=useState(8),[start,setStart]=useState<TowerHeroStart>(()=>towerHeroStart());
  const [watchSeat,setWatchSeat]=useState<number|null>(null),[battleOpen,setBattleOpen]=useState(true),[plan,setPlan]=useState<TeamPlan>(EMPTY),[lobbyEdit,setLobbyEdit]=useState(false),[rules,setRules]=useState(false),[retireOpen,setRetireOpen]=useState(false),[editActor,setEditActor]=useState<string|null>(null),[editBuild,setEditBuild]=useState(false),[inspect,setInspect]=useState<TowerActor|null>(null),[replacement,setReplacement]=useState<TowerReward|null>(null),[initialSpell,setInitialSpell]=useState<string|undefined>();
- const authRef=useRef<Credentials|null>(null),roomRef=useRef<TowerRoomSnapshot|null>(null),watchRef=useRef<number|null>(null),planRef=useRef<TeamPlan>(EMPTY),revision=useRef(0),dirty=useRef(false),draftTimer=useRef<ReturnType<typeof setTimeout>|null>(null),chain=useRef(Promise.resolve()),mounted=useRef(true),refreshRef=useRef<()=>void>(()=>{}),pending=useRef<{body:Record<string,unknown>;auth:Credentials}|null>(null);
+ const authRef=useRef<Credentials|null>(null),roomRef=useRef<TowerRoomSnapshot|null>(null),watchRef=useRef<number|null>(null),planRef=useRef<TeamPlan>(EMPTY),revision=useRef(0),dirty=useRef(false),draftTimer=useRef<ReturnType<typeof setTimeout>|null>(null),mounted=useRef(true),refreshRef=useRef<()=>void>(()=>{});
+ const [writer]=useState(()=>createTowerWriter(setBusy));
  const seat=auth?.seat??0,run=room?.session?.run,battle=room?.session?.battle,ownPlayer=room?.players.find(player=>player?.seat===seat),watchPlayer=room?.players.find(player=>player?.seat===watchSeat),watch=watchSeat!==null&&room?.watch?.seat===watchSeat?room.watch:null;
  const gathering=room?.gathering,shared=room?.sharedBattle;
  const requiredSeats=shared?.seats.filter(owner=>room?.players[owner]?.phase!=='retired'&&battle?.units.some(unit=>unit.owner===0&&unit.hp>0&&battle.tower.controllers?.[unit.id]===owner))??[];
  const watching=watchSeat!==null,terminal=ownPlayer?.phase==='lost'||ownPlayer?.phase==='won'||ownPlayer?.phase==='retired';
  function accept(next:TowerRoomSnapshot,ackRevision?:number){
   const activeAuth=authRef.current;if(!activeAuth||next.code!==activeAuth.code||next.yourSeat!==activeAuth.seat)return;
-  if(ackRevision===revision.current){dirty.current=false;failedDraft.current=null;setSending(false)}
-  const old=roomRef.current;if(next===old||old&&old.code===next.code&&next.version<old.version){setConnected(true);return;}
-  const changed=!old||old.runId!==next.runId||old.stepId!==next.stepId;
-  roomRef.current=next;setRoom(next);setConnected(true);
-  if(changed||!dirty.current){const updated=next.session?.plan??EMPTY;planRef.current=updated;setPlan(updated);dirty.current=false;}
-  if(changed){failedDraft.current=null;setSending(false);revision.current++;if(draftTimer.current)clearTimeout(draftTimer.current);const sameEditor=old?.runId===next.runId&&old.session?.run.phase==='route'&&next.session?.run.phase==='route'&&old.session.run.floor===next.session.run.floor;if(!sameEditor){setEditActor(null);setEditBuild(false);setInspect(null);setInitialSpell(undefined);}if(next.session?.run.phase==='battle')setBattleOpen(true);}
+  const old=roomRef.current;
+  const update=reconcileTowerSnapshot(old,next,{dirty:dirty.current,revision:revision.current,ackRevision});
+  if(update.acknowledged){failedDraft.current=null;setSending(false)}
+  if(update.plan){planRef.current=update.plan;setPlan(update.plan);dirty.current=false;}
+  setConnected(true);
+  if(update.room===old)return;
+  roomRef.current=next;setRoom(next);
+  const changed=update.changed;
+  if(changed){
+   failedDraft.current=null;writer.discardRetry();setSending(false);setError('');revision.current++;
+   if(draftTimer.current)clearTimeout(draftTimer.current);
+   if(!preservesTowerEditor(old,next)){setEditActor(null);setEditBuild(false);setInspect(null);setInitialSpell(undefined);setReplacement(null);}
+   if(next.session?.run.phase==='battle')setBattleOpen(true);
+  }
   if(old&&next.sharedFloor>old.sharedFloor&&next.session&&(!isHeroClimb(next.session.run)||next.sharedFloor>3)){const additions=next.session.run.learnedSpells.filter(id=>!old.session?.run.learnedSpells.includes(id));if(additions.length)setNotice(`Shared at the stairs: ${towerLearningNotice(next.session.run,old.session?.run.learnedSpells??[])}`);}
  }
- function remember(next:Credentials){failedDraft.current=null;setSending(false);authRef.current=next;setAuth(next);pending.current=null;if(!write(PREFIX+next.code,JSON.stringify(next))||!write(LAST,next.code))setNotice('Keep this tab open: this browser could not save your seat key.');}
+ function remember(next:Credentials){failedDraft.current=null;setSending(false);authRef.current=next;setAuth(next);writer.discardRetry();if(!write(PREFIX+next.code,JSON.stringify(next))||!write(LAST,next.code))setNotice('Keep this tab open: this browser could not save your seat key.');}
  useEffect(()=>{
-  mounted.current=true;setSeed(`TOWER-${Math.random().toString(36).slice(2,8).toUpperCase()}`);setName(read(NAME)??'');
-  const entry=towerEntryFromUrl(location.search,read(LAST)??'');
+  mounted.current=true;setName(read(NAME)??'');
+  let linked:string|undefined;
+  try{linked=linkedSeed(location.search)}catch(problem){setError((problem as Error).message)}
+  setSeed(linked??`TOWER-${Math.random().toString(36).slice(2,8).toUpperCase()}`);
+  const entry=towerEntryFromUrl(location.search,linked?'':read(LAST)??'');
   if(entry.join){setCode(entry.code);switchMode('join');}
-  const raw=entry.resumeCode?read(PREFIX+entry.resumeCode):null;if(raw)try{const saved=JSON.parse(raw);if(isCredentials(saved))remember(saved);else setError('This saved seat key could not be read. It has been left untouched.');}catch{setError('This saved seat key could not be read. It has been left untouched.');}
+  const raw=entry.resumeCode?read(PREFIX+entry.resumeCode):null;if(raw)try{const saved=JSON.parse(raw);if(isCredentials(saved,entry.resumeCode!))remember(saved);else setError('This saved seat key could not be read. It has been left untouched.');}catch{setError('This saved seat key could not be read. It has been left untouched.');}
   setLoaded(true);return ()=>{mounted.current=false;if(draftTimer.current)clearTimeout(draftTimer.current)};
  },[]);
  useEffect(()=>{
@@ -116,49 +129,70 @@ export default function CoopTowerV23(){
     const interval=document.hidden?4500:roomRef.current?.gathering?500:live?(roomRef.current?.sharedBattle?.seats.length??0)>5?500:375:1150;
     timer=setTimeout(refresh,again?0:Math.min(15000,interval*2**Math.min(failures,4)));
   }}};
-  refreshRef.current=()=>{void refresh()};void refresh();const focus=()=>void refresh();window.addEventListener('focus',focus);return ()=>{cancelled=true;abort.abort();if(timer)clearTimeout(timer);window.removeEventListener('focus',focus)};
+  refreshRef.current=()=>{void refresh()};void refresh();
+  const wake=()=>{if(!document.hidden)void refresh()};
+  window.addEventListener('focus',wake);
+  window.addEventListener('online',wake);
+  document.addEventListener('visibilitychange',wake);
+  return ()=>{
+   cancelled=true;abort.abort();if(timer)clearTimeout(timer);
+   window.removeEventListener('focus',wake);
+   window.removeEventListener('online',wake);
+   document.removeEventListener('visibilitychange',wake);
+  };
  },[auth?.code,auth?.token]);
  function selectWatch(next:number|null){watchRef.current=next;setWatchSeat(next);setBattleOpen(true);setInspect(null);setEditActor(null);refreshRef.current();}
  function queue(action:Record<string,unknown>,isDraft=false,ackRevision?:number):Promise<boolean>{
   const activeRoom=roomRef.current,activeAuth=authRef.current;if(!activeRoom||!activeAuth)return Promise.resolve(false);
-  const body={...action,runId:activeRoom.runId,stepId:activeRoom.stepId,requestId:crypto.randomUUID()};
-  const stillHere=()=>authRef.current?.code===activeAuth.code&&authRef.current.token===activeAuth.token&&roomRef.current?.runId===body.runId;
-  const currentDraft=()=>stillHere()&&dirty.current&&ackRevision===revision.current&&body.stepId===roomRef.current?.stepId&&!roomRef.current?.sharedBattle?.ownReady;
+  const body=structuredClone({...action,runId:activeRoom.runId,stepId:activeRoom.stepId,requestId:crypto.randomUUID()});
+  const stillHere=()=>mounted.current&&authRef.current===activeAuth&&roomRef.current?.runId===body.runId;
+  const currentStep=()=>stillHere()&&body.stepId===roomRef.current?.stepId
+   &&(ackRevision===undefined||ackRevision===revision.current)
+   &&(!isDraft||dirty.current&&!roomRef.current?.sharedBattle?.ownReady);
   // A retry reuses this exact request, including its idempotency key.
   // A replacement plan or a changed seat/round invalidates it.
   const resume=()=>{
-   if(!currentDraft())return;
-   const pendingDraft=chain.current.then(execute,execute);
-   chain.current=pendingDraft.then(()=>{});
+   if(!currentStep())return;
+   void writer.submit(execute,true);
   };
-  const execute=async():Promise<boolean>=>{
-   if(!stillHere()||isDraft&&!currentDraft())return false;
-   if(!isDraft)setBusy(true);
+  const execute=async():Promise<boolean|'retry'>=>{
+   if(!currentStep())return false;
    try{
     const result=await requestTowerAction(activeAuth.code,activeAuth.token,body,watchRef.current??undefined);
-    if(!mounted.current||!stillHere())return false;
+    if(!stillHere())return false;
     accept(result.room,ackRevision);
-    if(pending.current?.body.requestId===body.requestId)pending.current=null;
     setError('');return true;
    }catch(problem){
-    if(!mounted.current||!stillHere()||isDraft&&!currentDraft())return false;
+    if(!currentStep())return false;
     const known=problem instanceof TowerResponseError;
     if(known&&problem.code==='SCOUT_SHARED'){refreshRef.current();setNotice('Ally scouted first. Your scout is still ready.');return false}
     if(known&&problem.code==='SCOUT_UPDATED'){refreshRef.current();setNotice('New team report. Your scout is still ready.');return false}
-    if(!known||problem.status>=500||problem.status===429){
+    const retriable=!known||problem.status>=500||problem.status===429;
+    if(retriable){
      setConnected(false);
      if(isDraft)failedDraft.current=resume;
-     else pending.current={body,auth:activeAuth};
     }else if(isDraft)setSending(false);
     if(!isDraft||known&&!['STALE_STEP','NOT_PLANNING'].includes(problem.code))setError(problem instanceof Error?problem.message:'The connection was interrupted. Your draft is kept.');
     if(known&&['STALE_STEP','NOT_PLANNING','PLAN_LOCKED'].includes(problem.code))refreshRef.current();
-    return false;
-   }finally{if(mounted.current&&!isDraft)setBusy(false)}
+    return retriable&&!isDraft?'retry':false;
+   }
   };
-  const next=chain.current.then(execute,execute);chain.current=next.then(()=>{});return next;
+  return writer.submit(execute,isDraft);
  }
- async function retry(){if(!authRef.current){await enter();return}const request=pending.current;if(!request){refreshRef.current();return}setBusy(true);try{const result=await requestTowerAction(request.auth.code,request.auth.token,request.body,watchRef.current??undefined);pending.current=null;accept(result.room);setError('')}catch(problem){setError(problem instanceof Error?problem.message:'The request could not be retried.')}finally{setBusy(false)}}
- function changePlan(next:TeamPlan){if(watching||busy||!connected||terminal||shared?.ownReady)return;failedDraft.current=null;setSending(true);planRef.current=next;setPlan(next);dirty.current=true;const currentRevision=++revision.current;if(draftTimer.current)clearTimeout(draftTimer.current);draftTimer.current=setTimeout(()=>{void queue({action:'draft',plan:next},true,currentRevision)},90)}
+ async function retry(){
+  if(!authRef.current){await enter();return}
+  const resend=writer.retry();
+  if(resend)await resend;
+  else{setError('');refreshRef.current();}
+ }
+ function changePlan(next:TeamPlan){
+  if(watching||writer.busy||!connected||terminal||shared?.ownReady)return;
+  writer.discardRetry();failedDraft.current=null;setSending(true);
+  planRef.current=next;setPlan(next);dirty.current=true;
+  const currentRevision=++revision.current;
+  if(draftTimer.current)clearTimeout(draftTimer.current);
+  draftTimer.current=setTimeout(()=>{void queue({action:'draft',plan:next},true,currentRevision)},90);
+ }
  async function resolve(){failedDraft.current=null;if(draftTimer.current)clearTimeout(draftTimer.current);await queue({action:'resolve',plan:planRef.current},false,revision.current)}
  // A fresh invitation pairs Ember with the host's Water Jet. Switching
  // tabs must never erase a champion or loadout chosen by the player.
@@ -170,12 +204,21 @@ export default function CoopTowerV23(){
  async function enter(){
   if(busy)return;setBusy(true);setError('');
   const playerName=name.trim()||(formMode==='join'?'Guest':'Host');
-  if(formMode==='join')try{const saved=JSON.parse(read(PREFIX+normalizeTowerInvite(code))??'null');if(isCredentials(saved)){roomRef.current=null;setRoom(null);setConnected(false);remember(saved);setBusy(false);return}}catch{}
+  if(formMode==='join')try{
+   const invited=normalizeTowerInvite(code),saved=JSON.parse(read(PREFIX+invited)??'null');
+   if(isCredentials(saved,invited)){roomRef.current=null;setRoom(null);setConnected(false);remember(saved);setBusy(false);return}
+  }catch{}
   const form={action:formMode,name:playerName,starter:start,...(formMode==='create'?{seed,capacity}:{code:normalizeTowerInvite(code)})};let token:string;
   try{token=prepareTowerEntry(JSON.stringify(form),newSecret,localStorage,sessionStorage)}catch{token=newSecret()}
   try{const result=await enterTowerRoom({...form,clientToken:token});remember({code:result.room.code,token,seat:result.room.yourSeat});try{acknowledgeTowerEntry(localStorage,sessionStorage)}catch{}roomRef.current=null;accept(result.room);write(NAME,playerName)}catch(problem){setError(problem instanceof Error?problem.message:'The climb could not be opened. Retry to recover the same seat.')}finally{setBusy(false)}
  }
- function leave(){failedDraft.current=null;setSending(false);if(draftTimer.current)clearTimeout(draftTimer.current);pending.current=null;authRef.current=null;roomRef.current=null;watchRef.current=null;setAuth(null);setRoom(null);setWatchSeat(null);setConnected(false);setError('');setNotice('Your seat is saved. Reopen its code in this browser to resume.');}
+ function leave(){
+  failedDraft.current=null;setSending(false);if(draftTimer.current)clearTimeout(draftTimer.current);
+  writer.reset();authRef.current=null;roomRef.current=null;watchRef.current=null;
+  setAuth(null);setRoom(null);setWatchSeat(null);setConnected(false);setError('');
+  setLobbyEdit(false);setEditActor(null);setInspect(null);setReplacement(null);setRetireOpen(false);
+  setNotice('Your seat is saved. Reopen its code in this browser to resume.');
+ }
  async function copyInvite(){if(!room)return;const url=location.origin+'/tower?play=friends&code='+room.code;try{if(navigator.share){await navigator.share({title:'Join my HEX Tactics Tower climb',text:'Pick a squad and join my climb.',url});setNotice('Invitation shared.');return;}await navigator.clipboard.writeText(url);setNotice('Invite link copied.')}catch(problem){if(problem instanceof Error&&problem.name==='AbortError')return;try{await navigator.clipboard.writeText(url);setNotice('Invite link copied.')}catch{setNotice('Invite link: '+url)}}}
  async function chooseReward(reward:TowerReward,replaceActorId?:string,recipientActorId?:string,swapSpellId?:string){
   if(reward.kind==='recruit'&&run?.party.length===3&&!replaceActorId){setReplacement(reward);return}
