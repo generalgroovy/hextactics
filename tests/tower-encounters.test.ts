@@ -46,10 +46,11 @@ test('the opening lessons and already saved rooms retain their original deployme
   }
 });
 
-test('seeded openings fit the provinces, preserve the spring and leave all routes connected', () => {
+test('legacy seeded openings fit the provinces, preserve the spring and leave all routes connected', () => {
   const names = new Set<string>(), motifs = new Set<string>();
   for (let i = 0; i < 6; i++) {
     const run = T.createTowerRun('DOOR' + i, T.towerHeroStart());
+    delete run.drafts; // previous generation without dual-source layouts
     for (const floor of [4, 5, 7, 8, 9]) for (const room of T.towerFloorRooms({ ...run, floor })) {
       if (!room.enemies.length) continue;
       const config = T.towerBattleConfig({ ...run, floor, phase: 'battle', currentRoom: room });
@@ -73,6 +74,34 @@ test('seeded openings fit the provinces, preserve the spring and leave all route
   }
   assert.equal(names.size, 8);
   assert.equal(motifs.size, 3);
+});
+
+test('new routes offer two sources or walls and Water, and leave the opening and old rooms untouched',()=>{
+ const names=new Set<string>();
+ for(let i=0;i<6;i++)for(const floor of [4,5,7,8,9]){
+  const run={...T.createTowerRun('DOOR'+i,T.towerHeroStart()),floor};
+  for(const room of T.towerFloorRooms(run)){
+   if(!room.enemies.length)continue;
+   const config=T.towerBattleConfig({...run,phase:'battle',currentRoom:room});
+   const cue=towerEncounter(config)!;
+   const expected={sluice:['wall','water'],banks:['earth','water'],kiln:['dark','fire'],dawn:['air','light']}[cue.id];
+   if(floor===4)assert.ok(!config.routes&&!expected);
+   if(!expected)continue;
+   names.add(cue.id);
+   const old=T.towerBattleConfig({...run,phase:'battle',drafts:undefined,currentRoom:room});
+   assert.ok(!old.routes&&towerEncounter(old)?.id!==cue.id);
+   const cells=A.createTowerBattle(config).cells;
+   const fields=cells.filter(marked);
+   assert.equal(fields.length,cue.id==='sluice'?4:6);
+   assert.deepEqual(new Set(fields.map(c=>c.barrier?'wall':c.terrain)),new Set(expected));
+   for(const c of fields){
+    assert.ok(!c.well&&c.biome==='plain'&&(c.barrier||c.ttl)===2);
+    assert.ok(fields.some(d=>d.q===-c.q&&d.r===-c.r&&d.terrain===c.terrain));
+   }
+   checkConnected(cells);
+  }
+ }
+ assert.deepEqual([...names].sort(),['banks','dawn','kiln','sluice']);
 });
 
 test('the same door deploys the same terrain and enemies from solo up to 24 allied fighters', () => {

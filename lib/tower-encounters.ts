@@ -28,9 +28,9 @@ export function publicGuard(game: SimState): Order | undefined {
     return {unitId:lead.id, guard:true};
 }
 
-type Room = Pick<TowerBattleConfig, 'mapId' | 'training' | 'environment' | 'variation'>;
+type Room = Pick<TowerBattleConfig, 'mapId' | 'training' | 'environment' | 'variation' | 'routes'>;
 type Cue = { id: string; name: string; hint: string };
-type Layout = Cue & { anchors: readonly (readonly [number, number])[]; element?: Element };
+type Layout = Cue & { anchors: readonly (readonly [number, number])[]; element?: Element; flank?: Element };
 
 // Each anchor has a counterpart across the central spring. The three motifs
 // leave different routes open. In a grove the sheltered passage runs one row
@@ -42,6 +42,18 @@ function layout(room: Room): Layout | undefined {
   let seed = 2166136261;
   for (const char of room.mapId) seed = Math.imul(seed ^ char.charCodeAt(0), 16777619);
   const flank = Boolean(seed & 0x10000);
+  // Later doors sometimes offer two different sources. The outer pair
+  // trades the usual surface for a second route through the same map.
+  // Keep the 2-turn window and the same number of obstacles.
+  if(room.routes && (seed & 0x20000)){
+    const anchors=[[-2,1],[-1,0],gate] as const;
+    switch(room.environment){
+      case 'plain': return {id:'sluice',name:'Sluice gate',hint:'Bend through Water to shoot around the walls.',anchors:[[-2,1],flank?gate:[-1,0]],flank:'water'};
+      case 'flooded': return {id:'banks',name:'Clay banks',hint:'Carry Earth into the flood to stop a push.',anchors,element:'water',flank:'earth'};
+      case 'embers': return {id:'kiln',name:'Smokehouse',hint:'Mix Dark and Fire to punish a moving rival.',anchors,element:'fire',flank:'dark'};
+      case 'draft': return {id:'dawn',name:'Dawn pass',hint:'Mix Light and Air for a longer shot next turn.',anchors:[gate,[-1,0],[-2,1]],element:'air',flank:'light'};
+    }
+  }
   switch (room.environment) {
     case 'plain':
       return flank
@@ -85,8 +97,9 @@ export function paintEncounter(
     if (!tile || tile.well || tile.biome !== 'plain' || tile.ttl || tile.barrier || reserved.has(tile.q + ',' + tile.r)) return false;
     targets.push(tile);
   }
-  for (const tile of targets) {
-    if (stamp.element) Object.assign(tile, field(tile, [stamp.element]));
+  for (const [index,tile] of targets.entries()) {
+    const element = stamp.flank && index<2 ? stamp.flank : stamp.element;
+    if (element) Object.assign(tile, field(tile, [element]));
     else {
       tile.barrier = 2;
       reserved.add(tile.q + ',' + tile.r);

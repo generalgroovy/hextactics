@@ -3,7 +3,7 @@ import {crowdTip,crowded,usesFormation,healTip} from './tower-company.ts';
 import {guardCover} from './tower-reactions.ts';
 import {threatensAlly} from './combat-ai-v16.ts';
 import {lifeChanges} from './field-reading.ts';
-import {traceTurn,type TurnActor,type Contact} from './turn-trace.ts';
+import {traceTurn,involvedIn,type TurnActor,type Contact} from './turn-trace.ts';
 import {fieldClock} from './turn-counterplay.ts';
 import {fieldNote} from './board-ink.ts';
 import {formatTile} from './board-labels-v17.ts';
@@ -55,7 +55,7 @@ export function projectPlan(state:SimState,input:PlanOptions){
   const otherHeal=formation&&a.spell?.heal&&a.kind==='cast'&&!a.meeting&&restored&&restored.amounts.some(x=>x.heal&&x.from&&x.from!==a.id&&actors.some(c=>c.id===x.from&&c.spell?.name===x.name))
    &&!restored.amounts.some(x=>x.heal&&x.from===a.id);
   const warning=move&&!same(order!.move!,a.release)?'Move blocked':a.kind==='fizzle'?a.spell?'Cast fails':'Out of reach':a.crowded?'Crowded':muted?'Effects only':otherHeal?'Heal covered':undefined;
-  const help=[a.label!==a.name?a.name:undefined,move?'Move '+move:undefined,action+(a.destination?' · '+a.destination:''),
+  const help=[a.label!==a.name?a.name:undefined,move?'Move '+move:undefined,action+(a.destination?' · '+a.destination:''),a.bendNote,
    a.crowded?crowdTip:otherHeal?healTip:muted?'Only the two strongest opposing spells damage '+muted.name+'. Other effects still apply.':warning,a.meeting?'Shots stop at contact':undefined,cover.length?'Protects '+cover.join(', '):undefined].filter(Boolean).join(' · ');
   return {actor:a,ready:ready(a.id),trial:a.id===input.trial,action,destination:a.destination??move,warning,help,cover};
  });
@@ -89,7 +89,7 @@ export function projectPlan(state:SimState,input:PlanOptions){
   }
  }
  const rays=actors.flatMap(a=>a.side==='foe'&&a.stop&&!same(a.stop,a.release)
-   ?[{from:a.release,to:a.stop,aid:!!a.spell&&!threatensAlly(a.spell)}]:[]);
+   ?[{from:a.release,to:a.stop,...(a.via?{via:a.via,flightFraction:a.flightFraction}:{}),aid:!!a.spell&&!threatensAlly(a.spell)}]:[]);
  const steps=actors.flatMap(a=>a.side==='foe'&&!same(a.origin,a.release)?[{from:a.origin,to:a.release}]:[]);
  const uncertain=!!input.partial||known.length!==enemies.length;
  return {after,byCell,trace,cards,pressed,orders,life,covered,positioned,marks,rays,steps,uncertain,trial:input.trial};
@@ -101,19 +101,19 @@ export function focusPlan(view:PlanView,selected:string|null,follow?:string,mix?
  const byId=(id?:string|null)=>actors.find(a=>a.id===id);
  const direct=mix?contacts.find(c=>mixKey(c)===mix):undefined;
  const chosen=byId(follow)??byId(view.trial)??byId(selected);
- const touched=hover&&!follow&&!direct?contacts.find(c=>(!view.trial||c.people.includes(view.trial))&&c.cells.some(p=>same(p,hover))):undefined;
+ const touched=hover&&!follow&&!direct?contacts.find(c=>(!view.trial||involvedIn(c,view.trial))&&c.cells.some(p=>same(p,hover))):undefined;
  // A single cell of incidental ground at the rim is still inspectable.
  // Lead with the target result until the player points to that cell.
  const featured=contacts.filter(c=>c.kind!=='ground'||c.priority%100>=18||c.cells.length>1);
- const preferred=chosen&&featured.find(c=>c.people.includes(chosen.id));
+ const preferred=chosen&&featured.find(c=>involvedIn(c,chosen.id));
  // A team reaction is a useful starting point for an idle player. Once a
  // fighter acts, never replace their own shot with a distant ally's mix.
  const idle=!follow&&!view.trial&&(!chosen||chosen.kind==='wait'&&chosen.move==='Stay');
  const contact=direct??touched??preferred??(idle?featured[0]:undefined);
- const primary=contact&&!contact.people.includes(chosen?.id??'')?byId(contact.people[0]):chosen;
+ const primary=contact&&!involvedIn(contact,chosen?.id??'')?byId(contact.people[0]):chosen;
  const source=primary?.kind==='wait'&&primary.move==='Stay'&&!follow&&!contact
   ?view.cards.find(c=>c.actor.kind==='cast'||c.warning)?.actor??primary:primary;
- const members=actors.filter(a=>contact?contact.people.includes(a.id):a===source);
+ const members=actors.filter(a=>contact?involvedIn(contact,a.id):a===source);
  const involved=new Set(members.map(a=>a.id));
  const cells=contact?.cells??source?.area??[];
  const footprint=new Set(cells.map(key));
@@ -134,7 +134,7 @@ export function focusPlan(view:PlanView,selected:string|null,follow?:string,mix?
  const focus=source?.id;
  const card=view.cards.find(c=>c.actor===source);
  const warning=card?.warning?card:idle?view.cards.find(c=>c.warning&&c.actor.side==='mine'&&c.warning!=='Effects only'&&c.warning!=='Heal covered'&&(!contact||c.warning!=='Crowded')):undefined;
- const points=[...members.flatMap(a=>[a.origin,a.release,...(a.target&&!a.meeting?[a.target]:[])]),...cells];
+ const points=[...members.flatMap(a=>[a.origin,a.release,...(a.via?[a.via]:[]),...(a.target&&!a.meeting?[a.target]:[])]),...cells];
  const marks=new Map([...view.marks].filter(([k,m])=>{
   if(m.rule==='Enemy aim'||m.danger||m.rule==='Enemy support')return true;
   if(contact&&footprint.has(k))return true;

@@ -21,15 +21,15 @@ export function spellAP(id:string,scroll=false){
  // Use the printed cost so affinity discounts and Concussion change only Flux.
  return spell.cost>=3&&spell.damage>0?3:2;
 }
-export const SCOUT_AP=1,STRIKE_AP=1;
+export const SCOUT_AP=1,STRIKE_AP=1,BEND_AP=1;
 export type ScoutMode='move'|'spell'|'aim'|'full'|'assist';
 export function isScoutMode(v:unknown):v is ScoutMode{
  return v==='move'||v==='spell'||v==='aim'||v==='full'||v==='assist';
 }
 export const scoutCost=(mode?:ScoutMode)=>mode==='full'?2:SCOUT_AP;
 export const clueOnly=(mode?:ScoutMode):mode is 'move'|'spell'|'aim'=>mode==='move'||mode==='spell'||mode==='aim';
-export function actionAP(order?:{strike?:string;spellId?:string;scroll?:boolean}){
- return order?.strike?STRIKE_AP:order?.spellId?spellAP(order.spellId,order.scroll):0;
+export function actionAP(order?:{strike?:string;spellId?:string;scroll?:boolean;via?:unknown}){
+ return order?.strike?STRIKE_AP:order?.spellId?spellAP(order.spellId,order.scroll)+(order.via?BEND_AP:0):0;
 }
 export function staminaNext(unit:Fighter,spent:number){
  const {max,refresh}=staminaProfile(unit);

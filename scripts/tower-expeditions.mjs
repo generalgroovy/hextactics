@@ -55,7 +55,7 @@ function fight(entries){
  const shared=entries.length>1;
  let b=shared?S.createSharedTowerBattle(entries):T.createTowerSession(entries[0].run).battle;
  const initial=b.units.filter(u=>!u.owner).reduce((sum,u)=>sum+u.hp,0);
- const m={seats:entries.length,foes:b.units.filter(u=>u.owner).length,turns:0,loss:0,combos:0,crowded:0,fields:[],ko:0,acts:0,hurt:0,enemyHurt:0,overlap:0,collapse:0,fieldHits:0,fieldSteps:0,rescues:0,turnMax:0,expired:0,foeHeals:0,partyHeals:0,stall:0,drops:0,foeCasts:0,clock:[]};
+ const m={seats:entries.length,foes:b.units.filter(u=>u.owner).length,turns:0,bends:0,rivalBends:0,pickups:0,loss:0,combos:0,crowded:0,fields:[],ko:0,acts:0,hurt:0,enemyHurt:0,overlap:0,collapse:0,fieldHits:0,fieldSteps:0,rescues:0,turnMax:0,expired:0,foeHeals:0,partyHeals:0,stall:0,drops:0,foeCasts:0,clock:[]};
  const fields=new Set();
  while(b.winner===null){
   assert.ok(++m.turns<=16);
@@ -67,9 +67,12 @@ function fight(entries){
    const parts=entries.map(({seat})=>S.validateSharedTowerPlan(b,seat,{orders:plan.orders.filter(o=>b.tower.controllers[o.unitId]===seat)}));
    plan.orders=parts.flatMap(p=>p.orders);
   }
+  m.bends+=plan.orders.filter(o=>o.via).length;
+  m.rivalBends+=foe.orders.filter(o=>o.via).length;
   m.acts+=plan.orders.filter(o=>o.cast||o.strike).length;
   const before=b;
   b=A.resolveRound(b,[plan,foe]);
+  m.pickups+=b.lastResolution.filter(e=>e.kind==='cast'&&e.carried).length;
   if(usesFormation(before.tower)){
    const release=before.units.map(u=>({...u,...b.lastResolution.find(e=>e.kind==='move'&&e.unitId===u.id)?.to}));
    m.crowded+=release.filter(u=>u.owner===0&&crowded(u,release)&&b.lastResolution.some(e=>e.kind==='cast'&&e.unitId===u.id)).length;

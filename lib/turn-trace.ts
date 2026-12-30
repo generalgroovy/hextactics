@@ -20,16 +20,20 @@ export type TurnActor={
  id:string;name:string;label:string;side:Relation;owner?:string;unit:SimUnit;destination?:string;
  origin:Point;release:Point;landing:Point;move:string;action:string;spell?:Spell;
  kind:'cast'|'guard'|'fizzle'|'strike'|'wait';stop?:Point;target?:Point;meeting?:Point;
+ via?:Point;flightFraction?:number;carried?:Element;relayId?:string;bendNote?:string;
  elements:Element[];area:Point[];note:string;status:string[];before:number;after:number;
  field?:ReturnType<typeof fieldNote>;amounts:{from?:string;name:string;amount:number;heal:boolean}[];blocked:number;effectsOnly?:string[];detail:string;contributors:string[];push?:Point;surface?:string;crowded?:boolean;
 };
 export type Contact={
  kind:'flight'|'overlap'|'ground'|'spell'|'pulse';id:string;name:string;rule:string;
  people:string[];elements:Element[];base?:string;creature?:string;cells:Point[];
+ carriedBy?:string[];relayIds?:string[];
  center:Point;meeting?:Point;priority:number;time?:string;refresh?:boolean;
 };
 export type TurnTrace={actors:TurnActor[];contacts:Contact[]};
 export type TraceFocus={actors:TurnActor[];contact?:Contact;focus?:string};
+/** A Guard participates in the combination but is never a second caster. */
+export const involvedIn=(contact:Contact,id:string)=>contact.people.includes(id)||!!contact.relayIds?.includes(id);
 
 /** Explain an empty shot from the recorded turn alone. Release is the position
  * after walking and before pushes or slides caused by an impact. */
@@ -60,6 +64,7 @@ export function traceTurn(before:SimState,after:SimState,owned:readonly string[]
   const kind=action?.kind==='cast'||action?.kind==='guard'||action?.kind==='strike'||action?.kind==='fizzle'?action.kind:'wait';
   const area=kind==='cast'&&spell&&action?.to&&!clash?spellArea(before,id,spell.id,action.to,release,!!action.scroll).map(at):[];
   const stop=clash?.meeting??(kind==='cast'||kind==='strike'?action?.to:undefined);
+  const turned=kind==='cast'&&action?.via&&(clash?.flightFraction??1)>.5;
   const side=sideOf(u.owner===0,owned.includes(id)),name=nameOf(u),owner=side==='ally'?friends[id]:undefined;
   const label=owner&&owner!==name?owner:name;
   const amounts=own.filter(e=>e.kind==='damage'||e.kind==='heal');
@@ -92,6 +97,7 @@ export function traceTurn(before:SimState,after:SimState,owned:readonly string[]
   const effects=amounts.flatMap(e=>e.breakdown?.sources.map(s=>({from:s.unitId,name:s.kind==='spell'&&s.spellId?getSpell(s.spellId).name:
     ({melee:'Strike',burn:'Burn',link:'Link',combo:'Combo',field:recoveryName(e.terrain),recoil:'Recoil',drain:'Drain',spell:'Spell'})[s.kind],amount:s.amount,heal:e.kind==='heal'}))??[]);
   return {id,name,label,side,owner,unit:u,field,kind,surface,amounts:effects,destination:action?.to?tile(action.to):undefined,spell,origin:at(u),release,landing:at(now),stop,target:action?.to,meeting:clash?.meeting,area,
+   ...(turned?{via:action.via,carried:action.carried,relayId:action.relayId,flightFraction:clash?.flightFraction}:{}),
    move:move?.to?'Move '+tile(move.to):block&&/move/.test(block.text)?'Blocked':'Stay',
    action:kind==='fizzle'?(spell?'Cast failed':'Missed'):spell?.name??(kind==='guard'?'Guard':kind==='strike'?'Strike':'Wait'),
    note:[action?.text,clash?'Stopped in flight':action?.to?tile(action.to):'',...guarded.map(e=>e.text)].filter(Boolean).join(' · '),
@@ -117,6 +123,19 @@ export function traceTurn(before:SimState,after:SimState,owned:readonly string[]
   const title=a.owner?a.owner+' · '+a.name:a.name;
   a.label=group.filter(x=>x.name===a.name).length>1?title+' '+(1+group.filter(x=>x.name===a.name).indexOf(a)):title;
  }
+ // Wait until names are disambiguated. A Guard lends an element without
+ // becoming a second caster or gaining a second area of effect.
+ for(const a of actors){
+  if(!a.via)continue;
+  const relay=a.relayId?actors.find(r=>r.id===a.relayId):undefined;
+  const tile=formatTile(a.via,before.boardRadius);
+  const element=a.carried&&a.carried[0].toUpperCase()+a.carried.slice(1);
+  const source=relay?relay.label+'’s Guard at '+tile:tile;
+  a.bendNote=element?element+' from '+source+(a.meeting?' · collision':' · centre only'):'Bend at '+tile;
+  if(relay&&element){
+   relay.bendNote=[relay.bendNote,'Lends '+element+' to '+a.label].filter(Boolean).join(' · ');
+  }
+ }
  const contacts:Contact[]=[],index=new Map<string,Contact>();
  const ingredients=new Map<string,{players:Set<string>;pulses:string[];flights:number[]}>();
  function add(p:Point){
@@ -131,7 +150,9 @@ export function traceTurn(before:SimState,after:SimState,owned:readonly string[]
   const center={q:c.q!,r:c.r!},cells=interceptionFieldArea(before.cells,{...center,radius:c.radius??1}).map(at);
   for(const p of cells){const tile=add(p);tile.flights.push(i);for(const id of c.participants??[])tile.players.add(id)}
   const note=fieldNote(c.terrain!,!!after.tower.fixed);
+  const carriedBy=actors.filter(a=>a.carried&&c.participants?.includes(a.id)).map(a=>a.id);
   contacts.push({kind:'flight',id:note.id,name:note.name,people:actors.filter(a=>c.participants?.includes(a.id)).map(a=>a.id),
+   ...(carriedBy.length?{carriedBy}:{}),
    rule:note.rule,elements:c.elements??[],cells,center,meeting:c.meeting,priority:90});
  }
  const prior=new Map(before.cells.map(c=>[key(c),c]));
@@ -144,17 +165,20 @@ export function traceTurn(before:SimState,after:SimState,owned:readonly string[]
   const p={q:e.q,r:e.r},k=key(p),parts=ingredients.get(k),old=prior.get(k);
   if(!parts||!old)continue;
   const people=actors.filter(a=>parts.players.has(a.id));
-  const arriving=people.flatMap(a=>a.elements).concat(pulses.filter(b=>parts.pulses.includes(b.name)).flatMap(b=>b.elements));
+  const carriers=people.filter(a=>a.carried&&(a.meeting||a.target&&key(a.target)===k));
+  const carriedBy=carriers.map(a=>a.id);
+  const arriving=people.flatMap(a=>a.elements).concat(carriers.map(a=>a.carried!),pulses.filter(b=>parts.pulses.includes(b.name)).flatMap(b=>b.elements));
   const adds=cellElements(old).some(el=>!arriving.includes(el));
   const base=adds?(old.ttl?fieldNote(activeField(old)??old.terrain,!!after.tower.fixed).name:combinationFor(cellElements(old))?.name):undefined;
   const creature=parts.pulses.join(' + ')||undefined;
   if(!adds&&!creature&&parts.flights.length===1&&people.every(a=>a.meeting))continue;
-  const ids=people.map(a=>a.id),signature=JSON.stringify([e.terrain,ids,base,creature]);
+  const ids=people.map(a=>a.id),signature=JSON.stringify([e.terrain,ids,base,creature,carriedBy]);
   const priority=(occupied.has(k)?36:0)+(aims.has(k)?18:0)+(people.length>1?12:0)+(e.elements?.length??0);
   let group=index.get(signature);
   if(!group){
    const note=fieldNote(e.terrain,!!after.tower.fixed);
    group={kind:creature?'pulse':people.length>1?'overlap':base?'ground':'spell',id:note.id,name:note.name,rule:note.rule,
+    ...(carriedBy.length?{carriedBy}:{}),
     people:ids,elements:e.elements??[],base,creature,cells:[],center:p,priority};
    index.set(signature,group);contacts.push(group);
   }
@@ -163,7 +187,11 @@ export function traceTurn(before:SimState,after:SimState,owned:readonly string[]
  }
  const final=new Map(after.cells.map(c=>[key(c),c]));
  for(const group of contacts){
-  if(group.people.some(id=>owned.includes(id)))group.priority+=100;
+  if(group.carriedBy?.length){
+   const sources=actors.filter(a=>group.carriedBy?.includes(a.id)).flatMap(a=>a.relayId?[a.relayId]:[]);
+   if(sources.length)group.relayIds=[...new Set(sources)];
+  }
+  if(owned.some(id=>involvedIn(group,id)))group.priority+=100;
   group.time=fieldClock(group.id,group.cells,final);
   group.refresh=group.cells.every(p=>activeField(prior.get(key(p)))===group.id);
  }
@@ -172,9 +200,9 @@ export function traceTurn(before:SimState,after:SimState,owned:readonly string[]
 }
 
 export function inspectedPlay(trace:TurnTrace,chosen?:string,contactIndex?:number):TraceFocus{
- const contact=contactIndex!==undefined?trace.contacts[contactIndex]:trace.contacts.find(c=>(!chosen||c.people.includes(chosen))&&(c.kind!=='ground'||c.priority%100>=18));
+ const contact=contactIndex!==undefined?trace.contacts[contactIndex]:trace.contacts.find(c=>(!chosen||involvedIn(c,chosen))&&(c.kind!=='ground'||c.priority%100>=18));
  const focus=chosen??contact?.people[0]??trace.actors.find(a=>a.kind==='cast'||a.kind==='strike')?.id??trace.actors[0]?.id;
- return {actors:trace.actors.filter(a=>contact?contact.people.includes(a.id):a.id===focus),focus,contact};
+ return {actors:trace.actors.filter(a=>contact?involvedIn(contact,a.id):a.id===focus),focus,contact};
 }
 
 /** Keep the release and the effect a player is following together when a

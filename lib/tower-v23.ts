@@ -1,5 +1,6 @@
 import {towerSeed as seedText} from './tower-seed.ts';
 import {towerRewardPreview} from './tower-reward-preview-v42.ts';
+import {distinctDraft} from './tower-prize-draft.ts';
 import {towerProvince} from './lands.ts';
 import {allyDeck,pairedDraft} from './tower-recipes.ts';
 export {towerRecruitLink} from './tower-recipes.ts';
@@ -28,7 +29,7 @@ export type TowerEntry=TowerHeroStart|TowerStart;
 export type TowerStarterInput=string|TowerEntry;
 export function isHeroClimb(run:Pick<TowerRun,'starts'>){return run.starts[0].members.length===1}
 export type TowerRoom={id:string;floor:number;kind:'combat'|'elite'|'recruit'|'camp'|'event';name:string;flavor:string;description:string;enemies:TowerActor[];mapId:string;environment:NonNullable<TowerBattleConfig['environment']>};
-export type TowerRun={format:3;fixedRooms?:1;variation?:1;formation?:1;encounters?:1;atlas?:1;mode:'solo';suppliesModel?:'v45';routePlayers?:number;encounterModel?:'motifs44';encounterVariant?:0|1|2;starts:[TowerEntry];seed:string;starterId:string;floor:number;phase:TowerPhase;party:TowerActor[];learnedSpells:string[];history:TowerRoom[];currentRoom:TowerRoom|null;scouting?:FloorScouting};
+export type TowerRun={format:3;fixedRooms?:1;variation?:1;formation?:1;encounters?:1;drafts?:1;atlas?:1;mode:'solo';suppliesModel?:'v45';routePlayers?:number;encounterModel?:'motifs44';encounterVariant?:0|1|2;starts:[TowerEntry];seed:string;starterId:string;floor:number;phase:TowerPhase;party:TowerActor[];learnedSpells:string[];history:TowerRoom[];currentRoom:TowerRoom|null;scouting?:FloorScouting};
 export type TowerReward={id:string;kind:'spell'|'train'|'heal'|'recruit'|'charm'|'scroll';charmId?:TowerCharmId;name:string;description:string;flavor?:string;spellId?:string;actorId?:string;element?:Element;amount?:number;actor?:TowerActor};
 export type TowerSession={format:3;run:TowerRun;battle:SimState|null;plan:TeamPlan;previous?:SimState};
 const clone=<T>(value:T):T=>JSON.parse(JSON.stringify(value));
@@ -128,7 +129,7 @@ export function createTowerRun(seed:string,starter:TowerStarterInput='steam',rou
  // their recorded graph and encounter variant for deterministic restoration.
  const fixed=start.members.length===1;
  if(fixed){routePlayers=1;encounterVariant=0}
- return {format:3,...(fixed?{fixedRooms:1 as const,variation:1 as const,formation:1 as const,encounters:1 as const}:{}),atlas:1,mode:'solo',suppliesModel:'v45',routePlayers,encounterModel:'motifs44',encounterVariant,starts:[start],seed:seedText(seed),starterId:start.starterId,floor:1,phase:'route',party,learnedSpells:kitSpells(party),history:[],currentRoom:null};
+ return {format:3,...(fixed?{fixedRooms:1 as const,variation:1 as const,formation:1 as const,encounters:1 as const,drafts:1 as const}:{}),atlas:1,mode:'solo',suppliesModel:'v45',routePlayers,encounterModel:'motifs44',encounterVariant,starts:[start],seed:seedText(seed),starterId:start.starterId,floor:1,phase:'route',party,learnedSpells:kitSpells(party),history:[],currentRoom:null};
 }
 export function towerStartingAffinity(run:Pick<TowerRun,'starts'>):4|5|7|10 {
  return run.starts[0].members.reduce<number>((sum,member)=>sum+(member.kind==='champion'?5:2),0) as 4|5|7|10;
@@ -258,7 +259,7 @@ export function chooseTowerRoom(run:TowerRun,roomId:string):TowerRun{
 function runLibrary(run:TowerRun):string[]{return run.learnedSpells.filter(id=>teachable.has(id));}
 export function towerBattleConfig(run:TowerRun):TowerBattleConfig{
  if(run.phase!=='battle'||!run.currentRoom?.enemies.length)throw new Error('This room has no battle.');
- return validateTowerBattleConfig({...(run.encounters&&run.formation&&run.floor>2?{stage:run.floor}:{}),...(run.fixedRooms?{fixed:true}:{}),...(run.variation?{variation:run.variation}:{}),...(run.formation?{formation:run.formation}:{}),id:`tower:${run.seed}:${run.currentRoom.id}`,mapId:run.currentRoom.mapId,allies:clone(run.party),enemies:clone(run.currentRoom.enemies),learnedSpells:runLibrary(run),mode:run.mode,...(isHeroClimb(run)&&run.floor<=2?{training:run.floor}:{}),controllers:Object.fromEntries(run.party.map(actor=>[actor.id,towerController(run,actor.id)])),encounter:run.floor===9?'boss':run.currentRoom.kind==='elite'?'elite':'combat',environment:run.currentRoom.environment});
+ return validateTowerBattleConfig({...(run.drafts&&run.encounters&&run.formation&&run.floor>=5?{routes:1}:{}),...(run.encounters&&run.formation&&run.floor>2?{stage:run.floor}:{}),...(run.fixedRooms?{fixed:true}:{}),...(run.variation?{variation:run.variation}:{}),...(run.formation?{formation:run.formation}:{}),id:`tower:${run.seed}:${run.currentRoom.id}`,mapId:run.currentRoom.mapId,allies:clone(run.party),enemies:clone(run.currentRoom.enemies),learnedSpells:runLibrary(run),mode:run.mode,...(isHeroClimb(run)&&run.floor<=2?{training:run.floor}:{}),controllers:Object.fromEntries(run.party.map(actor=>[actor.id,towerController(run,actor.id)])),encounter:run.floor===9?'boss':run.currentRoom.kind==='elite'?'elite':'combat',environment:run.currentRoom.environment});
 }
 /** Extra field ticks should not turn a knockout into a chain of one-HP
  * starts. The opening duels and historic party saves retain +1 recovery. */
@@ -288,15 +289,35 @@ function trainingRewards(run:TowerRun,count:number):TowerReward[]{
  }
  // One displayed training slot must improve a real kit. Keep secondary options
  // in the pool, but first offer a signature affinity while it can still grow.
- return shuffled(choices,`${run.seed}:${run.floor}:${run.currentRoom?.id}:training`).sort((a,b)=>Number(b.element===getChampion(run.party.find(actor=>actor.id===b.actorId)!.championId).element)-Number(a.element===getChampion(run.party.find(actor=>actor.id===a.actorId)!.championId).element));
+ const ordered=shuffled(choices,`${run.seed}:${run.floor}:${run.currentRoom?.id}:training`).sort((a,b)=>Number(b.element===getChampion(run.party.find(actor=>actor.id===b.actorId)!.championId).element)-Number(a.element===getChampion(run.party.find(actor=>actor.id===a.actorId)!.championId).element));
+ if(!run.drafts||run.floor<=2)return ordered;
+ // Show a change the player can use in the very next fight. A future-only
+ // rank is still available if every school is between breakpoints.
+ const now:TowerReward[]=[],book:TowerReward[]=[];
+ for(const reward of ordered){
+  const preview=towerRewardPreview(run,reward);
+  if(preview?.kind!=='train')continue;
+  if(preview.spells.length||preview.unlocks.some(s=>s.signature))now.push(reward);
+  else if(preview.unlocks.length)book.push(reward);
+ }
+ return now.length?now:book.length?book:ordered;
 }
 function spellRewards(run:TowerRun):TowerReward[]{
- const heroes=run.party.filter(actor=>!actor.creatureId),owned=new Set(run.learnedSpells);
- const candidates=ALL_SPELLS.filter(spell=>!owned.has(spell.id)&&heroes.some(actor=>spellAccess(actor.championId,spell.id,actor.affinities,[...runLibrary(run),...(teachable.has(spell.id)?[spell.id]:[])]).unlocked&&spellCost(actor.championId,spell.id,actor.affinities)<=(actor.maxFlux??6)));
+ const heroes=run.party.filter(actor=>!actor.creatureId),owned=new Set(run.learnedSpells),library=runLibrary(run);
+ const casters=new Map<string,TowerActor>();
+ const candidates=ALL_SPELLS.filter(spell=>{
+  if(owned.has(spell.id))return false;
+  const learned=teachable.has(spell.id)?[...library,spell.id]:library;
+  const actor=heroes.find(a=>spellAccess(a.championId,spell.id,a.affinities,learned).unlocked&&spellCost(a.championId,spell.id,a.affinities)<=(a.maxFlux??6));
+  if(actor)casters.set(spell.id,actor);
+  return !!actor;
+ });
  const preferred=new Set(run.currentRoom?.enemies.flatMap(actor=>actor.creatureId?[getCreature(actor.creatureId).loadout[0]]:[getSignature(actor.championId).id]));
  const seeded=shuffled(candidates,`${run.seed}:${run.floor}:${run.currentRoom?.id}:spells`).sort((a,b)=>Number(preferred.has(b.id))-Number(preferred.has(a.id)));
  const draft=run.variation?pairedDraft(run,seeded):seeded;
- return draft.map(spell=>{const actor=heroes.find(actor=>spellAccess(actor.championId,spell.id,actor.affinities,[...runLibrary(run),...(teachable.has(spell.id)?[spell.id]:[])]).unlocked&&spellCost(actor.championId,spell.id,actor.affinities)<=(actor.maxFlux??6))!;return {id:`spell:${spell.id}`,kind:'spell',name:spell.name,spellId:spell.id,actorId:actor.id,description:`Learn for this run. ${actor.displayName} can equip it: ${spellCost(actor.championId,spell.id,actor.affinities)} Flux · ${title(spell.element)} ${spell.level}.`};});
+ const deck=draft.map(spell=>({spell,actor:casters.get(spell.id)!}));
+ const offers=run.drafts&&run.floor>2?distinctDraft(run,deck):deck;
+ return offers.map(({spell,actor})=>({id:`spell:${spell.id}`,kind:'spell',name:spell.name,spellId:spell.id,actorId:actor.id,description:`Learn for this run. ${actor.displayName} can equip it: ${spellCost(actor.championId,spell.id,actor.affinities)} Flux · ${title(spell.element)} ${spell.level}.`}));
 }
 // Floor-two options are regenerated from a save. Keep this shuffle stable
 // as the roster of selectable founders grows.
@@ -474,11 +495,12 @@ export function shareTowerSpells(run:TowerRun,spellIds:readonly string[]):TowerR
 }
 /** Strict structural validation; unknown saves are rejected rather than silently starting over. */
 export function validateTowerRun(input:unknown):TowerRun{
- if(!plain(input)||input.format!==3||Object.keys(input).some(key=>!['format','fixedRooms','variation','formation','encounters','atlas','mode','suppliesModel','starts','seed','starterId','floor','phase','party','learnedSpells','history','currentRoom','scouting','routePlayers','encounterModel','encounterVariant'].includes(key)))throw new Error('This tower run could not be read.');
+ if(!plain(input)||input.format!==3||Object.keys(input).some(key=>!['format','fixedRooms','variation','formation','encounters','drafts','atlas','mode','suppliesModel','starts','seed','starterId','floor','phase','party','learnedSpells','history','currentRoom','scouting','routePlayers','encounterModel','encounterVariant'].includes(key)))throw new Error('This tower run could not be read.');
  if(input.fixedRooms!==undefined&&(input.fixedRooms!==1||input.routePlayers!==1||input.encounterVariant!==0||input.encounterModel!=='motifs44'))throw Error('Invalid fixed Tower route.');
  if(input.variation!==undefined&&(input.variation!==1||input.fixedRooms!==1))throw Error('Unsupported Tower variation.');
  if(input.formation!==undefined&&(input.formation!==1||input.variation!==1))throw Error('Unsupported Tower formation.');
  if(input.encounters!==undefined&&(input.encounters!==1||input.formation!==1))throw Error('Unsupported Tower encounters.');
+ if(input.drafts!==undefined&&(input.drafts!==1||input.fixedRooms!==1))throw Error('Unsupported Tower drafts.');
  if(input.atlas!==undefined&&input.atlas!==1)throw new Error('Unsupported world map.');
  if(input.suppliesModel!==undefined&&input.suppliesModel!=='v45')throw new Error('Unsupported tower supplies.');
  if(input.encounterModel!==undefined&&input.encounterModel!=='motifs44'||input.encounterVariant!==undefined&&(![0,1,2].includes(input.encounterVariant as number)||input.encounterModel!=='motifs44'))throw new Error('Unsupported tower encounter generation.');

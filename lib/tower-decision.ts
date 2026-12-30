@@ -44,8 +44,8 @@ export function orderAfterMove(game:SimState,unit:SimUnit,order:Order|undefined,
  const next:Order={unitId:unit.id,...(move?{move}:{})};
  if(order?.guard)return {...next,guard:true};
  if(order?.strike&&strikeChoices(game,unit.id,move).some(u=>u.id===order.strike))return {...next,strike:order.strike};
- if(order?.cast&&order.spellId&&!castIssue(game,unit,order.spellId,!!order.scroll,move,order.cast))
-  return {...next,spellId:order.spellId,cast:order.cast,...(order.scroll?{scroll:true}:{})};
+ if(order?.cast&&order.spellId&&!castIssue(game,unit,order.spellId,!!order.scroll,move,order.cast,order.via))
+  return {...next,spellId:order.spellId,cast:order.cast,...(order.via?{via:order.via}:{}),...(order.scroll?{scroll:true}:{})};
  return next;
 }
 

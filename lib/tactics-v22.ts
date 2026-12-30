@@ -11,7 +11,7 @@ import {arrivalStatuses,castCentres,timedField,statusTurnLimit,hasCombatLedger,C
 import {alliedClashValue} from './clash-choice-v41.ts';
 import {countersElementPulse} from './element-counter-v41.ts';
 /** Tower rules22: carried wounds, readable overtime, and consensual linked volleys. */
-import {staminaLeft,staminaProfile,stepAP,actionAP,spellAP,scoutCost,isScoutMode,clueOnly,type ScoutMode,STRIKE_AP,staminaNext} from './tower-stamina.ts';
+import {staminaLeft,staminaProfile,stepAP,actionAP,spellAP,scoutCost,isScoutMode,clueOnly,type ScoutMode,STRIKE_AP,BEND_AP,staminaNext} from './tower-stamina.ts';
 import {paintEncounter,rivalPost,publicGuard} from './tower-encounters.ts';
 import { PLAYABLE_CHAMPIONS as CHAMPIONS, getChampion,validateAffinityAllocation,affinityTotal } from './roster-v13.ts';
 import {getCreature,teamPerkEffects,CREATURE_PERKS,CREATURE_BOND_RADIUS} from './campaign-creatures-v20.ts';
@@ -59,11 +59,12 @@ export type SimUnit = Point & {
   id: string; championId: string; displayName?:string; kind:'hero'|'champion'|'creature';creatureId?:string;owner: Player; hp: number; maxHp: number; guard?: boolean; respawn?: number;
   stamina?:number;scouted?:string;scoutMode?:ScoutMode;loadout: string[]; affinities:AffinityAllocation; flux: number; maxFlux: number; charmId?:TowerCharmId;scrollSpellId?:string;spentScroll?:true; cooldowns: Record<string, number>; statuses: Partial<Record<StatusId, Status>>;
 };
-export type Order = { unitId: string; move?: Point; strike?:string; cast?: Point; spellId?: string; scroll?:true; guard?: boolean };
+export type Order = { unitId: string; move?: Point; strike?:string; cast?: Point; via?:Point; spellId?: string; scroll?:true; guard?: boolean };
 export type TeamPlan = { orders: Order[]; link?:boolean; training?:{unitId:string;element:Element}[]; loadouts?:{unitId:string;spells:string[]}[] };
 export type SimEvent = {
   kind: 'move' | 'bounce' | 'strike' | 'cast' | 'clash' | 'reaction' | 'damage' | 'heal' | 'push' | 'defeat' | 'respawn' | 'score' | 'guard' | 'fizzle' | 'surface' | 'inhabitant';
   text: string; unitId?: string; owner?: Player; from?: Point; to?: Point; q?: number; r?: number; amount?: number;
+  via?:Point; carried?:Element; relayId?:string;
   elements?: Element[]; terrain?: string; spellId?: string; status?: StatusId; speciesId?:string; interrupted?:boolean;
   breakdown?:CombatBreakdown;critical?:true;centered?:true;scroll?:true;participants?:string[];meeting?:Point;flightFraction?:number;radius?:1|2;cause?:'collapse'|'link';
 };
@@ -71,7 +72,7 @@ export type TowerActor = {id:string;championId:string;creatureId?:string;display
 // Squads control fighters within one of two combat sides. Keep Arena's
 // player count separate from co-op ownership.
 export type TowerController=Player|6|7;
-export type TowerBattleConfig = {stage?:4|5|7|8|9;formation?:1;variation?:1;fixed?:true;training?:1|2;id:string;mapId:string;allies:TowerActor[];enemies:TowerActor[];learnedSpells:string[];mode?:'solo'|'coop';controllers?:Record<string,TowerController>;encounter?:'combat'|'elite'|'boss';environment?:'plain'|'flooded'|'embers'|'draft'};
+export type TowerBattleConfig = {routes?:1;stage?:4|5|7|8|9;formation?:1;variation?:1;fixed?:true;training?:1|2;id:string;mapId:string;allies:TowerActor[];enemies:TowerActor[];learnedSpells:string[];mode?:'solo'|'coop';controllers?:Record<string,TowerController>;encounter?:'combat'|'elite'|'boss';environment?:'plain'|'flooded'|'embers'|'draft'};
 export type SimState = { rulesVersion: 22;pace?:1;spellModel?:SpellModel;projectileModel?:'volume';retirements?:{unitId:string;round:number}[];tower:TowerBattleConfig; version: number; mapId: string; playerCount:PlayerCount;mode:MatchMode;teams:number[];boardRadius:number; round: number; scores: number[]; learnedSignatures:string[][]; units: SimUnit[]; cells: SimCell[]; inhabitants?:Inhabitant[]; log: string[]; winner: Player | 'draw' | null; lastResolution: SimEvent[] };
 const CONTROL: StatusId[] = ['rooted', 'chilled', 'concussed', 'blind'];
 const AILMENTS: StatusId[] = ['burn', 'wither', ...CONTROL];
@@ -93,7 +94,7 @@ function aimDirection(from: Point, target: Point): number {
   return length ? DIRS.findIndex((direction) => target.q - from.q === direction.q * length && target.r - from.r === direction.r * length) : -1;
 }
 export const isAlive = (unit: SimUnit) => unit.hp > 0 && unit.respawn === undefined;
-export const getCell = (state: SimState, q: number, r: number) => state.cells.find((cell) => cell.q === q && cell.r === r);
+export const getCell = (state: Pick<SimState,'cells'>, q: number, r: number) => state.cells.find((cell) => cell.q === q && cell.r === r);
 const occupant = (state: SimState, at: Point) => state.units.find((unit) => isAlive(unit) && same(unit, at));
 const emit = (state: SimState, event: SimEvent) => { state.lastResolution.push(event); state.log.push(event.text); };
 const name = (unit: SimUnit) => unit.displayName??getChampion(unit.championId).name;
@@ -137,7 +138,8 @@ export type GameConfig=TowerBattleConfig;
 export type ActorDefinition=Pick<SimUnit,'id'|'championId'|'displayName'|'kind'|'creatureId'|'owner'|'affinities'|'loadout'|'maxHp'|'maxFlux'|'charmId'|'scrollSpellId'>;
 /** Room configuration is the source of actor identity; it cannot grant arbitrary stats or creature kits. */
 export function validateTowerBattleConfig(input:unknown):TowerBattleConfig {
- const value=object(input,['id','mapId','allies','enemies','learnedSpells','mode','controllers','encounter','environment','training','fixed','variation','formation','stage'],'Tower room');
+ const value=object(input,['id','mapId','allies','enemies','learnedSpells','mode','controllers','encounter','environment','training','fixed','variation','formation','stage','routes'],'Tower room');
+ if(value.routes!==undefined&&(value.routes!==1||!value.stage||value.stage===4))throw Error('Unknown Tower routes.');
  if(value.formation!==undefined&&(value.formation!==1||value.variation!==1||value.fixed!==true))throw Error('Unknown Tower formation.');
  if(value.stage!==undefined&&(value.formation!==1||value.training!==undefined||![4,5,7,8,9].includes(value.stage as number)))throw Error('Unknown encounter stage.');
  if(value.variation!==undefined&&value.variation!==1)throw Error('Unknown encounter rules.');
@@ -180,7 +182,7 @@ export function validateTowerBattleConfig(input:unknown):TowerBattleConfig {
  if(allies.some(actor=>![0,1,2,3,4,5,6,7].includes(rawControllers[actor.id] as number))||mode==='solo'&&Object.values(rawControllers).some(seat=>seat!==0)||mode==='coop'&&new Set(Object.values(rawControllers)).size<2)throw new Error('Every ally needs a valid controller.');
  const controllers=Object.fromEntries(allies.map(actor=>[actor.id,rawControllers[actor.id]])) as Record<string,TowerController>;
  if(Object.values(controllers).some(controller=>allies.filter(actor=>controllers[actor.id]===controller).length>3))throw new Error('Each controller can bring at most three fighters.');
- return {...(value.stage?{stage:value.stage as TowerBattleConfig['stage']}:{}),...(value.formation===1?{formation:1 as const}:{}),...(value.variation===1?{variation:1 as const}:{}),...(value.fixed===true?{fixed:true as const}:{}),...(value.training===1||value.training===2?{training:value.training as 1|2}:{}),id:value.id,mapId,allies,enemies,learnedSpells,mode:mode as 'solo'|'coop',controllers,encounter:encounter as TowerBattleConfig['encounter'],environment:environment as TowerBattleConfig['environment']};
+ return {...(value.routes?{routes:1 as const}:{}),...(value.stage?{stage:value.stage as TowerBattleConfig['stage']}:{}),...(value.formation===1?{formation:1 as const}:{}),...(value.variation===1?{variation:1 as const}:{}),...(value.fixed===true?{fixed:true as const}:{}),...(value.training===1||value.training===2?{training:value.training as 1|2}:{}),id:value.id,mapId,allies,enemies,learnedSpells,mode:mode as 'solo'|'coop',controllers,encounter:encounter as TowerBattleConfig['encounter'],environment:environment as TowerBattleConfig['environment']};
 }
 export function towerActorDefinitions(input:TowerBattleConfig):ActorDefinition[]{
  const config=validateTowerBattleConfig(input);
@@ -454,7 +456,7 @@ export function legalMoveCosts(state: SimState, unitId: string): {cell:SimCell;a
 export function legalMoves(state: SimState, unitId: string): SimCell[] {
   return legalMoveCosts(state,unitId).map(move=>move.cell);
 }
-function clearSight(state: SimState, from: SimCell, target: SimCell, cells?:ReadonlyMap<string,SimCell>): boolean {
+function clearSight(state: Pick<SimState,'cells'|'tower'>, from: SimCell, target: SimCell, cells?:ReadonlyMap<string,SimCell>): boolean {
   const range = distance(from, target); if (range <= 1) return true;
   const queue = [from]; const seen = new Set([key(from)]);
   for (let i = 0; i < queue.length; i++) for (const direction of DIRS) {
@@ -502,17 +504,58 @@ function aimIssue(state:SimState,unit:SimUnit,spell:Spell,origin:SimCell,cell:Si
   if(distance(origin,cell)>reach)return 'Out of reach · '+distance(origin,cell)+' tiles away, range '+reach+'.';
   if(!clearSight(state,origin,cell,cells))return 'Sight blocked. Aim from a different tile.';
 }
-export function castIssue(state:SimState,unit:SimUnit,id:string,scroll:boolean,from:Point|undefined,at:Point){
+const bendEligible=(tower:TowerBattleConfig,spell:Spell)=>tower.fixed&&tower.formation&&tower.stage&&!tower.training&&spell.damage>0&&spell.range>0&&(spell.shape==='hex'||spell.shape==='burst');
+/** Sight is local to each leg. Range bonuses and penalties always belong to
+ * the caster's landing, never the height or field of the chosen corner. */
+function bendRoute(state:SimState,unit:SimUnit,spell:Spell,origin:SimCell,from?:Point){
+  if(!bendEligible(state.tower,spell))return;
+  const cost=spellAP(spell.id)+BEND_AP,reserve=staminaLeft(unit);
+  if(reserve<cost+2&&reserve<cost+movementAP(state,unit,from))return;
+  const cells=new Map(state.cells.map(cell=>[key(cell),cell]));
+  return (via:Point)=>{
+    const corner=cells.get(key(via)),first=distance(origin,via);
+    if(!corner||!first||first>3||isCellSolid(corner)||!clearSight(state,origin,corner,cells))return;
+    return (target:SimCell)=>!same(target,origin)&&!same(target,corner)
+      &&first+distance(corner,target)<=resolvedSpellRange(unit,spell,origin,target)+1
+      &&clearSight(state,corner,target,cells);
+  };
+}
+export function bendPoints(state:SimState,unitId:string,from:Point|undefined,spellId:string):Point[]{
+  const unit=state.units.find(u=>u.id===unitId);
+  if(!unit||!castAvailability(state,unitId,spellId,false,from).available)return [];
+  const start=from??unit,origin=getCell(state,start.q,start.r);
+  if(!origin)return [];
+  const route=bendRoute(state,unit,battleSpell(state,unitId,spellId),origin,from);
+  return route?state.cells.filter(via=>{const canReach=route(via);return canReach&&state.cells.some(canReach);}).map(point):[];
+}
+export function bendTargets(state:SimState,unitId:string,from:Point|undefined,spellId:string,via:Point):Point[]{
+  return legalCasts(state,unitId,from,spellId,false,via).map(point);
+}
+export function castIssue(state:SimState,unit:SimUnit,id:string,scroll:boolean,from:Point|undefined,at:Point,via?:Point){
   const access=castAvailability(state,unit.id,id,scroll,from);
   if(!access.available)return access.reason??'Choose a ready spell.';
   const start=from??unit,origin=getCell(state,start.q,start.r),cell=getCell(state,at.q,at.r);
   if(!origin||!cell)return 'Choose a tile on the field.';
-  return aimIssue(state,unit,battleSpell(state,unit.id,id,scroll),origin,cell);
+  const spell=battleSpell(state,unit.id,id,scroll);
+  if(via){
+    if(scroll||!bendEligible(state.tower,spell))return 'Bend a damaging bolt or burst from your kit.';
+    const route=bendRoute(state,unit,spell,origin,from);
+    if(!route)return 'Keep 1 extra AP to Bend.';
+    const canReach=route(via);
+    if(!canReach)return 'Choose a visible open corner within 3 hexes.';
+    if(same(origin,cell)||same(via,cell))return 'Aim beyond the corner, away from your tile.';
+    return canReach(cell)?undefined:'Both legs need sight and share range + 1.';
+  }
+  return aimIssue(state,unit,spell,origin,cell);
 }
-export function legalCasts(state: SimState, unitId: string, from?: Point, spellId?: string, scroll=false): SimCell[] {
+export function legalCasts(state: SimState, unitId: string, from?: Point, spellId?: string, scroll=false,via?:Point): SimCell[] {
   const unit = state.units.find((entry) => entry.id === unitId); if (!unit || !isAlive(unit)) return [];
   const id = spellId ?? unit.loadout[0]; if (!castAvailability(state, unitId, id,scroll,from).available) return [];
   const spell = battleSpell(state,unitId,id,scroll); const origin = getCell(state, from?.q ?? unit.q, from?.r ?? unit.r); if (!origin) return [];
+  if(via){
+    const canReach=scroll?undefined:bendRoute(state,unit,spell,origin,from)?.(via);
+    return canReach?state.cells.filter(canReach):[];
+  }
   const cells=new Map(state.cells.map(cell=>[key(cell),cell]));
   return state.cells.filter(cell=>!aimIssue(state,unit,spell,origin,cell,cells));
 }
@@ -595,7 +638,7 @@ export function validatePlan(state: SimState, player: Player, input: unknown): T
   const value = input as {orders:unknown[];link?:boolean};
   const orders = new Map<string, Order>();
   for (const raw of value.orders) {
-    const entry = object(raw, ['unitId', 'move', 'cast', 'spellId', 'guard','scroll','strike'], 'Order');
+    const entry = object(raw, ['unitId', 'move', 'cast', 'via', 'spellId', 'guard','scroll','strike'], 'Order');
     if (typeof entry.unitId !== 'string' || orders.has(entry.unitId)) throw new Error('Each champion may have one order.');
     const unit = state.units.find((candidate) => candidate.id === entry.unitId);
     if (!unit || unit.owner !== player || !isAlive(unit)) throw new Error('Order only your living champions.');
@@ -604,6 +647,10 @@ export function validatePlan(state: SimState, player: Player, input: unknown): T
     if (staminaLeft(unit)<2&&movementAP(state,unit,order.move)>staminaLeft(unit))throw Error('Insufficient AP to move.');
     if (entry.guard !== undefined && entry.guard !== true) throw new Error('Guard must be true when included.');
     if(entry.scroll!==undefined&&entry.scroll!==true)throw new Error('Scroll must be true when included.');
+    if(entry.via!==undefined){
+      if(entry.cast===undefined||entry.scroll)throw Error('Only equipped spells can Bend.');
+      order.via=readPoint(entry.via);
+    }
     if(entry.strike!==undefined){
       if(entry.cast!==undefined||entry.guard||entry.spellId!==undefined||entry.scroll)throw Error('Choose a single action.');
       if(typeof entry.strike!=='string'||!strikeChoices(state,unit.id,order.move).some(u=>u.id===entry.strike))throw Error('Strike an adjacent enemy within one elevation step.');
@@ -614,7 +661,10 @@ export function validatePlan(state: SimState, player: Player, input: unknown): T
       if (typeof id !== 'string') throw new Error('Spell must be an equipped identifier.');
       const availability = castAvailability(state, unit.id, id,entry.scroll===true,order.move); if (!availability.available) throw new Error(availability.reason);
       order.spellId = id; order.cast = readPoint(entry.cast);if(entry.scroll)order.scroll=true;
-      if (!legalCasts(state, unit.id, order.move, id,order.scroll).some((cell) => same(cell, order.cast!))) throw new Error('Aim within range and sight from the planned landing.');
+      if(order.via){
+        const issue=castIssue(state,unit,id,false,order.move,order.cast,order.via);
+        if(issue)throw Error(issue);
+      }else if (!legalCasts(state, unit.id, order.move, id,order.scroll).some((cell) => same(cell, order.cast!))) throw new Error('Aim within range and sight from the planned landing.');
     } else { if (entry.spellId !== undefined||entry.scroll!==undefined) throw new Error('A spell needs a ground target.'); order.guard = true; }
     orders.set(unit.id, order);
   }
@@ -641,16 +691,43 @@ export function resolveCoopRound(state:SimState,plans:[TeamPlan,TeamPlan],enemyP
  const checked=plans.map((plan,seat)=>validateCoopPlan(state,seat as 0|1,plan));
  return resolveRound(state,[{orders:checked.flatMap(plan=>plan.orders),link:checked.every(plan=>plan.link===true)},enemyPlan]);
 }
-function destinations(state: SimState, requests: Map<string, Point>, kind: 'move' | 'push'): void {
-  const units = sortedUnits(state.units.filter(isAlive)); const active = new Set(requests.keys()); const counts = new Map<string, number>();
+function openDestinations(state:SimState,units:SimUnit[],requests:Map<string,Point>){
+  const active = new Set(requests.keys()); const counts = new Map<string, number>();
   for (const target of requests.values()) counts.set(key(target), (counts.get(key(target)) ?? 0) + 1);
   for (const [id, target] of requests) if (counts.get(key(target))! > 1 || !getCell(state, target.q, target.r) || isCellSolid(getCell(state, target.q, target.r)!)) active.delete(id);
   let changed = true;
   while (changed) { changed = false; for (const unit of units) if (active.has(unit.id)) { const blocker = units.find((entry) => same(entry, requests.get(unit.id)!)); if (blocker && !active.has(blocker.id)) { active.delete(unit.id); changed = true; } } }
+  return active;
+}
+function destinations(state: SimState, requests: Map<string, Point>, kind: 'move' | 'push'): void {
+  const units = sortedUnits(state.units.filter(isAlive)),active=openDestinations(state,units,requests);
   const before = new Map(units.map((unit) => [unit.id, point(unit)]));
   for (const unit of units) { const target = requests.get(unit.id); if (!target) continue; if (active.has(unit.id)) { unit.q = target.q; unit.r = target.r; emit(state, { kind, unitId: unit.id, owner: unit.owner, from: before.get(unit.id), to: point(unit), text: `${name(unit)} ${kind === 'move' ? 'moves' : 'is displaced'} to ${formatTile(unit,state.boardRadius)}.` }); } else emit(state, { kind: 'bounce', unitId: unit.id, owner: unit.owner, from: before.get(unit.id), to: target, text: `${name(unit)} stays: simultaneous ${kind} blocked.` }); }
 }
-type Cast = { caster: SimUnit; spell: Spell; target: Point; area: SimCell[] };
+type Pickup={carried?:Element;relayId?:string};
+export const guardElement=(unit:SimUnit)=>unit.creatureId?getCreature(unit.creatureId).elements[0]:getChampion(unit.championId).element;
+export function alliedLandings(state:SimState,caster:SimUnit|undefined,orders:readonly Order[]){
+  const allies=state.units.filter(u=>isAlive(u)&&(!caster||areAllies(state,u.owner,caster.owner)));
+  const requests=new Map(orders.filter(o=>o.move&&allies.some(u=>u.id===o.unitId)).map(o=>[o.unitId,o.move!]));
+  const moved=openDestinations(state,allies,requests);
+  return new Map(allies.map(u=>[u.id,moved.has(u.id)?requests.get(u.id)!:point(u)]));
+}
+/** Only explicit allied guards are public in a draft. At release, pass the
+ * resolved landings to account for simultaneous opposition and bounces. */
+export function bendSource(state:SimState,unitId:string,via:Point,orders:readonly Order[],positions?:ReadonlyMap<string,Point>):Pickup{
+  const caster=state.units.find(u=>u.id===unitId&&isAlive(u));
+  const cell=getCell(state,via.q,via.r);
+  if(!caster||!cell||isCellSolid(cell))return {};
+  const guards=orders.filter(o=>o.guard&&o.unitId!==unitId);
+  if(guards.length){
+    const landings=positions??alliedLandings(state,caster,orders);
+    const ally=state.units.find(u=>isAlive(u)&&areAllies(state,u.owner,caster.owner)&&guards.some(o=>o.unitId===u.id)&&same(landings.get(u.id)??u,via));
+    if(ally)return {carried:guardElement(ally),relayId:ally.id};
+  }
+  const elements=cell.ttl?cellElements(cell):[];
+  return elements.length===1?{carried:elements[0]}:{};
+}
+type Cast = { caster: SimUnit; spell: Spell; target: Point; area: SimCell[]; via?:Point }&Pickup;
 function mergeStatus(statuses: SimUnit['statuses'], application: StatusApplication): void {
   const previous = statuses[application.id]; statuses[application.id] = { turns: Math.max(previous?.turns ?? 0, application.turns), power: Math.max(previous?.power ?? 0, application.power ?? 1) };
 }
@@ -686,16 +763,18 @@ export function resolveRound(state:SimState,plans:TeamPlan[],options:{preview?:b
   const orders = new Map(normalized.flatMap((plan) => plan.orders).map((order) => [order.unitId, order]));
   for (const unit of sortedUnits(next.units.filter(isAlive))) { unit.guard = orders.get(unit.id)!.guard === true; if (unit.guard) emit(next, { kind: 'guard', unitId: unit.id, owner: unit.owner, q: unit.q, r: unit.r, text: `${name(unit)} Guards: absorb 1 damage, resist 1 push/pull strength, recover +1 Flux.` }); }
   destinations(next, new Map([...orders.values()].filter((order) => order.move).map((order) => [order.unitId, order.move!])), 'move');
+  const landings=[...orders.values()].some(o=>o.via)?new Map(next.units.map(u=>[u.id,point(u)])):undefined;
   const releasedCasts: Cast[] = [],pressed=new Set<string>();
   // Every legality check reads the same post-move, pre-effect snapshot. No new effect cancels a sealed spell.
   for (const unit of sortedUnits(next.units.filter(isAlive))) {
     const order = orders.get(unit.id)!; if (!order.cast) continue;
     const spell = battleSpell(state,unit.id,order.spellId!,order.scroll);
-    if (!legalCasts(next, unit.id, undefined, spell.id,order.scroll).some((cell) => same(cell, order.cast!))) { emit(next, { kind: 'fizzle', unitId: unit.id, owner: unit.owner, spellId: spell.id, to: order.cast, text: `${name(unit)}'s ${spell.name} fizzles after a blocked landing. No Flux or cooldown spent.` }); continue; }
+    if (!legalCasts(next, unit.id, undefined, spell.id,order.scroll,order.via).some((cell) => same(cell, order.cast!))) { emit(next, { kind: 'fizzle', unitId: unit.id, owner: unit.owner, spellId: spell.id, to: order.cast, text: `${name(unit)}'s ${spell.name} fizzles after a blocked landing. No Flux or cooldown spent.` }); continue; }
     const packed=usesFormation(state.tower)&&crowded(unit,next.units);
     if(packed)pressed.add(unit.id);
     const launched=packed?{...spell,selfDamage:(spell.selfDamage??0)+crowdRecoil}:spell;
-    releasedCasts.push({ caster: structuredClone(unit), spell:launched, target: order.cast, area: spellArea(next, unit.id, spell.id, order.cast,undefined,order.scroll) });
+    const bend=order.via?{via:order.via,...bendSource(next,unit.id,order.via,[...orders.values()],landings)}:{};
+    releasedCasts.push({ caster: structuredClone(unit), spell:launched, target: order.cast, ...bend, area: spellArea(next, unit.id, spell.id, order.cast,undefined,order.scroll) });
   }
   const snapshot = structuredClone(next);
   const hits=new Map<string,SimUnit[]>();
@@ -714,15 +793,21 @@ export function resolveRound(state:SimState,plans:TeamPlan[],options:{preview?:b
     for (const [id, turns] of Object.entries(unit.cooldowns)) if (turns > 1) unit.cooldowns[id] = turns - 1; else delete unit.cooldowns[id];
     unit.statuses = Object.fromEntries(Object.entries(unit.statuses).filter(([, value]) => value!.turns > 1).map(([id, value]) => [id, { ...value!, turns: value!.turns - 1 }]));
   }
+  const clashes=findProjectileClashes(releasedCasts.filter(cast=>cast.via||isTravellingProjectile(cast.spell,cast.caster,cast.target,snapshot.units.some(unit=>isAlive(unit)&&areAllies(snapshot,unit.owner,cast.caster.owner)&&same(unit,cast.target))))
+    .map(cast=>({unitId:cast.caster.id,from:point(cast.caster),to:cast.target,via:cast.via,carried:cast.carried,element:cast.spell.element,elements:spellElements(cast.spell)})),next.cells);
+  const early=new Set(clashes.filter(clash=>clash.flightFraction<=.5).flatMap(clash=>clash.participants));
   for (const cast of releasedCasts) {
     const unit = next.units.find((entry) => entry.id === cast.caster.id)!;
     const scroll=orders.get(unit.id)!.scroll;
     unit.flux -= castAvailability(snapshot, unit.id, cast.spell.id,scroll).cost;
     if(scroll)unit.spentScroll=true;
     if (cast.spell.cooldown) unit.cooldowns[cast.spell.id] = cast.spell.cooldown;
-    emit(next, { kind: 'cast', unitId: unit.id, owner: unit.owner, spellId: cast.spell.id,...(scroll?{scroll:true as const}:{}), from: point(cast.caster), to: cast.target, q: cast.target.q, r: cast.target.r, elements: spellElements(cast.spell), text: `${name(unit)} casts ${cast.spell.name}${scroll?' from a scroll':''}.` });
+    const pickup:Pickup=cast.carried&&!early.has(unit.id)?{carried:cast.carried,...(cast.relayId?{relayId:cast.relayId}:{})}:{};
+    const relay=pickup.relayId&&snapshot.units.find(u=>u.id===pickup.relayId);
+    const text=cast.via?`${name(unit)} bends ${cast.spell.name} via ${relay?name(relay):formatTile(cast.via,state.boardRadius)}${pickup.carried?' · '+pickup.carried:''}.`
+      :`${name(unit)} casts ${cast.spell.name}${scroll?' from a scroll':''}.`;
+    emit(next, { kind: 'cast', unitId: unit.id, owner: unit.owner, spellId: cast.spell.id,...(scroll?{scroll:true as const}:{}),...(cast.via?{via:cast.via,...pickup}:{}), from: point(cast.caster), to: cast.target, q: cast.target.q, r: cast.target.r, elements: spellElements(cast.spell), text });
   }
-  const clashes=findProjectileClashes(releasedCasts.filter(cast=>isTravellingProjectile(cast.spell,cast.caster,cast.target,snapshot.units.some(unit=>isAlive(unit)&&areAllies(snapshot,unit.owner,cast.caster.owner)&&same(unit,cast.target)))).map(cast=>({unitId:cast.caster.id,from:point(cast.caster),to:cast.target,element:cast.spell.element,elements:spellElements(cast.spell)})),next.cells);
   const intercepted=new Set(clashes.flatMap(clash=>clash.participants)),casts=releasedCasts.filter(cast=>!intercepted.has(cast.caster.id));
   // Preserve the paid Link only in earlier variable-squad climbs.
   let linkedTarget:string|undefined;
@@ -740,7 +825,7 @@ export function resolveRound(state:SimState,plans:TeamPlan[],options:{preview?:b
   // Public inhabitants contribute to the same batch. An announced counter at
   // their perch suppresses the pulse before any field is formed, for either team.
   const pulses=inhabitantPulses(snapshot).filter(pulse=>{
-    const interrupted=casts.some(cast=>countersElementPulse(spellElements(cast.spell),cast.area,pulse));
+    const interrupted=casts.some(cast=>countersElementPulse(spellElements(cast.spell),cast.area,pulse)||cast.carried===pulse.counterElement&&same(cast.target,pulse.anchor));
     emit(next,{kind:'inhabitant',speciesId:pulse.id,interrupted,q:pulse.anchor.q,r:pulse.anchor.r,elements:[...pulse.elements],terrain:combinationFor(pulse.elements)!.id,text:interrupted?`${pulse.name}'s release is interrupted by ${pulse.counterElement}.`:`${pulse.name} releases ${combinationFor(pulse.elements)!.name} across ${pulse.area.length} hexes.`});
     return !interrupted;
   });
@@ -753,7 +838,7 @@ export function resolveRound(state:SimState,plans:TeamPlan[],options:{preview?:b
     const creatureArrivals=pulses.filter(pulse=>pulse.area.some(area=>same(area,cell)));
     if(!arrivals.length&&!creatureArrivals.length&&!clashArrivals.length)continue;
     const previous=fieldCombination(cell),previouslyIce=isIce(cell),previouslyFlooded=isFlooded(cell);
-    const formed=previewField(cell,[...arrivals.flatMap(cast=>spellElements(cast.spell)),...creatureArrivals.flatMap(pulse=>pulse.elements),...clashArrivals.flatMap(clash=>clash.elements)],arrivals.some(cast=>cast.spell.freeze)||clashArrivals.some(clash=>clash.freeze));
+    const formed=previewField(cell,[...arrivals.flatMap(cast=>cast.carried&&same(cast.target,cell)?[...spellElements(cast.spell),cast.carried]:spellElements(cast.spell)),...creatureArrivals.flatMap(pulse=>pulse.elements),...clashArrivals.flatMap(clash=>clash.elements)],arrivals.some(cast=>cast.spell.freeze)||clashArrivals.some(clash=>clash.freeze));
     Object.assign(cell,state.spellModel===CURRENT_SPELL_MODEL?timedField(cell,formed,castCentres(arrivals,clashArrivals)):formed);
     // Object.assign cannot remove an old icy property when a transformation thaws it.
     const combination=fieldCombination(cell)!;
@@ -1048,19 +1133,22 @@ export function resolveRound(state:SimState,plans:TeamPlan[],options:{preview?:b
 
 export function previewPlan(state: SimState, player: Player, input: TeamPlan): string[] {
   const plan = validatePlan(state, player, input);state=prepareTeam(state,player,plan); const lines: string[] = [];
-  const clashes=plannedProjectileClashes(state,plan),intercepted=new Set(clashes.flatMap(clash=>clash.participants));
+  const {shots,clashes}=plannedShots(state,plan),intercepted=new Set(clashes.flatMap(clash=>clash.participants));
   for(const clash of clashes)lines.push(`In-flight meeting at ${formatTile(clash,state.boardRadius)}: ${clash.participants.map(id=>name(state.units.find(unit=>unit.id===id)!)).join(' + ')} form ${combinationFor(clash.elements)!.name} across ${interceptionFieldArea(state.cells,clash).length} hexes. Their original target effects are replaced; hidden enemy spells can change this.`);
   for (const order of plan.orders) {
-    const unit = state.units.find((entry) => entry.id === order.unitId)!; const landing = order.move ?? unit;
+    const unit = state.units.find((entry) => entry.id === order.unitId)!;
+    const shot=shots.find(s=>s.unitId===unit.id);
     lines.push(`${name(unit)}: ${order.move ? `move ${formatTile(order.move,state.boardRadius)} (${movementEffort(state, unit.id, order.move)} effort)` : 'hold'}; ${order.cast ? `${getSpell(order.spellId!).name} at ${formatTile(order.cast,state.boardRadius)} (${castAvailability(state, unit.id, order.spellId!,order.scroll).cost} Flux)` : order.strike?'Strike · 2 damage if adjacent':'Guard and recover +1 Flux'}.`);
-    if (order.cast) {
-      const spell = battleSpell(state,unit.id,order.spellId!,order.scroll); const area = spellArea(state, unit.id, spell.id, order.cast, landing,order.scroll);
+    if(order.cast&&!shot)lines.push(`${name(unit)}: blocked landing. Cast fizzles.`);
+    if (order.cast&&shot) {
+      const {spell,area}=shot;
+      if(shot.via)lines.push(`Bend via ${formatTile(shot.via,state.boardRadius)} (+1 AP)${shot.carried&&!clashes.some(c=>c.flightFraction<=.5&&c.participants.includes(shot.unitId))?' · '+shot.carried:''}.`);
       if (!intercepted.has(unit.id)&&spell.damage && spell.harm === 'all' && plan.orders.some((ally) => area.some((cell) => same(cell, ally.move ?? state.units.find((entry) => entry.id === ally.unitId)!)))) lines.push(`${spell.name}: friendly fire risk inside its ${area.length}-hex footprint.`);
-      if (order.move && !legalCasts(state, unit.id, undefined, spell.id,order.scroll).some((cell) => same(cell, order.cast!))) lines.push(`${spell.name} depends on the landing: a collision can make it fizzle without spending Flux.`);
+      if (order.move && !legalCasts(state, unit.id, undefined, spell.id,order.scroll,order.via).some((cell) => same(cell, order.cast!))) lines.push(`${spell.name} depends on the landing: a collision can make it fizzle without spending Flux.`);
     }
   }
   for (const cell of state.cells) {
-    const incoming = [...plan.orders.filter((order) => !intercepted.has(order.unitId)&&order.cast && spellArea(state, order.unitId, order.spellId!, order.cast, order.move,order.scroll).some((area) => same(area, cell))).flatMap((order) => spellElements(getSpell(order.spellId!))),...clashes.filter(clash=>interceptionFieldArea([cell],clash).length).flatMap(clash=>clash.elements)];
+    const incoming = [...shots.filter(s=>!intercepted.has(s.unitId)&&s.area.some(p=>same(p,cell))).flatMap(s=>s.carried&&same(s.to,cell)?[...s.elements,s.carried]:s.elements),...clashes.filter(clash=>interceptionFieldArea([cell],clash).length).flatMap(clash=>clash.elements)];
     if (!incoming.length) continue; const reactions = reactionsFor([...cellElements(cell), ...incoming]);
     if (reactions.length) lines.push(`${formatTile(cell,state.boardRadius)}: ${reactions.map((id) => combinationById(id)!.name).join('')}. The complete mixture is one field; hidden enemy spells can change it.`);
   }
@@ -1072,15 +1160,26 @@ export function previewPlan(state: SimState, player: Player, input: TeamPlan): s
 }
 
 /** Own sealed trajectories only; this never reads another team's hidden orders. */
-export function plannedProjectileClashes(state:SimState,plan:TeamPlan):ProjectileClash[] {
-  const projectiles:Projectile[]=plan.orders.flatMap(order=>{
+function plannedShots(state:SimState,plan:TeamPlan,includeArea=true){
+  // Training can include an already revealed rival volley. Otherwise
+  // movement only sees allies, never assumes a hidden enemy will stay.
+  const known=state.units.filter(u=>plan.orders.some(o=>o.unitId===u.id));
+  const positions=alliedLandings(state,known.every(u=>u.owner===known[0].owner)?known[0]:undefined,plan.orders);
+  const shots=plan.orders.flatMap(order=>{
     if(!order.cast||!order.spellId)return [];
     const unit=state.units.find(unit=>unit.id===order.unitId);if(!unit||!isAlive(unit))return [];
-    const spell=battleSpell(state,unit.id,order.spellId,order.scroll),from=order.move??unit;
-    const friendlyTarget=state.units.some(ally=>isAlive(ally)&&areAllies(state,ally.owner,unit.owner)&&same(plan.orders.find(planned=>planned.unitId===ally.id)?.move??ally,order.cast!));
-    return isTravellingProjectile(spell,from,order.cast,friendlyTarget)?[{unitId:unit.id,from:point(from),to:order.cast,element:spell.element,elements:spellElements(spell)}]:[];
+    const from=positions.get(unit.id);if(!from)return [];
+    if(order.move&&!same(from,order.move)&&castIssue(state,unit,order.spellId,!!order.scroll,from,order.cast,order.via))return [];
+    const spell=battleSpell(state,unit.id,order.spellId,order.scroll);
+    const area=includeArea?spellArea(state,unit.id,spell.id,order.cast,from,order.scroll):[];
+    const pickup=order.via?bendSource(state,unit.id,order.via,plan.orders,positions):{};
+    return [{unitId:unit.id,owner:unit.owner,from,to:order.cast,via:order.via,...pickup,element:spell.element,elements:spellElements(spell),spell,area}];
   });
-  return findProjectileClashes(projectiles,state.cells);
+  const projectiles=shots.filter(s=>s.via||isTravellingProjectile(s.spell,s.from,s.to,state.units.some(u=>isAlive(u)&&areAllies(state,s.owner,u.owner)&&same(positions.get(u.id)??u,s.to))));
+  return {shots,clashes:findProjectileClashes(projectiles,state.cells)};
+}
+export function plannedProjectileClashes(state:SimState,plan:TeamPlan):ProjectileClash[] {
+  return plannedShots(state,plan,false).clashes;
 }
 
 /** A bounded positional estimate, using the same exact field descriptor as combat. */
@@ -1132,8 +1231,48 @@ export function towerOpeningIntent(state:SimState):TeamPlan{
  });
  return {orders};
 }
-/** The shorter horizon is useful for measuring a rules change against an
- * unchanged pilot. Opponents and normal play use the full public field clock. */
+// Compare the actual fields under the intended victim, including the other
+// shots in this volley. Keep the chosen destination, and never deliberately
+// cross an ally's shot for a small improvement in field value.
+function chooseFieldBend(game:SimState,orders:Order[]){
+ const shots=orders.flatMap(order=>{
+  const {cast,spellId}=order;
+  const unit=game.units.find(u=>u.id===order.unitId);
+  if(!unit||!cast||!spellId||order.scroll)return [];
+  const spell=battleSpell(game,unit.id,spellId);
+  return [{unit,order,spell,cast,area:spellArea(game,unit.id,spellId,cast,order.move)}];
+ });
+ if(!shots.length)return;
+ const tax=towerHealingTax(game);
+ let best:{order:Order;via:Point;gain:number}|undefined;
+ for(const {order,cast,unit,spell} of shots){
+  if(!bendEligible(game.tower,spell)||orderAP(game,unit,order)+BEND_AP>staminaLeft(unit))continue;
+  const target=game.units.find(u=>isAlive(u)&&!areAllies(game,u.owner,unit.owner)&&same(u,cast));
+  const tile=getCell(game,cast.q,cast.r);
+  if(!target||!tile)continue;
+  const arrivals=shots.filter(s=>s.area.some(p=>same(p,cast))).flatMap(s=>spellElements(s.spell));
+  const straight=previewField(tile,arrivals,!!spell.freeze);
+  const utility=(field:SimCell)=>fieldValue(field,target,target,tile,true,tax);
+  const baseline=utility(straight);
+  const positions=alliedLandings(game,unit,orders);
+  const seen=new Set<Element>();
+  for(const via of bendPoints(game,unit.id,order.move,spell.id)){
+   const {carried}=bendSource(game,unit.id,via,orders,positions);
+   if(!carried||seen.has(carried)||straight.elements?.includes(carried))continue;
+   if(castIssue(game,unit,spell.id,false,order.move,cast,via))continue;
+   const mixed=previewField(tile,[...arrivals,carried],!!spell.freeze);
+   const gain=baseline-utility(mixed);
+   if(gain<1||gain<=(best?.gain??0)){seen.add(carried);continue}
+   if(shots.length>1&&plannedProjectileClashes(game,{orders:orders.map(o=>o===order?{...o,via}:o)})
+     .some(hit=>hit.participants.includes(unit.id)))continue;
+   best={order,via,gain};seen.add(carried);
+  }
+ }
+ if(best)best.order.via=best.via;
+}
+
+/** A short horizon holds the pilot constant for comparisons. The live
+ * opponent sees the full public field clock. */
 export function chooseAIPlan(state: SimState, player: Player, horizon:'impact'|'field'='field'): TeamPlan {
   // Solo reconstructs the enemy plan from the board at round start, before any AP purchases.
   if(player===1&&state.units.some(u=>u.scouted))state={...state,units:state.units.map(u=>{
@@ -1623,6 +1762,11 @@ export function chooseAIPlan(state: SimState, player: Player, horizon:'impact'|'
       strikes.set(target.id,(strikes.get(target.id)??0)+STRIKE_DAMAGE);
     }
   }
+  // Evaluate one route after the normal attack, move and Strike choices.
+  // Never search over unknown orders. The same choice is reconstructible
+  // from a solo save after buying a clue, and on the shared room host.
+  if(original.tower.routes&&horizon==='field')
+    chooseFieldBend(original,orders);
   return validatePlan(original, player, { orders });
 }
 
@@ -1706,16 +1850,19 @@ export function restoreSimState(input: unknown): SimState {
   if (new Set(units.map((unit) => unit.id)).size !== expectedActors.length || [0,1].some(owner=>units.filter(unit=>unit.owner===owner).length!==expectedActors.filter(actor=>actor.owner===owner).length) || new Set(living.map(key)).size !== living.length || living.some((unit) => isCellSolid(cells.find((cell) => same(cell, unit))!))) throw new Error('Invalid squads or overlapping occupants.');
   if (!Array.isArray(value.log) || value.log.length > 150 || value.log.some((line) => typeof line !== 'string' || line.length > 1000) || !Array.isArray(value.lastResolution) || value.lastResolution.length > 1800) throw new Error('Invalid event history.');
   for (const raw of value.lastResolution) {
-    const entry = object(raw, ['kind', 'breakdown', 'critical','centered','scroll', 'text', 'unitId', 'owner', 'from', 'to', 'q', 'r', 'amount', 'elements', 'terrain', 'spellId', 'status', 'speciesId', 'interrupted','participants','meeting','flightFraction','radius','cause'], 'Event');
+    const entry = object(raw, ['kind', 'breakdown', 'critical','centered','scroll', 'text', 'unitId', 'owner', 'from', 'to', 'via','carried','relayId','q', 'r', 'amount', 'elements', 'terrain', 'spellId', 'status', 'speciesId', 'interrupted','participants','meeting','flightFraction','radius','cause'], 'Event');
     if (!['move', 'bounce', 'strike', 'cast', 'clash', 'reaction', 'damage', 'heal', 'push', 'defeat', 'respawn', 'score', 'guard', 'fizzle', 'surface', 'inhabitant'].includes(entry.kind as string) || typeof entry.text !== 'string' || entry.text.length > 1000) throw new Error('Invalid event.');
     if(entry.scroll!==undefined&&(entry.scroll!==true||entry.kind!=='cast'))throw new Error('Invalid scroll event.');
+    if(entry.via!==undefined&&(entry.kind!=='cast'||entry.scroll||value.projectileModel!=='volume'))throw Error('Invalid Bend event.');
+    if(entry.carried!==undefined&&(!entry.via||!ELEMENT_ORDER.includes(entry.carried as Element)))throw Error('Invalid carried element.');
+    if(entry.relayId!==undefined&&(!entry.carried||typeof entry.relayId!=='string'))throw Error('Invalid Bend relay.');
     if(entry.kind==='score'||entry.kind==='respawn')throw new Error('Unsupported elimination event.');
     if(entry.breakdown!==undefined&&!hasCombatLedger(value.spellModel))throw new Error('Combat explanation requires current rules.');
     validateCombatBreakdown(entry.breakdown,entry as {kind:unknown;amount?:unknown},new Set(units.map(unit=>unit.id)),new Set(ALL_SPELLS.map(spell=>spell.id)));
     if (entry.owner !== undefined && (!Number.isInteger(entry.owner)||Number(entry.owner)<0||Number(entry.owner)>=playerCount)) throw new Error('Invalid event owner.');
     if (entry.unitId !== undefined && !units.some((unit) => unit.id === entry.unitId)) throw new Error('Invalid event champion.');
     if (entry.unitId !== undefined && entry.owner !== undefined && !units.some(unit=>unit.id===entry.unitId&&unit.owner===entry.owner)) throw new Error('Event champion and owner disagree.');
-    for (const field of ['from', 'to']) if (entry[field] !== undefined && !cells.some((cell) => same(cell, readPoint(entry[field])))) throw new Error('Invalid event hex.');
+    for (const field of ['from', 'to','via']) if (entry[field] !== undefined && !cells.some((cell) => same(cell, readPoint(entry[field])))) throw new Error('Invalid event hex.');
     if ((entry.q !== undefined || entry.r !== undefined) && !cells.some((cell) => same(cell, readPoint({ q: entry.q, r: entry.r })))) throw new Error('Invalid event coordinate.');
     if(entry.kind==='strike'&&(!entry.from||!entry.to||!entry.unitId||entry.spellId!==undefined||distance(readPoint(entry.from),readPoint(entry.to))!==1||!same(readPoint(entry.to),{q:Number(entry.q),r:Number(entry.r)})))throw Error('Invalid melee event.');
     if(entry.centered!==undefined&&(entry.centered!==true||!tower.fixed||!['damage','heal'].includes(String(entry.kind))||!(Number(entry.amount)>0)))throw Error('Invalid center hit.');
@@ -1767,15 +1914,41 @@ export function restoreSimState(input: unknown): SimState {
   const scrollCasts=events.filter(event=>event.kind==='cast'&&event.scroll);if(new Set(scrollCasts.map(event=>event.unitId)).size!==scrollCasts.length)throw new Error('A scroll can only be released once.');
   const landingById=new Map(units.map(unit=>[unit.id,point(unit)]));
   for(const event of events.filter(event=>event.kind==='push'&&event.unitId&&event.from).reverse())landingById.set(event.unitId!,event.from!);
+  // The field and barriers may have changed since launch. Replay validation
+  // can still verify permanent geometry, the maximum reach and actual Guards.
+  const permanent=events.some(e=>e.via)?new Map(cells.map(c=>[key(c),{...c,ttl:undefined,barrier:undefined}])):undefined;
   for(const event of events.filter(event=>event.kind==='cast')){
     if(!event.unitId||!event.spellId||!event.from||!event.to)throw new Error('Incomplete cast event.');
     const unit=units.find(unit=>unit.id===event.unitId)!,spell=event.scroll?towerScrollSpell(event.spellId,value.spellModel as SpellModel|undefined):profileSpell(effectiveSpell(unit.championId,event.spellId,unit.affinities),value.spellModel as SpellModel|undefined);
     if(event.scroll?event.scroll!==true||unit.scrollSpellId!==event.spellId||!unit.spentScroll:!availableUnitSpellIds({units,learnedSignatures},unit.id).includes(event.spellId))throw new Error('Saved actor cast an unavailable spell.');
     if(JSON.stringify(event.elements)!==JSON.stringify(spellElements(spell)))throw new Error('Saved cast ingredients disagree with its spell.');
+    if(event.via){
+      const start=permanent!.get(key(event.from))!,via=permanent!.get(key(event.via))!,end=permanent!.get(key(event.to))!;
+      const first=distance(start,via),second=distance(via,end);
+      if(!bendEligible(tower,spell)||!same(start,landingById.get(unit.id)!)||event.q!==end.q||event.r!==end.r||!first||first>3||!second||same(start,end)||isCellSolid(via)
+        ||first+second>spell.range+2+Number(start.height>end.height)||!clearSight({tower,cells},start,via,permanent)||!clearSight({tower,cells},via,end,permanent))
+        throw Error('Invalid saved Bend route.');
+    }
     const friendlyTarget=units.some(ally=>(isAlive(ally)||events.some(event=>event.kind==='defeat'&&event.unitId===ally.id)||retirements.some(entry=>entry.unitId===ally.id&&entry.round>resolvedRound))&&teams[ally.owner]===teams[unit.owner]&&same(landingById.get(ally.id)!,event.to!));
-    if(isTravellingProjectile(spell,event.from,event.to,friendlyTarget))projectiles.push({unitId:unit.id,from:event.from,to:event.to,element:spell.element,elements:spellElements(spell)});
+    if(event.via||isTravellingProjectile(spell,event.from,event.to,friendlyTarget))projectiles.push({unitId:unit.id,from:event.from,to:event.to,via:event.via,carried:event.carried,element:spell.element,elements:spellElements(spell)});
   }
   const expectedClashes=(value.projectileModel==='volume'?findProjectileClashes:findLegacyProjectileClashes)(projectiles,cells),savedClashes=events.filter(event=>event.kind==='clash');
+  for(const event of events){
+    if(!event.via)continue;
+    const clash=expectedClashes.find(c=>c.participants.includes(event.unitId!));
+    if(clash&&clash.flightFraction<=.5){
+      if(event.carried)throw Error('A projectile cannot carry an element before the Bend.');
+      continue;
+    }
+    const caster=units.find(u=>u.id===event.unitId)!;
+    const relay=units.find(u=>u.id!==caster.id&&teams[u.owner]===teams[caster.owner]&&same(landingById.get(u.id)!,event.via!)
+      &&events.some(g=>g.kind==='guard'&&g.unitId===u.id));
+    if(event.relayId!==relay?.id||relay&&event.carried!==guardElement(relay))throw Error('Invalid saved Bend relay.');
+    if(!clash&&event.carried&&!event.elements?.includes(event.carried)){
+      const reaction=events.find(e=>e.kind==='reaction'&&e.q===event.q&&e.r===event.r);
+      if(!reaction?.elements?.includes(event.carried))throw Error('Invalid saved Bend mixture.');
+    }
+  }
   if(expectedClashes.length!==savedClashes.length||expectedClashes.some((clash,index)=>{
     const saved=savedClashes[index];return JSON.stringify(saved.participants)!==JSON.stringify(clash.participants)||saved.flightFraction!==clash.flightFraction||saved.meeting?.q!==clash.meeting.q||saved.meeting?.r!==clash.meeting.r||saved.q!==clash.q||saved.r!==clash.r||saved.radius!==clash.radius||JSON.stringify(saved.elements)!==JSON.stringify(clash.elements)||saved.terrain!==combinationFor(clash.elements)!.id;
   }))throw new Error('Saved projectile meetings are inconsistent.');

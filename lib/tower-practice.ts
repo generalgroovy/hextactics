@@ -1,5 +1,5 @@
 import {crowded,usesFormation} from './tower-company.ts';
-import {availableUnitSpellIds,battleSpell,castAvailability,castIssue,distance,isAlive,legalMoves,
+import {availableUnitSpellIds,battleSpell,castAvailability,castIssue,distance,isAlive,legalMoves,spellElements,
  type Element,type Point,type SimState} from './tactics-v22.ts';
 import {evadedShot,type TurnTrace} from './turn-trace.ts';
 
@@ -13,7 +13,8 @@ export const principles={
  intercept:'Cross their shot',
  lead:'Aim where they land',
  lane:'Spread out before casting',
- pair:'Mix two hits'
+ pair:'Mix two hits',
+ bend:'Borrow an element'
 };
 export type Skill=keyof typeof principles;
 export type HintMode='auto'|'always'|'request';
@@ -92,6 +93,8 @@ export function learnTurn(practice:Practice,ticket:PracticeTicket,before:SimStat
   if(moved&&rivals.some(a=>a.kind==='cast'&&a.spell?.damage&&a.area.some(p=>same(p,me.origin))&&
      !a.area.some(p=>same(p,me.release))))success.add('dodge');
   if(me.kind!=='cast')continue;
+  if(after.lastResolution.some(e=>e.kind==='cast'&&e.unitId===me.id&&e.via&&e.carried&&me.spell&&!spellElements(me.spell).includes(e.carried)))
+   success.add('bend');
   if(me.crowded)retry.add('lane');
   else if(moved&&usesFormation(before.tower)&&crowded(me.unit,before.units))success.add('lane');
   if(me.meeting){

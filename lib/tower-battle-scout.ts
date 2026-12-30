@@ -3,7 +3,9 @@ import {availableUnitSpellIds,battleSpell,castAvailability,collapseDamageAt,dist
  type SimState,type TeamPlan,type Order,type Point,type Spell,type SimCell} from './tactics-v22.ts';
 import {combinationFor,hazardHits} from './element-rules.ts';
 import {towerRule} from './tower-elements.ts';
-import {interceptionFieldArea} from './projectile-interception-v20.ts';
+import {interceptionFieldArea,projectilePosition} from './projectile-interception-v20.ts';
+import {bendPoints,bendTargets} from './tactics-v22.ts';
+import {BEND_AP} from './tower-stamina.ts';
 import {formatTile} from './board-labels-v17.ts';
 import type {IntentMark} from './tower-intent.ts';
 
@@ -65,15 +67,17 @@ export function readScouts(game:SimState,scouts:readonly BattleScout[],draft:rea
   if(mode==='aim'&&target)marks.set(key(target),{name:'Target',rule:'Scouted target · effect unknown',color:'#ffad4d',danger:true,center:true,casters:[u.id],mix:false,meeting:false});
   const clash=clashes.find(c=>c.participants.includes(u.id));
   const aid=!!spell&&!spell.damage&&!spell.harmful?.length&&!spell.push;
-  if(at&&!same(at,to))rays.push({from:to,to:clash?.meeting??at,aid});
+  const turn=(!clash||clash.flightFraction>.5)?order.via:undefined;
+  if(turn)rays.push({from:to,to:turn,aid});
+  if(at&&!same(at,to))rays.push({from:turn??to,to:clash?.meeting??at,aid});
   if(!clash)for(const p of area){
    const old=marks.get(key(p));
    if(aid&&old?.danger)continue;
    marks.set(key(p),{name:label,rule:aid?'Enemy support':'Enemy aim',center:same(p,at!)||!!old?.center,casters:[...(old?.casters??[]),u.id],
     danger:!aid,mix:false,meeting:false,color:aid?'#efc85a':'#e75235'});
   }
-  return {seat,id:u.id,mode,assistSeat,regroup,label,spell,destination:walking?tile(to):undefined,aim:target?tile(target):at?tile(at):undefined,
-   focus:[from,to,...area.map(point),...(target?[target]:[])],guard:!!order.guard||action==='Guard'};
+  return {seat,id:u.id,mode,assistSeat,regroup,label:order.via?label+' via '+tile(order.via):label,spell,destination:walking?tile(to):undefined,aim:target?tile(target):at?tile(at):undefined,
+   focus:[from,to,...(turn?[turn]:[]),...area.map(point),...(target?[target]:[])],guard:!!order.guard||action==='Guard'};
  });
  let mixture=meeting&&combinationFor(meeting.elements);
  for(const clash of clashes){
@@ -185,6 +189,35 @@ export function scoutPlay(game:SimState,id:string,draft:readonly Order[],reports
  // stop a projectile instead, so verify the result through the real resolver.
  const seen=rivals.filter(a=>revealed.some(o=>o.unitId===a.id)&&a.after>0);
  if(!seen.length||marked&&!hit)return fallback;
+ // A partner out of the firing line can still stop a revealed projectile.
+ // Look near its half-time position, then verify the entire volley. Only
+ // suggest spending the extra AP if a teammate will actually keep more HP.
+ if(selectedSpell&&game.tower.stage&&shots.length){
+  const corners=bendPoints(game,id,self?.move,selectedSpell);
+  const access=castAvailability(game,id,selectedSpell,false,self?.move);
+  for(const shot of shots.slice(0,2)){
+   if(!shot.target||!shot.spell||!corners.length||
+      !shot.area.some(p=>friends.some(f=>f.id!==id&&same(f.release,p))))continue;
+   const middle=projectilePosition({from:shot.release,to:shot.target,via:shot.via},.5);
+   const reachable=corners.filter(p=>distance(p,middle)<=1)
+    .sort((a,b)=>distance(a,middle)-distance(b,middle));
+   for(const via of reachable.slice(0,2)){
+    const exits=bendTargets(game,id,self?.move,selectedSpell,via);
+    const cast=exits.sort((a,b)=>distance(a,shot.release)-distance(b,shot.release))[0];
+    if(!cast)continue;
+    const order:Order={unitId:id,...(self?.move?{move:self.move}:{}),spellId:selectedSpell,cast,via};
+    const next=forecast(order);
+    const contact=next.trace.contacts.find(c=>c.kind==='flight'&&c.people.includes(id)&&c.people.includes(shot.id));
+    if(!contact||!keepsAllies(next))continue;
+    const me=next.trace.actors.find(a=>a.id===id)!;
+    if(!me.after||me.kind!=='cast'||!same(me.release,here))continue;
+    const saved=friends.reduce((n,f)=>n+(f.id===id?0:next.trace.actors.find(a=>a.id===f.id)!.after-f.after),0);
+    if(saved>0)return {kind:'intercept',source:shot.action,label:'Bend via '+tile(via)+' · '+contact.name,
+     tip:'Stop '+shot.action+' before it lands. Allies keep '+saved+' more HP.',order,
+     ap:spellAP(selectedSpell)+BEND_AP,flux:access.cost};
+   }
+  }
+ }
  const options=selectedSpell?[selectedSpell]:availableUnitSpellIds(game,id);
  let tries=0;
  for(const spellId of options){
