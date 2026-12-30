@@ -72,7 +72,7 @@ export type TowerActor = {id:string;championId:string;creatureId?:string;display
 // Squads control fighters within one of two combat sides. Keep Arena's
 // player count separate from co-op ownership.
 export type TowerController=Player|6|7;
-export type TowerBattleConfig = {routes?:1;stage?:4|5|7|8|9;formation?:1;variation?:1;fixed?:true;training?:1|2;id:string;mapId:string;allies:TowerActor[];enemies:TowerActor[];learnedSpells:string[];mode?:'solo'|'coop';controllers?:Record<string,TowerController>;encounter?:'combat'|'elite'|'boss';environment?:'plain'|'flooded'|'embers'|'draft'};
+export type TowerBattleConfig = {practice?:1;routes?:1;stage?:4|5|7|8|9;formation?:1;variation?:1;fixed?:true;training?:1|2;id:string;mapId:string;allies:TowerActor[];enemies:TowerActor[];learnedSpells:string[];mode?:'solo'|'coop';controllers?:Record<string,TowerController>;encounter?:'combat'|'elite'|'boss';environment?:'plain'|'flooded'|'embers'|'draft'};
 export type SimState = { rulesVersion: 22;pace?:1;spellModel?:SpellModel;projectileModel?:'volume';retirements?:{unitId:string;round:number}[];tower:TowerBattleConfig; version: number; mapId: string; playerCount:PlayerCount;mode:MatchMode;teams:number[];boardRadius:number; round: number; scores: number[]; learnedSignatures:string[][]; units: SimUnit[]; cells: SimCell[]; inhabitants?:Inhabitant[]; log: string[]; winner: Player | 'draw' | null; lastResolution: SimEvent[] };
 const CONTROL: StatusId[] = ['rooted', 'chilled', 'concussed', 'blind'];
 const AILMENTS: StatusId[] = ['burn', 'wither', ...CONTROL];
@@ -138,7 +138,8 @@ export type GameConfig=TowerBattleConfig;
 export type ActorDefinition=Pick<SimUnit,'id'|'championId'|'displayName'|'kind'|'creatureId'|'owner'|'affinities'|'loadout'|'maxHp'|'maxFlux'|'charmId'|'scrollSpellId'>;
 /** Room configuration is the source of actor identity; it cannot grant arbitrary stats or creature kits. */
 export function validateTowerBattleConfig(input:unknown):TowerBattleConfig {
- const value=object(input,['id','mapId','allies','enemies','learnedSpells','mode','controllers','encounter','environment','training','fixed','variation','formation','stage','routes'],'Tower room');
+ const value=object(input,['id','mapId','allies','enemies','learnedSpells','mode','controllers','encounter','environment','training','fixed','variation','formation','stage','routes','practice'],'Tower room');
+ if(value.practice!==undefined&&(value.practice!==1||!value.stage))throw Error('Unknown Tower practice.');
  if(value.routes!==undefined&&(value.routes!==1||!value.stage||value.stage===4))throw Error('Unknown Tower routes.');
  if(value.formation!==undefined&&(value.formation!==1||value.variation!==1||value.fixed!==true))throw Error('Unknown Tower formation.');
  if(value.stage!==undefined&&(value.formation!==1||value.training!==undefined||![4,5,7,8,9].includes(value.stage as number)))throw Error('Unknown encounter stage.');
@@ -182,7 +183,7 @@ export function validateTowerBattleConfig(input:unknown):TowerBattleConfig {
  if(allies.some(actor=>![0,1,2,3,4,5,6,7].includes(rawControllers[actor.id] as number))||mode==='solo'&&Object.values(rawControllers).some(seat=>seat!==0)||mode==='coop'&&new Set(Object.values(rawControllers)).size<2)throw new Error('Every ally needs a valid controller.');
  const controllers=Object.fromEntries(allies.map(actor=>[actor.id,rawControllers[actor.id]])) as Record<string,TowerController>;
  if(Object.values(controllers).some(controller=>allies.filter(actor=>controllers[actor.id]===controller).length>3))throw new Error('Each controller can bring at most three fighters.');
- return {...(value.routes?{routes:1 as const}:{}),...(value.stage?{stage:value.stage as TowerBattleConfig['stage']}:{}),...(value.formation===1?{formation:1 as const}:{}),...(value.variation===1?{variation:1 as const}:{}),...(value.fixed===true?{fixed:true as const}:{}),...(value.training===1||value.training===2?{training:value.training as 1|2}:{}),id:value.id,mapId,allies,enemies,learnedSpells,mode:mode as 'solo'|'coop',controllers,encounter:encounter as TowerBattleConfig['encounter'],environment:environment as TowerBattleConfig['environment']};
+ return {...(value.practice?{practice:1 as const}:{}),...(value.routes?{routes:1 as const}:{}),...(value.stage?{stage:value.stage as TowerBattleConfig['stage']}:{}),...(value.formation===1?{formation:1 as const}:{}),...(value.variation===1?{variation:1 as const}:{}),...(value.fixed===true?{fixed:true as const}:{}),...(value.training===1||value.training===2?{training:value.training as 1|2}:{}),id:value.id,mapId,allies,enemies,learnedSpells,mode:mode as 'solo'|'coop',controllers,encounter:encounter as TowerBattleConfig['encounter'],environment:environment as TowerBattleConfig['environment']};
 }
 export function towerActorDefinitions(input:TowerBattleConfig):ActorDefinition[]{
  const config=validateTowerBattleConfig(input);
@@ -331,17 +332,20 @@ function hitPower(spell:Spell,victim:HitTarget){
 }
 // Rank on each affected hex after falloff. At equal strength keep piercing
 // shots first, then a stable identity so plan edits cannot win a tie.
-function strongest<T>(items:readonly T[],victim:HitTarget,read:(item:T)=>Spell,tag:(item:T)=>string){
-  if(items.length<=2)return items;
-  return [...items].sort((a,b)=>{
+function strongest<T>(items:readonly T[],victim:HitTarget,read:(item:T)=>Spell,tag:(item:T)=>string,mix=false){
+  if(items.length<2||!mix&&items.length===2)return items;
+  const ranked=[...items].sort((a,b)=>{
     const x=read(a),y=read(b);
     return hitPower(y,victim)-hitPower(x,victim)||Number(!!y.pierce)-Number(!!x.pierce)||(tag(a)<tag(b)?-1:tag(a)>tag(b)?1:0);
-  }).slice(0,2);
+  });
+  if(!mix)return ranked.slice(0,2);
+  const second=ranked.find(item=>read(item).element!==read(ranked[0]).element);
+  return second?[ranked[0],second]:[ranked[0]];
 }
 /** Damage estimates read existing marks only, never a mark promised by this volley. */
-export function volleyDamage(cell:SimCell,victim:HitTarget,spells:readonly Spell[],guard=false,focused=false):number {
+export function volleyDamage(cell:SimCell,victim:HitTarget,spells:readonly Spell[],guard=false,focused=false,mix=false):number {
   let ordinary=0,piercing=0;
-  for(const spell of focused?strongest(spells,victim,s=>s,s=>s.id):spells){
+  for(const spell of focused?strongest(spells,victim,s=>s,s=>s.id,mix):spells){
     if(spell.pierce)piercing+=hitPower(spell,victim);else ordinary+=hitPower(spell,victim);
   }
   return mitigatedSpellDamage(cell,ordinary,piercing,shotWard(cell,victim.statuses.ward?.power??0),guard);
@@ -856,6 +860,10 @@ export function resolveRound(state:SimState,plans:TeamPlan[],options:{preview?:b
   const cover=snapshot.tower.fixed?guardCover(snapshot.units,new Set(snapshot.units.filter(u=>u.guard).map(u=>u.id))):undefined;
   const centered=new Set<string>(),criticalDamage=new Set<string>(),criticalHealing=new Set<string>();
   const effectsOnly=new Map<string,string[]>();
+  // An isolated squad can keep its footing by making contact. Determine
+  // eligibility from the room, never from who remains alive this turn.
+  const alone=state.tower.practice&&new Set(Object.values(state.tower.controllers??{})).size===1;
+  const momentum=new Set<string>();
   const damageSources=new Map<string,ConsequenceSource[]>(),healingSources=new Map<string,ConsequenceSource[]>();
   const damages = new Map<string, number>(); const spellDamages = new Map<string, number>(); const heals = new Map<string, number>(); const gains = new Map<string, number>();
   const purged=new Set<string>();
@@ -889,10 +897,10 @@ export function resolveRound(state:SimState,plans:TeamPlan[],options:{preview?:b
     // terrain and statuses, and still participate in push, siphon and combo rules.
     const offensive=harmful.filter(c=>c.caster.owner!==unit.owner&&hit(c)>0);
     let damaging=harmful;
-    if(limitedVolley(state)&&offensive.length>2){
-      const counted=strongest(offensive,unit,c=>c.spell,c=>c.spell.id+'/'+c.caster.id);
+    if(limitedVolley(state)&&offensive.length>(state.tower.practice?1:2)){
+      const counted=strongest(offensive,unit,c=>c.spell,c=>c.spell.id+'/'+c.caster.id,!!state.tower.practice);
       const extras=offensive.filter(c=>!counted.includes(c));
-      effectsOnly.set(unit.id,extras.map(c=>c.caster.id).sort());
+      if(extras.length)effectsOnly.set(unit.id,extras.map(c=>c.caster.id).sort());
       damaging=harmful.filter(c=>!extras.includes(c));
     }
     const crit=(id:string)=>!!state.tower.fixed&&!options.preview&&criticalHit(state,id,unit.id);
@@ -905,6 +913,7 @@ export function resolveRound(state:SimState,plans:TeamPlan[],options:{preview?:b
     const total = ordinary + piercing;
     const spellDamage = mitigatedSpellDamage(field,ordinary,piercing,ward,guarded);
     spellDamages.set(unit.id, spellDamage);
+    if(alone&&unit.owner===1)for(const cast of damaging)if(!cast.caster.owner&&hit(cast)>0)momentum.add(cast.caster.id);
     // Guard and Ward are volley budgets. Spells spend them first. Forest,
     // projectile cover and steam never shield a fighter at arm's length.
     const spent=mitigatedSpellDamage(field,ordinary,piercing,0,false)-spellDamage;
@@ -917,6 +926,7 @@ export function resolveRound(state:SimState,plans:TeamPlan[],options:{preview?:b
       if(exposed+Math.max(0,rawStrike-left)>spellDamage+strikeDamage)
         emit(next,{kind:'guard',unitId:coverer.id,owner:unit.owner,from:point(coverer),to:point(unit),amount:1,text:name(coverer)+' shields '+name(unit)+' · 1 blocked'});
     }
+    if(alone&&unit.owner===1)for(const strike of melee)momentum.add(strike.unitId);
     if(strikeDamage>Math.max(0,melee.length*STRIKE_DAMAGE-shield))criticalDamage.add(unit.id);
     const withoutCritical=damaging.map(cast=>({...cast.spell,damage:cast.spell.damage-Number(!pressed.has(cast.caster.id)&&cast.spell.damage>0&&focusZone(cast.spell,cast.target,unit)==='centre')}));
     if(spellDamage>volleyDamage(field,unit,withoutCritical,guarded))centered.add(unit.id);
@@ -996,6 +1006,11 @@ export function resolveRound(state:SimState,plans:TeamPlan[],options:{preview?:b
     }
     if (wet.has(unit.id)) delete unit.statuses.burn;
     for (const id of Object.keys(unit.statuses) as StatusId[]) if ((incoming.get(unit.id) ?? []).some((application) => application.id === id)) emit(next, { kind: 'surface', unitId: unit.id, owner: unit.owner, q: unit.q, r: unit.r, status: id, text: `${name(unit)} gains ${STATUS_DEFINITIONS.find((definition) => definition.id === id)!.name} for ${unit.statuses[id]!.turns} round${unit.statuses[id]!.turns===1?'':'s'}.` });
+  }
+  if(alone)for(const unit of sortedUnits(next.units.filter(isAlive))){
+    if(!momentum.has(unit.id)||unit.statuses.ward)continue;
+    unit.statuses.ward={turns:1,power:1};
+    emit(next,{kind:'surface',unitId:unit.id,owner:unit.owner,...point(unit),status:'ward',text:name(unit)+' lands a hit · 1 Ward next turn.'});
   }
   sortedUnits(next.units).forEach((unit) => defeat(next, unit, state));
   // Vectors are summed from the common spell snapshot, then resolved one step at a time.
@@ -1309,7 +1324,7 @@ export function chooseAIPlan(state: SimState, player: Player, horizon:'impact'|'
   const aiSight=(from:SimCell,target:SimCell)=>{const id=key(from)+':'+key(target);let result=sightCache.get(id);if(result===undefined){result=clearSight(state,from,target,sightCells);sightCache.set(id,result);}return result;};
   const own = sortedUnits(state.units.filter((unit) => unit.owner === player && isAlive(unit))); const enemies = sortedUnits(state.units.filter((unit) => !areAllies(state,unit.owner,player) && isAlive(unit)));
   if(!own.length||!enemies.length)return {orders:[]};
-  const focused=limitedVolley(state);
+  const focused=limitedVolley(state),mix=!!state.tower.practice;
   const tactical=joint&&!state.tower.training&&(!state.tower.fixed||player===1);
   // Compare integer outcomes after mitigation, in each Guard scenario. A
   // second caster can finish a survivor or switch targets. Damage below
@@ -1648,7 +1663,7 @@ export function chooseAIPlan(state: SimState, player: Player, horizon:'impact'|'
           let surviving=0;
           for(const [guard,weight] of [[false,1-guardWeight],[true,guardWeight]] as const){
             if(!weight)continue;
-            const beforeDamage=volleyDamage(priorField(enemy),enemy,earlier,guard,focused)+Number(beforeCombo),afterDamage=volleyDamage(field,enemy,[...earlier,targetSpell],guard,focused)+Number(afterCombo);
+            const beforeDamage=volleyDamage(priorField(enemy),enemy,earlier,guard,focused,mix)+Number(beforeCombo),afterDamage=volleyDamage(field,enemy,[...earlier,targetSpell],guard,focused,mix)+Number(afterCombo);
             const net=netHit(afterDamage,field,enemy,guard);
             score+=weight*volleyGain(enemy.hp,netHit(beforeDamage,priorField(enemy),enemy,guard),net);
             if(net<enemy.hp)surviving+=weight;
@@ -1706,7 +1721,7 @@ export function chooseAIPlan(state: SimState, player: Player, horizon:'impact'|'
             const guardWeight=enemyGuardWeight.get(enemy.id)!;
             for(const [guard,weight] of [[false,1-guardWeight],[true,guardWeight]] as const){
               if(!weight)continue;
-              const beforeDamage=volleyDamage(priorField(landing.cell),forecastEnemy,earlier,guard,focused)+Number(beforeCombo),afterDamage=volleyDamage(field,forecastEnemy,[...earlier,targetSpell],guard,focused)+Number(afterCombo);
+              const beforeDamage=volleyDamage(priorField(landing.cell),forecastEnemy,earlier,guard,focused,mix)+Number(beforeCombo),afterDamage=volleyDamage(field,forecastEnemy,[...earlier,targetSpell],guard,focused,mix)+Number(afterCombo);
               value+=weight*volleyGain(forecastEnemy.hp,netHit(beforeDamage,priorField(landing.cell),enemy,guard),netHit(afterDamage,field,enemy,guard));
               if(spell.drain&&afterDamage>0)drainPotential+=landing.weight*weight*spell.drain;
             }

@@ -1,14 +1,30 @@
 import type { Element } from './game.ts';
 import type { SimCell, TowerBattleConfig, SimState, Order } from './tactics-v22.ts';
 
+// Only the battlefield has the deployment. A terrain scout on the map
+// still describes the ground without hinting at the unseen opposition.
+type Room = Pick<TowerBattleConfig, 'mapId' | 'training' | 'environment' | 'variation' | 'routes' | 'practice' | 'stage' | 'encounter'>
+  & Partial<Pick<TowerBattleConfig, 'enemies'>>;
+const closingPair = (room: Room) =>
+  room.practice === 1 && room.stage === 5 && room.encounter === 'combat' && room.enemies?.length === 2;
+
 /** New runs alone use these deployments. The same door puts the same
  * opponents on the same tiles, even if a squad joins or leaves. */
 export function rivalPost(room: TowerBattleConfig, index: number) {
   // 4. A shield and its neighbour fit in one burst. Centre both elements
   // on the shield, or split the area between it and the mobile wing.
-  if (room.stage === 4) return [{q:3,r:0}, {q:3,r:-1}][index];
-  // 5. Repeat from an angle. A close wing threatens the approach while
-  // the champion is too far away to catch with the same centred burst.
+  if (room.stage === 4) {
+    // On maps with twin hazards, the moving rival screens the guard in
+    // the clear centre. Starting on the shoulder instead funnels both
+    // sides into the same single step and cancels their first shots.
+    const anchors = room.practice && layout(room)?.anchors;
+    const flanks = anchors && [-1,1].every(side=>anchors.some(([q,r])=>q===-2&&r===side));
+    return [{q:3,r:0}, flanks ? {q:2,r:0} : {q:3,r:-1}][index];
+  }
+  // 5. Two offset approaches leave a gap between the attackers. Spot
+  // a landing and cover the lane before they close. Neither move is
+  // scripted. The elite version still threatens the flanks separately.
+  if (closingPair(room)) return [{q:5,r:-1}, {q:5,r:1}][index];
   if (room.stage === 5) return [{q:4,r:-2}, {q:2,r:2}, {q:5,r:1}][index];
   // 7–8. Leave a clean shot on the point, but force the party to
   // choose between advancing down the lane or protecting its flanks.
@@ -28,7 +44,6 @@ export function publicGuard(game: SimState): Order | undefined {
     return {unitId:lead.id, guard:true};
 }
 
-type Room = Pick<TowerBattleConfig, 'mapId' | 'training' | 'environment' | 'variation' | 'routes'>;
 type Cue = { id: string; name: string; hint: string };
 type Layout = Cue & { anchors: readonly (readonly [number, number])[]; element?: Element; flank?: Element };
 
@@ -77,6 +92,8 @@ function layout(room: Room): Layout | undefined {
 /** Call only for revealed combat terrain. No prediction of hidden enemies. */
 export function towerEncounter(room: Room): Cue | undefined {
   const stamp = layout(room);
+  if (stamp && closingPair(room))
+    return { id: stamp.id, name: stamp.name, hint: 'Scout a move. Try to catch both rivals from the side.' };
   if (stamp) return { id: stamp.id, name: stamp.name, hint: stamp.hint };
 }
 
