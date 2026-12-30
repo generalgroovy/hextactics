@@ -3,7 +3,7 @@ import '../app/globals.css';
 import {createRoot} from 'react-dom/client';
 import TowerBattle from '../app/components/TowerBattleV23';
 import TowerLobby from '../app/components/TowerLobby';
-import {FinishTrail,TowerRewardChoices} from '../app/components/TowerGameV23';
+import TowerGame,{FinishTrail,TowerRewardChoices} from '../app/components/TowerGameV23';
 import {getSpell} from '../lib/spells-v20.ts';
 import '../app/components/coop-tower-v23.css';
 import Route from '../app/components/TowerRouteMap';
@@ -318,7 +318,27 @@ async function checkDiscovery(){
  }
 }
 
+async function checkHunter(){
+ // Exercise the real picker, lazy portrait, cast preview and saved start.
+ root.render(<><TowerGame/><Hints/></>);
+ const select=await waitFor('.th-pages select');
+ expect([...select.options].some(o=>o.value==='pah_ulusz'&&o.textContent.includes('Wither Bolt')),'hunter missing from champion directory');
+ select.value='pah_ulusz';
+ select.dispatchEvent(new Event('change',{bubbles:true}));
+ const ready='[data-character=pah_ulusz][data-animation-ready=true]';
+ await waitFor('.th-actor '+ready+'[data-cell-size="200"]');
+ await waitFor('.th-list button[aria-pressed=true] '+ready);
+ expect(get('.th-choice h2').textContent==='Pah Ulusz'&&get('.th-basic').textContent.includes('Wither Bolt'),'wrong initial spell');
+ await frame('pah-picker');
+ get('.th-actor button').click();
+ await waitFor('.th-actor '+ready+'[data-frame-action=cast]');
+ get('.th-start button[type=submit]').click();
+ await waitFor('.px-board .pf-turn'+ready);
+ await frame('pah-opening');
+ record('Pah Ulusz in directory, preview, portrait strip and battle');
+}
 async function run(){
+ await checkHunter();
  await checkDiscovery();
  await checkLead();
  await checkRidge();
@@ -637,11 +657,20 @@ async function run(){
      return new DOMRect(center.x-half,center.y-half,2*half,2*half);
     });
     record(['flight windows',bounds.map(r=>[r.x,r.y,r.width,r.height]),heads.map(h=>[getComputedStyle(h).offsetDistance,h.getCTM().e,h.getCTM().f])]);
+    // Measure visible pixels in world coordinates after camera and CSS motion.
+    // Both shots cross a raised row and meet between two elevated centres.
+    const boardPoint=point=>point.matrixTransform(get('.px-resolution').getScreenCTM().inverse());
+    const crest=surfacePoint({q:0,r:0},1).y;
+    const flightY=bounds.map(r=>boardPoint(new DOMPoint(r.x+r.width/2,r.y+r.height/2)).y);
+    expect(flightY.every(y=>y<crest),'shot below ridge '+JSON.stringify({flightY,crest}));
     await frame('flight');
     await freeze(meet+315);
     const plume=get('[data-clash-revealed=true] .hx-flash-frames[data-ink-material=steam] image');
     expect(plume&&plume.getBoundingClientRect().width>0&&get('.px-board').dataset.playbackPhase==='cast'&&Number(getComputedStyle(plume).opacity)>.6,'missing steam formation during flight');
     expect(heads.every(h=>Number(getComputedStyle(h).opacity)===0),'projectile continued after collision');
+    const contact=boardPoint(new DOMPoint(0,0).matrixTransform(get('[data-clash-meeting]').getScreenCTM()));
+    expect(contact.y<crest,'interception below ridge '+contact.y);
+    record(['ridge flight and interception',crest,flightY,contact.x,contact.y]);
     await frame('intercept');
     expect(bounds.every(r=>r.width>20&&r.left>0&&r.right<innerWidth+2),'projectile outside viewing area '+JSON.stringify(bounds.map(r=>[r.x,r.y,r.width])));
    }
@@ -653,7 +682,9 @@ async function run(){
  };
  const firstGame=createTowerBattle(towerBattleConfig(chooseTowerRoom(createTowerRun('FIRE',towerHeroStart()),'floor-1-0')));
  const jet={unitId:'hero',move:{q:-2,r:0},spellId:'water_jet',cast:{q:3,r:0}};
- await exercise('clash',firstGame,[jet],[{unitId:'enemy-0',spellId:'ember',cast:jet.move}],['hero']);
+ const ridgeGame=structuredClone(firstGame);
+ for(const cell of ridgeGame.cells)if(cell.r===0)cell.height=1;
+ await exercise('clash',ridgeGame,[jet],[{unitId:'enemy-0',spellId:'ember',cast:jet.move}],['hero']);
  expect(get('.tt-recipe')?.textContent.includes('Water Jet')&&get('.tt-recipe')?.textContent.includes('Ember'),'pair caption lacks spell names');
  expect(get('[data-actual-meeting=steam]')&&get('[data-cause=flight]')&&get('.tt-rail').textContent.includes('Water Jet')&&get('.tt-rail').textContent.includes('Ember'),'flight cause/stop');
  await exercise('guarded',firstGame,[jet],[{unitId:'enemy-0',guard:true}],['hero']);

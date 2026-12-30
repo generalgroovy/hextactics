@@ -8,6 +8,7 @@ import {isIce,isFlooded,fieldCombination,type SimCell} from '../../lib/tactics-v
 import {PHASE_MS,CAST_ANTICIPATION_MS,PROJECTILE_FLIGHT_MS} from '../../lib/feedback-v16';
 import {ELEMENT_EFFECT_FRAMES,EFFECT_SHADES,PROJECTILE_CEL_MS,STEAM_EFFECT_FRAMES,STEAM_EFFECT_PALETTE,FIELD_FLAME_FRAMES,FIELD_STEAM_FRAMES,type EffectCel} from '../../lib/element-effect-frames';
 import {projectileWake,type WakeMark} from '../../lib/element-clarity-v22';
+import type {FlightRoute} from '../../lib/combat-clarity-v23';
 import {reactionPresentation,REACTION_MOTIFS} from '../../lib/reaction-presentation-v44';
 import ElementIcon from './ElementIcon';
 import './element-motion-v9.css';
@@ -35,12 +36,12 @@ function EffectFrames({frames,phase='projectile',staticFrame=1,paused=false}:{fr
 }
 
 /** A travelling cel and a short trail share the resolver's unmodified clock. */
-export function ElementProjectile({from,to,element,shape='hex',branch,delayMs=PHASE_MS.cast,flightFraction=1,readabilityScale=1}:{from:ScreenPoint;to:ScreenPoint;element:Element;shape?:string;branch?:string;delayMs?:number;flightFraction?:number;readabilityScale?:1|2}){
+export function ElementProjectile({from,to,route,element,shape='hex',branch,delayMs=PHASE_MS.cast,flightFraction=1,readabilityScale=1}:{from:ScreenPoint;to:ScreenPoint;route?:FlightRoute;element:Element;shape?:string;branch?:string;delayMs?:number;flightFraction?:number;readabilityScale?:1|2}){
   if(from.x===to.x&&from.y===to.y)return null;
-  const path=`M${from.x} ${from.y}L${to.x} ${to.y}`;
+  const path=route?.path()??`M${from.x} ${from.y}L${to.x} ${to.y}`;
   const material=spellPresentation({element,branch}).kind;
   const duration=PROJECTILE_TRAVEL_MS*Math.max(0,Math.min(1,flightFraction));
-  const timing={'--px-flight-delay':`${delayMs+PROJECTILE_ANTICIPATION_MS}ms`,'--px-flight-duration':`${duration}ms`} as CSSProperties;
+  const timing={animationTimingFunction:route?.pace,'--px-flight-delay':`${delayMs+PROJECTILE_ANTICIPATION_MS}ms`,'--px-flight-duration':`${duration}ms`} as CSSProperties;
   const style={...timing,offsetPath:`path("${path}")`,offsetRotate:'0deg',offsetAnchor:'0px 0px'} as CSSProperties;
   const color=ELEMENT_PALETTES[element].light;
   const wake=projectileWake(from,to,material);

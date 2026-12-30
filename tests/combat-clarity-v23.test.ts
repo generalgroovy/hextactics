@@ -7,9 +7,9 @@ import {fileURLToPath} from 'node:url';
 import {createElement,type ComponentType} from 'react';
 import {renderToStaticMarkup} from 'react-dom/server';
 import ts from 'typescript';
-import {flightPoint,effectAccentCells,healthBarTicks,conditionChanges} from '../lib/combat-clarity-v23.ts';
-import {groundPoint} from '../lib/battlefield-geometry.ts';
-import {createSimGame,spellArea,type SimState} from '../lib/tactics-v16.ts';
+import {flightPoint,flightProjection,effectAccentCells,healthBarTicks,conditionChanges} from '../lib/combat-clarity-v23.ts';
+import {groundPoint,surfacePoint,ELEVATION_STEP} from '../lib/battlefield-geometry.ts';
+import {createSimGame,resolveRound,spellArea,type SimState} from '../lib/tactics-v16.ts';
 import {projectileMeetingMs,PHASE_MS,RESOLUTION_MS,DISPLACEMENT_END_MS} from '../lib/feedback-v16.ts';
 
 const nodeRequire=createRequire(import.meta.url),modules=new Map<string,{exports:Record<string,unknown>}>();
@@ -22,12 +22,58 @@ function loadSource(filename:string):Record<string,unknown>{
 const Board=loadSource(fileURLToPath(new URL('../app/components/PixelBattlefieldV16.tsx',import.meta.url))).default as ComponentType<Record<string,unknown>>;
 const render=(state:SimState,extra:Record<string,unknown>={})=>renderToStaticMarkup(createElement(Board,{state,plan:{orders:[]},player:0,selected:state.units[0].id,kind:'move',interactive:true,onCell:()=>{},...extra}));
 
-test('flight coordinates keep one plane and preserve affine crossing geometry',()=>{
+test('flat volleys keep their original affine crossing geometry',()=>{
  for(const point of [{q:0,r:0},{q:-2,r:3},{q:.25,r:-.5}]){
   const at=flightPoint(point),ground=groundPoint(point);assert.deepEqual(at,{x:ground.x,y:ground.y-44});
  }
  const a={q:-3,r:1},b={q:3,r:-1},mid=flightPoint({q:0,r:0}),start=flightPoint(a),end=flightPoint(b);
  assert.equal((start.x+end.x)/2,mid.x);assert.equal((start.y+end.y)/2,mid.y);
+});
+
+test('flights clear the raised face across its full width in all six directions',()=>{
+ const hill={q:0,r:0,height:1},project=flightProjection([hill]),floor=surfacePoint(hill,1);
+ for(const [q,r] of [[1,0],[1,-1],[0,-1],[-1,0],[-1,1],[0,1]]){
+  const start={q:-2*q,r:-2*r},end={q:2*q,r:2*r};
+  const route=project.route(start,end);
+  assert.equal(route.points.length,4);
+  assert.deepEqual(route.from,flightPoint(start));assert.deepEqual(route.to,flightPoint(end));
+  assert.match(route.pace!,/^linear\(0 0%,.* 37\.5%,.* 62\.5%,1 100%\)$/);
+  for(const t of [.375,.45,.5,.625]){
+   const at=route.at(t),base=groundPoint({q:q*(4*t-2),r:r*(4*t-2)});
+   assert.ok(Math.abs(at.x-base.x)<1e-6&&Math.abs(at.y-base.y+ELEVATION_STEP+44)<1e-6);
+  }
+  assert.equal(route.at(.5).y,floor.y-44);
+  for(const p of [project.route(start,hill).to,project.route(hill,end).from])assert.deepEqual(p,{x:floor.x,y:floor.y-44});
+ }
+ const off=project.route({q:-2,r:1},{q:2,r:1});
+ assert.equal(off.points.length,2);assert.equal(off.pace,undefined);
+});
+
+test('opposing paths meet above the same raised edge, including a fractional three-way contact',()=>{
+ const meet={q:.5,r:0};
+ const ridge={q:1,r:0,height:1},low={q:0,r:0,height:0};
+ const expected=flightPoint(meet,1);
+ for(const cells of [[ridge,low],[low,ridge]]){
+  const project=flightProjection(cells);
+  assert.deepEqual(project.point(meet),expected);
+  for(const p of [{q:-3,r:0},{q:2,r:0},{q:1,r:-2}])assert.deepEqual(project.route(p,meet).to,expected);
+ }
+});
+
+test('a legal uphill order, scouted line, replay and reduced-motion route agree',()=>{
+ const state=createSimGame(),caster=state.units[0],from={q:-2,r:0},to={q:1,r:0};
+ Object.assign(caster,from);
+ state.cells=state.cells.map(({q,r,well})=>({q,r,well,terrain:'plain',biome:'plain',height:r===0&&q>=0?1:0}));
+ const plan={orders:[{unitId:caster.id,spellId:'water_jet',cast:to}]};
+ const html=render(state,{plan,guide:{rays:[{from,to}]}});
+ const route=flightProjection(state.cells).route(from,to),d=route.path();
+ assert.ok(route.pace&&route.points.length===3);
+ assert.ok(html.includes('data-queued-cast-unit="'+caster.id+'" data-queued-cast-origin="-2,0" d="'+d+'"'));
+ assert.ok(html.includes('class="tc-ray" d="'+d+'"'));
+ const after=resolveRound(state,[plan,{orders:[]}]);
+ const replay=render(after,{previousState:state,interactive:false,playback:{phase:'cast',active:true,key:1}});
+ assert.ok(replay.includes('class="px-v16-flight-route" d="'+d+'"'));
+ assert.equal(replay.split('animation-timing-function:'+route.pace).length-1,3);
 });
 
 test('large effect accents are distributed, bounded, deterministic and never change the footprint',()=>{
@@ -50,15 +96,22 @@ test('replay flights stop at the shared meeting plane and keep fixed silhouettes
  // correctness is covered by projectile-interception integration tests.
  const before=createSimGame(),first=before.units[0],second=before.units[3];
  Object.assign(first,{q:-2,r:0});Object.assign(second,{q:2,r:0});
- before.cells.find(cell=>cell.q===first.q&&cell.r===first.r)!.height=1;
+ for(const c of before.cells)c.height=c.r===0&&(c.q===first.q||c.q===0)?1:0;
  const after=structuredClone(before);after.version++;
  after.lastResolution=[
   {kind:'cast',unitId:first.id,spellId:'water_jet',from:{q:-2,r:0},to:{q:2,r:0},text:'Water'},
   {kind:'cast',unitId:second.id,spellId:'ember',from:{q:2,r:0},to:{q:-2,r:0},text:'Fire'},
   {kind:'clash',participants:[first.id,second.id],q:0,r:0,meeting:{q:0,r:0},flightFraction:.5,elements:['fire','water'],terrain:'steam',radius:1,text:'Steam'},
  ];
- const html=render(after,{previousState:before,interactive:false,playback:{phase:'cast',active:true,key:1}}),center=flightPoint({q:0,r:0}),left=flightPoint(first),right=flightPoint(second);
- for(const from of [left,right])assert.ok(html.includes(`d="M${from.x} ${from.y}L${center.x} ${center.y}"`));
+ const html=render(after,{previousState:before,interactive:false,playback:{phase:'cast',active:true,key:1}}),center=flightPoint({q:0,r:0},1);
+ for(const origin of [first,second]){
+  const path=flightProjection(before.cells).route(origin,{q:0,r:0}).path();
+  assert.equal(html.split(`d="${path}"`).length-1,3,'route and both trails follow the same projected line');
+  assert.ok(html.includes(`offset-path:path(&quot;${path}&quot;)`),'the head follows the trails');
+ }
+ const scenery=html.indexOf('px-world-scenery'),effects=html.indexOf('class="px-resolution"');
+ assert.ok(scenery>0&&scenery<effects&&effects<html.indexOf('class="px-world-actors"'),'shots clear rocks without covering fighters');
+ assert.ok(effects<html.indexOf('class="px-bars"'),'bars stay readable');
  assert.equal((html.match(/data-projectile-scale="1"/g)??[]).length,2);assert.ok(!html.includes('data-projectile-scale="2"'));
  assert.equal((html.match(new RegExp(`data-projectile-arrival="${projectileMeetingMs(.5)}"`,'g'))??[]).length,2);
  assert.ok(html.includes(`data-clash-meeting="0,0" transform="translate(${center.x} ${center.y}) scale(1.2)"`));

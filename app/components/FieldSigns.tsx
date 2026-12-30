@@ -1,5 +1,6 @@
 import type {CSSProperties} from 'react';
 import {trailSteps,type LifeChange,type XY} from '../../lib/field-reading';
+import type {FlightRoute} from '../../lib/combat-clarity-v23';
 
 export const accents:Record<string,{rim:string;core:string;shade:string}>={
  water:{rim:'#47c9ff',core:'#e0ffff',shade:'#10477c'},
@@ -44,17 +45,15 @@ export function TravelMarks({route,locked=false}:{route:XY[];locked?:boolean}){
  </g>;
 }
 
-export function ShotLine({from,to,element,locked}:{from:XY;to:XY;element:string;locked:boolean}){
- const length=Math.hypot(to.x-from.x,to.y-from.y);
+export function ShotLine({route,element,locked}:{route:FlightRoute;element:string;locked:boolean}){
+ const length=route.length;
  if(length<40)return null;
- const gap=Math.min(54,length*.22);
- const dx=(to.x-from.x)/length,dy=(to.y-from.y)/length;
- const flight='M'+(from.x+dx*gap)+' '+(from.y+dy*gap)+'L'+(to.x-dx*gap)+' '+(to.y-dy*gap);
- return <g aria-hidden="true" pointerEvents="none" className="fs-flight" style={accentStyle(element)} data-planned={locked}>
+ const flight=route.path(Math.min(54/length,.22)),middle=route.at(.5);
+ return <g aria-hidden="true" pointerEvents="none" className="fs-flight" fill="none" style={accentStyle(element)} data-planned={locked}>
   <path d={flight} stroke="var(--umber)" strokeWidth="10" opacity=".8"/>
   <path d={flight} stroke="var(--gem)" strokeWidth="6"/>
   <path className="fs-sight" d={flight} stroke="var(--spark)" strokeWidth="3.5" strokeDasharray="11 17"/>
-  <g transform={`translate(${(from.x+to.x)/2} ${(from.y+to.y)/2}) scale(2.1)`}>
+  <g transform={`translate(${middle.x} ${middle.y}) scale(2.1)`}>
    <path d="M-9-5L0-10 9-5V5L0 10 -9 5Z" fill="#141d22" stroke="var(--spark)"/>
    <ElementFleck element={element}/>
   </g>

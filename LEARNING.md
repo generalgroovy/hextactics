@@ -137,6 +137,22 @@ Run `npm run typecheck`, `npm test` and `npm run docs:check`. Stop the local ser
 
 **Exercise.** In [the opening fixture](tests/tower-lesson.test.ts), replace Ember with Guard. No second element arrives, so the bonus should disappear. Add a check that previewing the edit leaves the AP, draft and hint score untouched. Run `node --experimental-strip-types --test tests/tower-lesson.test.ts tests/tower-practice.test.ts tests/element-impact.test.ts`. See [the full-run comparison](docs/tower-discovery-v82.md) for what to measure next.
 
+## Adding a founder and projecting a shot
+
+Follow [Pah Ulusz](docs/field-guide/champions.md#pah-ulusz) from [the guest roster](lib/roster-v11.ts) through [the kit](lib/character-design-v13.ts) and [Moon Snare](lib/spells-v11.ts). The player chooses a founder. Enemy and recruit draws use versioned pools, so the same old seed must still offer the same prize after adding a new founder. The signature is a fixed fifth slot and the precision list keeps it on one hex. See [the playable path and save fixtures](tests/tower-pah-ulusz.test.ts).
+
+The [source plate](scripts/folio/turns/pah_ulusz.png) has six bearings in reading order. [The combat rig](scripts/turn-rig.mjs) tracks the claw separately from the shoulder and the tail. With dependencies installed, reproduce all five runtime sheets from the repository root. Add `--check` to each command to compare without writing.
+
+```sh
+node --experimental-strip-types scripts/turns.mjs pah_ulusz
+node --experimental-strip-types scripts/folio-actors.mjs pah_ulusz
+node --experimental-strip-types scripts/showcase.mjs pah_ulusz
+node --experimental-strip-types scripts/paint-pah-ulusz.mjs
+node --experimental-strip-types scripts/field-guide.mjs
+```
+
+**Flight exercise.** In [the desktop test](desktop/camera-check.jsx), Water Jet and Ember collide halfway between two raised tiles. The shot and spark should both be 44 world units above the ridge. [Flight projection](lib/combat-clarity-v23.ts) clips the shot against the six sides of each elevated hex. The route reaches full height at the first raised edge and descends after the last. A timing curve converts distance along that screen path back to progress along the original shot. The rules still test sight and calculate contacts in hex coordinates. [Regression tests](tests/combat-clarity-v23.test.ts) cover corners, slopes, contact and rendering order.
+
 ## Design references
 
 The [Into the Breach designer interview](https://www.gamedeveloper.com/game-platforms/road-to-the-igf-subset-games-i-into-the-breach-i-) and [configurable help examples](https://gameaccessibilityguidelines.com/silence-hints/) suggested two testable choices. Expose one reliable target in a moving fight, and let someone ask for an example without spending an action.
