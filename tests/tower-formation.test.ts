@@ -5,6 +5,7 @@ import * as A from '../lib/tactics-v22.ts';
 import {projectPlan,focusPlan} from '../lib/plan-trace.ts';
 import {traceTurn} from '../lib/turn-trace.ts';
 import {openCastingLane} from '../lib/tower-alternative.ts';
+import {compareCast} from '../lib/tower-comparison.ts';
 import {createSharedTowerBattle} from '../lib/tower-shared-battle-v23.ts';
 import {crowded} from '../lib/tower-company.ts';
 
@@ -50,6 +51,26 @@ function scene(ids=['oh_tipi','steezo','oh_tipi','steezo']){
 }
 const shot={unitId:'a0',cast:{q:2,r:0},spellId:'water_jet'};
 const right={orders:[{unitId:'b',guard:true}]};
+test('spreading out with Bend checks every new origin against the corner and keeps it on apply',()=>{
+ const g=scene();g.tower.stage=7;
+ // Some free tiles can see the target but cannot see or reach the pivot.
+ // Test every legal pivot so candidate ordering cannot hide that case.
+ const pivots=A.bendPoints(g,'a0',undefined,shot.spellId).filter(via=>
+   !A.castIssue(g,g.units[0],shot.spellId,false,undefined,shot.cast,via));
+ let offered=0;
+ for(const via of pivots){
+  const order={...shot,via},input={orders:[order],owned:['a0']},base=projectPlan(g,input);
+  const idea=compareCast(g,input,base,'a0');
+  if(!idea)continue;
+  assert.equal(idea.kind,'lane');
+  const revised={...order,...idea.patch};
+  assert.deepEqual(idea.patch.via,via);
+  assert.deepEqual(projectPlan(g,{...input,orders:[revised]}).after,idea.view.after);
+  assert.deepEqual(idea.view.trace.actors.find(a=>a.id==='a0')?.via,via);
+  offered++;
+ }
+ assert.ok(pivots.length>3&&offered>0);
+});
 test('crowding checks living allies within two hexes, before force, on either team',()=>{
  const state=scene(),[caster,other]=state.units;
  assert.ok(crowded(caster,state.units));

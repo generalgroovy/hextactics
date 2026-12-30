@@ -76,7 +76,7 @@ export function secondLook(game:SimState,input:PlanOptions,base:PlanView,id:stri
   ||distance(aim,a.actor.release)-distance(aim,b.actor.release));
  for(const {actor,kind} of candidates.slice(0,3)){
   const {q,r}=actor.release,at={q,r};
-  if(castIssue(game,shot.unit,order.spellId,!!order.scroll,order.move,at))continue;
+  if(castIssue(game,shot.unit,order.spellId,!!order.scroll,order.move,at,order.via))continue;
   const orders=input.orders.map(o=>o.unitId===id?{...o,cast:at}:o);
   const view=projectPlan(game,{...input,orders,trial:id});
   const cast=view.cards.find(c=>c.actor.id===id);

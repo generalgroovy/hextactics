@@ -327,7 +327,7 @@ export default function TowerBattleV23({battle:game,readySeats,squadMenu,scouts,
  },[resolving,game,spectator,sharing,projection,combinedPlan,unit,order,chosen?.id,usingScroll,suggest,joinTrial,counterTrial,known,controlledActorIds,allyNames,readySeats,rehearsal]);
  // Only compare an owned, settled draft. Keep the two projections separate.
  const suggestion=useMemo(()=>{
-  if(!canPlan||lesson||!unit||decision.step!=='review'||!order?.cast||order.via||!baseView||baseView.trial)return;
+  if(!canPlan||lesson||!unit||decision.step!=='review'||!order?.cast||!baseView||baseView.trial)return;
   return compareCast(game,{orders:combinedPlan.orders,ready:readySeats,owned:controlledActorIds??living.map(a=>a.id),
    names:allyNames,revealed:known?.map(r=>r.order),partial:known?.some(r=>!!r.mode)},baseView,unit.id);
  },[game,canPlan,unit,lesson,decision.step,order,baseView,combinedPlan,readySeats,controlledActorIds,allyNames,known]);

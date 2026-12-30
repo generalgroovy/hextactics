@@ -18,7 +18,7 @@ export function spareAlly(state:SimState,input:PlanOptions,base:PlanView,id:stri
  const hit=actors.filter(a=>a.side==='foe'&&a.after<a.before&&a.amounts.some(x=>x.from===id&&!x.heal&&x.amount>0));
  if(!injured.length||!hit.length)return;
  const center=order.cast;
- const near=legalCasts(state,id,order.move,order.spellId,!!order.scroll)
+ const near=legalCasts(state,id,order.move,order.spellId,!!order.scroll,order.via)
   .filter(p=>distance(center,p)===1)
   .sort((a,b)=>a.r-b.r||a.q-b.q);
  let best:{score:number;at:{q:number;r:number};tile:string;ally:string;saved:number;cost:number;detail:string;view:PlanView}|undefined;
@@ -63,7 +63,7 @@ export function openCastingLane(state:SimState,input:PlanOptions,base:PlanView,i
  let tried=0;
  for(const {cell:p,ap} of spots){
   if(tried===5)break;
-  if(castIssue(state,start,order.spellId,!!order.scroll,p,order.cast))continue;
+  if(castIssue(state,start,order.spellId,!!order.scroll,p,order.cast,order.via))continue;
   tried++;
   const move=distance(start,p)?{q:p.q,r:p.r}:undefined;
   const orders=input.orders.map(o=>o.unitId===id?{...o,move}:o);
@@ -71,6 +71,7 @@ export function openCastingLane(state:SimState,input:PlanOptions,base:PlanView,i
   const byId=new Map(next.trace.actors.map(a=>[a.id,a]));
   const shot=byId.get(id)!;
   if(shot.kind!=='cast'||shot.crowded||shot.meeting||!shot.after||distance(shot.release,p))continue;
+  if(order.via&&(shot.relayId!==actor.relayId||shot.carried!==actor.carried))continue;
   const worse=base.trace.actors.some(a=>{
    const b=byId.get(a.id)!;
    if(a.side==='foe')return b.after>a.after;
