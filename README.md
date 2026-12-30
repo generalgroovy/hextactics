@@ -64,7 +64,7 @@ The first prize leads with a change to an opening spell. Check the name and the 
 | HP arrow or **KO** | The public draft changes HP. Check the cause before locking in. A shove can take someone out of a heal or into Fire. |
 | **If rivals stay** | The forecast includes allies’ visible drafts and revealed orders. Unrevealed rivals stand still for the estimate. The first duel can preview a whole turn. A plain landing preview leaves the action open. |
 | **Move blocked** | Another order takes the landing. Pick another tile or change who moves. A blocked caster may still fire from the actual landing if the target is legal. |
-| **Effects only** | Two stronger hostile spell hits already count. Keep the third for a push, a status or a field, or retarget it. |
+| **Effects only** | A stronger spell already covers that element or two elements already hit. Try a new element or another target. A push, status or field can still be worth it. |
 
 **Example with Oh Tipi.** Start on 6 AP. Scout the full plan for 2, spend 1 to move up to three effort and 2 to cast Water Jet. That leaves 1 AP. Recover 3 to start the next exchange with 4. A longer move costs a second point. If a friend already scouted the same rival, use their report instead.
 
@@ -110,7 +110,9 @@ From floor 4, pick a damaging bolt or burst, choose **Bend** (`B`), then pick a 
 3. **Effects** · Shots meet or land, fields change, protection applies and fighters can be pushed. The final landing matters.
 4. **Review** · Select a fighter to see who hit them, which spell contributed, what was blocked and how HP changed. Replay or plan again.
 
-In full Tower battles only the **two strongest hostile spell hits** per fighter deal direct damage each round. An **Effects only** cast can still push, apply a status or change a field. Redirecting it to a second rival may be worth more. Each target also receives only the **strongest direct spell heal**. Healing from ground, drain and bonds can still help.
+After the opening duels, **two different elements** can hit each fighter per round. Keep the strongest opposing spell hit of each element, then the best two. Two Water Jets still wet the ground, but only one damages the same target. If you both have Water Jet lined up, compare a second element before locking in. The preview can offer a specific spell with its Flux cost and new HP result. Click to accept or leave the draft alone. Older climbs keep their two strongest hits regardless of element.
+
+Strike counts separately. An **Effects only** cast can still push, apply a status or change a field. Redirecting it to a second rival may be worth more. Each target also receives only the **strongest direct spell heal**. Healing from ground, drain and bonds can still help.
 
 ### When the fight runs long
 
@@ -250,7 +252,7 @@ The order of ingredients does not matter. The final mixture replaces the earlier
 
 ### Keep a lane open
 
-**One squad in the room.** After the first two duels, every fighter in a lone squad starts with **Ward 3**. It lasts up to three turns. Guard absorbs the first point. Only damage that reaches Ward spends its points. River stone brings it to 5. Your allies start beside you so both can reach the same target. This also helps when you take a door alone in a shared climb.
+**One squad in the room.** After the first two duels, every fighter in a lone squad starts with **Ward 3**. It lasts up to three turns. Guard absorbs the first point. Only damage that reaches Ward spends its points. River stone brings it to 5. In new climbs, once Ward runs out, land a damaging spell or Strike to earn **1 Ward next turn**. Contact with a shield counts. A miss or a midair interception earns nothing. Multiple contacts still earn one point. Your allies start beside you so both can reach the same target. This also helps when you take a door alone in a shared climb.
 
 **Several squads together.** Your recruits deploy behind you. Count the other allies within two hexes **after movement**. Three or more makes you **Crowded**. Releasing a spell costs 2 HP and each direct spell hit or heal is capped at 1. The caster can also recover at most 1 HP that turn, including bonds and terrain. Fields, control and combinations still work. You can step away, Strike or Guard.
 
@@ -285,7 +287,7 @@ Your reachable doors depend on the seed and the path you took. The table shows t
 
 - **Two players.** Stay together for the first full fight if either squad relies on a single damage spell. A pair of solo doors can leave a wounded champion with no backup. Splitting on a service floor avoids that particular risk.
 - **Three or four.** Compare who can actually finish a room alone. Give the weaker route a partner who can protect or displace. Trade a spare scroll while you still share a room.
-- **Five to eight.** Start by covering two routes. Send a durable front line and a reliable damage source to each. In a shared fight, check the two strongest hits before adding a third attack. More casters can mean more interceptions and friendly fire.
+- **Five to eight.** Start by covering two routes. Send a durable front line and a reliable damage source to each. In a shared fight, look for two different attack elements before adding a third shot. More casters can mean more interceptions and friendly fire.
 
 **Follow a split.** The gold line shows your route. A light blue **Meet** marker identifies a next-floor destination also reachable from your friends’ other selected rooms. It reveals no room contents. At the stairs you can watch a fight or prepare a champion’s spells after the spellbook opens. The next floor waits for every surviving squad.
 
@@ -405,7 +407,13 @@ The numbers above describe current Tower battles. Other modes and older saves ha
 
 ## Tower test climbs
 
-[Current matched climbs and replay commands](docs/tower-discovery-v82.md) · [Results by run](docs/tower-discovery-v82.csv) · [Edit the new impacts](asset-sources/forge/README.md)
+[Combat brief](docs/combat-brief-v86.md) · [Matched starter results and replay commands](docs/tower-matched-v86.md) · [Before and after by starter](docs/tower-matched-v86.csv)
+
+**Try FIRE** with the same founder twice. On floor 4, aim two different attacks at the guard. On floor 5, scout the approaches and look for a burst that catches both landings. An ally standing one hex to the side can change where the shots cross. The board offers a comparison when it can verify a better result from your visible plans. New hints fade after you pull the move off yourself.
+
+### Earlier experiments
+
+[Version 82 matched climbs and replay commands](docs/tower-discovery-v82.md) · [Results by run](docs/tower-discovery-v82.csv) · [Edit the new impacts](asset-sources/forge/README.md)
 
 In 32 companion climbs on FIRE and MOSS, automated solo clears went from **9 to 13**. Four to eight players sharing doors cleared **9 of 10**. These scripts compare the rules with the same decision policies. Measuring learning requires new players.
 

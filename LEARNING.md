@@ -4,6 +4,12 @@
 
 HEX Tactics is a simultaneous-turn game about predicting where people and spells will meet. An order describes an **intention**. A preview is the consequence of the information currently available. A replay explains what actually happened. Keep those three things separate when extending the game.
 
+## Combat changes and matched Towers
+
+Read the [combat brief](docs/combat-brief-v86.md) and [paired results](docs/tower-matched-v86.md). Start with [the duplicate Water Jet fixture](tests/tower-combat-flow.test.ts). Trace the second cast from `compareCast` through `projectPlan` into `resolveRound`. Check which spell is in `effectsOnly` and which statuses and fields still land. Change the second caster’s Flux, then verify the suggested replacement disappears when it becomes illegal.
+
+New runs carry `practice` from [the run](lib/tower-v23.ts) into full battles. A saved climb without the flag retains its original encounters, Ward and volley rules. [Founder kits](lib/tower-founder-kit.ts) change six new launches. Restoring a previous build still requires an exact match. [Field suggestions](lib/tower-ground-play.ts) use public orders. [Practice](lib/tower-practice.ts) stores local demonstrations separately from authoritative combat state.
+
 ## One screen, four kinds of state
 
 ```mermaid
@@ -62,7 +68,7 @@ Use FIRE and Oh Tipi. The [opening comparison](README.md#your-first-turn) shows 
 | Question | Source of evidence | Boundary |
 | --- | --- | --- |
 | Is the step worth 1 AP? | [Opening comparison](lib/opening-choice.ts) uses two public forecasts and the rival’s HP after Guard. | Suppress the claim when other casters or a blend on the target could explain the difference. |
-| Can I aim this better? | [Comparison](lib/tower-comparison.ts) checks crowding, friendly fire, then [retargeting](lib/tower-second-look.ts). | The comparison reads a settled owned cast. At most three new targets are tested for retargeting. The preview is never fed back into the search. |
+| Can I aim this better? | [Comparison](lib/tower-comparison.ts) checks crowding, friendly fire, another school at the same aim, then [retargeting](lib/tower-second-look.ts). | The comparison reads a settled owned cast. At most three new targets are tested for retargeting. The preview is never fed back into the search. |
 | Why did I miss? | [Turn trace](lib/turn-trace.ts) compares the rival's origin and release against the cast area. | A later push, blocked hit or projectile collision is a different event. |
 | What does this reward unlock? | [Prize pair](lib/tower-prize-pair.ts) compares available field masks before and after a possible swap. | It considers equipped, affordable spells and available signatures of living squad members on clear ground. It cannot promise the casters will have enough AP, sight or Flux next turn. |
 
