@@ -113,7 +113,8 @@ function signature(championId: string, name: string, description: string, option
 }
 export const MOONVEIL = signature('anh_kaah','Moonveil','Strike enemies and grant allies Ward 2 for the next round in the same burst.',{shape:'burst',radius:1,range:2,harm:'enemy',damage:1,friendly:[status('ward',1,2)]});
 export const FIREFLY_FLASH = signature('crokeh_taas','Firefly Flash','Blind rivals in the inner burst before its light settles. Restore 2 Flux to allies.',{shape:'burst',radius:1,range:3,harm:'enemy',damage:1,harmful:[status('blind')],recharge:2});
-export const EXTRA_SIGNATURES=[MOONVEIL,FIREFLY_FLASH];
+export const MOON_SNARE = signature('pah_ulusz','Moon Snare','Deal 1 damage to one enemy and Root them next round. Gain Haste to close the gap.',{range:3,harm:'enemy',damage:1,harmful:[status('rooted')],self:[status('haste')]});
+export const EXTRA_SIGNATURES=[MOONVEIL,FIREFLY_FLASH,MOON_SNARE];
 export const SIGNATURES: Spell[] = [
   signature('oh_tipi', 'Current Anchor', 'Heal an ally for 2 and apply Wet for 2 rounds. Give Anchored for next round, resisting pushes and pulls.', { heal: 2, friendly: [status('wet', 2), status('anchored')] }),
   signature('s_wayne', 'Shadow Budget', 'Deal 1 damage and steal up to 2 Flux from an enemy after spell costs. Give yourself Haste next round.', { damage: 1, steal: 2, self: [status('haste')] }),

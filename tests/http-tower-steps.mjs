@@ -19,6 +19,10 @@ const size=Number(process.argv[3]||2);
 assert.ok(Number.isInteger(size)&&size>=2&&size<=8);
 const split=process.argv[4]==='split';
 const full=process.argv[4]==='full'||split;
+// Full climbs can exercise a new founder without changing any other seats
+// or the Water Jet + Ember fixture used for the combo and scout checks.
+const founders=['oh_tipi','steezo','s_wayne','treevor_mason','red_baron','oll_i','wa_bidi','ha_rekt'];
+if(full&&process.env.HEX_FOUNDER)founders[0]=process.env.HEX_FOUNDER;
 const slots=Array.from({length:size},(_,i)=>i);
 async function run(){
  const tokens=slots.map(()=>randomBytes(32).toString('hex'));
@@ -54,7 +58,7 @@ async function run(){
  for(const seat of slots){
   const room=await http(seat,{entry:true,body:{
    ...(seat?{action:'join',code}:{action:'create',capacity:slots.length,seed:full?'FIRE':'TOWER8'}),
-   name:'Explorer '+(seat+1),starter:towerHeroStart(['oh_tipi','steezo','s_wayne','treevor_mason','red_baron','oll_i','wa_bidi','ha_rekt'][seat]),clientToken:tokens[seat]}});
+   name:'Explorer '+(seat+1),starter:towerHeroStart(founders[seat]),clientToken:tokens[seat]}});
   code=room.code;
  }
  await everyone(http);
@@ -77,6 +81,7 @@ async function run(){
  await everyone(http);
  for(const room of rooms){
   assert.equal(room.session.run.party.length,1);
+  assert.equal(room.session.run.party[0].championId,founders[room.yourSeat]);
   assert.equal(room.sharedBattle.controlledActorIds.length,1);
   assert.equal(room.session.battle.tower.training,1);
   assert.equal(room.session.battle.units.length,slots.length+1);
@@ -223,7 +228,8 @@ async function run(){
    }
    await everyone(http);
    assert.ok(rooms.every(r=>floor<9?r.sharedFloor===floor+1:r.session.run.phase==='won'&&r.session.run.history.length===9));
-   console.log('Floor '+floor+' cleared by all '+size+' seats in '+turns+' exchanges.');
+   assert.equal(rooms[0].session.run.party[0].championId,founders[0]);
+   console.log('Floor '+floor+' cleared by all '+size+' seats in '+turns+' exchanges with '+founders[0]+' leading.');
   }
   console.log('Crowded casts '+costly+'; open lane corrections '+sidesteps+'.');
   console.log('Two-hit limit applied on '+limited+' targets.');

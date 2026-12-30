@@ -62,7 +62,8 @@ export const CHARACTER_MOTION:Readonly<Record<string,CharacterMotion>>=Object.fr
 export const DEFAULT_MOTION=CHARACTER_MOTION.oh_tipi;
 const sylphMotion=profile({voice:'flutter',mass:'light',note:'Wings fold on the windup, fan out on release, then the crescent settles.',idleMs:2720,idlePhase:650,gaitMs:260,castMs:410,hitMs:285,anticipation:1.55,release:2.55,settle:.82,stride:1.25,lean:2.35,recoil:2.4,squash:.012});
 const lanternMotion=profile({voice:'flutter',mass:'light',note:'Compresses into a hop, then the lantern catches up and the scarf flicks back.',idleMs:4350,idlePhase:320,gaitMs:285,castMs:410,hitMs:300,anticipation:1.9,release:2.5,settle:.72,stride:1.9,lean:2,recoil:1.7,squash:.025});
-const playableMotion:Readonly<Record<string,CharacterMotion>>={...CHARACTER_MOTION,anh_kaah:sylphMotion,crokeh_taas:lanternMotion};
+const snareMotion=profile({voice:'prowl',mass:'heavy',note:'A low stalking step, then a short bound. The stone claw pins the target as his shoulders settle.',idleMs:5750,idlePhase:1660,gaitMs:308,castMs:435,hitMs:325,anticipation:2.08,release:2.68,settle:.76,stride:1.55,lean:2.65,recoil:1.8,squash:.019});
+const playableMotion:Readonly<Record<string,CharacterMotion>>={...CHARACTER_MOTION,anh_kaah:sylphMotion,crokeh_taas:lanternMotion,pah_ulusz:snareMotion};
 export function characterMotion(id:string):CharacterMotion {return playableMotion[id]||DEFAULT_MOTION}
 export function spriteFacing(facing:number):number {return Number.isFinite(facing)?Math.max(0,Math.min(7,Math.round(facing))):0}
 

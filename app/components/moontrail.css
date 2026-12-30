@@ -134,8 +134,9 @@
 .mt-sheet header h2,.mt-camp h1 {font:700 1.65rem/1.1 Moontrail,monospace;color:var(--lit)}
 .mt-sheet header button {font-size:1.5rem;background:none;width:36px}
 .mt-pick-body {display:grid;grid-template-columns:1.75fr 1fr;gap:22px}
-.mt-gallery {display:grid;grid-template-columns:repeat(6,1fr);align-content:center;gap:4px}
-.mt-gallery button {background:#253e4a;border:1px solid #4e6a71;aspect-ratio:1;min-width:0;padding:0}
+/* Nine across, with a centred last row and room for fractional pixels. */
+.mt-gallery {--gutter:4px;display:flex;flex-wrap:wrap;justify-content:center;gap:var(--gutter)}
+.mt-gallery button {flex:0 0 calc(100% / 9 - var(--gutter));box-sizing:border-box;background:#253e4a;border:1px solid #4e6a71;aspect-ratio:1;min-width:0;padding:0}
 .mt-gallery button[aria-pressed=true] {border-color:#ffdc89;background:#536052;box-shadow:inset 0 0 0 2px #d5a255}
 .mt-dossier,.mt-new,.mt-other {display:grid;gap:10px;align-content:center}
 .mt-dossier div {display:flex;align-items:center;gap:6px}
@@ -233,7 +234,6 @@
   .mt-fork button {gap:5px;padding:9px}
   .mt-guests .pf-champion,.mt-survivors .pf-champion {width:54px!important;height:54px!important}
   .mt-sheet {padding:15px}
-  .mt-gallery {grid-template-columns:repeat(6,minmax(0,58px));justify-content:center}
   .mt-dossier {gap:5px}
   .mt-battle .qd-side h2 {font-size:1rem}
   .mt-battle .qd-opposition .qd-fighter-row {position:relative;padding-left:23px}
@@ -328,7 +328,6 @@
 }
 
 /* Keep the pair, their kit and both route choices visible together. */
-.mt-gallery {grid-template-columns:repeat(8,minmax(0,1fr))}
 .mt-gallery button:disabled {opacity:.48;filter:grayscale(.45)}
 .mt-sheet:has(.mt-gallery) {width:min(95vw,1040px)}
 .mt-dossier .mt-affinities {flex-wrap:wrap;gap:4px}

@@ -1,7 +1,7 @@
 // Sprite assembly for the illustrated edition. Rig values are fractions of the
 // trimmed sprite, not page coordinates. Each row has its own stance and gesture.
 import sharp from 'sharp';
-import {sheet,heroCut,split,inkEdge} from './folio-source.mjs';
+import {sheet,heroCut,split,inkEdge,hunterViews} from './folio-source.mjs';
 import {motion} from './performances.mjs';
 import {cast} from './champion-art.mjs';
 
@@ -20,7 +20,8 @@ export const body={
  donnok:[.53,.37,64,1,'fire'],djonah_thaan:[.47,.38,75,-1,'dark'],luuh_i_zeh:[.50,.27,73,1,'dark'],
  juul_i_yaina:[.54,.36,70,-1,'fire'],faab_i_yaina:[.51,.28,75,-1,'light'],joh_haynes:[.54,.33,74,1,'earth'],
  h_le_ne:[.54,.33,72,-1,'dark'],fimu_yashiha:[.52,.32,77,-1,'fire'],sai_laas:[.54,.31,72,-1,'water'],
- anh_kaah:[.51,.33,75,-1,'water'],crokeh_taas:[.5,.36,61,-1,'fire']
+ anh_kaah:[.51,.33,75,-1,'water'],crokeh_taas:[.5,.36,61,-1,'fire'],
+ pah_ulusz:[.52,.35,76,-1,'dark']
 };
 const hues={fire:14,water:200,earth:36,light:49,air:102,dark:269};
 const ink={fire:0xff7c28,water:0x47dafa,earth:0xffbb60,light:0xffdb51,air:0xadf576,dark:0xc38bff};
@@ -54,7 +55,7 @@ export async function roster(scale=1){
  return async(id,pet)=>{
   const kind=pet?pet.family:cast[id].split(' ')[0],fly=['moth','bird','heron'].includes(kind);
   const [hip,spread,height,lead,aura]=pet?[.5,.34,pet.strengthClass==='lesser'?61:pet.strengthClass==='greater'?76:70,1,pet.elements[0]]:body[id];
-  const img=pet?pets[companions.indexOf(kind)].clone():heroCut(master,id)||extra[newIds.indexOf(id)].clone();
+  const img=pet?pets[companions.indexOf(kind)].clone():id==='pah_ulusz'?(await hunterViews())[0]:heroCut(master,id)||extra[newIds.indexOf(id)].clone();
   const maxWidth=pet?(pet.strengthClass==='lesser'?77:pet.strengthClass==='greater'?90:85):87;
   const {data,info}=await img.resize(maxWidth*scale,height*scale,{fit:'inside',kernel:'lanczos3'}).sharpen(.46).ensureAlpha().raw().toBuffer({resolveWithObject:true});
   // Joint and contact positions use the same world units at both resolutions.

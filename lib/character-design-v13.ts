@@ -36,6 +36,7 @@ export const CHARACTER_DESIGN:Record<string,CharacterDesign>={
 
 export const PLAYABLE_DESIGNS:Record<string,CharacterDesign>={
  ...CHARACTER_DESIGN,
+ pah_ulusz:design('Moon hunter','Pins a rival’s shadow in place and gains Haste. Close in for a strike or shield a friend with Stoneheart.',['wither_bolt','stone','siphon','stoneheart'],[[2,'reap'],[1,'fault_line']]),
  crokeh_taas:design('Lantern keeper','He swings a lantern full of fireflies. The flash blinds rivals and feeds allies Flux.',['radiant_bolt','mend','ember','backdraft'],[[0,'prism_lance'],[3,'fire_lance']]),
  anh_kaah:design('Moonstone keeper','She spins moonstone into a shield for friends. A flick of her wing sends rivals flying.',['stone','bulwark','radiant_bolt','gust'],[[0,'fault_line']])
 };

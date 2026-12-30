@@ -8,8 +8,8 @@
 
 | Illustrated field guide | What you can compare |
 | --- | --- |
-| [32 champions](docs/field-guide/champions.md) | Portraits, 22 races, eight provinces, sizes, affinities, opening spells and signatures |
-| [173 spells](docs/field-guide/spells.md) | Shapes, reach, AP, Flux, cooldown, friendly fire, power by distance and status duration |
+| [33 champions](docs/field-guide/champions.md) | Portraits, 22 races, eight provinces, sizes, affinities, opening spells and signatures |
+| [174 spells](docs/field-guide/spells.md) | Shapes, reach, AP, Flux, cooldown, friendly fire, power by distance and status duration |
 | [Six elements and 57 combinations](docs/field-guide/fields.md) | Every recipe, a play and a counter, plus all [12 statuses](docs/field-guide/fields.md#statuses) |
 | [93 creatures](docs/field-guide/companions.md) | Three strength classes, six roles, move sets, teaching spells and bond partners |
 | [Equipment and supplies](docs/field-guide/supplies.md) | Four Tower charms, six scrolls, recovery, trades and 16 separate Moontrail charms |
@@ -314,6 +314,7 @@ Three flat steps cost a medium champion 1 AP and a small or large champion 2 AP.
 | <img src="docs/field-guide/portraits/s_wayne.png" width="72" alt=""> <br>[S. Wayne](docs/field-guide/champions.md#s-wayne) | Hobbit · Small | Wither Bolt → Clear Sight | Reduce healing and make Penumbra. Stand there to gain AP. |
 | <img src="docs/field-guide/portraits/crokeh_taas.png" width="72" alt=""> <br>[Crokeh Taas](docs/field-guide/champions.md#crokeh-taas) | Frogfolk · Small | Radiant Bolt → Ember | Catch a wounded ally and a rival in a single Radiant Bolt. |
 | <img src="docs/field-guide/portraits/anh_kaah.png" width="72" alt=""> <br>[Muun Sheyn](docs/field-guide/champions.md#muun-sheyn) | Sylph · Small | Stone → Radiant Bolt | Protect a group with Moonveil while damaging the rivals among them. |
+| <img src="docs/field-guide/portraits/pah_ulusz.png" width="72" alt=""> <br>[Pah Ulusz](docs/field-guide/champions.md#pah-ulusz) | Werewolf · Large | Wither Bolt → Stone | Lay Blightsoil to slow a rival and weaken healing. Moon Snare pins them for a follow-up. |
 
 [Explore the full roster by province](docs/field-guide/champions.md#how-to-read-the-roster). Each entry includes its five starting points, four equipped spells, first possible field and signature.
 
@@ -332,7 +333,7 @@ The first slot opens on floor one and the second on floor two. Recruit after the
 | 5 | Gain another hex of reach. A learned signature from another champion can go in a regular slot. |
 | 6 | Improve the first eligible effect again. |
 
-**Creator advantage.** A signature needs rank 3 and costs 3 Flux for its creator. A different champion needs rank 5 and 5 Flux. Muun Sheyn’s Moonveil and Crokeh Taas’s Firefly Flash remain personal. Learn techniques by defeating their teachers, taking spell rewards and recruiting. Creatures keep their native kits.
+**Creator advantage.** A signature needs rank 3 and costs 3 Flux for its creator. A different champion needs rank 5 and 5 Flux. Moonveil, Firefly Flash and Moon Snare belong exclusively to Muun Sheyn, Crokeh Taas and Pah Ulusz respectively. Learn techniques by defeating their teachers, taking spell rewards and recruiting. Creatures keep their native kits.
 
 **A useful four-slot kit** has a reliable opener, a way to move someone, protection and a spell that changes your own ground. Oh Tipi starts with Water Jet, Ember, Undertow and Cleansing Tide. Pull a rival into a flooded lane with Undertow or save the action for a cleanse. [Compare all spell numbers and targeting rules.](docs/field-guide/spells.md)
 

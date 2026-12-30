@@ -35,7 +35,8 @@ export const cast={
  fimu_yashiha:'rowan ember wood wood ember staff earth',
  sai_laas:'seer water steel ash air focus ice',
  anh_kaah:'moon ice steel ash ice crescent ice',
- crokeh_taas:'anuran moss gold moss air pyre fire'
+ crokeh_taas:'anuran moss gold moss air pyre fire',
+ pah_ulusz:'stalker earth gold ash ink blades dark'
 };
 const {ink:I,steel:S,iron:N,gold:G,leather:B,bone:W,wood:O,ice:C}=paint;
 const black=I[0];

@@ -46,6 +46,21 @@ export function cut({data,w},mark,list){
  }
  return sharp(out,{raw:{width,height,channels:4}});
 }
+
+// Pah has a dedicated six-view plate. Keep his poses in hex bearing order
+// without changing cell indices in the original 8 by 4 champion plates.
+export async function hunterViews(){
+ const src=await sheet('turns/pah_ulusz');
+ const {mark,all}=parts(src.data,src.w,src.h,138);
+ const views=Array(6).fill(null);
+ for(const p of all.filter(p=>p.n>=1800)){
+  const i=Math.floor(p.x*3/src.w)+3*Math.floor(p.y*2/src.h);
+  if(views[i])throw Error('Two hunter poses in cell '+i);
+  views[i]=cut(src,mark,[p]);
+ }
+ if(views.includes(null))throw Error('Missing hunter view');
+ return views;
+}
 export function split(sheet,count,threshold=116){
  const {mark,all}=parts(sheet.data,sheet.w,sheet.h,threshold);
  const sorted=all.slice(0,count).sort((a,b)=>a.y-b.y);

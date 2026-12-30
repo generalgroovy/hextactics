@@ -6,12 +6,13 @@
 
 <!-- end -->
 
-A new Tower climb starts with **one champion per player**. Each has 8 HP, 6 Flux and five affinity points. All 32 choices appear in the picker. For a first run, choose the problem you want to solve.
+A new Tower climb starts with **one champion per player**. Each has 8 HP, 6 Flux and five affinity points. All 33 choices appear in the picker. For a first run, choose the problem you want to solve.
 
 - **Make cover.** [Oh Tipi](#oh-tipi) starts with Water Jet, then adds Ember. Fire meeting a Water field creates Steam. Step behind it to break sight.
 - **Move an opponent.** [Grace Riva](#grace-riva) opens with Gust. Line up a wall behind the rival for a collision, then use Cleansing Tide to help an ally.
 - **Keep a teammate safe.** [Crokeh Taas](#crokeh-taas) opens with Radiant Bolt. Put a rival and a wounded friend in the same burst. The rival takes damage and the friend heals.
 - **Punish grouping.** [Wa Bidi](#wa-bidi) can combine Ember and Gust for Arcstorm. Leave space between allies before the field forms.
+- **Hunt a runner.** [Pah Ulusz](#pah-ulusz) starts with Wither Bolt. Once [Moon Snare](spells.md#moon-snare) is available, hit a rival to root them for the next turn. Spend your Haste closing for a Strike or let a friend aim at the pinned target.
 
 ## What size changes
 
@@ -23,7 +24,7 @@ Every fighter occupies one hex. A champion’s **body size** determines action p
 | --- | --- | --- | --- | --- |
 | Small | 12 | 5 | +4 | 1–2 |
 | Medium | 10 | 6 | +3 | 1–3 |
-| Large | 10 | 7 | +3 | 1–2 |
+| Large | 11 | 7 | +3 | 1–2 |
 
 <!-- end -->
 
@@ -94,6 +95,7 @@ Treefolk remember the pass before it had a road. Elf runners and the wolf packs 
 | <img src="portraits/leaf_hidden.png" alt="Leaf the Hidden" width="112"><br><a name="leaf-the-hidden"></a>**Leaf the Hidden** | **Grove tender**<br>Treefolk · Medium<br>Water 3 · Earth 1 · Light 1 | [Water Jet](spells.md#water-jet) → [Mend](spells.md#mend)<br>**[Mirrorwater](fields.md#mirrorwater)**<br>[Cleansing Tide](spells.md#cleansing-tide) · [Bulwark](spells.md#bulwark) | [Sheltered Sap](spells.md#sheltered-sap) · 2 AP<br>Cleanse self · Self +4 HP · Self gains Ward 1 (1) |
 | <img src="portraits/hesus_christo.png" alt="Hesus Christo" width="112"><br><a name="hesus-christo"></a>**Hesus Christo** | **Crossing warden**<br>Elf · Medium<br>Earth 3 · Water 2 | [Stone](spells.md#stone) → [Undertow](spells.md#undertow)<br>**[Quagmire](fields.md#quagmire)**<br>[Grasping Roots](spells.md#grasping-roots) · [Cleansing Tide](spells.md#cleansing-tide) | [Grounded Reprise](spells.md#grounded-reprise) · 3 AP<br>All −3 HP · Push 1 (2 vs Concussed) from caster |
 | <img src="portraits/fimu_yashiha.png" alt="Mifu" width="112"><br><a name="mifu"></a>**Mifu** | **Company guide**<br>Treefolk · Small<br>Water 3 · Air 1 · Light 1 | [Water Jet](spells.md#water-jet) → [Gust](spells.md#gust)<br>**[Hailcurrent](fields.md#hailcurrent)**<br>[Cleansing Tide](spells.md#cleansing-tide) · [Mend](spells.md#mend) | [Landing Dew](spells.md#landing-dew) · 2 AP<br>Allies +3/2/1 HP · Allies gain Haste (3/2/1) · Allies +1 Flux |
+| <img src="portraits/pah_ulusz.png" alt="Pah Ulusz" width="112"><br><a name="pah-ulusz"></a>**Pah Ulusz** | **Moon hunter**<br>Werewolf · Large<br>Dark 3 · Earth 2 | [Wither Bolt](spells.md#wither-bolt) → [Stone](spells.md#stone)<br>**[Blightsoil](fields.md#blightsoil)**<br>[Siphon](spells.md#siphon) · [Stoneheart](spells.md#stoneheart) | [Moon Snare](spells.md#moon-snare) · 3 AP<br>Rivals −2 HP · Rivals gain Rooted (1) · Self gains Haste (1)<br>Owner only |
 
 ## Cloudreach
 

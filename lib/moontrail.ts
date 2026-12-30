@@ -1,4 +1,4 @@
-import {championSlug,championKey,MUUN_SHEYN} from './roster-v11.ts';
+import {championSlug,championKey,MUUN_SHEYN,CHAMPIONS as originalHeroes} from './roster-v11.ts';
 import {canonicalBuild} from './character-creation-v17.ts';
 import {formatTile} from './board-labels-v17.ts';
 import {CHAMPIONS, SPELLS, spellAccess, getSpell, combinationFor, fieldCombination, endgameForecast, collapseDamageAt, movementPath, getCell, type SimUnit, battleSpell, createSimGame, distance, getSignature, legalCasts, legalMoves, plannedProjectileClashes, resolveRound, restoreSimState, spellArea, type ExchangeRules, type Order, type SimState, type TeamPlan} from './tactics-v18.ts';
@@ -62,7 +62,10 @@ function shuffled<T>(values: T[], seed: string) {
 }
 
 export function trailChoices(seed: string, pair: string[], depth: number, version:TrailVersion=3) {
-  const pool=CHAMPIONS.filter(hero=>hero.id!=='crokeh_taas' && (version>=2 || hero.id!=='anh_kaah')).map(hero=>hero.id).filter(id=>!pair.includes(id));
+  // The challenge seed depends on the ordered rival pool, even for heroes
+  // never drawn. Keep playable additions out of existing trail versions.
+  const cast=version>=2?[...originalHeroes,MUUN_SHEYN]:originalHeroes;
+  const pool=cast.map(hero=>hero.id).filter(id=>!pair.includes(id));
   const rivals = shuffled(pool, seed + '-party');
   // Give the lantern keeper a seeded visit from the Old Steps onward.
   // Leave the opening, the first fork and existing roster versions intact.

@@ -6,7 +6,7 @@ export {towerRecruitLink} from './tower-recipes.ts';
 import {TOWER_CHARMS,TOWER_SCROLLS,towerCharm,carryTowerSupplies,type TowerCharmId} from './tower-supplies-v45.ts';
 /** A run owns its party, spell library and wounds. Campaign progress never enters the tower. */
 import type {Element} from './game.ts';
-import {CHAMPIONS,PLAYABLE_CHAMPIONS,getChampion,allocateAffinityBudget,affinityTotal,validateAffinityAllocation,type AffinityAllocation} from './roster-v13.ts';
+import {CHAMPIONS,MUUN_SHEYN,CROKEH_TAAS,getChampion,allocateAffinityBudget,affinityTotal,validateAffinityAllocation,type AffinityAllocation} from './roster-v13.ts';
 import {CREATURES,getCreature,teamPerkEffects} from './campaign-creatures-v20.ts';
 import {PLAYABLE_SPELLS as ALL_SPELLS,TEACHABLE_SPELLS,getSpell,getSignature,teachingForEnemy,defaultLoadout,spellAccess,spellCost,validateLoadout,type Spell} from './spells-v20.ts';
 import {createTowerBattle,restoreSimState,validateTowerBattleConfig,validateTowerDraft,type TowerActor,type TowerBattleConfig,type SimState,type TeamPlan} from './tactics-v22.ts';
@@ -298,11 +298,14 @@ function spellRewards(run:TowerRun):TowerReward[]{
  const draft=run.variation?pairedDraft(run,seeded):seeded;
  return draft.map(spell=>{const actor=heroes.find(actor=>spellAccess(actor.championId,spell.id,actor.affinities,[...runLibrary(run),...(teachable.has(spell.id)?[spell.id]:[])]).unlocked&&spellCost(actor.championId,spell.id,actor.affinities)<=(actor.maxFlux??6))!;return {id:`spell:${spell.id}`,kind:'spell',name:spell.name,spellId:spell.id,actorId:actor.id,description:`Learn for this run. ${actor.displayName} can equip it: ${spellCost(actor.championId,spell.id,actor.affinities)} Flux · ${title(spell.element)} ${spell.level}.`};});
 }
+// Floor-two options are regenerated from a save. Keep this shuffle stable
+// as the roster of selectable founders grows.
+const firstAllyPool=[...CHAMPIONS,MUUN_SHEYN,CROKEH_TAAS];
 function firstAllies(run:TowerRun,seed:string):TowerActor[]{
  const hero=run.party[0];
  const deck=allyDeck(getSpell(hero.loadout[0]).element,shuffled(elements,run.seed+':allies'));
  const [first,pet,second]=run.currentRoom?.kind==='elite'?deck.slice(2):deck;
- const champions=shuffled(PLAYABLE_CHAMPIONS.filter(c=>c.id!==hero.championId),seed+':champions');
+ const champions=shuffled(firstAllyPool.filter(c=>c.id!==hero.championId),seed+':champions');
  const recruit=(element:Element,slot:number)=>towerChampion(champions.find(c=>c.element===element)!.id,'recruit-2-'+slot);
  // Single-element kits teach exactly one new combination with the first cast.
  // Multi-element creatures remain available once the full party is unlocked.

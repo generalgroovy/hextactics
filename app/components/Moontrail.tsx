@@ -3,7 +3,8 @@
 import {ChampionStage,SteamLesson} from './ElementShowcase';
 import {originTip,provinceForMap,provinceArt} from '../../lib/lands';
 import {useEffect, useMemo, useRef, useState, type ReactNode} from 'react';
-import {CHAMPIONS, battleSpell, getChampion, getSignature, getSpell, spellCost, type Order, type TeamPlan} from '../../lib/tactics-v18';
+import {battleSpell, getChampion, getSignature, getSpell, spellCost, type Order, type TeamPlan} from '../../lib/tactics-v18';
+import {CHAMPIONS,EXTRA_CHAMPIONS} from '../../lib/roster-v13';
 import {PLAYABLE_DESIGNS as CHARACTER_DESIGN} from '../../lib/character-design-v13';
 import {effectiveSpell} from '../../lib/spells-v16';
 import {canonicalBuild} from '../../lib/character-creation-v17';
@@ -30,6 +31,7 @@ import './first-fight.css';
 
 
 const SAVE = 'hex-moontrail-v1';
+const gallery = [...EXTRA_CHAMPIONS,...CHAMPIONS];
 
 function Sheet({title, close, children}: {title:string; close:()=>void; children:ReactNode}) {
   const ref = useRef<HTMLDialogElement>(null);
@@ -97,7 +99,6 @@ function PickHero({pair, slot, choose, close}: {pair:string[]; slot:number; choo
   const design = CHARACTER_DESIGN[picked];
   const kit = canonicalBuild(picked);
   const signature = getSignature(picked);
-  const gallery = [...CHAMPIONS.slice(-2),...CHAMPIONS.slice(0,-2)];
   return <Sheet title="Choose a champion" close={close}>
     <div className="mt-pick-body">
       <div className="mt-choices">

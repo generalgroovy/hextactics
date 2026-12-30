@@ -13,7 +13,10 @@ if(!check)mkdirSync(dir,{recursive:true});
 const size=200,width=size*16,height=size*2;
 const rig=await roster(2);
 let bytes=0;
-for(const {id} of PLAYABLE_CHAMPIONS){
+const ids=process.argv.slice(2).filter(s=>!s.startsWith('--'));
+const selected=PLAYABLE_CHAMPIONS.filter(c=>!ids.length||ids.includes(c.id));
+assert(selected.length&&(!ids.length||selected.length===ids.length),'Unknown or repeated champion');
+for(const {id} of selected){
  const draw=await rig(id);
  const atlas=Buffer.alloc(width*height*4);
  for(const [row,pose] of [0,3].entries()){
@@ -38,4 +41,4 @@ for(const {id} of PLAYABLE_CHAMPIONS){
  }else writeFileSync(file,output);
  bytes+=output.length;
 }
-console.log((check?'Verified':'Baked')+' '+PLAYABLE_CHAMPIONS.length+' portraits, '+PLAYABLE_CHAMPIONS.length*32+' close-up frames, '+bytes+' bytes');
+console.log((check?'Verified':'Baked')+' '+selected.length+' portraits, '+selected.length*32+' close-up frames, '+bytes+' bytes');

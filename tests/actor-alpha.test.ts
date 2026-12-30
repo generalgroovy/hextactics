@@ -90,5 +90,5 @@ test('all roster, close-up and battle cels have clear gutters and visible art',a
   await inspect('pocket/'+actor.id+'.png',100,'family' in actor?5:11);
   await inspect('turns/'+actor.id+'.webp',100,30);
  }
- assert.equal(frames,32*(32+176)+93*80+125*480);
+ assert.equal(frames,PLAYABLE_CHAMPIONS.length*(32+176+480)+CREATURES.length*(80+480));
 });

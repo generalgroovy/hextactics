@@ -1,7 +1,7 @@
 // Six independent source paintings per figure. All directions share a floor pivot,
 // but the equipment, arm in front, parts obscured by the cloak and lighting differ.
 import sharp from 'sharp';
-import {sheet,parts,cut,inkEdge} from './folio-source.mjs';
+import {sheet,parts,cut,inkEdge,hunterViews} from './folio-source.mjs';
 import {body,companions,dye} from './folio-rig.mjs';
 import {cast} from './champion-art.mjs';
 import {motion} from './performances.mjs';
@@ -22,8 +22,12 @@ const joints=[
  [.52,.23,.19,.24,.83],[.53,.26,.23,.24,1.36],[.53,.23,.19,.23,1.34],[.51,.24,.2,.24,1.18],
  [.53,.24,.23,.24,1.06],[.49,.21,.22,.24,1.32],[.55,.22,.18,.24,.81],[.51,.28,.24,.25,.56],
  [.53,.23,.15,.25,.82],[.52,.24,.19,.27,.94],[.56,.23,.18,.25,1.02],[.51,.26,.21,.23,.73],
- [.49,.21,.19,.23,.91],[.48,.24,.14,.27,.67],[.52,.23,.17,.25,.92],[.54,.21,.21,.27,1.32]
+ [.49,.21,.19,.23,.91],[.48,.24,.14,.27,.67],[.52,.23,.17,.25,.92],[.54,.21,.21,.27,1.32],
+ [.54,.23,.225,.31,.98]
 ];
+// Gauntlet pivots on the six original drawings, relative to their trimmed bounds.
+// In profile the stone claw crosses the chest, while the scarf trails behind.
+const claw=[[.31,.565],[.56,.59],[.91,.56],[.91,.54],[.53,.61],[.765,.56]];
 // Family gait, knee clearance, pitch, beat amplitude and casting performance.
 const anatomy={
  fox:[8,5,.9,1.1,'wolf'], salamander:[5,3,.8,.93,'drake'],bird:[4,3,.66,1.31,'sylph'],
@@ -47,13 +51,14 @@ async function cells(name,cols,rows){
 }
 export async function paintedSources(){
  const plates=[],critters=[];
+ const hunter=await hunterViews();
  for(const a of angles){
-  plates.push(await cells('turns/'+a,8,4));
+  plates.push([...(await cells('turns/'+a,8,4)),hunter[plates.length]]);
   critters.push(await cells(a==='e'?'pets':'turns/pets-'+a,5,3));
  }
  return async(item,d)=>{
   const pet='family' in item?item:null;
-  const ix=pet?companions.indexOf(pet.family):actors.indexOf(item.id);
+  const ix=pet?companions.indexOf(pet.family):item.id==='pah_ulusz'?actors.length:actors.indexOf(item.id);
   const family=pet?pet.family:cast[item.id].split(' ')[0];
   const hero=pet?null:body[item.id];
   const rank=pet?['lesser','standard','greater'].indexOf(pet.strengthClass):1;
@@ -94,7 +99,8 @@ function skeleton(source,w,h,index,d,pet,kind,aura,rank){
  // trailing hem. A staff behind the head stays behind the shoulder.
  const staff=!pet&&[0,1,3,6,9,10,11,13,14,15,16,18,22,25,26,27,28,30].includes(index);
  const hand=staff&&depth?-depth:sign;
- const xgrip=hip+w*.24*hand;
+ const stalker=kind==='stalker';
+ const xgrip=stalker?50+(claw[d][0]-.5)*w:hip+w*.24*hand;
  const centre=50;
  const visited=new Uint16Array(10000),queue=new Uint16Array(10000),steps=[-101,-100,-99,-1,1,99,100,101];
  const bits=Array.from({length:6},()=>({pixels:new Uint32Array(10000),x0:99,y0:99,x1:0,y1:0}));
@@ -109,6 +115,20 @@ function skeleton(source,w,h,index,d,pet,kind,aura,rank){
   const foot=y-knee;
   const trail=-(x-hip)*hand-w*tail;
   const far=dx*sign<0;
+  if(stalker){
+   // Follow each paw independently. The tail has its own pivot above the
+   // hind ankle and the mane stays attached to the head during the rake.
+   const gauntlet=Math.hypot((x-xgrip)/(.165*w),(dy-h*claw[d][1])/(.225*h));
+   if(gauntlet<1.12)add(5,x,y,ink);
+   if(gauntlet<.63)continue;
+   if(trail>=-3&&dy>.37*h&&dy<.91*h)add(2,x,y,ink);
+   if(trail>2&&dy>.47*h&&dy<.91*h)continue;
+   if(foot>=-5)add(far?0:1,x,y,ink);
+   if(foot>=4)continue;
+   if(helm>=-2)add(4,x,y,ink);
+   if(helm<=3)add(3,x,y,ink);
+   continue;
+  }
   // Overlaps only in the joint, leaving open space between limbs.
   const under=Math.abs(dx)<w*(pet?.48:.392);
   if(foot>=-5&&under&&kind!=='serpent')add(far?0:1,x,y,ink);

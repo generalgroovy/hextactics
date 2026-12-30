@@ -28,11 +28,16 @@ export function campaignSpellEntry(profile:CampaignProfile,build:CharacterBuild,
 
 export function campaignSpellLibrary(profile:CampaignProfile,build:CharacterBuild,options:{query?:string;element?:Element|'all';filter?:LibraryFilter}={}):SpellLibraryEntry[]{
  const words=searchable(options.query??'').trim().split(/\s+/).filter(Boolean);
- return ALL_SPELLS.map(spell=>campaignSpellEntry(profile,build,spell.id)).filter(entry=>{
+ // A guest has a fixed signature but no Story opponent who teaches it.
+ // Include that signature only in its owner's library.
+ const signature=getSignature(build.championId);
+ const spells=ALL_SPELLS.some(spell=>spell.id===signature.id)?ALL_SPELLS:[...ALL_SPELLS,signature];
+ return spells.map(spell=>campaignSpellEntry(profile,build,spell.id)).filter(entry=>{
   if(options.element&&options.element!=='all'&&entry.spell.element!==options.element)return false;
   if(options.filter==='ready'&&!entry.ready)return false;
   if(options.filter==='learned'&&!entry.learned)return false;
-  const text=searchable([entry.spell.name,entry.spell.element,entry.spell.branch,entry.origin?.name??'core spell',profiledSpellDescription(entry.effective),profiledEffectLabel(entry.effective)].join(' '));
+  const source=entry.origin?.name??(entry.fixed?getChampion(build.championId).name:'core spell');
+  const text=searchable([entry.spell.name,entry.spell.element,entry.spell.branch,source,profiledSpellDescription(entry.effective),profiledEffectLabel(entry.effective)].join(' '));
   return words.every(word=>text.includes(word));
  }).sort((a,b)=>Number(b.ready)-Number(a.ready)||Number(b.learned)-Number(a.learned)||b.spell.level-a.spell.level||a.spell.name.localeCompare(b.spell.name));
 }

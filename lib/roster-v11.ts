@@ -51,7 +51,12 @@ export const CROKEH_TAAS:Champion = {
   affinities:{light:3,fire:2},sprite:'/pixel/champions/crokeh_taas.png',portrait:'/pixel/champions/crokeh_taas.png',
   description:'He swings a lantern full of fireflies. The flash blinds rivals and feeds allies Flux.'
 };
-export const EXTRA_CHAMPIONS=[MUUN_SHEYN,CROKEH_TAAS];
+export const PAH_ULUSZ:Champion = {
+  id:'pah_ulusz',name:'Pah Ulusz',race:'werewolf',body:'large',element:'dark',
+  affinities:{dark:3,earth:2},sprite:'/pixel/champions/pah_ulusz.png',portrait:'/pixel/champions/pah_ulusz.png',
+  description:'He pins a shadow to the ground with one claw. By the time it comes loose, he’s there.'
+};
+export const EXTRA_CHAMPIONS=[MUUN_SHEYN,CROKEH_TAAS,PAH_ULUSZ];
 export function getChampion(id:string):Champion {
   const guest=EXTRA_CHAMPIONS.find(c=>c.id===id);
   if(guest)return guest;

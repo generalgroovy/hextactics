@@ -303,6 +303,7 @@ Ranks **2 and 5** each add one hex to nonzero reach. Rank 2 also discounts ordin
 | --- | --- | --- | --- | --- | --- |
 | <a name="shadow-budget"></a>**Shadow Budget**<br>[S. Wayne](champions.md#s-wayne) | 3 | 3 / 3 | 3 | 5 · Burst 19 | All −3/2/1 HP · Steal up to 2 Flux per rival · Self gains Haste (1) |
 | <a name="wall-thread"></a>**Wall Thread**<br>[Luuh I Zeh](champions.md#luuh-i-zeh) | 3 | 3 / 3 | 3 | 6 · Line | All −2 HP · All gain Rooted (1) |
+| <a name="moon-snare"></a>**Moon Snare**<br>[Pah Ulusz](champions.md#pah-ulusz) | 3 | 3 / 3 | 3 | 4 · 1 hex | Rivals −2 HP · Rivals gain Rooted (1) · Self gains Haste (1) |
 
 ### Dark techniques
 

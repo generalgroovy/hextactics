@@ -10,7 +10,7 @@ export const isFocusedSpellModel=(model:unknown):model is SpellModel=>model==='f
 export type FocusedSpell=Spell&{focus?:true;forceFromCaster?:true;lingers?:true};
 export type FocusZone='centre'|'inner'|'rim'|'precision';
 /** Deliberate single-target tools: force direction and execution stay precise. */
-export const PRECISION_SPELLS:ReadonlySet<string>=new Set(['gust','gale','vacuum','undertow','immolate','shatter','reap']);
+export const PRECISION_SPELLS:ReadonlySet<string>=new Set(['gust','gale','vacuum','undertow','immolate','shatter','reap','signature_pah_ulusz']);
 const authored=new Map(PLAYABLE_SPELLS.map(s=>[s.id,s]));
 const controls:readonly StatusId[]=['rooted','chilled','concussed','blind'];
 export function profileSpell<T extends Spell>(spell:T,model?:SpellModel):T&FocusedSpell {

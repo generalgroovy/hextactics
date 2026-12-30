@@ -8,9 +8,10 @@ import {PLAYABLE_CHAMPIONS} from '../lib/roster-v13.ts';
 import {CREATURES} from '../lib/campaign-creatures-v20.ts';
 
 const dir=fileURLToPath(new URL('../public/pixel/pocket/',import.meta.url));
-export async function publishCast(check){
+export async function publishCast(check,ids=[]){
  const rig=await roster(),cache=[],sheets=new Set();
- const actors=[...PLAYABLE_CHAMPIONS,...CREATURES];
+ const actors=[...PLAYABLE_CHAMPIONS,...CREATURES].filter(c=>!ids.length||ids.includes(c.id));
+ assert(actors.length&&(!ids.length||actors.length===ids.length),'Unknown or repeated actor');
  for(const item of actors){
   const pet='family' in item?item:null;
   const draw=await rig(item.id,pet);
@@ -48,4 +49,4 @@ export async function publishCast(check){
  for(const {path,png} of cache)writeFileSync(path,png);
  console.log(check?'Reproduced all illustrated frames':cache.length+' sheets, '+cache.reduce((n,a)=>n+a.png.length,0)+' bytes');
 }
-if(process.argv[1]===fileURLToPath(import.meta.url))await publishCast(process.argv.includes('--check'));
+if(process.argv[1]===fileURLToPath(import.meta.url))await publishCast(process.argv.includes('--check'),process.argv.slice(2).filter(s=>!s.startsWith('--')));
