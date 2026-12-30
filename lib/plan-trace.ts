@@ -56,7 +56,7 @@ export function projectPlan(state:SimState,input:PlanOptions){
    &&!restored.amounts.some(x=>x.heal&&x.from===a.id);
   const warning=move&&!same(order!.move!,a.release)?'Move blocked':a.kind==='fizzle'?a.spell?'Cast fails':'Out of reach':a.crowded?'Crowded':muted?'Effects only':otherHeal?'Heal covered':undefined;
   const help=[a.label!==a.name?a.name:undefined,move?'Move '+move:undefined,action+(a.destination?' · '+a.destination:''),a.bendNote,
-   a.crowded?crowdTip:otherHeal?healTip:muted?'Only the two strongest opposing spells damage '+muted.name+'. Other effects still apply.':warning,a.meeting?'Shots stop at contact':undefined,cover.length?'Protects '+cover.join(', '):undefined].filter(Boolean).join(' · ');
+   a.crowded?crowdTip:otherHeal?healTip:muted?state.tower.practice?'Only the strongest hit of each of two elements damages '+muted.name+'. Other effects still apply.':'Only the two strongest opposing spells damage '+muted.name+'. Other effects still apply.':warning,a.meeting?'Shots stop at contact':undefined,cover.length?'Protects '+cover.join(', '):undefined].filter(Boolean).join(' · ');
   return {actor:a,ready:ready(a.id),trial:a.id===input.trial,action,destination:a.destination??move,warning,help,cover};
  });
  const byCell=new Map(after.cells.map(c=>[key(c),c]));

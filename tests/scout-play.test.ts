@@ -6,6 +6,7 @@ import {projectPlan} from '../lib/plan-trace.ts';
 import {createSharedTowerBattle,validateSharedTowerPlan} from '../lib/tower-shared-battle-v23.ts';
 import {readScouts,scoutPlay,scoutReports,type BattleScout} from '../lib/tower-battle-scout.ts';
 import {staminaLeft,type ScoutMode} from '../lib/tower-stamina.ts';
+import {crowded} from '../lib/tower-company.ts';
 
 // Reuse a known clear lane. Disable the opening lesson to exercise paid reports.
 const setup=(mode:ScoutMode,size=1)=>{
@@ -90,11 +91,33 @@ test('two and eight players can stop a shared blast with one shot from a regroup
   const orders=validateSharedTowerPlan(game,0,{orders:[play.order]}).orders;
   const preview=projectPlan(game,{orders,owned:[id],revealed:[reports[0].order]});
   const result=A.resolveRound(game,[{orders},enemy]);
+  assert.equal(play.ap,A.orderAP(game,scout,play.order));
+  assert.equal(preview.pressed.has(id),false);
+  if(size===8){
+   assert.ok(play.order.move);
+   assert.match(play.label,/Move/);
+   assert.match(play.tip,/Crowded/);
+  }else assert.equal(play.order.move,undefined);
   assert.ok(result.lastResolution.some(e=>e.kind==='clash'&&e.terrain==='steam'&&e.participants?.includes(id)));
   assert.equal(preview.trace.contacts[0].id,'steam');
   for(const u of game.units.filter(u=>u.owner===0))assert.equal(result.units.find(a=>a.id===u.id)!.hp,u.hp);
   assert.deepEqual(game,before);
  }
+});
+
+test('a crowded counter never replaces a planned landing or spends unavailable move AP',()=>{
+ const {game,id,reports}=setup('full',8);
+ const scout=game.units[0];
+ const response=scoutPlay(game,id,[],reports,'water_jet');
+ assert.equal(response?.kind,'intercept');
+ assert.ok(response?.order.move);
+ const pinned=A.legalMoves(game,id).find(move=>!game.units.some(u=>!A.distance(u,move))&&
+  crowded({...scout,q:move.q,r:move.r},game.units));
+ assert.ok(pinned);
+ const draft={unitId:id,move:{q:pinned.q,r:pinned.r}};
+ assert.equal(scoutPlay(game,id,[draft],reports,'water_jet'),undefined);
+ scout.stamina=2;
+ assert.equal(scoutPlay(game,id,[],reports,'water_jet'),undefined);
 });
 
 test('counter previews respect the draft, AP, Flux, occupants, hazards and free opening lessons',()=>{

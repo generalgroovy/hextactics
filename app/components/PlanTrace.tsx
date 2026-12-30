@@ -61,7 +61,7 @@ export function PlanSignal({view,play,cycle,following,onReturn}:{view:PlanView;p
  const danger=!!top&&top.side!=='foe'&&top.after<top.before;
  const mixHint=c&&[cause(c),play.actors.map(a=>a.label+' · '+a.action).join(' + '),carrierHint(c,play.actors),
   c.name+' · '+c.cells.length+(c.cells.length===1?' hex':' hexes'),c.rule,fieldCounter(c.id),estimate(view)].filter(Boolean).join('\n');
- if(play.warning&&!following)return <span className="pt-signal" data-tip={play.warning.help}><strong className="pt-risk">{play.warning.actor.label} · {play.warning.warning}</strong><span>{play.warning.warning==='Effects only'?'Two hits here · try another target':play.warning.warning==='Heal covered'?'Aim at another ally':play.warning.warning==='Crowded'?'3+ allies within 2 hexes':'Change landing'}</span></span>;
+ if(play.warning&&!following)return <span className="pt-signal" data-tip={play.warning.help}><strong className="pt-risk">{play.warning.actor.label} · {play.warning.warning}</strong><span>{play.warning.warning==='Effects only'?'Try a new element or target':play.warning.warning==='Heal covered'?'Aim at another ally':play.warning.warning==='Crowded'?'3+ allies within 2 hexes':'Change landing'}</span></span>;
  if(!c&&card)return <span className="pt-signal" data-tip={card.help+'\n'+estimate(view)}>
   <SideBadge side={card.actor.side}/><strong>{card.actor.label}</strong>
   {card.actor.move!=='Stay'&&<>{foot}{card.actor.move}</>}
@@ -109,7 +109,7 @@ export function PlanResult({view,play,comparing=false}:{view:PlanView;play:PlanF
   <strong>{view.trial||comparing?'Preview':view.uncertain?'If rivals stay':'Expected'}{(view.trial||comparing)&&view.uncertain?' · visible plans':''}</strong>
   {list.slice(0,3).map(a=><div key={a.id} data-outcome={a.id} data-risk={a.side!=='foe'&&a.before>a.after}>
     <SideBadge side={a.side}/><span>{a.label}</span><b>{a.before!==a.after?a.before+' → '+(a.after?a.after+' HP':'KO'):outcome(a)}</b>
-    {a.effectsOnly?.length?<small>2 hits · {a.effectsOnly.length} effects only</small>:(a.surface||a.status[0])&&a.before!==a.after&&<small>{ink(a.surface??a.status[0])}</small>}
+    {a.effectsOnly?.length?<small>{a.effectsOnly.length} effects only</small>:(a.surface||a.status[0])&&a.before!==a.after&&<small>{ink(a.surface??a.status[0])}</small>}
   </div>)}
   {list.length>3&&<small data-risk={!!hiddenRisk}>+{list.length-3} more{hiddenRisk>0&&' · '+hiddenRisk+(hiddenRisk===1?' ally hurt':' allies hurt')}</small>}
   {fieldId&&<div className="pt-rule"><ReactionCue id={fieldId} time={time} refresh={c?.refresh} flight={c?.kind==='flight'}/></div>}

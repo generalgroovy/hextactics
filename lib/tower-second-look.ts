@@ -1,4 +1,4 @@
-import {castIssue,distance,type Point,type SimState,type SimUnit,type StatusId} from './tactics-v22.ts';
+import {battleSpell,castAvailability,castIssue,distance,type Point,type SimState,type SimUnit,type StatusId} from './tactics-v22.ts';
 import {projectPlan,mixKey,type PlanOptions,type PlanView} from './plan-trace.ts';
 import type {TurnActor} from './turn-trace.ts';
 import {formatTile} from './board-labels-v17.ts';
@@ -20,7 +20,7 @@ function weakens(a:SimUnit,b:SimUnit,ids:StatusId[]){
 
 /** A numbers improvement must not undo the team's other plans. Preserve
  * existing reaction footprints, including shots stopped before arrival. */
-function preservesTeam(base:PlanView,next:PlanView){
+function preservesTeam(base:PlanView,next:PlanView,repriced?:string){
  for(const old of base.trace.contacts){
   const kept=next.trace.contacts.find(c=>mixKey(c)===mixKey(old));
   if(!kept||old.cells.some(p=>!kept.cells.some(q=>same(q,p))))return false;
@@ -35,10 +35,40 @@ function preservesTeam(base:PlanView,next:PlanView){
   // Do not sacrifice a friendly buff, spend extra Flux or free a rival
   // from control for a stronger hit elsewhere.
   const [from,to]=foe?[now,old]:[old,now];
-  if(to.flux<from.flux||weakens(from,to,benefits)||weakens(to,from,penalties))return false;
+  if((a.id!==repriced&&to.flux<from.flux)||weakens(from,to,benefits)||weakens(to,from,penalties))return false;
   if(foe&&a.amounts.some(x=>x.name==='Combo')&&!b.amounts.some(x=>x.name==='Combo'))return false;
  }
  return true;
+}
+
+/** When the same element already landed, compare another equipped
+ * spell at that exact aim. A new school alone is not evidence that
+ * switching will help. Re-run the flight, falloff, cover and fields. */
+export function anotherElement(game:SimState,input:PlanOptions,base:PlanView,id:string){
+ if(!game.tower.practice||base.trial||input.trial||game.winner!==null||!input.owned.includes(id))return;
+ const order=input.orders.find(o=>o.unitId===id);
+ const card=base.cards.find(c=>c.actor.id===id);
+ if(!order?.cast||order.scroll||!card||card.ready||card.warning!=='Effects only'||!card.actor.spell)return;
+ const victim=base.trace.actors.find(a=>a.side==='foe'&&a.after&&a.effectsOnly?.includes(id)&&same(a.release,order.cast!));
+ if(!victim)return;
+ const unit=card.actor.unit;
+ const choices=unit.loadout.filter(s=>s!==order.spellId).flatMap(spellId=>{
+  if(castIssue(game,unit,spellId,false,order.move,order.cast!,order.via))return [];
+  const spell=battleSpell(game,id,spellId);
+  if(!spell.damage||spell.element===card.actor.spell!.element)return [];
+  return [{spellId,spell,cost:castAvailability(game,id,spellId,false,order.move).cost}];
+ }).sort((a,b)=>a.cost-b.cost);
+ for(const {spellId,spell,cost} of choices){
+  const orders=input.orders.map(o=>o.unitId===id?{...o,spellId}:o);
+  const view=projectPlan(game,{...input,orders,trial:id});
+  const cast=view.cards.find(c=>c.actor.id===id);
+  const target=view.trace.actors.find(a=>a.id===victim.id)!;
+  if(!cast||cast.warning||cast.actor.kind!=='cast'||cast.actor.meeting||target.after>=victim.after||
+    !target.amounts.some(x=>x.from===id&&!x.heal&&x.amount>0)||!preservesTeam(base,view,id))continue;
+  return {kind:'mix' as const,view,patch:{spellId,cast:order.cast,...(order.via?{via:order.via}:{})},
+   title:spell.name+' · '+cost+' Flux',effect:victim.label+' · '+victim.after+' → '+(target.after===0?'KO':target.after+' HP'),
+   reason:'Change element to add a hit. Keep the same aim.'};
+ }
 }
 
 /** One optional comparison of a committed public draft. Keep the route,

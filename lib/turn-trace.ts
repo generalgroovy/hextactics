@@ -78,11 +78,11 @@ export function traceTurn(before:SimState,after:SimState,owned:readonly string[]
     return (unit?((unit.owner===0&&!owned.includes(unit.id)&&friends[unit.id])||nameOf(unit))+' · ':'')+(s.kind==='spell'&&s.spellId?getSpell(s.spellId).name:s.kind==='field'?recoveryName(e.terrain):s.kind)+' '+s.amount;
    });
    return sources.join(' + ')+(b.prevented?' − '+b.prevented+(e.kind==='heal'?' reduced':' blocked'):'')+' = '+b.total+(e.kind==='heal'?' healing':' damage')+
-    (b.effectsOnly?.length?'\nTwo strongest spells hit. Effects only from '+b.effectsOnly.map(id=>{
+    (b.effectsOnly?.length?(before.tower.practice?'\nUp to two elements hit. Effects only from ':'\nTwo strongest spells hit. Effects only from ')+b.effectsOnly.map(id=>{
       const actor=before.units.find(u=>u.id===id);
       return friends[id]||(actor?nameOf(actor):id);
     }).join(', ')+'.':'');
-  }).concat(own.filter(e=>e.kind==='surface'&&(e.amount||surfaceResult(e))||e.kind==='push'||e.kind==='bounce').map(e=>e.text)).join('\n');
+  }).concat(own.filter(e=>e.kind==='surface'&&(e.amount||surfaceResult(e)||e.status==='ward')||e.kind==='push'||e.kind==='bounce').map(e=>e.text)).join('\n');
   const status=STATUS_DEFINITIONS.flatMap(s=>{
    const n=now.statuses[s.id],b=u.statuses[s.id];
    if(n&&(!b||n.turns>=b.turns||n.power!==b.power))return [s.name+' '+n.turns+'r'];

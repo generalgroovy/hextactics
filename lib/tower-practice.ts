@@ -2,6 +2,7 @@ import {crowded,usesFormation} from './tower-company.ts';
 import {availableUnitSpellIds,battleSpell,castAvailability,castIssue,distance,isAlive,legalMoves,spellElements,
  type Element,type Point,type SimState} from './tactics-v22.ts';
 import {evadedShot,type TurnTrace} from './turn-trace.ts';
+import {groundResult} from './tower-ground-play.ts';
 
 /** A device preference. No seat identifiers, room codes, orders or scout
  * reports are saved, and nothing here can affect the resolver. */
@@ -14,7 +15,11 @@ export const principles={
  lead:'Aim where they land',
  lane:'Spread out before casting',
  pair:'Mix two hits',
- bend:'Borrow an element'
+ bend:'Borrow an element',
+ brace:'Hold your ground to heal',
+ flow:'Move through Water to heal',
+ relief:'Find Light to heal',
+ shove:'Aim for a wall or hazard'
 };
 export type Skill=keyof typeof principles;
 export type HintMode='auto'|'always'|'request';
@@ -89,6 +94,8 @@ export function learnTurn(practice:Practice,ticket:PracticeTicket,before:SimStat
  const rivals=trace.actors.filter(a=>a.side==='foe');
  for(const me of trace.actors){
   if(me.side!=='mine'||!ticket.owned.has(me.id))continue;
+  const ground=groundResult(after,trace,me);
+  if(ground)success.add(ground.kind);
   const moved=!same(me.origin,me.release);
   if(moved&&rivals.some(a=>a.kind==='cast'&&a.spell?.damage&&a.area.some(p=>same(p,me.origin))&&
      !a.area.some(p=>same(p,me.release))))success.add('dodge');

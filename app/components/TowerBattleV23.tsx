@@ -27,6 +27,7 @@ import {BEND_AP,staminaLeft,actionAP,spellAP,scoutCost,type ScoutMode} from '../
 import {towerEncounter,publicGuard} from '../../lib/tower-encounters';
 import {scoutPlay,readScouts,scoutReports,type BattleScout} from '../../lib/tower-battle-scout';
 import {ScoutPlayButton,ScoutButton,ScoutChoices} from './BattleScout';
+import {groundPlay} from '../../lib/tower-ground-play';
 import {TowerStamina} from './TowerStamina';
 import {proposedAim} from '../../lib/field-reading';
 import {openingMarks,openingResult} from '../../lib/opening-feedback';
@@ -229,15 +230,9 @@ export default function TowerBattleV23({battle:game,readySeats,squadMenu,scouts,
   const target=guard&&game.units.find(a=>a.id===guard.unitId);
   return target&&guardPair(game,target);
  },[game]);
- const reply=useMemo(()=>!bending&&canPlan&&unit&&!hasAction(order)&&known?.some(r=>r.seat!==-1||r.regroup)&&!usingScroll
+ const scoutReply=useMemo(()=>!bending&&canPlan&&unit&&!hasAction(order)&&known?.some(r=>r.seat!==-1||r.regroup)&&!usingScroll
   ?scoutPlay(game,unit.id,combinedPlan.orders,known,kind==='cast'?chosen?.id:undefined,readySeats):undefined,
   [bending,canPlan,unit,known,usingScroll,game,combinedPlan,kind,chosen?.id,readySeats,order]);
- const replySkill=reply?.kind==='aim'?known?.some(r=>r.order.move&&reply.order.cast&&same(r.order.move,reply.order.cast))?'lead':'center'
-  :reply?.kind==='intercept'?'intercept':'dodge';
- const replyHint=reply&&hints.hint(replySkill,'.scout-play',reply.source);
- const counterTrial=previewReply&&reply&&!replyHint&&!previewLink?reply.order:undefined;
- useEffect(()=>{setPreviewReply(false)},[selected,kind,game.round,scoutId,locked]);
- useEffect(()=>{if(!reply)setPreviewReply(false)},[reply]);
  const preferredPartner=pin&&pin!==unit?.id?pin:undefined;
  const link=useMemo(()=>{
   if(bending||!canPlan||!unit||hasAction(order))return;
@@ -246,6 +241,19 @@ export default function TowerBattleV23({battle:game,readySeats,squadMenu,scouts,
   if(chosen)return jointAim(game,combinedPlan,unit.id,chosen.id,targets,usingScroll,reports,preferredPartner);
  },[game,unit,order,canPlan,kind,chosen?.id,combinedPlan,targets,usingScroll,known,preferredPartner,bending]);
  const joinTrial=previewLink?link:undefined;
+ const ground=useMemo(()=>{
+  if(!canPlan||!unit||bending||usingScroll||hasAction(order)||known?.length||link||borrow?.relayId)return;
+  if(decision.step!=='move'&&!(kind==='move'&&decision.step==='act')&&(decision.step!=='aim'||!chosen?.push))return;
+  return groundPlay(game,unit.id,{orders:combinedPlan.orders,ready:readySeats,owned:[unit.id]},targets,
+    decision.step==='aim'?chosen?.id:undefined);
+ },[game,unit,order,bending,canPlan,usingScroll,chosen?.id,kind,decision,targets,known,link,borrow,combinedPlan,readySeats]);
+ const reply=scoutReply??ground;
+ const replySkill=ground?.kind??(reply?.kind==='aim'?known?.some(r=>r.order.move&&reply.order.cast&&same(r.order.move,reply.order.cast))?'lead':'center'
+  :reply?.kind==='intercept'?'intercept':'dodge');
+ const replyHint=reply&&hints.hint(replySkill,'.scout-play',ground?undefined:reply.source);
+ const counterTrial=previewReply&&reply&&!replyHint&&!previewLink?reply.order:undefined;
+ useEffect(()=>{setPreviewReply(false)},[selected,kind,game.round,scoutId,locked]);
+ useEffect(()=>{if(!reply)setPreviewReply(false)},[reply]);
  useEffect(()=>{if(!link)setPreviewLink(false)},[link]);
  const partner=link?.partner?game.units.find(actor=>actor.id===link.partner):undefined;
  const intel=useMemo(()=>{
@@ -332,7 +340,7 @@ export default function TowerBattleV23({battle:game,readySeats,squadMenu,scouts,
    names:allyNames,revealed:known?.map(r=>r.order),partial:known?.some(r=>!!r.mode)},baseView,unit.id);
  },[game,canPlan,unit,lesson,decision.step,order,baseView,combinedPlan,readySeats,controlledActorIds,allyNames,known]);
  const idea=!follow&&!mixFocus?suggestion:undefined;
- const ideaHint=idea&&(idea.kind==='center'||idea.kind==='lead'||idea.kind==='lane')?hints.hint(idea.kind,'.hx-spare'):undefined;
+ const ideaHint=idea?.kind==='mix'?hints.hint('pair','.hx-spare'):idea&&(idea.kind==='center'||idea.kind==='lead'||idea.kind==='lane')?hints.hint(idea.kind,'.hx-spare'):undefined;
  const ideaKey=idea&&JSON.stringify([selected,game.version,idea.kind,idea.patch,idea.effect]);
  // If a teammate changes the offer the old preview is immediately invalid.
  const comparing=!ideaHint&&trying&&trying===ideaKey?idea:undefined;
@@ -688,6 +696,12 @@ export default function TowerBattleV23({battle:game,readySeats,squadMenu,scouts,
   if(reply&&canPlan&&!hover&&!studying&&!joinTrial&&!enemiesOpen&&!locked)return replyHint??<ScoutPlayButton play={reply}
    onPreview={order=>setPreviewReply(!!order)}
    onChoose={()=>{
+    if(ground){
+     audio.current?.playUi('select');
+     if(ground.order.guard)guard();
+     else cell(ground.order.cast??ground.order.move!);
+     return;
+    }
     setHover(null);clearFocus();setUsingScroll(false);setKind(reply.order.cast?'cast':'move');
     if(reply.order.spellId)setSpellId(reply.order.spellId);
     audio.current?.playUi('select');edit(reply.order);
@@ -809,6 +823,7 @@ export default function TowerBattleV23({battle:game,readySeats,squadMenu,scouts,
       <b>Bend</b><small>{bending?'Cancel':'+'+BEND_AP+' AP'}</small>
     </button>:undefined} crowded={view?.pressed.has(unit.id)} commitDisabled={ready<living.length&&(living.length===1||ready===0)} guardDetail={guardDetail} stamina={<><TowerStamina unit={unit} move={comparing?.kind==='lane'?comparing.cost:moveCost} action={bending&&chosen?spellAP(chosen.id)+BEND_AP:actionAP(order)}/>
     {view?.pressed.has(unit.id)&&!order?.guard&&!order?.strike?<small className="hx-formation" data-risk="true" tabIndex={0} data-tip={crowdTip}>{game.tower.stage?'Crowded · cast −2 HP · hit, heal or recover ≤1':'Crowded · cast −2 HP · hit or heal ≤1'}</small>:
+     game.tower.practice&&game.tower.mode==='solo'&&game.round===1&&unit.statuses.ward?<small className="hx-formation" tabIndex={0} data-tip="One squad starts with Ward for up to 3 turns. When it runs out, land a damaging spell or Strike to block 1 damage next turn.">Ward {unit.statuses.ward.power} · hit to renew 1</small>:
      !game.tower.stage&&usesFormation(game.tower)&&game.tower.mode==='solo'&&game.round===1&&unit.statuses.ward&&<small className="hx-formation" tabIndex={0} data-tip={'One squad starts with Ward '+singleWard+' for 3 turns. The first damaging volley spends it. River stone adds 2.'}>Opening Ward · {unit.statuses.ward.power} block</small>}
     </>} guide={lesson?{hint:lessonHint,cue:preferredPartner&&link&&kind==='cast'&&cue&&same(cue.at,link.at)?undefined:cue,opening:lessonHint?undefined:opening,compare:setCompare,combine:link?.effect.combo&&cue&&kind==='cast'&&same(link.at,cue.at)?(partner?'With '+(allyNames[partner.id]??actorName(partner)):'Use the field')+' · +1':undefined,choose:cell,reopen:restart,moveCost,cueCost:cue?.kind==='move'?movementAP(game,unit,cue.at):undefined,life:preview?.life,names:Object.fromEntries(view?.trace.actors.map(a=>[a.id,a.label])??[]),actionCost:actionAP(order),suggested:!!view?.trial,moment:preview?.moment,changes:preview?.changes,counter,cooperative:sharing,noTarget:kind==='cast'&&!example&&!!chosen?.damage,focusName:focusTarget?actorName(focusTarget):undefined}:undefined} spellModel={game.spellModel} name={actorName(unit)} identity={unit.creatureId?getCreature(unit.creatureId).family:getChampion(unit.championId).race} portrait={<Portrait unit={unit} size={72}/>} unit={unit} spells={commandSpells} selectedSpellId={chosen?.id} kind={kind} movement={movementBudget(unit,game)} disabled={!canPlan} locked={locked}
     order={order} melee={melee} strikeName={struck?actorName(struck):undefined} formatPoint={point=>formatTile(point,game.boardRadius)} spellName={id=>`${getSpell(id).name}${order?.scroll&&order.spellId===id?' scroll':''}`} onInspect={()=>setInspection(unit.id)} onMove={()=>restart('move')} onGuard={guard} onSpell={id=>chooseSpell(id,usingScroll&&id===unit.scrollSpellId)} onCancelMove={cancelMove} onClear={()=>restart('move')} onEditAction={done?()=>restart('action'):undefined} decision={decision} onNext={nextToPlan} onUndo={undo} onRedo={redo} canUndo={history.length>0} canRedo={redoHistory.length>0} canNext={living.length>1} nextActor={nextActor?actorName(nextActor):undefined} onCommit={()=>void endTurn()} commitLabel={locked?(onUnlockPlan?'Ready':networkStatus?.startsWith('Reconnecting')?'Reconnecting':'Sending…'):busy?'Sending…':ready>0&&ready<living.length?'Guard rest':sharing?'Ready':lesson?'Play turn':'End turn'} commitNote={ready>0&&ready<living.length?'Review before playing':''}
@@ -828,6 +843,6 @@ export default function TowerBattleV23({battle:game,readySeats,squadMenu,scouts,
  <li><strong>Try Fire and Water.</strong><p>When the shots meet, they make Steam. Aim with a friend and check the preview before you play.</p></li></ol>
  <p className="hx-back-tip">Change your plan with Undo or click a completed step. Right-click or press Esc to go back.</p>
  <details className="hx-more"><summary>Spells, scouting and later rounds</summary><ol className="s18-rules">
- {game.tower.stage&&<li><strong>Bend · +1 AP</strong><p>{bendTip} Choose a damaging bolt or burst, press B, then pick the turn and the landing.</p></li>}{game.tower.fixed&&<><li><strong>Combo · +1 damage</strong><p>Centre two different attack elements on one enemy. Or hit an enemy on an active field with a new element next turn. Once per enemy, after protection. Overlapping edges only change the ground.</p></li><li><strong>Guard together</strong><p>Guard also blocks 1 damage for each adjacent ally after moving. Extra guards do not stack.</p></li></>}{game.tower.variation&&!game.tower.training&&<li><strong>Two spell hits per fighter.</strong><p>Only the two strongest opposing spell hits deal damage to each fighter. Every spell still affects terrain and statuses. Spread your attacks or get close for a Strike.</p></li>}<li><strong>Scout once per player each round.</strong><p>Floors 1–2 reveal all plans. Later, spend 1 AP on movement, spell or target, or 2 AP on all three. A friend in this fight can finish your report for 1 AP. Dots show movement. Dashes show aim. A question mark marks an unknown effect. Select a suggested response to draft it. You can still adjust the order.</p></li><li><strong>Everyone acts together.</strong><p>Moves resolve first. Spells that meet midair cancel and leave their field there. Spells aimed at the same hex land together. Area spells can hit friends.</p></li><li><strong>Defeat every enemy.</strong><p>There is no points victory. The safe ground contracts from round {zone.firstClosureRound}. The boundary preview shows exactly when and where damage applies. Outside damage ignores protection.</p></li><li><strong>Healing fades in long fights.</strong><p>{game.pace?'Each fighter heals 1 less from round 5, 2 less from round 7 and 3 less from round 10.':'Each fighter heals 1 less from round 6 and 2 less from round 9.'} This includes spells, terrain and teammate perks, for both teams. Overtime cannot be cleansed.</p></li><li><strong>Health carries upstairs.</strong><p>{game.tower.fixed&&!game.tower.training?'Everyone heals 2 HP after a win. Anyone below 3 HP returns with 3, up to their maximum.':'Everyone recovers 1 HP after a win, including fallen allies.'} Rest rooms offer more recovery. Flux, cooldowns and statuses reset between rooms.</p></li></ol></details>{!spectator&&hints.settings}<label className="c20-setting"><span>Animations</span><select value={instant?'instant':'full'} onChange={event=>setInstant(event.target.value==='instant')}><option value="full">Full exchange</option><option value="instant">Instant results</option></select></label><BattleSoundSettingsV44 mix={mix} onChange={setMix}/><details className="hx-more"><summary>Mouse and keyboard</summary><p>Drag to pan · Wheel to zoom · View to see the whole map</p><p>1–5 spells · M move · G guard · U undo<br/>Arrows and Q/E move focus · Enter picks a tile</p></details></dialog>
+ {game.tower.stage&&<li><strong>Bend · +1 AP</strong><p>{bendTip} Choose a damaging bolt or burst, press B, then pick the turn and the landing.</p></li>}{game.tower.fixed&&<><li><strong>Combo · +1 damage</strong><p>Centre two different attack elements on one enemy. Or hit an enemy on an active field with a new element next turn. Once per enemy, after protection. Overlapping edges only change the ground.</p></li><li><strong>Guard together</strong><p>Guard also blocks 1 damage for each adjacent ally after moving. Extra guards do not stack.</p></li></>}{game.tower.variation&&!game.tower.training&&<li><strong>{game.tower.practice?'Two elements per target':'Two spell hits per fighter'}</strong><p>{game.tower.practice?'Only the strongest spell hit from each of the top two elements deals damage. Mix elements or split targets.':'Only the two strongest opposing spell hits deal damage to each fighter.'} Fields and statuses still apply. Strike counts separately.</p></li>}{game.tower.practice&&new Set(Object.values(game.tower.controllers??{})).size===1&&<li><strong>One squad · Ward</strong><p>Start with 3 Ward. When it runs out, land a damaging spell or Strike to gain 1 Ward next turn. Hitting a shield counts.</p></li>}<li><strong>Scout once per player each round.</strong><p>Floors 1–2 reveal all plans. Later, spend 1 AP on movement, spell or target, or 2 AP on all three. A friend in this fight can finish your report for 1 AP. Dots show movement. Dashes show aim. A question mark marks an unknown effect. Select a suggested response to draft it. You can still adjust the order.</p></li><li><strong>Everyone acts together.</strong><p>Moves resolve first. Spells that meet midair cancel and leave their field there. Spells aimed at the same hex land together. Area spells can hit friends.</p></li><li><strong>Defeat every enemy.</strong><p>There is no points victory. The safe ground contracts from round {zone.firstClosureRound}. The boundary preview shows exactly when and where damage applies. Outside damage ignores protection.</p></li><li><strong>Healing fades in long fights.</strong><p>{game.pace?'Each fighter heals 1 less from round 5, 2 less from round 7 and 3 less from round 10.':'Each fighter heals 1 less from round 6 and 2 less from round 9.'} This includes spells, terrain and teammate perks, for both teams. Overtime cannot be cleansed.</p></li><li><strong>Health carries upstairs.</strong><p>{game.tower.fixed&&!game.tower.training?'Everyone heals 2 HP after a win. Anyone below 3 HP returns with 3, up to their maximum.':'Everyone recovers 1 HP after a win, including fallen allies.'} Rest rooms offer more recovery. Flux, cooldowns and statuses reset between rooms.</p></li></ol></details>{!spectator&&hints.settings}<label className="c20-setting"><span>Animations</span><select value={instant?'instant':'full'} onChange={event=>setInstant(event.target.value==='instant')}><option value="full">Full exchange</option><option value="instant">Instant results</option></select></label><BattleSoundSettingsV44 mix={mix} onChange={setMix}/><details className="hx-more"><summary>Mouse and keyboard</summary><p>Drag to pan · Wheel to zoom · View to see the whole map</p><p>1–5 spells · M move · G guard · U undo<br/>Arrows and Q/E move focus · Enter picks a tile</p></details></dialog>
  </main></ReactionReader.Provider>;
 }

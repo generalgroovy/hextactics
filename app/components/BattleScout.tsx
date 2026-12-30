@@ -1,4 +1,5 @@
 import type {ScoutCard,ScoutPlay} from '../../lib/tower-battle-scout';
+import type {GroundPlay} from '../../lib/tower-ground-play';
 import {getSpell} from '../../lib/spells-v20';
 import type {Order} from '../../lib/tactics-v22';
 import './scout-play.css';
@@ -33,7 +34,7 @@ export function ScoutChoices({name,spare,assist,onScout}:{name:string;spare:numb
 }
 
 export function ScoutPlayButton({play,onChoose,onPreview}:{
- play:ScoutPlay;onChoose:()=>void;onPreview?:(order?:Order)=>void;
+ play:ScoutPlay|GroundPlay;onChoose:()=>void;onPreview?:(order?:Order)=>void;
 }){
  const counter=play.kind==='intercept'&&play.order.spellId?getSpell(play.order.spellId).name:undefined;
  const call=counter?counter+' + '+play.source:play.source;
@@ -45,7 +46,7 @@ export function ScoutPlayButton({play,onChoose,onPreview}:{
    aria-label={[call,play.label,cost,play.tip,'Add to plan'].join(' · ')}
    onPointerEnter={preview} onPointerLeave={clear} onFocus={preview} onBlur={clear}
    onClick={()=>{clear();onChoose()}}>
-   <span><Eye/>{ink(call)}</span>
+   <span>{!['brace','flow','relief','shove'].includes(play.kind)&&<Eye/>}{ink(call)}</span>
    <strong>{ink(result)}</strong>
    <small>{cost}</small>
  </button>;

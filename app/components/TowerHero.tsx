@@ -16,7 +16,7 @@ import ElementIcon from './ElementIcon';
 import TowerVista from './TowerVista';
 import {TowerSpellPreview,TowerBondPreview} from './TowerKitPreviewV23';
 import {towerRewardPreview} from '../../lib/tower-reward-preview-v42';
-import {towerRecruitLink} from '../../lib/tower-recipes';
+import {recruitCombo,towerRecruitLink} from '../../lib/tower-recipes';
 import {towerRule} from '../../lib/tower-elements';
 import './tower-steps.css';
 
@@ -107,7 +107,7 @@ export function ClimbHint({run}:{run:TowerRun}){
    <small>{upcoming?'Learn on floor 2':'New spell'}</small><strong>{spell.name}</strong><span className="hx-effect">{spellReadout(spell)}</span></div></div>;
  }
  if(run.floor===3)return <p className="th-hint">Select a champion to swap spells.</p>;
- if(run.floor===4)return <p className="th-hint">Plan both fighters. Rivals can move before your shots land.</p>;
+ if(run.floor===4)return <p className="th-hint">Plan each fighter. Aim where rivals will land.</p>;
  return null;
 }
 export function FirstPrize({run,rewards,onChoose}:{run:TowerRun;rewards:TowerReward[];onChoose:(r:TowerReward)=>void}){
@@ -127,13 +127,14 @@ export function FirstPrize({run,rewards,onChoose}:{run:TowerRun;rewards:TowerRew
    const trained=element?element[0].toUpperCase()+element.slice(1):'';
    const useFrom=boost?(hero.loadout.slice(0,2).includes(boost.id)?'Floor 2':'Floor 3'):null;
    const primary=getSpell(hero.loadout[0]);
-   const pair=actor&&towerRecruitLink(run,actor),partner=pair?.partner,mix=pair?.result;
+   const pair=actor&&towerRecruitLink(run,actor),combo=actor&&recruitCombo(pair,actor);
+   const partner=combo??pair?.partner,mix=pair?.result;
    return <article key={reward.id}>
     {actor?<>{pet?<CombatCreature creatureId={pet.id} size={118}/>:<ChampionFrames id={actor.championId} size={130}/>}
      <h2>{reward.name}</h2><p><span style={{textTransform:'capitalize'}}>{pet?.role??getChampion(actor.championId).race}</span> · {actor.hp} health</p>
      <div className="th-moves">{actor.loadout.map(id=><span key={id} tabIndex={0} data-tip={getSpell(id).description}><ElementIcon spell={getSpell(id)} size={19}/><span>{getSpell(id).name}<small className="hx-effect">{spellReadout(profileSpell(effectiveSpell(actor.championId,id,actor.affinities),CURRENT_SPELL_MODEL))}</small></span></span>)}</div>
-     {mix&&partner&&<div className="tc-pair" tabIndex={0} data-tip={primary.name+' + '+partner.name+' · '+towerRule(mix.id)+(run.variation?'\nLater spell offers favour this pairing.':'')}>
-      <strong><ElementIcon spell={primary} size={21}/> + <ElementIcon spell={partner} size={21}/> {mix.name}</strong>
+     {mix&&partner&&<div className="tc-pair" tabIndex={0} data-tip={primary.name+' + '+partner.name+' · '+towerRule(mix.id)+(combo?'\nCentre both hits on one rival for +1 damage.':'')+(run.variation?'\nLater spell offers favour this pairing.':'')}>
+      <strong><ElementIcon spell={primary} size={21}/> + <ElementIcon spell={partner} size={21}/> {mix.name}{combo?' · Combo +1':''}</strong>
       <small>{towerRule(mix.id)}</small>
      </div>}
      {pet&&<TowerBondPreview perkId={pet.perkId}/>}

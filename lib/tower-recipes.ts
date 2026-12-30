@@ -31,6 +31,16 @@ export function towerRecruitLink(run:Pick<TowerRun,'party'>,actor:TowerActor){
  return link?{primary,...link}:undefined;
 }
 
+// Keep the draft's recipe stable. A pet's first trick may be a pure
+// pull, in which case demonstrate another move that makes this same
+// field AND can deal a centre hit. Do not promise the final damage.
+export function recruitCombo(pair:ReturnType<typeof towerRecruitLink>,actor:TowerActor){
+ if(!pair?.primary.damage)return;
+ return actor.loadout.map(getSpell).find(spell=>spell.damage>0&&spell.range>0&&
+  (spell.shape==='hex'||spell.shape==='burst')&&spell.element!==pair.primary.element&&
+  towerKitLinks(pair.primary,[spell.id])[0]?.result.mask===pair.result.mask);
+}
+
 // The fork shares one shuffled deck. Deal two contrasting approaches to
 // the regular room and three different fields to the harder room.
 export function allyDeck(primary:Element,order:Element[]){

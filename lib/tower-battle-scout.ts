@@ -1,5 +1,5 @@
 import {availableUnitSpellIds,battleSpell,castAvailability,collapseDamageAt,distance,fieldEffects,isAlive,
- legalCasts,legalMoves,movementAP,plannedProjectileClashes,previewField,getCell,spellArea,terrainCover,
+ castIssue,legalMoves,movementAP,plannedProjectileClashes,previewField,getCell,spellArea,terrainCover,
  type SimState,type TeamPlan,type Order,type Point,type Spell,type SimCell} from './tactics-v22.ts';
 import {combinationFor,hazardHits} from './element-rules.ts';
 import {towerRule} from './tower-elements.ts';
@@ -13,6 +13,7 @@ import {clueOnly,spellAP,staminaLeft} from './tower-stamina.ts';
 import {projectPlan,type PlanView} from './plan-trace.ts';
 import {towerEffects} from './tower-elements.ts';
 import {threatensAlly} from './combat-ai-v16.ts';
+import {crowded} from './tower-company.ts';
 type Clue='move'|'spell'|'aim';
 export type BattleScout={seat:number;order:Order;mode?:Clue;action?:'Strike'|'Guard'|'Wait';spellId?:string;target?:Point;assistSeat?:number;regroup?:true};
 const key=({q,r}:Point)=>q+','+r;
@@ -152,12 +153,12 @@ export function scoutPlay(game:SimState,id:string,draft:readonly Order[],reports
   const ally=next.trace.actors.find(a=>a.id===f.id)!;
   return ally.after>=f.after&&(f.id===id||same(ally.release,f.release));
  });
+ const occupied=new Set([...game.units.filter(isAlive),...base.trace.actors.map(a=>a.release),
+   ...draft.flatMap(o=>o.move?[o.move]:[]),...targets].map(key));
  // Do not change a chosen spell or replace an existing movement order.
  // A spell-only clue justifies spacing. It gives no target information.
  let fallback:ScoutPlay|undefined;
  if(!self?.move&&!selectedSpell&&(hit||marked||blast)){
-  const occupied=new Set([...game.units.filter(isAlive),...base.trace.actors.map(a=>a.release),
-   ...draft.flatMap(o=>o.move?[o.move]:[]),...targets].map(key));
   const unsafe=danger(base);
   const spread=!hit&&!marked;
   const neighbours=(p:Point)=>friends.filter(a=>a.id!==id&&distance(a.release,p)<=(blast?.radius??0)).length;
@@ -192,7 +193,8 @@ export function scoutPlay(game:SimState,id:string,draft:readonly Order[],reports
  // A partner out of the firing line can still stop a revealed projectile.
  // Look near its half-time position, then verify the entire volley. Only
  // suggest spending the extra AP if a teammate will actually keep more HP.
- if(selectedSpell&&game.tower.stage&&shots.length){
+ const needsSpace=base.pressed.has(id);
+ if(!needsSpace&&selectedSpell&&game.tower.stage&&shots.length){
   const corners=bendPoints(game,id,self?.move,selectedSpell);
   const access=castAvailability(game,id,selectedSpell,false,self?.move);
   for(const shot of shots.slice(0,2)){
@@ -210,7 +212,7 @@ export function scoutPlay(game:SimState,id:string,draft:readonly Order[],reports
     const contact=next.trace.contacts.find(c=>c.kind==='flight'&&c.people.includes(id)&&c.people.includes(shot.id));
     if(!contact||!keepsAllies(next))continue;
     const me=next.trace.actors.find(a=>a.id===id)!;
-    if(!me.after||me.kind!=='cast'||!same(me.release,here))continue;
+    if(!me.after||me.crowded||me.kind!=='cast'||!same(me.release,here))continue;
     const saved=friends.reduce((n,f)=>n+(f.id===id?0:next.trace.actors.find(a=>a.id===f.id)!.after-f.after),0);
     if(saved>0)return {kind:'intercept',source:shot.action,label:'Bend via '+tile(via)+' · '+contact.name,
      tip:'Stop '+shot.action+' before it lands. Allies keep '+saved+' more HP.',order,
@@ -219,28 +221,42 @@ export function scoutPlay(game:SimState,id:string,draft:readonly Order[],reports
   }
  }
  const options=selectedSpell?[selectedSpell]:availableUnitSpellIds(game,id);
+ // Stopping a shot does not cancel Crowded recoil. Check nearby clear
+ // release points against the actual simultaneous volley. A player-chosen
+ // landing is never replaced, and a clue alone cannot justify a blind shot.
+ let starts:(Point|undefined)[]=[self?.move];
+ if(needsSpace){
+  if(self?.move||!shots.length)return fallback;
+  starts=legalMoves(game,id).filter(p=>!occupied.has(key(p))&&!avoidField(p)&&!collapseDamageAt(game,p)&&
+    !crowded({...actor,...point(p)},base.positioned))
+   .sort((a,b)=>distance(here,a)-distance(here,b)||a.q-b.q||a.r-b.r).slice(0,4)
+   .map(p=>({p:point(p),ap:movementAP(game,actor,p)})).sort((a,b)=>a.ap-b.ap).map(x=>x.p);
+ }
  let tries=0;
- for(const spellId of options){
-  const access=castAvailability(game,id,spellId,false,self?.move);
+ for(const spellId of options)for(const start of starts){
+  const access=castAvailability(game,id,spellId,false,start);
   if(!access.available)continue;
   const spell=battleSpell(game,id,spellId);
   if(!spell.damage)continue;
-  const legal=legalCasts(game,id,self?.move,spellId);
   for(const foe of [...seen].sort((a,b)=>Number(b===hit)-Number(a===hit)||Number(shots.includes(b))-Number(shots.includes(a)))){
-   if(!legal.some(p=>same(p,foe.release)))continue;
+   if(needsSpace&&!shots.includes(foe))continue;
+   if(castIssue(game,actor,spellId,false,start,foe.release))continue;
    if(++tries>4)return fallback;
-   const order={unitId:id,...(self?.move?{move:self.move}:{}),spellId,cast:point(foe.release)};
+   const order={unitId:id,...(start?{move:start}:{}),spellId,cast:point(foe.release)};
    const next=forecast(order),me=next.trace.actors.find(a=>a.id===id)!;
-   if(me.kind!=='cast'||!me.after||!keepsAllies(next)||!same(me.release,here))continue;
-   const cost={ap:spellAP(spellId),flux:access.cost};
+   if(me.kind!=='cast'||!me.after||me.crowded||!keepsAllies(next)||!same(me.release,start??here))continue;
+   if(needsSpace&&[...next.pressed].some(uid=>!base.pressed.has(uid)))continue;
+   const step=needsSpace&&start?'Move '+tile(start)+' · ':'';
+   const cost={ap:spellAP(spellId)+(step?movementAP(game,actor,start):0),flux:access.cost};
    const intercept=next.trace.contacts.find(c=>c.kind==='flight'&&c.people.includes(id)&&c.people.includes(foe.id));
    if(intercept&&shots.includes(foe)){
-    const saved=friends.map(f=>next.trace.actors.find(a=>a.id===f.id)!.after-f.after);
-    if(saved.some(n=>n>0)&&(!fallback||(saved[0]>0&&saved.slice(1).some(n=>n>0))))
-     return {kind:'intercept',source:foe.action,label:'Intercept · '+intercept.name,
-      tip:spell.name+' meets '+foe.action+' · '+saved.reduce((n,hp)=>n+hp,0)+' HP saved for the team.',order,...cost};
+    const saved=friends.reduce((n,f)=>n+next.trace.actors.find(a=>a.id===f.id)!.after-f.after,0);
+    const mine=me.after-friends.find(f=>f.id===id)!.after;
+    if(saved>0&&(!fallback||mine>0&&saved>mine))
+     return {kind:'intercept',source:foe.action,label:step?step+intercept.name:'Intercept · '+intercept.name,
+      tip:(step?step+'avoid Crowded recoil. ':'')+spell.name+' meets '+foe.action+' · '+saved+' HP saved for the team.',order,...cost};
    }
-   if(me.meeting||hit||fallback||threatensAlly(spell)&&me.area.some(c=>friends.some(f=>same(c,f.release))))continue;
+   if(needsSpace||me.meeting||hit||fallback||threatensAlly(spell)&&me.area.some(c=>friends.some(f=>same(c,f.release))))continue;
    const target=next.trace.actors.find(a=>a.id===foe.id)!;
    if(target.after>=foe.after||!same(foe.release,target.release))continue;
    return {kind:'aim',source:foe.label,label:spell.name+' · '+tile(foe.release),order,...cost,

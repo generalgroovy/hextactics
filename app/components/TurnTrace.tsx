@@ -93,7 +93,7 @@ export function TraceReview({trace,play,select,pick,inspect,portrait,advise}:{ad
   {changes.length>0&&<div className="tt-changes" aria-label="Total change this turn">
    {changes.map((a,i)=><div key={a.id} className="tt-result"><button type="button" style={actorStyle(a)} data-change={a.id} data-loss={a.before>a.after} onClick={()=>inspect(a.id)} data-tip={actorTip(a)}>
     <SideBadge side={a.side}/><strong>{a.label}</strong><b>{a.before!==a.after?a.before+' → '+(a.after===0?'KO':a.after+' HP'):a.after+' HP'}</b>
-    <small>{ink([a.effectsOnly?.length?'2 spell hits · '+a.effectsOnly.length+' effects only':'',a.blocked?a.blocked+' blocked':'',a.crowded?'Crowded −2 HP':'',a.surface,a.after&&!a.surface&&!a.crowded?a.status[0]:'',a.push?'Pushed':''].filter(Boolean).join(' · '))}</small>
+    <small>{ink([a.effectsOnly?.length?a.effectsOnly.length+' effects only':'',a.blocked?a.blocked+' blocked':'',a.crowded?'Crowded −2 HP':'',a.surface,a.after&&!a.surface&&!a.crowded?a.status[0]:'',a.push?'Pushed':''].filter(Boolean).join(' · '))}</small>
    </button>
    {i===0&&a.amounts.length>0&&<div className="tt-sources" aria-label="Before protection and HP limits" data-many={a.amounts.length>3}>
     {a.blocked>0&&<small>Before blocks</small>}
