@@ -68,6 +68,14 @@ Use FIRE and Oh Tipi. The [opening comparison](README.md#your-first-turn) shows 
 
 Trace the first row with FIRE. For the second, put Steezo at (2, −3), reveal a move to (2, 0), and aim Water Jet at the old position. The [fixture](tests/tower-second-look.test.ts) tests the new order. The [Windows UI check](desktop/camera-check.jsx) counts writes while focusing it, applying it and undoing it. Expect 0, 1 and 2 writes respectively and zero Ready messages. When changing this feature, keep the offer above the result so a changed list of predicted injuries cannot move the control out from under the pointer.
 
+### Follow a bent shot
+
+1. In [TowerBattleV23](app/components/TowerBattleV23.tsx) trace a spell from `bendPoints` to `legalCasts`. Selecting a corner is local. Selecting the landing writes one order with `via`. Everyone sees the committed draft. Only the server resolves a network turn.
+2. Read [Bend validation](lib/tactics-v22.ts) alongside [AP pricing](lib/tower-stamina.ts). Both legs need sight. Recheck after simultaneous movement. A bounced Guard can change the borrowed element. The client never supplies an element or a lending actor ID.
+3. In [projectile interception](lib/projectile-interception-v20.ts), the legs use two equal time intervals regardless of length. A clash exactly at halfway happens before the pickup. Compare the [volley projection](lib/planned-volley-v20.ts), [turn trace](lib/turn-trace.ts) and [playback](app/components/PixelBattlefieldV16.tsx) against the same event. Keep the extra ingredient off the outer rings.
+4. Move Steezo off the corner in [the relay fixture](tests/tower-bend.test.ts). Predict the field, then try the [scouted interception](tests/tower-bend-discovery.test.ts). Verify a partial clue contains no corner. With two clients, set `HEX_BEND=1` for the HTTP full climb and withdraw Guard while the shot is still a draft.
+5. Inspect the optional `drafts` flag on a fresh expedition and the later `routes` battle flag. Earlier saves keep their original [prizes](lib/tower-prize-draft.ts) and [layouts](lib/tower-encounters.ts). Check the same seed with the flag omitted before changing a deterministic choice.
+
 ## Persistence and online ordering
 
 **Solo.** A seed fixes geography under the current rules. It carries no save, roster or private seat. `validateTowerRun` reconstructs each recorded lane from the run, checks mechanics and refreshes presentation copy. Comparing a whole serialized room would make a spelling correction invalidate saves. [Checkpoint writes](lib/tower-checkpoint.ts) compare the last observed record, preserve one previous climb before replacement and verify writes. A tab can fall back to session storage. An optimistic browser check cannot make two independent tabs transactional.

@@ -45,7 +45,7 @@ The first prize leads with a change to an opening spell. Check the name and the 
 
 | Resource | What you spend | What comes back |
 | --- | --- | --- |
-| **AP** | Move 1–2 · cast 2–3 · Strike 1 · scout 1–2 · Guard 0 | A fixed amount per fighter each exchange. Save unused points up to your cap. |
+| **AP** | Move 1–2 · cast 2–3 · Bend +1 · Strike 1 · scout 1–2 · Guard 0 | A fixed amount per fighter each exchange. Save unused points up to your cap. |
 | **Flux** | The energy cost shown beside a spell | +2 each round. Guard and ordinary springs each add 1. |
 | **HP** | Wounds carry into the next room. | +1 after the opening duels. From floor 4 a win gives everyone +2 HP and brings anyone still below 3 up to 3, capped at their maximum. |
 
@@ -88,6 +88,20 @@ The first prize leads with a change to an opening spell. Check the name and the 
 **Change your mind.** Edit the action to keep the route. Edit the move to rethink the landing. Undo reverses a draft edit. A purchased scout already gave you information and keeps its cost. Guard is free. Check any fighters left without actions before using **Guard rest**.
 
 If a friend makes a combination elsewhere, your selected fighter keeps their own target and effect. **Mixes** inspects other reactions. **Back** or **Esc** returns to the current order without changing it.
+
+### Turn a shot around cover
+
+From floor 4, pick a damaging bolt or burst, choose **Bend** (`B`), then pick a **corner** and a **landing**. The first leg reaches up to three hexes. Both legs need sight and share the spell’s reach plus one. It costs **1 extra AP**. Press `Esc` or right-click to go back one step. Scrolls travel straight.
+
+| At the corner | What happens |
+| --- | --- |
+| Open hex | Turn around a wall or cross a rival’s path. |
+| Single-element field | Borrow the element. The field stays on the board. |
+| Guarding ally | Borrow their main element, even if they moved there. Guard takes priority over the ground. |
+
+**Try it with a friend.** Steezo guards. Oh Tipi bends Water Jet through Steezo. Fire joins Water at the centre to make **Steam**, screening the lane. The outer splash stays Water. The same play works with a patch of Fire. Check the preview before committing, since Steam can also block your next shot.
+
+**The corner is halfway through the flight.** If the shots meet on or before that beat, the borrowed element never joins. If they meet later, it joins the collision. Either way the original target hits disappear. A full scouting report shows both legs. If a revealed shot threatens a teammate, look for a Bend that crosses it.
 
 ### When the turn plays
 
@@ -265,6 +279,8 @@ Your reachable doors depend on the seed and the path you took. The table shows t
 
 **First solo climb.** Scout for an ordinary fight on floor four. After an elite win, look for a camp or recruit before challenging another. A long string of elite doors was the toughest route in the [automated climbs](docs/tower-formation-v79.md#route-or-champion).
 
+**From floor 5**, scouting terrain can reveal a special opening for two rounds. At the **Sluice gate**, borrow Water while shooting around a wall. At **Clay banks**, mix Earth with Water to stop a push. In the **Smokehouse**, Dark and Fire punish movement. In **Dawn pass**, mix Light with Air to extend the next cast. Rivals can use the same routes.
+
 ### How to divide a party
 
 - **Two players.** Stay together for the first full fight if either squad relies on a single damage spell. A pair of solo doors can leave a wounded champion with no backup. Splitting on a service floor avoids that particular risk.
@@ -340,6 +356,8 @@ The first slot opens on floor one and the second on floor two. Recruit after the
 ## Choose your prize
 
 At a reward, check the **recipient** first. A fragile caster might benefit more from surviving the next opening than from a new spell. Recruit and camp rooms can replace a fight, changing what is offered.
+
+Fresh climbs offer different jobs in the same draft. Look for an answer you lack, such as a push, a freeze or a way through Guard. A suggested swap keeps your team's existing reactions available. Choose it to equip immediately, pick a different slot, or learn the prize for later. Training shows what changes on your equipped spells. Expand **Possible future spells** to see what the higher rank could offer later.
 
 **New pair** marks a field your squad can make by equipping the prize. Try different slots before deciding. For example, Gust and Radiant Bolt can create Lightbend, granting Haste and extra reach. Replacing Ember might cost your last way to make Solar Flare. **None · learn only** keeps your current spells and puts the new one in the spellbook.
 
