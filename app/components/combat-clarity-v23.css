@@ -6,6 +6,10 @@
 .px-board.px-combat-clarity-v23 .px22-field-outline{stroke-opacity:.38;stroke-width:2.5}
 .px-board.px-combat-clarity-v23 .px22-field-edge{stroke-opacity:.7;stroke-width:1.5}
 .px-board.px-combat-clarity-v23 .px-v16-flight-route{opacity:0}
+.px-bend-carry{animation:px-bend-carry 100ms steps(3) both}
+.px-bend-pulse{pointer-events:none;animation:px-bend-pulse 980ms linear both}
+@keyframes px-bend-carry{from{opacity:0}to{opacity:1}}
+@keyframes px-bend-pulse{0%,100%{opacity:0}12%,72%{opacity:1}}
 .px-board.px-combat-clarity-v23 .px-cast-source{fill:currentColor;stroke:#fff3cf;stroke-width:1;shape-rendering:crispEdges}
 .px-board.px-combat-clarity-v23 .px-unit-badge{opacity:.78}
 .px-board.px-combat-clarity-v23 .px-unit-selected .px-unit-badge{opacity:1}
@@ -21,6 +25,8 @@
 .px23-callout.is-heal path{fill:#e0efd1;stroke:#37684b}.px23-callout.is-heal text{fill:#24573e}
 @keyframes px23-callout{0%{opacity:0;transform:translateY(6px)}8%{opacity:1;transform:translateY(2px)}16%,82%{opacity:1;transform:none}100%{opacity:0;transform:none}}
 @media(prefers-reduced-motion:reduce){
+ .px-board .px-bend-pulse{animation:none!important;opacity:0}
+ .px-board[data-playback-phase=cast] .px-bend-pulse{opacity:1}
  .px-board.px-combat-clarity-v23[data-playback-phase=cast] .px-v16-flight-route{opacity:.4}
  .px23-callout-pop{animation:none!important;opacity:1;transform:none}
 }

@@ -90,7 +90,7 @@ test('reward cards expose exact training and recovery consequences before the ir
  const rewards=[{id:'train',kind:'train',name:'Water practice',description:'Generic scaling prose',actorId:run.party[0].id,element:'water',amount:1},{id:'heal',kind:'heal',name:'Rest',description:'Generic recovery prose',amount:3}];
  const markup=html(createElement(Rewards,{run,rewards,onChoose:noop}));
  assert.match(markup,/aria-label="Affinity result"/);assert.match(markup,/Water 2 → 3/);assert.match(markup,/Inner damage <b>2 → 3/);assert.match(markup,/Inner healing <b>2 → 3/);
- assert.match(markup,/New draft pool · 1/);assert.match(markup,/Frostbite/);assert.match(markup,/Possible future offers/);
+ assert.match(markup,/<details[^>]+aria-label="Newly eligible spell drafts"><summary>Possible future spells · 1<\/summary>/);assert.match(markup,/Frostbite/);
  assert.match(markup,/Ready now/);assert.ok(markup.includes(getSignature(run.party[0].championId).name));
  assert.match(markup,/\+4 HP for the party/);assert.match(markup,/2 recovery unused at full health/);
  assert.doesNotMatch(markup,/Generic scaling prose|Generic recovery prose/);

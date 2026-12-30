@@ -18,6 +18,7 @@ import ChampionFrames from './ChampionFrames';
 import CombatCreature from './CombatCreatureV19';
 import ElementIcon from './ElementIcon';
 import {prizePair} from '../../lib/tower-prize-pair';
+import {quickSwap,spellJob} from '../../lib/tower-prize-draft';
 import {reactionCue} from '../../lib/turn-counterplay';
 import {towerRule} from '../../lib/tower-elements';
 import SpellFootprint,{SHAPE_NAME} from './SpellFootprint';
@@ -37,7 +38,7 @@ import {towerRoomIntel} from '../../lib/tower-scouting';
 import {TowerRoomReport} from './TowerScouting';
 import {CombatReferenceButton} from './CombatReference';
 import {scoutTowerRoom,towerScoutsAvailable,towerScoutReports,towerScoutOptions,type ScoutReport} from '../../lib/tower-scouting-actions';
-import {towerRewardPreview,type TowerRewardPreview} from '../../lib/tower-reward-preview-v42';
+import {towerRewardPreview,type TowerRewardPreview,type TrainingSpellChange} from '../../lib/tower-reward-preview-v42';
 import './tower-reward-v42.css';
 import './tower-route-shell-v43.css';
 import {CURRENT_SPELL_MODEL,profileSpell,spellProfileLabel,type SpellModel} from '../../lib/spell-profile-v42';
@@ -109,15 +110,56 @@ export function TowerEnemyInspection({actor,spellModel=CURRENT_SPELL_MODEL}:{act
 
 export function TowerLoadout({run,actor,onChange,initialSpellId,spellModel=CURRENT_SPELL_MODEL}:{run:TowerRun;actor:TowerActor;onChange:(loadout:string[])=>void;initialSpellId?:string;spellModel?:SpellModel|null}){
  const [slot,setSlot]=useState(0),[selected,setSelected]=useState(initialSpellId??actor.loadout[0]),[query,setQuery]=useState(''),[page,setPage]=useState(0),[notice,setNotice]=useState('');
- const available=useMemo(()=>towerAvailableSpells(run,actor.id).filter(spell=>`${spell.name} ${spell.element} ${spell.description}`.toLowerCase().includes(query.toLowerCase())),[run,actor.id,query]);
- const pages=Math.max(1,Math.ceil(available.length/6)),shownPage=Math.min(page,pages-1),candidate=effectiveSpell(actor.championId,selected,actor.affinities),equipped=actor.loadout.indexOf(selected),locked=run.phase!=='route'||!!actor.creatureId;
+ const [reorder,setReorder]=useState(false);
+ const book=useMemo(()=>towerAvailableSpells(run,actor.id).map(base=>{
+  const spell=effectiveSpell(actor.championId,base.id,actor.affinities);
+  const effect=spellReadout(profileSpell(spell,spellModel??undefined)),job=spellJob(spell);
+  return {spell,effect,job,search:[spell.name,spell.element,effect,job,spell.description].join(' ').toLowerCase()};
+ }),[run,actor.id,actor.championId,actor.affinities,spellModel]);
+ const available=book.filter(({spell,search})=>query.trim()?search.includes(query.trim().toLowerCase()):actor.loadout.includes(spell.id)===reorder);
+ const pages=Math.max(1,Math.ceil(available.length/6)),shownPage=Math.min(page,pages-1),candidate=effectiveSpell(actor.championId,selected,actor.affinities),equipped=actor.loadout.indexOf(selected),locked=run.phase!=='route'||!!actor.creatureId||isHeroClimb(run)&&run.floor<=2;
+ const old=getSpell(actor.loadout[slot]);
+ const swap=useMemo(()=>!locked&&equipped<0?prizePair(run,actor.id,selected,old.id):undefined,[run,actor.id,selected,old.id,equipped,locked]);
+ const reaction=swap?.link&&reactionCue(swap.link.result.id);
  const signature=effectiveSpell(actor.championId,getSignature(actor.championId).id,actor.affinities),signatureAccess=spellAccess(actor.championId,signature.id,actor.affinities,run.learnedSpells);
  function equip(){const next=[...actor.loadout];if(equipped>=0)next[equipped]=next[slot];next[slot]=selected;onChange(next);setNotice(equipped>=0?`Slots ${slot+1} and ${equipped+1} swapped.`:`${candidate.name} equipped in slot ${slot+1}.`)}
  return <div className="t22-loadout"><div className="t22-loadout-actor"><Portrait actor={actor} size={64}/><div><strong>{actorName(actor)}</strong><small>{actorIdentity(actor)}</small><Affinities actor={actor}/></div><Health actor={actor}/></div>
-  <div className="t22-equipped" role="group" aria-label={actor.creatureId?'Creature spells':'Four equipped spells'}>{actor.loadout.map((id,index)=>{const spell=getSpell(id);return <button key={index} type="button" aria-pressed={slot===index} aria-label={`${locked?'Inspect':'Replace'} spell ${index+1}: ${spell.name}`} onClick={()=>{setSlot(index);if(locked)setSelected(id)}}><small>{index+1}</small><ElementIcon element={spell.element} spell={spell} size={22}/><strong>{spell.name}<span className="hx-effect">{spellReadout(profileSpell(effectiveSpell(actor.championId,id,actor.affinities),spellModel??undefined))}</span></strong></button>})}</div>
+  <div className="t22-equipped" role="group" aria-label={actor.creatureId?'Creature spells':'Four equipped spells'}>{actor.loadout.map((id,index)=>{const spell=getSpell(id);return <button key={index} type="button" aria-pressed={slot===index} aria-label={`${locked?'Inspect':'Replace'} spell ${index+1}: ${spell.name}`} onClick={()=>{setSlot(index);setNotice('');if(locked||equipped===slot)setSelected(id)}}><small>{index+1}</small><ElementIcon element={spell.element} spell={spell} size={22}/><strong>{spell.name}<span className="hx-effect">{spellReadout(profileSpell(effectiveSpell(actor.championId,id,actor.affinities),spellModel??undefined))}</span></strong></button>})}</div>
   {!actor.creatureId&&<div className="t22-native-signature" data-signature-ready={signatureAccess.unlocked}><ElementIcon spell={signature} size={20}/><span><Term>Signature</Term> · {signature.name} · {signatureAccess.unlocked?`${signature.cost} Flux`:`Requires ${signatureAccess.requiredAffinity} ${cap(signature.element)} · locked`}</span></div>}
   {locked&&<p className="t22-muted">{actor.creatureId?'Creature spells are fixed. Their native technique is always available.':run.phase==='reward'?'Claim a reward to change spells before the next room.':run.phase==='battle'?'Finish this battle to change spells.':'This run has ended.'}</p>}<CreatureBond actor={actor}/>
-  <div className="t22-library"><section aria-label="Run spell library"><label className="t22-label">{actor.creatureId?'Known techniques':'Ready spells'}<input type="search" placeholder="Find spell or effect" value={query} onChange={event=>{setQuery(event.target.value);setPage(0)}}/></label><div className="t22-library-grid">{available.slice(shownPage*6,shownPage*6+6).map(spell=><button type="button" key={spell.id} aria-pressed={selected===spell.id} onClick={()=>setSelected(spell.id)}><ElementIcon spell={spell} size={24}/><span><strong>{spell.name}</strong><small className="hx-effect">{spellReadout(profileSpell(effectiveSpell(actor.championId,spell.id,actor.affinities),spellModel??undefined))}</small><small>{actor.loadout.includes(spell.id)?`Slot ${actor.loadout.indexOf(spell.id)+1}`:`${effectiveSpell(actor.championId,spell.id,actor.affinities).cost} Flux`}</small></span></button>)}</div>{!available.length&&<p className="t22-muted">No spells match.</p>}<nav className="t22-pages" aria-label="Spell pages"><button type="button" aria-label="Previous spell page" disabled={shownPage===0} onClick={()=>setPage(shownPage-1)}>←</button><span>{shownPage+1} / {pages}</span><button type="button" aria-label="Next spell page" disabled={shownPage+1>=pages} onClick={()=>setPage(shownPage+1)}>→</button></nav></section><section aria-label="Selected spell"><SpellInfo spell={candidate} spellModel={spellModel}/>{!locked&&<><p className="t22-slot-change">Slot {slot+1}: {getSpell(actor.loadout[slot]).name}</p><button type="button" className="t22-primary t22-equip" disabled={equipped===slot} onClick={equip}>{equipped===slot?'Equipped':equipped>=0?`Swap with slot ${equipped+1}`:`Equip in slot ${slot+1}`}</button></>}{notice&&<p role="status" className="t22-saved">{notice}</p>}</section></div>
+  <div className="t22-library prize-book">
+   {!actor.creatureId&&<section aria-label="Run spell library">
+    <div className="prize-book-tools">
+     <label className="t22-label">Spellbook
+      <input type="search" placeholder="Find spell or effect" value={query} onChange={event=>{setQuery(event.target.value);setPage(0)}}/>
+     </label>
+     {!locked&&<button type="button" aria-pressed={reorder} onClick={()=>{setReorder(!reorder);setQuery('');setPage(0);setSelected(old.id);setNotice('')}}>{reorder?'Back to book':'Reorder'}</button>}
+    </div>
+    {!available.length?<p className="t22-muted">{query.trim()?'No spells match.':'All ready spells are equipped.'}</p>:
+     <div className="t22-library-grid">{available.slice(shownPage*6,shownPage*6+6).map(({spell,effect,job})=>
+      <button type="button" key={spell.id} aria-pressed={selected===spell.id} onClick={()=>{setSelected(spell.id);setNotice('')}}>
+       <ElementIcon spell={spell} size={24}/><span><strong>{spell.name}</strong><small className="hx-effect">{effect}</small>
+       <small>{actor.loadout.includes(spell.id)?'Slot '+(actor.loadout.indexOf(spell.id)+1):job+' · '+spell.cost+' Flux'}</small></span>
+      </button>)}</div>}
+    {pages>1&&<nav className="t22-pages" aria-label="Spell pages">
+     <button type="button" aria-label="Previous spell page" disabled={shownPage===0} onClick={()=>setPage(shownPage-1)}>←</button>
+     <span>{shownPage+1} / {pages}</span>
+     <button type="button" aria-label="Next spell page" disabled={shownPage+1>=pages} onClick={()=>setPage(shownPage+1)}>→</button>
+    </nav>}
+   </section>}
+   <section aria-label="Selected spell">
+    <SpellInfo spell={candidate} spellModel={spellModel}/>
+    {swap?.link&&swap.partner&&<p className="prize-pair-note" tabIndex={0} data-tip={towerRule(swap.link.result.id)}>
+     {swap.gained?'New pair · ':''}{actorName(swap.partner)}’s {swap.link.partner.name} → <b>{swap.link.result.name}</b>
+     {reaction&&<small>{reaction.effect}</small>}
+    </p>}
+    {!!swap?.lost.length&&<p className="prize-pair-loss">Pair lost · {swap.lost.map(field=>field.name).join(' · ')}</p>}
+    {!locked&&equipped!==slot&&<button type="button" className="t22-primary t22-equip" onClick={equip}>
+     {equipped>=0?'Swap '+candidate.name+' with '+old.name:'Replace '+old.name+' with '+candidate.name}
+    </button>}
+    {notice&&<p role="status" className="t22-saved">{notice}</p>}
+   </section>
+  </div>
  </div>;
 }
 
@@ -144,17 +186,35 @@ export function TowerRoomChoices({rooms,onChoose,leadHp=8,eventAllowed=leadHp>=3
 }
 
 function RewardArt({reward}:{reward:TowerReward}){if(reward.actor)return <Portrait actor={reward.actor} size={94}/>;if(reward.spellId)return <ElementIcon spell={getSpell(reward.spellId)} size={54}/>;if(reward.element)return <ElementIcon element={reward.element} size={54}/>;return <RoomMark kind="camp"/>;}
+function TrainingChange({spell}:{spell:TrainingSpellChange}){
+ const [main,...other]=spell.changes;
+ const detail=spell.changes.map(change=>change.label+' '+change.before+' → '+change.after).join('\n');
+ const zones=/^(Centre|Inner|Rim) /;
+ const sameChange=other.length&&zones.test(main.label)&&other.every(change=>
+  zones.test(change.label)&&change.label.replace(zones,'')===main.label.replace(zones,'')&&change.after-change.before===main.after-main.before);
+ return <li className="tr42-spell-change">
+  <strong>{spell.name}</strong>
+  {!other.length?<span><small>{main.label} <b>{main.before} → {main.after}</b></small></span>:
+   <details>
+    <summary data-tip={detail}>{sameChange?<><b>+{main.after-main.before}</b> {main.label.replace(zones,'')} · {other.length===2?'all zones':spell.changes.map(c=>c.label.split(' ')[0].toLowerCase()).join(' + ')}</>:
+     <>{main.label} <b>{main.before} → {main.after}</b> · +{other.length} more</>}</summary>
+    {spell.changes.map(change=><small key={change.label}>{change.label} <b>{change.before} → {change.after}</b></small>)}
+   </details>}
+ </li>;
+}
 export function TowerRewardConsequences({preview}:{preview:TowerRewardPreview}){
  if(preview.kind==='heal')return <section className="tr42-consequences" aria-label="Recovery result">
-  <strong className="tr42-summary">+{preview.total} HP for the party</strong>
+  <strong className="tr42-summary" tabIndex={preview.unused?0:undefined} data-tip={preview.unused?preview.unused+' recovery unused at full health':undefined}>+{preview.total} HP for the party</strong>
   <ul>{preview.fighters.map(actor=><li key={actor.id}><strong>{actor.name}</strong><span><span>{actor.before} → <b>{actor.after}</b>/{actor.maxHp} HP</span><small>{actor.gain?`+${actor.gain}`:'Full health'}</small></span></li>)}</ul>
-  {preview.unused>0&&<small className="tr42-note">{preview.unused} recovery unused at full health</small>}
  </section>;
  if(preview.kind==='train')return <section className="tr42-consequences" aria-label="Affinity result">
   <strong className="tr42-summary">{preview.name}<span><ElementIcon element={preview.element} size={18}/>{cap(preview.element)} {preview.before} → {preview.after}</span></strong>
-  {preview.spells.length?<ul aria-label="Equipped spell improvements">{preview.spells.map(spell=><li className="tr42-spell-change" key={spell.id}><strong>{spell.name}</strong><span>{spell.changes.map(change=><small key={change.label}>{change.label} <b>{change.before} → {change.after}</b></small>)}</span></li>)}</ul>:<small className="tr42-note">Equipped spell stats unchanged at this rank.</small>}
-  {preview.unlocks.length>0&&<div className="tr42-unlocks"><strong>Ready now</strong>{preview.unlocks.map(spell=><span key={spell.id}>{spell.name}<small>{spell.signature?'Signature · ':''}{spell.cost} Flux</small></span>)}</div>}
-  {!!preview.drafts.length&&<section className="tr42-drafts" aria-label="Newly eligible spell drafts"><header><strong>New draft pool · {preview.drafts.length}</strong><small>Possible future offers</small></header><ul>{preview.drafts.slice(0,3).map(spell=><li key={spell.id} tabIndex={0} aria-label={`${spell.name}, ${spell.cost} Flux. ${profiledEffectLabel(spell)}`} data-tip={`${spell.cost} Flux · ${profiledEffectLabel(spell)}`}><ElementIcon spell={spell} size={18}/><strong>{spell.name}</strong><small>{spell.cost} Flux</small></li>)}</ul>{preview.drafts.length>3&&<details><summary>+{preview.drafts.length-3} more</summary><ul>{preview.drafts.slice(3).map(spell=><li key={spell.id} tabIndex={0} aria-label={`${spell.name}, ${spell.cost} Flux. ${profiledEffectLabel(spell)}`} data-tip={`${spell.cost} Flux · ${profiledEffectLabel(spell)}`}><ElementIcon spell={spell} size={18}/><strong>{spell.name}</strong><small>{spell.cost} Flux</small></li>)}</ul></details>}</section>}
+  {preview.spells.length?<ul aria-label="Equipped spell improvements">{preview.spells.map(spell=><TrainingChange key={spell.id} spell={spell}/>)}</ul>:!preview.unlocks.length&&<small className="tr42-note">No equipped spell changes yet.</small>}
+  {preview.unlocks.length>0&&<div className="tr42-unlocks"><strong>Ready now</strong>{preview.unlocks.map(spell=><span key={spell.id}>{spell.name}<small>{spell.signature?'Signature':'Equip from book'} · {spell.cost} Flux</small></span>)}</div>}
+  {!!preview.drafts.length&&<details className="tr42-drafts" aria-label="Newly eligible spell drafts">
+   <summary>Possible future spells · {preview.drafts.length}</summary>
+   <ul>{preview.drafts.map(spell=><li key={spell.id} tabIndex={0} aria-label={`${spell.name}, ${spell.cost} Flux. ${profiledEffectLabel(spell)}`} data-tip={`${spell.cost} Flux · ${profiledEffectLabel(spell)}`}><ElementIcon spell={spell} size={18}/><strong>{spell.name}</strong><small>{spell.cost} Flux</small></li>)}</ul>
+  </details>}
  </section>;
  return <section className="tr42-consequences" aria-label="Spell recipients">
   <strong className="tr42-summary">Who can use it</strong>
@@ -172,6 +232,7 @@ function SpellPrize({run,reward,preview,choose}:{run:TowerRun;reward:TowerReward
  const recipient=preview.recipients.find(r=>r.id===selected?.actor.id)??preview.recipients.find(r=>r.eligible);
  const caster=run.party.find(a=>a.id===recipient?.id);
  const found=caster?effectiveSpell(caster.championId,reward.spellId!,caster.affinities):getSpell(reward.spellId!);
+ const fast=useMemo(()=>!selected&&caster?quickSwap(run,caster,found.id):undefined,[run,caster,found.id,selected]);
  const pairing=useMemo(()=>caster?prizePair(run,caster.id,found.id,selected?.id):undefined,[run,caster,found.id,selected?.id]);
  const {partnerIds=[],link,partner,gained,lost=[]}=pairing??{};
  const cue=link&&reactionCue(link.result.id);
@@ -197,13 +258,18 @@ function SpellPrize({run,reward,preview,choose}:{run:TowerRun;reward:TowerReward
     <span>Flux <b>{replaces.cost} → {found.cost}</b></span><span>Reach <b>{replaces.range} → {found.range}</b></span>
    </div>}
   </section>
-  {(preview.recipients.length>1&&!selected)||!recipient||recipient.signature?<TowerRewardConsequences preview={preview}/>:null}
-  {options.length>0&&<label className="hx-slot" data-tip="Swap a spell now or keep it in your spellbook for later.">Replace
-   <select value={pick} onChange={event=>setPick(event.target.value)}><option value="">None · learn only</option>
+  {preview.recipients.length>1&&<details className="prize-casters"><summary>Other champions</summary><TowerRewardConsequences preview={preview}/></details>}
+  {options.length>0&&<label className="hx-slot" data-tip="Choose a specific slot. Replaced spells stay in your book.">Replace
+   <select value={pick} onChange={event=>setPick(event.target.value)}><option value="">Choose a slot…</option>
     {options.map((o,i)=><option key={o.actor.id+o.id} value={String(i)}>{o.label}</option>)}
    </select>
   </label>}
-  <button type="button" className="t22-primary" onClick={()=>choose(selected?.actor.id,selected?.id)}>{selected?'Learn & equip':'Learn spell'}</button>
+  <div className="prize-actions">
+   {fast&&caster&&<button type="button" className="prize-equip" data-tip={actorName(caster)+' · '+fast.name+' → '+found.name+'\n'+fast.name+' stays in your book. Equipped pairings stay available.'}
+    aria-label={'Learn '+found.name+' for '+actorName(caster)+' and replace '+fast.name} onClick={()=>choose(caster.id,fast.id)}>Equip over {fast.name}</button>}
+   <button type="button" className="t22-primary" data-tip={selected?'The old spell stays in your book.':'Keep equipped spells. Swap from your book between rooms.'}
+    onClick={()=>choose(selected?.actor.id,selected?.id)}>{selected?'Learn & equip':'Learn only'}</button>
+  </div>
  </>;
 }
 export function ReplacementDetails({run,actor,choice}:{run:TowerRun;actor:TowerActor;choice:TowerReward}){
@@ -243,7 +309,9 @@ export function TowerRewardChoices({run,rewards,onChoose}:{run:TowerRun;rewards:
   const signature=actor&&!creature?effectiveSpell(actor.championId,getSignature(actor.championId).id,actor.affinities):null,signatureAccess=actor&&signature?spellAccess(actor.championId,signature.id,actor.affinities):null;
   const consequences=towerRewardPreview(run,reward);
   return <article className="t22-choice t22-reward" data-kind={reward.kind} key={reward.id}>
-   <header><span><Term>{{spell:'Spell',train:'Affinity',heal:'Recovery',recruit:'Companion',charm:'Charm',scroll:'Scroll'}[reward.kind]}</Term></span></header>
+   <header><span><Term>{{spell:'Spell',train:'Affinity',heal:'Recovery',recruit:'Companion',charm:'Charm',scroll:'Scroll'}[reward.kind]}</Term></span>
+    {reward.spellId&&<span className="prize-job">{spellJob(getSpell(reward.spellId))}</span>}
+   </header>
    <div className="t22-reward-art"><RewardArt reward={reward}/></div><h3 tabIndex={consequences?undefined:0} data-tip={consequences?undefined:reward.description}>{reward.name}</h3>
    {!consequences&&<p className="t22-room-effect">{reward.kind==='scroll'?'One free cast · any affinity. Replaces your spell for that turn.':reward.description}</p>}
    {reward.spellId&&consequences?.kind!=='spell'&&<TowerSpellPreview spell={reward.kind==='scroll'?towerScrollSpell(reward.spellId,CURRENT_SPELL_MODEL):effectiveSpell(caster.championId,reward.spellId,caster.affinities)}/>}

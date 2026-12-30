@@ -24,6 +24,7 @@ export type BattleCommandProps={
  name:string;identity:string;portrait:ReactNode;unit:{hp:number;maxHp:number;flux:number;maxFlux:number;statuses:Partial<Record<StatusId,Status>>;affinities:Partial<Record<Element,number>>};
  spells:BattleCommandSpell[];selectedSpellId?:string;kind:'move'|'cast';movement:number;disabled:boolean;locked?:boolean;
  crowded?:boolean;guardDetail?:string;stamina?:ReactNode;melee?:ReactNode;strikeName?:string;
+ bend?:ReactNode;bendStep?:'corner'|'target';via?:Point;
  order?:{strike?:string;move?:Point;cast?:Point;spellId?:string;guard?:boolean};formatPoint:(point:Point)=>string;spellName:(id:string)=>string;
  decision?:import('../../lib/tower-decision').TowerDecision;onEditAction?:()=>void;
  onInspect:()=>void;onMove:()=>void;onGuard:()=>void;onSpell:(id:string)=>void;onCancelMove:()=>void;onClear:()=>void;onNext:()=>void;
@@ -117,15 +118,16 @@ export default function BattleCommandV41(props:BattleCommandProps){
     <span>{props.order?.move?'Move to '+moveLabel:'Stay here'}</span>{!props.disabled&&!cannotMove&&<b>Edit</b>}
    </button>
    <button type="button" className="hx-edit-shot" disabled={props.disabled} onClick={props.onEditAction} data-tip="Keep your move and choose a new action.">
-    <span>{ink(readout.action)}</span>{!props.disabled&&<b>Edit</b>}
+    <span>{ink(readout.action)}{props.via?' via '+props.formatPoint(props.via):''}</span>{!props.disabled&&<b>Edit</b>}
    </button>
   </div>:<>
-  <div className="bc41-actions">
+  <div className="bc41-actions" data-bend={props.bend?'yes':undefined}>
    <button disabled={props.disabled||cannotMove} aria-pressed={!settled&&!cannotMove&&props.kind==='move'} onClick={props.onMove}
     data-tip={cannotMove?stopReason+' Choose a spell or Guard.':'Choose a landing. Rough ground costs extra movement. Everyone moves before casting.'}>
     <b>{props.decision&&props.order?.move?'Edit move':'Move'}</b><small>{props.order?.move&&props.decision?moveLabel:cannotMove?props.unit.statuses.rooted?'Rooted':'Unavailable':props.stamina?'1–2 AP':props.movement}</small>
    </button>
    <button disabled={props.disabled} aria-pressed={!!props.order?.guard} onClick={props.onGuard} data-tip={props.guardDetail??definitions.Guard}><b>Guard</b><small>{props.stamina?'0 AP':'Recover · resist'}</small></button>
+   {props.bend}
   </div>
   {props.melee}
   <div className="s18-spells bc41-spells" data-count={choices.length} aria-label="Spells">{choices.map(({spell,cost,available,reason,recovery,ap},index)=><button type="button" key={spell.id} disabled={props.disabled} aria-disabled={props.decision?(!available||props.disabled):undefined} aria-pressed={!choosing&&props.kind==='cast'&&props.selectedSpellId===spell.id} className={available?'':'is-unready'} style={{'--element':ELEMENT_STYLE[spell.element].color} as CSSProperties} aria-label={`${index+1}. ${spell.name}. ${cost} Flux. ${spell.range?`${spell.range} reach`:'Self'}. ${SHAPE_NAME[spell.shape]} area. ${props.crowded?spellReadout(spell,true)+' · Cast costs 2 HP':profiledEffectLabel(spell)}. ${reason??''}`} data-tip={[reason,ap&&ap+' AP · '+cost+' Flux · '+(spell.range?spell.range+' reach':'Self'),props.crowded?spellReadout(spell,true)+' · Cast costs 2 HP':profiledEffectLabel(spell),elementGuide[spell.element]].filter(Boolean).join('\n')} onClick={()=>{if(available||!props.decision)props.onSpell(spell.id)}}>
@@ -144,7 +146,7 @@ export default function BattleCommandV41(props:BattleCommandProps){
     <div className="bc41-spell-heading"><SpellFootprint shape={spell.shape}/><strong>{ink(spell.name)}</strong><small>{SHAPE_NAME[spell.shape]}</small></div>
     <SpellProfile spell={spell}/>
     <small className="bc41-selected-effect">{profiledEffectLabel(spell)}</small>
-    {!selected?.available?<strong className="bc41-warning">{selected?.reason??'Unavailable this turn'}</strong>:<small>{props.aim?`${props.areaCount??0} hexes · ${props.formatPoint(props.aim)}`:'Aim at a gold diamond · stripes show the area'}</small>}
+    {!selected?.available?<strong className="bc41-warning">{selected?.reason??'Unavailable this turn'}</strong>:<small>{props.bendStep==='corner'?'Pick the turn in the shot':props.aim?`${props.areaCount??0} hexes · ${props.formatPoint(props.aim)}`:props.bendStep?'Choose where the shot lands':'Aim at a gold diamond · stripes show the area'}</small>}
     {props.friendlyNames?.length&&!props.impact?.cancelled?<strong className="bc41-warning">Friendly fire · {props.friendlyNames.join(', ')}</strong>:null}
     {props.impact&&<TargetReadout preview={props.impact} formatPoint={props.formatPoint}/>}
    </>)}

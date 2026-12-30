@@ -7,7 +7,7 @@ import {fieldCounter} from '../../lib/tower-elements';
 import {focusPlan,type PlanFocus,type PlanView} from '../../lib/plan-trace';
 import {ReactionCue} from './ReactionCue';
 import {SideBadge} from './BoardMarks';
-import {SpellMark,Ingredients,cause} from './TurnTrace';
+import {SpellMark,Ingredients,cause,carrierHint} from './TurnTrace';
 import {ink} from './CombatText';
 
 const foot=<svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path fill="currentColor" d="M2 9V4l1-2h3l1 3-1 4zm0 1h4v3H3zm7-3 1-3h3l1 2v5H9zm1 5h4l-1 3h-3z"/></svg>;
@@ -59,7 +59,8 @@ export function PlanSignal({view,play,cycle,following,onReturn}:{view:PlanView;p
  const c=play.contact,card=play.card;
  const top=play.impact[0],change=top&&outcome(top);
  const danger=!!top&&top.side!=='foe'&&top.after<top.before;
- const mixHint=c&&[cause(c),play.actors.map(a=>a.label+' · '+a.action).join(' + '),c.name+' · '+c.cells.length+' hexes',c.rule,fieldCounter(c.id),estimate(view)].filter(Boolean).join('\n');
+ const mixHint=c&&[cause(c),play.actors.map(a=>a.label+' · '+a.action).join(' + '),carrierHint(c,play.actors),
+  c.name+' · '+c.cells.length+(c.cells.length===1?' hex':' hexes'),c.rule,fieldCounter(c.id),estimate(view)].filter(Boolean).join('\n');
  if(play.warning&&!following)return <span className="pt-signal" data-tip={play.warning.help}><strong className="pt-risk">{play.warning.actor.label} · {play.warning.warning}</strong><span>{play.warning.warning==='Effects only'?'Two hits here · try another target':play.warning.warning==='Heal covered'?'Aim at another ally':play.warning.warning==='Crowded'?'3+ allies within 2 hexes':'Change landing'}</span></span>;
  if(!c&&card)return <span className="pt-signal" data-tip={card.help+'\n'+estimate(view)}>
   <SideBadge side={card.actor.side}/><strong>{card.actor.label}</strong>

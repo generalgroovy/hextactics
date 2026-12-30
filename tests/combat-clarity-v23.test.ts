@@ -76,6 +76,67 @@ test('a legal uphill order, scouted line, replay and reduced-motion route agree'
  assert.equal(replay.split('animation-timing-function:'+route.pace).length-1,3);
 });
 
+test('a Bend reaches its corner at half time on unequal legs, including raised hexes and interrupted flights',()=>{
+ const origin={q:-3,r:0},via={q:1,r:0},target={q:1,r:2};
+ const project=flightProjection([{q:-1,r:0,height:1},{...via,height:1},{q:1,r:1,height:1}]);
+ const full=project.route(origin,target,via);
+ assert.deepEqual(full.at(.5),flightPoint(via,1));
+ assert.deepEqual(full.at(.25),flightPoint({q:-1,r:0},1));
+ assert.deepEqual(full.at(.75),flightPoint({q:1,r:1},1));
+ assert.match(full.pace!,/ 50%/);
+ for(const fraction of [.125,.5,.75,.9]){
+  const stop=fraction<=.5?{q:-3+8*fraction,r:0}:{q:1,r:4*(fraction-.5)};
+  const route=project.route(origin,stop,via,fraction);
+  if(fraction<=.5){
+   assert.equal(route.turn,undefined);
+   assert.equal(route.path(),project.route(origin,stop).path());
+  }else{
+   const at=.5/fraction;
+   assert.equal(route.turn?.at,at);
+   assert.deepEqual(route.at(at),flightPoint(via,1));
+   assert.ok(route.pace?.includes(' '+at*100+'%'));
+   assert.deepEqual(route.at(1),project.point(stop));
+  }
+ }
+});
+
+test('an unfinished bend highlights the Guard tile without indicating a blast or intercepting the target',()=>{
+ const state=createSimGame(),[caster,guard]=state.units,via={q:0,r:1};
+ Object.assign(caster,{q:-2,r:0});Object.assign(guard,via);
+ const html=render(state,{kind:'cast',frameEncounter:true,spellId:'water_jet',decisionStep:'aim',
+  legalTargets:[via],affectedTargets:[via],bend:{picking:true,via,carried:'fire',relayId:guard.id}});
+ assert.ok(html.includes('data-bend-pick="true"'));
+ assert.ok(html.includes('data-pick-fighter="'+guard.id+'"'));
+ assert.ok(html.includes('Bend here')&&html.includes('Available bend target.'));
+ assert.ok(html.includes('data-carried="fire" data-relay="'+guard.id+'"'));
+ assert.equal((html.match(/data-bend-at=/g)??[]).length,1);
+ assert.ok(!html.includes('data-forecast-tile='));
+});
+
+test('cast, trails, carry and late or early collisions use the same bend clock',()=>{
+ const before=createSimGame(),[caster,guard]=before.units;
+ const from={q:-2,r:0},via={q:0,r:1},to={q:2,r:1};
+ Object.assign(caster,from);Object.assign(guard,via);
+ for(const c of before.cells)c.height=c.r===1&&c.q===0?1:0;
+ for(const t of [.25,.5,.75,1]){
+  const after=structuredClone(before);after.version++;
+  const meeting=t<=.5?{q:-2+4*t,r:2*t}:{q:4*t-2,r:1};
+  const cast={kind:'cast' as const,unitId:caster.id,spellId:'water_jet',from,to,via,text:'Water',
+    ...(t>.5?{carried:'fire',relayId:guard.id}:{})};
+  after.lastResolution=[cast];
+  if(t<1)after.lastResolution.push({kind:'clash',participants:[caster.id,'other'],q:0,r:1,meeting,
+   flightFraction:t,elements:['fire','water'],terrain:'steam',radius:1,text:'Steam'});
+  const html=render(after,{previousState:before,interactive:false,playback:{phase:'cast',active:true,key:1}});
+  const route=flightProjection(before.cells).route(from,meeting,via,t);
+  assert.equal(html.split('d="'+route.path()+'"').length-1,3);
+  assert.ok(html.includes('offset-path:path(&quot;'+route.path()+'&quot;)'));
+  assert.ok(html.includes('data-projectile-arrival="'+projectileMeetingMs(t)+'"'));
+  assert.equal(html.includes('data-bend-at='),t>.5);
+  assert.equal(html.includes('data-pickup="fire" data-pickup-at="'+projectileMeetingMs(.5)+'"'),t>.5);
+  assert.equal(html.includes('offset-rotate:auto'),t>.5);
+ }
+});
+
 test('large effect accents are distributed, bounded, deterministic and never change the footprint',()=>{
  const cells=createSimGame().cells.filter(cell=>Math.abs(cell.q)<=3&&Math.abs(cell.r)<=3),snapshot=JSON.stringify(cells),center={q:0,r:0};
  const accents=effectAccentCells(cells,center);assert.equal(accents.size,5);assert.ok(!accents.has('0,0'));

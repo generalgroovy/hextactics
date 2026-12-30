@@ -13,7 +13,7 @@ const edges=(q:number,r:number)=>[2*q+r,q+2*r,q-r];
 const lerp=(a:ScreenPoint,b:ScreenPoint,t:number)=>({x:a.x+(b.x-a.x)*t,y:a.y+(b.y-a.y)*t});
 const pathFor=(points:ScreenPoint[])=>'M'+points.map(p=>p.x+' '+p.y).join('L');
 
-/** Project the resolver's straight line onto the screen. A shot climbs to
+/** Project each leg of the resolver's route onto the screen. A shot climbs to
  * the first ridge and clears the last before descending. Clip against the
  * actual hex sides, including grazes and fractional interception points.
  * The board has only two ground levels. No changes to range, LOS or time. */
@@ -21,7 +21,7 @@ export function flightProjection(cells:readonly Ridge[]){
  const ridges=cells.filter(c=>c.height>0);
  const point=(p:HexPoint)=>flightPoint(p,ridges.some(c=>
   edges(p.q-c.q,p.r-c.r).every(d=>Math.abs(d)<=1+epsilon))?1:0);
- function route(start:HexPoint,end:HexPoint){
+ function leg(start:HexPoint,end:HexPoint){
   const delta=edges(end.q-start.q,end.r-start.r);
   let first=1,last=0;
   for(const c of ridges){
@@ -45,7 +45,18 @@ export function flightProjection(cells:readonly Ridge[]){
    stops.push({at,p:flightPoint({q:start.q+(end.q-start.q)*at,r:start.r+(end.r-start.r)*at},1)});
   }
   stops.push({at:1,p:to});
+  return stops;
+ }
+ // The midpoint is a time, not a distance. An intercepted second leg ends
+ // early, so shift the corner's fraction of the *visible* animation too.
+ function route(start:HexPoint,end:HexPoint,via?:HexPoint,flightFraction=1){
+  const turn=via&&flightFraction>.5?{...point(via),at:.5/flightFraction}:undefined;
+  const stops=via&&turn?[
+   ...leg(start,via).map(s=>({...s,at:s.at*turn.at})),
+   ...leg(via,end).slice(1).map(s=>({...s,at:turn.at+s.at*(1-turn.at)})),
+  ]:leg(start,end);
   const points=stops.map(s=>s.p);
+  const from=points[0],to=points[points.length-1];
   const lengths=[0];
   for(let i=1;i<points.length;i++){
    lengths.push(lengths[i-1]+Math.hypot(points[i].x-points[i-1].x,points[i].y-points[i-1].y));
@@ -61,7 +72,7 @@ export function flightProjection(cells:readonly Ridge[]){
    return lerp(a.p,b.p,(t-a.at)/(b.at-a.at));
   }
   const path=(gap=0)=>gap?pathFor([at(gap),...stops.filter(s=>s.at>gap&&s.at<1-gap).map(s=>s.p),at(1-gap)]):pathFor(points);
-  return {from,to,points,at,path,pace,length};
+  return {from,to,points,turn,at,path,pace,length};
  }
  return {point,route};
 }

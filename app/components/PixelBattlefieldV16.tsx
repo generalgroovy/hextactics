@@ -11,7 +11,8 @@ import {HighlandPaints,HighlandGround} from './HighlandGround';
 import {groundColors} from '../../lib/board-ink';
 import {TeamKey,Footing,SideBadge,GroundIcon,GroundLabels} from './BoardMarks';
 import {SIDES,sideOf,intentSource,groundNote,fieldNote,fieldMarks,duration,type Relation} from '../../lib/board-ink';
-import {HealthPrediction,ShotLine,SpellBreak,TargetFlag,TravelMarks} from './FieldSigns';
+import type {Element as SpellElement} from '../../lib/game';
+import {BendMark,HealthPrediction,ShotLine,SpellBreak,TargetFlag,TravelMarks} from './FieldSigns';
 import {CLOSE_SCALE,frameExchange,wholeBoard,zoomAt,panBy,wheelFactor,type Lens,type Subject} from '../../lib/tactical-camera';
 import {useBoardCamera,useWheel} from './useBoardCamera';
 import {useLayoutEffect,useImperativeHandle,type Ref,useEffect,useId,useMemo,useRef,useState,type CSSProperties,type KeyboardEvent,type PointerEvent} from 'react';
@@ -89,7 +90,10 @@ import CharacterSpeechV45 from './CharacterSpeechV45';
 import PlanningElementV45 from './PlanningElementV45';
 
 export type BattlefieldSpellRules={getSpell:typeof baseGetSpell;effectiveSpell:typeof baseEffectiveSpell;spellArea:typeof baseSpellArea;projectedVolley:typeof baseProjectedVolley;spellForCast?:(state:SimState,unitId:string,spellId:string,scroll?:boolean)=>FocusedSpell};
-type Props = {afterFields?:readonly Pick<SimState['cells'][number],'q'|'r'|'ttl'|'terrain'|'ice'>[];onReadMode?:(mode:'terrain'|'enemy'|undefined)=>void;decisionStep?:import('../../lib/tower-decision').DecisionStep;onBack?:()=>void;planning?:import('../../lib/plan-trace').PlanFocus;studying?:boolean;trace?:TraceFocus;traceSelection?:string;rosterHover?:string|null;onFighterHover?:(id:string|null)=>void;knownGuards?:ReadonlySet<string>;covered?:ReadonlyMap<string,Point>;landingAP?:number;guide?:import('../../lib/tower-guidance').BoardGuide;frameEncounter?:boolean;teamCamera?:Ref<(points:Point[])=>void>;sharedMarks?:ReadonlyMap<string,import('../../lib/tower-intent').IntentMark>;onMarkHover?:(p:Point|null)=>void;enemyThreat?:(unitId:string)=>EnemyThreatPreview|null;previewEnemyId?:string|null;spellRules?:BattlefieldSpellRules;state:SimState;plan:TeamPlan;player:0|1;selected:string|null;kind:'move'|'cast';onCell:(q:number,r:number)=>void;onInspectUnit?:(id:string)=>void;interactive:boolean;previousState?:SimState;resolving?:boolean;onReplayChange?:(active:boolean)=>void;playback?:{phase:ResolutionPhase;active:boolean;key:number;clock?:PlaybackClockV44};onReplay?:()=>void;legalTargets?:Point[];showOrders?:boolean;spellId?:string;affectedTargets?:Point[];aimTarget?:Point;forecast?:PlanningForecast|null;onPreviewCell?:(point:Point|null)=>void;focusRequest?:number;unitPresentation?:Readonly<Record<string,{color:string;label:string;name?:string;creatureId?:string}>>;deploymentZones?:readonly {label:string;color:string;tiles:readonly Point[]}[];boardRadius?:number;presentationOnlyRules?:boolean;controllableUnitIds?:readonly string[];sharedAlliedOrders?:boolean;endgameZone?:EndgameForecast;previousEndgameZone?:EndgameForecast};
+// Tower shares this board with earlier rulesets, whose orders and events
+// have no waypoint data. Keep their straight routes as the default.
+type Bend={via?:Point;carried?:SpellElement;relayId?:string};
+type Props = {bend?:Bend&{picking:boolean};afterFields?:readonly Pick<SimState['cells'][number],'q'|'r'|'ttl'|'terrain'|'ice'>[];onReadMode?:(mode:'terrain'|'enemy'|undefined)=>void;decisionStep?:import('../../lib/tower-decision').DecisionStep;onBack?:()=>void;planning?:import('../../lib/plan-trace').PlanFocus;studying?:boolean;trace?:TraceFocus;traceSelection?:string;rosterHover?:string|null;onFighterHover?:(id:string|null)=>void;knownGuards?:ReadonlySet<string>;covered?:ReadonlyMap<string,Point>;landingAP?:number;guide?:import('../../lib/tower-guidance').BoardGuide;frameEncounter?:boolean;teamCamera?:Ref<(points:Point[])=>void>;sharedMarks?:ReadonlyMap<string,import('../../lib/tower-intent').IntentMark>;onMarkHover?:(p:Point|null)=>void;enemyThreat?:(unitId:string)=>EnemyThreatPreview|null;previewEnemyId?:string|null;spellRules?:BattlefieldSpellRules;state:SimState;plan:TeamPlan;player:0|1;selected:string|null;kind:'move'|'cast';onCell:(q:number,r:number)=>void;onInspectUnit?:(id:string)=>void;interactive:boolean;previousState?:SimState;resolving?:boolean;onReplayChange?:(active:boolean)=>void;playback?:{phase:ResolutionPhase;active:boolean;key:number;clock?:PlaybackClockV44};onReplay?:()=>void;legalTargets?:Point[];showOrders?:boolean;spellId?:string;affectedTargets?:Point[];aimTarget?:Point;forecast?:PlanningForecast|null;onPreviewCell?:(point:Point|null)=>void;focusRequest?:number;unitPresentation?:Readonly<Record<string,{color:string;label:string;name?:string;creatureId?:string}>>;deploymentZones?:readonly {label:string;color:string;tiles:readonly Point[]}[];boardRadius?:number;presentationOnlyRules?:boolean;controllableUnitIds?:readonly string[];sharedAlliedOrders?:boolean;endgameZone?:EndgameForecast;previousEndgameZone?:EndgameForecast};
 type Unit = SimState['units'][number];
 const key=(point:Point)=>`${point.q},${point.r}`;
 const same=(left:Point,right:Point)=>left.q===right.q&&left.r===right.r;
@@ -187,7 +191,7 @@ function StatusAura({unit}:{unit:Unit}) {return <g pointerEvents="none" shapeRen
   {unit.statuses.ward&&<path className="px-aura-ward" d="M-30-54v-14l30-14 30 14v14M-30-17v16L0 15 30-1v-16" fill="none" stroke="#f0dda2" strokeWidth="2" strokeDasharray="8 4"/>}
   {unit.statuses.haste&&<path className="px-aura-haste" d="M-30-2h-9v3h-8M27 5h10V2h9" fill="none" stroke="#bdeace" strokeWidth="3"/>}
 </g>}
-export default function PixelBattlefieldV16({afterFields,onReadMode,decisionStep,onBack,planning,studying,trace,traceSelection,rosterHover,onFighterHover,guide,landingAP,knownGuards,covered,frameEncounter=false,state,plan,player,selected,kind,onCell,onInspectUnit,interactive,previousState,resolving=false,onReplayChange,playback,onReplay,legalTargets=[],showOrders=true,spellId,affectedTargets=[],aimTarget,forecast,onPreviewCell,focusRequest=0,unitPresentation,deploymentZones=[],boardRadius=9,presentationOnlyRules=false,controllableUnitIds,sharedAlliedOrders=false,teamCamera,sharedMarks,onMarkHover,endgameZone,previousEndgameZone,spellRules,enemyThreat,previewEnemyId}:Props) {
+export default function PixelBattlefieldV16({bend,afterFields,onReadMode,decisionStep,onBack,planning,studying,trace,traceSelection,rosterHover,onFighterHover,guide,landingAP,knownGuards,covered,frameEncounter=false,state,plan,player,selected,kind,onCell,onInspectUnit,interactive,previousState,resolving=false,onReplayChange,playback,onReplay,legalTargets=[],showOrders=true,spellId,affectedTargets=[],aimTarget,forecast,onPreviewCell,focusRequest=0,unitPresentation,deploymentZones=[],boardRadius=9,presentationOnlyRules=false,controllableUnitIds,sharedAlliedOrders=false,teamCamera,sharedMarks,onMarkHover,endgameZone,previousEndgameZone,spellRules,enemyThreat,previewEnemyId}:Props) {
   const host='campaign' in state?state.units.find(u=>u.owner===1)?.championId:undefined;
   const land=provinceForMap(state.mapId,undefined,host?champion(host).race:undefined);
   const instance=useId().replace(/:/g,'');
@@ -285,22 +289,22 @@ export default function PixelBattlefieldV16({afterFields,onReadMode,decisionStep
   const canInteract=interactive&&!viewingExchange;
   useEffect(()=>{setToolsOpen(false);setPanControls(false)},[state.round,viewingExchange]);
   useLayoutEffect(()=>{if(viewingExchange)setWide(false)},[viewingExchange]);
-  const spellFootprint=guide?.field?interceptionFieldArea(state.cells,guide.field):forecast?.clashes?.some(clash=>selected&&clash.participants.includes(selected))?forecast.cells:affectedTargets;
+  const spellFootprint=bend?.picking?[]:guide?.field?interceptionFieldArea(state.cells,guide.field):forecast?.clashes?.some(clash=>selected&&clash.participants.includes(selected))?forecast.cells:affectedTargets;
   const legal=new Set(canInteract&&!inspecting&&!studying?legalTargets.map(key):[]);
   const affected=new Set(canInteract?spellFootprint.map(key):[]);
   const ownUnits=state.units.filter(canCommand);
   const livingUnits=state.units.filter(alive);
   const selectedUnit=livingUnits.find(unit=>unit.id===selected);
   const inspectedSpell=kind==='cast'&&selectedUnit&&spellId?spellForCast(state,selectedUnit.id,spellId):null;
-  const focusedSpell=canInteract&&!inspecting&&!guide?.meeting&&aimTarget&&inspectedSpell?.focus&&!forecast?.clashes?.some(clash=>selected&&clash.participants.includes(selected))?inspectedSpell:null;
-  const events=previousState&&previousState.version!==state.version?state.lastResolution||[]:[];
+  const focusedSpell=!bend?.picking&&canInteract&&!inspecting&&!guide?.meeting&&aimTarget&&inspectedSpell?.focus&&!forecast?.clashes?.some(clash=>selected&&clash.participants.includes(selected))?inspectedSpell:null;
+  const events:(SimEvent&Bend)[]=previousState&&previousState.version!==state.version?state.lastResolution||[]:[];
   const health=useMemo(()=>actualHealthFeedback(previousState,state),[previousState,state]);
   const blockedFighters=new Set([...fullyBlockedFighters(events)].filter(id=>!health.has(id)));
   const conditions=useMemo(()=>conditionChanges(previousState,state),[previousState,state]);
   const contacts=useMemo(()=>groundContacts(previousMotionState,motionState),[previousMotionState,motionState]);
   const healthEvents:SimEvent[]=[...health].map(([unitId,change])=>({kind:change.kind,unitId,q:change.point.q,r:change.point.r,amount:Math.abs(change.delta),text:change.label}));
   const healthEventSet=new Set(healthEvents);
-  const feedbackEvents=[...events.filter(event=>event.kind!=='damage'&&event.kind!=='heal'&&!(event.kind==='surface'&&event.unitId&&event.amount!==undefined)),...healthEvents];
+  const feedbackEvents:(SimEvent&Bend)[]=[...events.filter(event=>event.kind!=='damage'&&event.kind!=='heal'&&!(event.kind==='surface'&&event.unitId&&event.amount!==undefined)),...healthEvents];
   const clashEvents=events.filter(event=>event.kind==='clash'&&event.meeting);
   const clashAreas=clashEvents.map(event=>({event,cells:interceptionFieldArea(state.cells,{q:event.q!,r:event.r!,radius:event.radius??1})}));
   const clashedUnits=new Set(clashEvents.flatMap(event=>event.participants||[]));
@@ -317,7 +321,7 @@ export default function PixelBattlefieldV16({afterFields,onReadMode,decisionStep
     window.addEventListener('keydown',escape,true);
     return ()=>window.removeEventListener('keydown',escape,true)
   },[teamLock,inspecting]);
-  const orders=showOrders&&!viewingExchange?plan.orders.filter(order=>(!planning||order.unitId===selected||order.unitId===planning.focus||(order as {strike?:string}).strike)&&state.units.some(unit=>unit.id===order.unitId&&unit.owner===player&&(sharedAlliedOrders||canCommand(unit))&&alive(unit))):[];
+  const orders:(TeamPlan['orders'][number]&Bend)[]=showOrders&&!viewingExchange?plan.orders.filter(order=>(!planning||order.unitId===selected||order.unitId===planning.focus||(order as {strike?:string}).strike)&&state.units.some(unit=>unit.id===order.unitId&&unit.owner===player&&(sharedAlliedOrders||canCommand(unit))&&alive(unit))):[];
   const queuedVolley=useMemo(()=>{
     if(!showOrders||viewingExchange)return null;
     try{return projectedVolley(adviceState,player,presentationOnlyRules?{orders}:validatePlan(state,player,{orders}))}catch{return null}
@@ -423,6 +427,8 @@ export default function PixelBattlefieldV16({afterFields,onReadMode,decisionStep
       return canCommand(occupant)?'Select fighter':'Inspect ally';
     }
     if(!showReach)return;
+    if(bend?.picking)return legal.has(key(point))?'Bend here':'Cannot bend here';
+    if(bend?.via&&same(point,bend.via))return bend.carried?'Bend · Carry '+bend.carried:'Bend point';
     if(!legal.has(key(point)))return kind==='cast'?'Outside aim range':'Cannot land here';
     return kind==='cast'?'Aim here':'Move here';
   };
@@ -441,28 +447,39 @@ export default function PixelBattlefieldV16({afterFields,onReadMode,decisionStep
     const steps=movementPath(motionState,selectedUnit.id,hint.at);
     return steps?.length?[selectedUnit,...steps].map(p=>top(p,state)):undefined;
   },[guide?.cue,selectedUnit,motionState,kind,showReach,hovered,legalTargetKey]);
-  const castFocus=canInteract&&frameEncounter&&zoom&&!inspecting&&!studying&&!enemyRange&&kind==='cast'&&plannedOrigin&&aimTarget&&inspectedSpell
-    &&(legal.has(key(aimTarget))||orders.some(o=>o.unitId===selected&&o.cast&&same(o.cast,aimTarget)))?{
-     route:flightRoute(forecast?.origin||plannedOrigin,guide?.meeting??aimTarget),
-     actor:guide?.meeting?undefined:livingUnits.find(unit=>same(unit,aimTarget)),
-     element:inspectedSpell.element,locked:orders.some(o=>o.unitId===selected&&o.cast&&same(o.cast,aimTarget))
+  const drawing=canInteract&&frameEncounter&&!inspecting&&!studying&&!enemyRange&&kind==='cast';
+  const pickedVia=bend?.picking&&hovered&&activeCell&&legal.has(key(activeCell))?activeCell:bend?.via;
+  const lockedShot=orders.find(o=>o.unitId===selected&&o.cast&&aimTarget&&same(o.cast,aimTarget));
+  const selectedShot=planning?.actors.find(a=>a.id===selected&&a.kind==='cast'&&a.target&&aimTarget&&same(a.target,aimTarget));
+  // An early interception cancels the pickup. A raw waypoint exists on
+  // the order, but only a reached waypoint is included on the trace.
+  const via=selectedShot?selectedShot.via:bend?pickedVia:!guide?.meeting?lockedShot?.via:undefined;
+  const meeting=selectedShot?.meeting??guide?.meeting;
+  const castFocus=drawing&&zoom&&!bend?.picking&&plannedOrigin&&aimTarget&&inspectedSpell
+    &&(legal.has(key(aimTarget))||lockedShot)?{
+     route:flightRoute(selectedShot?.release??forecast?.origin??plannedOrigin,meeting??aimTarget,via,selectedShot?.flightFraction),
+     actor:meeting?undefined:livingUnits.find(unit=>same(unit,aimTarget)),
+     element:inspectedSpell.element,locked:!!lockedShot
     }:undefined;
+  const firstLeg=drawing&&pickedVia&&plannedOrigin&&inspectedSpell&&!castFocus&&!selectedShot
+   ?flightRoute(plannedOrigin,pickedVia):undefined;
   // Introduce the entire suggested footprint once when the aiming step opens.
   // Never follow the pointer to a different target or undo a player's framing.
   const lessonView=useRef('');
   useLayoutEffect(()=>{
     if(!guide||viewingExchange||kind!=='cast'){lessonView.current='';return}
     const fixed=!!castFocus?.locked;
-    const id=state.version+'-'+selected+'-'+spellId;
+    const id=state.version+'-'+selected+'-'+spellId+(via?'-'+key(via):'');
     if(manualPlan||!zoom||!viewportReady||!selectedUnit||studying||(!guide.suggested&&!fixed)||!spellFootprint.length||lessonView.current===id)return;
     lessonView.current=id;
     const subjects:Subject[]=spellFootprint.map(cell=>({...top(cell,state),kind:'ground'}));
     for(const unit of livingUnits)if(unit.id===selected||planning?.actors.some(a=>a.id===unit.id)||spellFootprint.some(at=>same(at,unit)))subjects.push({...top(unit,state),kind:'fighter'});
     if(plannedOrigin)subjects.push({...top(plannedOrigin,state),kind:'ground'});
+    if(via)subjects.push({...flightPoint(via),kind:'ground'});
     if(planning?.contact?.meeting){
       // A collision can be several hexes away from either unit. Keep
       // both shooters in frame, even when neither is inside the cloud.
-      const anchors=planning.actors.flatMap(a=>[a.origin,a.release]);
+      const anchors=planning.actors.flatMap(a=>[a.origin,a.release,...(a.via?[a.via]:[])]);
       const points=[...anchors,...spellFootprint].map(p=>top(p,state));
       for(const a of anchors){
        const at=top(a,state);points.push({x:at.x-22,y:at.y-110},{x:at.x+22,y:at.y-110});
@@ -487,6 +504,24 @@ export default function PixelBattlefieldV16({afterFields,onReadMode,decisionStep
   usePlaybackAnimationsV44(svgRef,playback?.clock,activeResolution,eventKey,phase);
   const reviewing=!!trace&&viewingExchange&&!activeResolution;
   const showTraces=!!trace&&viewingExchange&&(reviewing||!!traceSelection&&(phase==='impact'||phase==='cast'));
+  // Use exactly the same actors for traces and waypoints. In a crowded
+  // exchange hide incidental casts first, keeping collisions and threats.
+  const planRays=planning&&!viewingExchange&&!inspecting&&showOrders?planning.actors.filter(a=>
+    a.side!=='foe'&&(a.id===planning.focus||planning.actors.length<=3||a.meeting||a.area.some(p=>planning.marks.get(key(p))?.danger))
+  ):[];
+  const reviewRays=showTraces&&trace&&zoom?trace.actors.filter(a=>trace.actors.length<=3||a.id===trace.focus||a.meeting)
+   .sort((a,b)=>Number(a.id===trace.focus)-Number(b.id===trace.focus)):[];
+  const turns=new Map<string,Bend&{via:Point}>();
+  const markTurn=(turn:Bend)=>{if(turn.via)turns.set(key(turn.via),{via:turn.via,carried:turn.carried,relayId:turn.relayId})};
+  for(const a of [...planRays,...reviewRays])if(!bend?.picking||a.id!==selected)markTurn(a);
+  if(drawing&&via)markTurn(selectedShot??{...bend,via});
+  const liveTurns=new Set<string>();
+  if(activeResolution)for(const cast of events){
+   if(cast.kind!=='cast'||!cast.via||turns.has(key(cast.via)))continue;
+   const clash=clashEvents.find(e=>cast.unitId&&e.participants?.includes(cast.unitId));
+   if((clash?.flightFraction??1)<=.5)continue;
+   markTurn(cast);liveTurns.add(key(cast.via));
+  }
   const tracedTiles=reviewing?(trace?.contact?.cells??trace?.actors[0]?.area??[]):[];
   const beforeImpact=activeResolution&&(phase==='move'||phase==='cast');
   const beforeResults=activeResolution&&phase!=='settle';
@@ -507,9 +542,10 @@ export default function PixelBattlefieldV16({afterFields,onReadMode,decisionStep
   // leaves the hex, its terrain footprint and the collision model untouched.
   const sightLines=(planning?.actors??trace?.actors??[]).flatMap(a=>{
     if(!a.stop)return [];
-    const points=flightRoute(a.release,a.stop).points;
+    const points=flightRoute(a.release,a.stop,a.via,a.flightFraction).points;
     return points.slice(1).map((dest,i)=>({src:points[i],dest}));
   });
+  if(firstLeg)for(const [i,dest] of firstLeg.points.slice(1).entries())sightLines.push({src:firstLeg.points[i],dest});
   const crossesLine=(x:number,y:number,size:number)=>sightLines.some(({src,dest})=>{
     const dx=dest.x-src.x,dy=dest.y-src.y,cy=y-size*.45;
     const t=Math.max(0,Math.min(1,((x-src.x)*dx+(cy-src.y)*dy)/(dx*dx+dy*dy||1)));
@@ -550,8 +586,8 @@ export default function PixelBattlefieldV16({afterFields,onReadMode,decisionStep
           put(casts,event.from);
           if(!event.unitId||!clashedUnits.has(event.unitId))put(casts,at,'ground');
           if(event.kind==='cast'&&event.from&&at){
-            const stop=clashEvents.find(c=>event.unitId&&c.participants?.includes(event.unitId))?.meeting??at;
-            for(const p of flightRoute(event.from,stop).points.slice(1,-1))casts.push({...p,kind:'ground'});
+            const clash=clashEvents.find(c=>event.unitId&&c.participants?.includes(event.unitId));
+            for(const p of flightRoute(event.from,clash?.meeting??at,event.via,clash?.flightFraction).points.slice(1,-1))casts.push({...p,kind:'ground'});
           }
           break;
         case 'push':put(casts,event.from);put(casts,at);put(hits,at,'result');break;
@@ -589,7 +625,7 @@ export default function PixelBattlefieldV16({afterFields,onReadMode,decisionStep
       const points:Subject[]=[];
       for(const a of trace.actors)points.push({...top(a.release,state),kind:'fighter'},{...top(a.landing,state),kind:'fighter'});
       for(const a of trace.actors)if(a.stop&&a.kind==='cast'){
-        for(const p of flightRoute(a.release,a.stop).points.slice(1))points.push({...p,kind:'ground'});
+        for(const p of flightRoute(a.release,a.stop,a.via,a.flightFraction).points.slice(1))points.push({...p,kind:'ground'});
       }
       if(focus)points.push({...top(focus.origin,state),kind:'ground'});
       for(const p of tracedTiles)points.push({...top(p,state),kind:'ground'});
@@ -620,7 +656,7 @@ export default function PixelBattlefieldV16({afterFields,onReadMode,decisionStep
     const frame=fitEffect(points.flatMap(point=>{const p=top(point,state);return [p,{x:p.x,y:p.y-117}]}),viewport,ACTION_HEX_PIXELS);
     setDetailScale(frame.scale);setCamera(frame.center);setZoom(true);
   },[state,viewport]);
-  function showEffect() {const points=[...(forecast?.origin?[forecast.origin]:plannedOrigin?[plannedOrigin]:[]),...spellFootprint];const fitted=fitEffect(points.map(point=>top(point,state)),viewport,ACTION_HEX_PIXELS);setDetailScale(fitted.scale);setCamera(fitted.center);setZoom(true)}
+  function showEffect() {const points=[...(forecast?.origin?[forecast.origin]:plannedOrigin?[plannedOrigin]:[]),...(via?[via]:[]),...spellFootprint];const fitted=fitEffect(points.map(point=>top(point,state)),viewport,ACTION_HEX_PIXELS);setDetailScale(fitted.scale);setCamera(fitted.center);setZoom(true)}
   function setLens(next:Lens){
     if(viewingExchange)setDetached(true);else setManualPlan(true);
     setCamera(next.center);setDetailScale(next.scale);setZoom(next.scale<full.scale-.00001);
@@ -756,7 +792,7 @@ export default function PixelBattlefieldV16({afterFields,onReadMode,decisionStep
     const flag=flags.get(unit.id);
     const contextualStatus=visibleUnits.length<=4||isSelected||activeUnit?.id===unit.id;
     const number=state.units.filter(entry=>entry.owner===unit.owner).findIndex(entry=>entry.id===unit.id)+1;
-    const direction=activeResolution?resolutionFacing(phase,old||unit,motions.get(unit.id)?.movePath||[],cast,unit.owner===0?2:6):order?.cast?facing(order.move||unit,order.cast,unit.owner===0?2:6):order?.move?facing(unit,order.move,unit.owner===0?2:6):unit.owner===0?1:7;
+    const direction=activeResolution?resolutionFacing(phase,old||unit,motions.get(unit.id)?.movePath||[],cast?.via?{...cast,to:cast.via}:cast,unit.owner===0?2:6):order?.cast?facing(order.move||unit,order.via??order.cast,unit.owner===0?2:6):order?.move?facing(unit,order.move,unit.owner===0?2:6):unit.owner===0?1:7;
     const route=motions.get(unit.id)?.movePath;
     const sliding=!!move&&!!route?.some(at=>{
       const cell=previousCellIndex.get(key(at));
@@ -769,7 +805,7 @@ export default function PixelBattlefieldV16({afterFields,onReadMode,decisionStep
       const stride=routeGait(unit.championId,route.length,PHASE_MS.cast);
       Object.assign(motion,{'--hex-stride-ms':stride.duration+'ms','--hex-heel-ms':stride.secondFoot+'ms'});
     }
-    const side=relation(unit),lit=frameEncounter&&(viewingExchange?!!(traceSelection||reviewing)&&trace?.focus===unit.id:highlight?highlight===side:pointed===unit.id||!!planning?.contact?.people.includes(unit.id));
+    const side=relation(unit),lit=frameEncounter&&(viewingExchange?!!(traceSelection||reviewing)&&trace?.focus===unit.id:highlight?highlight===side:pointed===unit.id||!!planning?.contact&&planning.actors.some(a=>a.id===unit.id));
     const edge=frameEncounter?{'--trace-edge':SIDES[side].ink,'--trace-width':Math.min(3,Math.max(1.6,screenScale*1.35))+'px'} as CSSProperties:undefined;
     return <g key={unit.id} data-pose={action} data-body={body} style={edge} data-actor-id={frameEncounter?unit.id:undefined} data-relation={frameEncounter?side:undefined} data-lit={lit||undefined} transform={`translate(${at.x},${at.y})`} className={`px-unit${isSelected?' px-unit-selected':''}`} aria-hidden="true" onClick={()=>choose(unit)} onPointerEnter={event=>{if(event.pointerType==='mouse')previewCell(unit)}}>
       <title>{`${unitName(unit)} · ${unitLabel(unit)} · ${shown.hp}/${shown.maxHp} health · ${shown.flux}/${shown.maxFlux} Flux${activeStatusInsights(shown.statuses).map(status=>` · ${status.name}: ${status.effect} ${status.durationLabel}.`).join('')}`}</title>
@@ -803,7 +839,7 @@ export default function PixelBattlefieldV16({afterFields,onReadMode,decisionStep
      {viewingExchange&&detached&&!toolsOpen&&<button className="ff-reset" aria-label="Follow the action" onClick={()=>setDetached(false)}>Follow</button>}
      <button type="button" className="ff-view" aria-label="Battlefield view options" aria-expanded={toolsOpen} onClick={()=>setToolsOpen(x=>!x)}>{toolsOpen?'Close':'View'}</button>
     </>}{enemyRange&&threatUnit&&<div className="px42-threat-key" aria-label={`${unitName(threatUnit)} possible movement and spell reach`} data-tip="Possible reach from public movement, terrain, statuses and ready spells. Spell reach includes areas affected after any legal move; it is not a committed attack or guaranteed damage."><strong>{unitName(threatUnit)}</strong><span><i/>Move</span><span className="px42-threat-spell"><i/>{enemyRange.readySpells?'Spell reach':'No ready spell'}</span>{pinnedEnemy&&<span>Click away to close</span>}{pinnedEnemy&&<button type="button" aria-label="Clear enemy range" onClick={()=>{setPinnedEnemy(null);setRangeFocus(null);setHovered(null)}}>×</button>}</div>}{(showReach||showArea||shades.length>0)&&<div className={`px16-range-key is-${kind}`} aria-label="Map key">
-       {showReach&&<span className="hx-reach-label"><i/>{kind==='move'?'Move':'Aim'}</span>}
+       {showReach&&<span className="hx-reach-label"><i/>{kind==='move'?'Move':bend?.picking?'Bend':'Aim'}</span>}
        {showArea&&<span className="hx-area-label"><i/>Area</span>}
        {shades.length>0&&<span className="hx-time-key" data-tip={durationGuide} aria-label="Deeper colour lasts longer">{shades.map(n=><b key={n} style={{backgroundColor:'rgba(105,215,255,'+.66*effectOpacity(n)+')'}}>{n}</b>)} {shades.length===1&&shades[0]===1?'turn':'turns'}</span>}
      </div>}{!viewingExchange&&inspecting&&intents.length>0&&<div className="px-npc-tools" aria-label="Inspect elemental inhabitants">{intents.length===1?<button type="button" aria-pressed={inspectedNpc===intents[0].id} onClick={()=>inspectCreature(intents[0].id)}>{intents[0].phase==='pulse'?'◆':'◇'} {intents[0].name}</button>:<select aria-label="Inspect an elemental inhabitant" value={inspectedNpc||''} onChange={event=>event.target.value?inspectCreature(event.target.value):setInspectedNpc(null)}><option value="">Creatures · {intents.length}</option>{intents.map(intent=><option key={intent.id} value={intent.id}>{intent.name} · {intent.phase==='pulse'?'acts':'rests'}</option>)}</select>}</div>}{frameEncounter&&!viewingExchange&&<>{inspecting&&<strong className="bm-ground-mode">Ground · rounds left</strong>}<TeamKey totals={totals} locked={teamLock} focus={showTeam} toggle={lockTeam}/></>}<div className="px-camera-tools" role="group" aria-label="Battlefield view">
@@ -950,9 +986,10 @@ export default function PixelBattlefieldV16({afterFields,onReadMode,decisionStep
               <path transform={`translate(${Math.hypot(dx,dy)*.64} 0)`} d="M-5-17L20 0L-5 17Z" fill="#ffb854" stroke="#311922" strokeWidth="4"/>
             </g>
           })()}
-          {!planning&&order.cast&&queuedVolley?.casts.some(cast=>cast.unitId===order.unitId)&&(()=>{const clash=forecast?.clashes?.find(entry=>entry.participants.includes(order.unitId))||queuedVolley.clashes.find(entry=>entry.participants.includes(order.unitId)),target=(order.unitId===selected?guide?.meeting:undefined)??clash?.meeting??order.cast!,release=queuedVolley.positions.get(order.unitId)||unit;return <><path className="px-cast-path" data-queued-cast-unit={order.unitId} data-queued-cast-origin={key(release)} d={flightRoute(release,target).path()} stroke={color}/>{!(order.unitId===selected&&(guide?.meeting||castFocus))&&<g transform={`translate(${top(order.cast!,state).x} ${top(order.cast!,state).y})`} stroke={color} fill="none" strokeWidth="2"><path d="M-23-5v-7h10M23-5v-7H13M-23 5v7h10M23 5v7H13"/><path d="M-5 0H5M0-4V4"/><text className="px-order-number" x="26" y="-15" stroke="none" fill={color}>{number}</text></g>}</>})()}
+          {!planning&&order.cast&&queuedVolley?.casts.some(cast=>cast.unitId===order.unitId)&&(()=>{const clash=forecast?.clashes?.find(entry=>entry.participants.includes(order.unitId))||queuedVolley.clashes.find(entry=>entry.participants.includes(order.unitId)),target=(order.unitId===selected?guide?.meeting:undefined)??clash?.meeting??order.cast!,release=queuedVolley.positions.get(order.unitId)||unit;return <><path className="px-cast-path" data-queued-cast-unit={order.unitId} data-queued-cast-origin={key(release)} d={flightRoute(release,target,order.via,clash?.flightFraction).path()} stroke={color}/>{!(order.unitId===selected&&(guide?.meeting||castFocus))&&<g transform={`translate(${top(order.cast!,state).x} ${top(order.cast!,state).y})`} stroke={color} fill="none" strokeWidth="2"><path d="M-23-5v-7h10M23-5v-7H13M-23 5v7h10M23 5v7H13"/><path d="M-5 0H5M0-4V4"/><text className="px-order-number" x="26" y="-15" stroke="none" fill={color}>{number}</text></g>}</>})()}
         </g>})}</g>
-        {castFocus&&!forecast?.clashes.some(c=>selected&&c.participants.includes(selected))&&<ShotLine {...castFocus}/>}
+        {firstLeg&&inspectedSpell&&<ShotLine route={firstLeg} element={inspectedSpell.element} locked={false}/>}
+        {castFocus&&(castFocus.route.turn||!forecast?.clashes.some(c=>selected&&c.participants.includes(selected)))&&<ShotLine {...castFocus}/>}
         {planning&&!viewingExchange&&!inspecting&&showOrders&&<g data-plan-layer={planning.focus??''} aria-hidden="true" pointerEvents="none">
          {planning.cells.length>0&&(planning.contact||studying||planning.focus!==selected)&&(()=>{
            const c=planning.contact,tint=c?fieldNote(c.id,true).color:planning.card?.actor.spell?groundColors[planning.card.actor.spell.element]:'#c7e9ff';
@@ -962,17 +999,14 @@ export default function PixelBattlefieldV16({afterFields,onReadMode,decisionStep
             <path data-flow={c?'':undefined} d={outline} fill="none" stroke={tint} vectorEffect="non-scaling-stroke" strokeWidth="2.6" strokeDasharray="9 4" strokeLinejoin="round"/>
            </g>;
          })()}
-         {planning.actors.filter(a=>a.side!=='foe').map(a=>{
+         {planRays.map(a=>{
            const from=top(a.release,state),main=a.id===planning.focus;
-           // Keep a pair legible. In a larger pile-up the team strip is the key
-           // to individual trails. Never hide an interception or a risky shot.
-           if(!main&&planning.actors.length>3&&!a.meeting&&!a.area.some(p=>planning.marks.get(key(p))?.danger))return null;
            const team=SIDES[a.side];
            const hue=a.spell?groundColors[a.spell.element]:'#ffdb87';
-           const route=a.stop&&a.kind==='cast'?flightRoute(a.release,a.stop):null;
-           const end=route?.to,travel=route?.length??0,icon=route?.at(.32);
+           const route=a.stop&&a.kind==='cast'?flightRoute(a.release,a.stop,a.via,a.flightFraction):null;
+           const end=route?.to,travel=route?.length??0,icon=route?.at(route.turn?route.turn.at/2:.32);
            const walk=!same(a.origin,a.release)&&a.side==='ally';
-           const aim=end&&travel>24&&a.kind==='cast'&&!(a.id===selected&&castFocus);
+           const aim=end&&travel>24&&a.kind==='cast'&&!(a.id===selected&&(castFocus||bend?.picking));
            const path=route?.path();
            const release=walk?[a.origin,...(movementPath(motionState,a.id,a.release)??[a.release])].map(p=>{const at=top(p,state);return at.x+','+at.y}).join(' '):'';
            return <g key={a.id} data-plan-from={a.id} opacity={main?1:.89} strokeLinecap="round" fill="none">
@@ -1013,9 +1047,9 @@ export default function PixelBattlefieldV16({afterFields,onReadMode,decisionStep
             const centre=trace.contact?.center??trace.actors[0]?.stop;
             return <polygon key={key(tile)} points={visibleHex(tile,heightAt,5)} fill="#fff5a8" fillOpacity=".08" stroke="#fff4bc" strokeWidth={centre&&same(centre,tile)?5:1.35} vectorEffect="non-scaling-stroke" strokeDasharray={centre&&same(centre,tile)?undefined:'4 5'}/>;
           })}
-          {trace.actors.filter(a=>trace.actors.length<=3||a.id===trace.focus||a.meeting).sort((a,b)=>Number(a.id===trace.focus)-Number(b.id===trace.focus)).map(actor=>{
+          {reviewRays.map(actor=>{
             const source=top(actor.release,state),origin=top(actor.origin,state),team=SIDES[actor.side];
-            const route=actor.stop&&actor.kind==='cast'?flightRoute(actor.release,actor.stop):null;
+            const route=actor.stop&&actor.kind==='cast'?flightRoute(actor.release,actor.stop,actor.via,actor.flightFraction):null;
             const end=route?.to??(actor.stop?top(actor.stop,state):null);
             const hue=actor.spell?groundColors[actor.spell.element]:team.ink;
             const main=actor.id===trace.focus;
@@ -1100,9 +1134,9 @@ export default function PixelBattlefieldV16({afterFields,onReadMode,decisionStep
             const spell=event.spellId&&event.unitId?spellForCast(previousState||state,event.unitId,event.spellId,(event as SimEvent&{scroll?:boolean}).scroll===true):null;
             const shape=spell?.shape??'single';
             const clash=clashEvents.find(entry=>event.unitId&&entry.participants?.includes(event.unitId));
-            const route=flightRoute(start,clash?.meeting??point);
+            const route=flightRoute(start,clash?.meeting??point,event.via,clash?.flightFraction);
             const {from:origin,to:end}=route;
-            return <g key={index} className={`px-cast-event px-element-${element}`} data-playback-effect="cast" style={style}>{!same(start,point)&&<ElementProjectile route={route} from={origin} to={end} element={element} shape={shape} branch={spell?.branch} delayMs={eventDelayMs(event,events)} flightFraction={clash?.flightFraction??1} readabilityScale={1}/>}<g transform={`translate(${top(start,state).x} ${top(start,state).y})`}><CastLight element={element} dir={end.x>=origin.x?1:-1} delay={PHASE_MS.cast}/></g></g>;
+            return <g key={index} className={`px-cast-event px-element-${element}`} data-playback-effect="cast" style={style}>{route.length>0&&<ElementProjectile route={route} carried={event.carried} from={origin} to={end} element={element} shape={shape} branch={spell?.branch} delayMs={eventDelayMs(event,events)} flightFraction={clash?.flightFraction??1} readabilityScale={1}/>}<g transform={`translate(${top(start,state).x} ${top(start,state).y})`}><CastLight element={element} dir={(route.turn??end).x>=origin.x?1:-1} delay={PHASE_MS.cast}/></g></g>;
           }
           if(event.kind==='clash'&&event.meeting){
             const center=flightPoint(event.meeting),combination=combinationFor(event.elements||[]),clashIndex=clashEvents.indexOf(event);
@@ -1160,19 +1194,20 @@ export default function PixelBattlefieldV16({afterFields,onReadMode,decisionStep
               <path d="M-10 -25H10L0 -12Z" stroke="#49231d" strokeWidth="2" fill="#ff9168"/></g>
             </g>
           })}
-          {guide.rays.map(({from,to,aid=false},i)=>{
-            const path=flightRoute(from,to).path();
+          {guide.rays.map((ray,i)=>{
+            const {from,to,aid=false,via,flightFraction}=ray as typeof ray&{via?:Point;flightFraction?:number};
+            const path=flightRoute(from,to,via,flightFraction).path();
             return <g key={i} data-incoming="true" data-support={aid||undefined}><path d={path} fill="none" stroke="#461615" strokeWidth="7" strokeDasharray="12 10" opacity=".8"/>
              <path className="tc-ray" d={path} fill="none" stroke={aid?'#ffe09a':'#ff9d71'} strokeWidth="4" strokeDasharray="12 10"/></g>;
           })}
-          {guide.meeting&&(()=>{
-            const meet=flightPoint(guide.meeting),route=plannedOrigin&&flightRoute(plannedOrigin,guide.meeting);
+          {guide.meeting&&!bend?.picking&&(()=>{
+            const meet=flightPoint(guide.meeting),route=plannedOrigin&&flightRoute(selectedShot?.release??plannedOrigin,guide.meeting,via,selectedShot?.flightFraction);
             return <g data-collision-preview="true">
-             {route&&<path d={route.path()} fill="none" stroke="#fae39b" strokeWidth="5" strokeDasharray="8 8"/>}
+             {route&&!castFocus?.route.turn&&<path d={route.path()} fill="none" stroke="#fae39b" strokeWidth="5" strokeDasharray="8 8"/>}
              <g transform={`translate(${meet.x} ${meet.y}) scale(${Math.min(2.4,screenScale)})`}><path d="M0 -19L6 -8 17 -13 11 -3 20 1 8 6 12 16 1 10 -10 17 -8 6 -20 2 -10 -4 -16 -14 -5 -8Z" fill="#ffda59" stroke="#432624" strokeWidth="2.7"/><path d="M-5 -5L5 5M-5 5L5 -5" stroke="#503320" strokeWidth="4"/></g>
             </g>
           })()}
-          {showReach&&guide.cue&&!guide.meeting&&legal.has(key(guide.cue.at))&&(guide.cue.kind!=='move'||(!enemyRange&&(!hoverRoute||!!cuePath)))&&(()=>{
+          {showReach&&!bend?.picking&&guide.cue&&!guide.meeting&&legal.has(key(guide.cue.at))&&(guide.cue.kind!=='move'||(!enemyRange&&(!hoverRoute||!!cuePath)))&&(()=>{
            const cue=guide.cue,at=top(cue.at,state),walk=cue.kind==='move';
            const tone=walk?'#6dffdd':cue.kind==='aid'?'#d8ff80':'#ffdf67';
            const near=walk&&cueSlot&&Math.hypot(cueSlot.x-at.x,cueSlot.y-at.y)<TILE_STEP_X*.26?cueSlot:at;
@@ -1192,12 +1227,17 @@ export default function PixelBattlefieldV16({afterFields,onReadMode,decisionStep
           ...visibleUnits.map(unit=>({key:unit.id,depth:top(unit,state).y+1,figure:unitFigure(unit)})),
           ...intents.map(intent=>({key:`npc-${intent.id}`,depth:top(intent.anchor,state).y,figure:<ElementalCreature speciesId={intent.id} x={top(intent.anchor,state).x} y={top(intent.anchor,state).y} size={110} active={viewingExchange?events.some(event=>event.kind==='inhabitant'&&event.speciesId===intent.id&&!event.interrupted):intent.phase==='pulse'} paused={tacticalOverview}/>}))
         ].sort((a,b)=>a.depth-b.depth||a.key.localeCompare(b.key)).map(actor=><g key={actor.key}>{actor.figure}</g>)}</g>
+        {[...turns].map(([id,t])=><g key={id+'-'+eventKey} className={liveTurns.has(id)?'px-bend-pulse':undefined}
+          style={liveTurns.has(id)?{animationDelay:projectileMeetingMs(.5)-590+'ms'}:undefined}>
+         <BendMark at={flightPoint(t.via)} carried={t.carried} relayId={t.relayId}
+           occupied={!!t.relayId||describedUnits.some(u=>same(u,t.via))} scale={Math.min(2.2,Math.max(1.45,screenScale))}/>
+        </g>)}
         <g className="px-bars" aria-hidden="true" pointerEvents="none">{visibleUnits.map(unit=>{
           const at=top(unit,state),old=previousState?.units.find(entry=>entry.id===unit.id&&alive(entry)),before=old&&previousState?top(old,previousState):at,shown=beforeResults&&old?old:unit;
           const side=relation(unit),team=SIDES[side],slot=places.get(unit.id)!;
           const isFocus=unit.id===(studying?planning?.focus:selected)&&!viewingExchange;
           const dense=slot.compact;
-          const lit=viewingExchange?(reviewing||traceSelection)&&trace?.focus===unit.id:highlight?highlight===side:pointed===unit.id||!!planning?.contact?.people.includes(unit.id);
+          const lit=viewingExchange?(reviewing||traceSelection)&&trace?.focus===unit.id:highlight?highlight===side:pointed===unit.id||!!planning?.contact&&planning.actors.some(a=>a.id===unit.id);
           const showSpell=frameEncounter&&zoom&&activeResolution&&phase==='cast'&&events.find(e=>e.kind==='cast'&&e.unitId===unit.id);
           const badgeOffset=dense?0:-19;
           const move=events.find(event=>event.kind==='move'&&event.unitId===unit.id),push=events.find(event=>event.kind==='push'&&event.unitId===unit.id),mid=move?.to?top(move.to,state):push?.from?top(push.from,state):at;
@@ -1234,7 +1274,7 @@ export default function PixelBattlefieldV16({afterFields,onReadMode,decisionStep
           const note=groundNote(cell,towerMix);
           // Normal movement already has the route, AP strip and fixed terrain
           // readout. Reserve floating help for actual risks and new effects.
-          const simpleTarget=!!decisionStep&&isLegal&&!(kind==='move'&&planning?.crowdedTiles.has(key(cell)))&&!inspecting&&!occupant&&!cell.ttl&&!cell.well&&!teamField&&!movementRisk?.reason&&!movementRisk?.contestedReason&&!endgameCellDescription(shownEndgame,cell);
+          const simpleTarget=!bend?.picking&&!!decisionStep&&isLegal&&!(kind==='move'&&planning?.crowdedTiles.has(key(cell)))&&!inspecting&&!occupant&&!cell.ttl&&!cell.well&&!teamField&&!movementRisk?.reason&&!movementRisk?.contestedReason&&!endgameCellDescription(shownEndgame,cell);
           const tip=frameEncounter?[
             !simpleTarget&&tileAction(cell),
             occupant&&ownerName(occupant)+' · '+unitName(occupant)+' · '+occupant.hp+'/'+occupant.maxHp+' health · '+occupant.flux+' Flux',
@@ -1247,8 +1287,8 @@ export default function PixelBattlefieldV16({afterFields,onReadMode,decisionStep
             movementRisk?.reason?movementText(movementRisk.reason,cell):movementRisk?.contestedReason?movementText(movementRisk.contestedReason,cell):'',
             endgameCellDescription(shownEndgame,cell)
           ].filter(Boolean).join('\n'):undefined;
-          const label=`${formatTile(cell)}. ${kind==='move'&&planning?.crowdedTiles.has(key(cell))?'Crowded. Spells cost 2 health. ':''}${BIOME_NAMES[cell.biome]}. ${frameEncounter&&(cell.ttl||isCellSolid(cell))?note.rule:biomeRule(cell)}.${endgameCellDescription(shownEndgame,cell)?' '+endgameCellDescription(shownEndgame,cell):''}${surfaceTraits(cell).map(trait=>` ${trait.name}: ${trait.description}`).join('')}${hasField(cell)?` Field: ${fieldName(cell)}${cell.ttl?`, ${cell.ttl} round${cell.ttl===1?'':'s'}`:''}.`:''}${towerMix&&cell.ttl&&fieldHint(note.id)?' '+fieldHint(note.id):''}${cell.well?` Flux spring: +${wellValue(cell)} Flux if occupied after the exchange, up to the character's maximum.`:''}${cell.barrier?` Barrier ${cell.barrier}. Blocks movement and sight.`:''}${occupant?` ${unitName(occupant)}, ${unitLabel(occupant)}, ${occupant.hp} of ${occupant.maxHp} health, ${occupant.flux} Flux.${cellStatuses?' '+cellStatuses+'.':''}`:''}${isLegal?` Available ${kind} target.`:''}${movementRisk?.reason?` ${movementText(movementRisk.reason,cell)}`:movementRisk?.contestedReason?` ${movementText(movementRisk.contestedReason,cell)}`:''}${guide?.cue&&same(cell,guide.cue.at)?' '+guide.cue.label+'. '+guide.cue.why+'.':''} ${teamField?`${intentSource(teamField)}: ${teamField.name}. ${teamField.rule}.`:''}${predicted?` Planned field: ${predicted.name}. ${predictedTime(predicted.rounds)} ${predicted.shortRule}. Rival orders may change it.`:''}`;
-          return <g key={key(cell)} ref={node=>{if(node)refs.current.set(key(cell),node);else refs.current.delete(key(cell))}} role="button" data-hex={key(cell)} data-pick={isLegal?kind:undefined} data-tile={formatTile(cell)} tabIndex={focused===key(cell)?0:-1} aria-label={label} data-tip={viewingExchange||tip===''?undefined:tip??label} data-effect={note.rounds?note.id:undefined} aria-disabled={viewingExchange||(!canInteract&&!inspecting)} className="px-cell-hit" onKeyDown={event=>onKey(event,cell)} onFocus={event=>{setFocused(key(cell));setRangeFocus(event.currentTarget.matches(':focus-visible')&&occupant&&occupant.owner!==player?occupant.id:null);previewCell(cell)}} onBlur={()=>{setRangeFocus(null);previewCell(null)}} onPointerEnter={event=>{if(event.pointerType==='mouse'&&!drag.current?.moved)previewCell(cell)}} onClick={()=>choose(cell)}><polygon points={face.floor} fill="transparent"/><polygon className="px-focus-ring" pointerEvents="none" points={face.ring} fill="none"/></g>;
+          const label=`${formatTile(cell)}. ${kind==='move'&&planning?.crowdedTiles.has(key(cell))?'Crowded. Spells cost 2 health. ':''}${BIOME_NAMES[cell.biome]}. ${frameEncounter&&(cell.ttl||isCellSolid(cell))?note.rule:biomeRule(cell)}.${endgameCellDescription(shownEndgame,cell)?' '+endgameCellDescription(shownEndgame,cell):''}${surfaceTraits(cell).map(trait=>` ${trait.name}: ${trait.description}`).join('')}${hasField(cell)?` Field: ${fieldName(cell)}${cell.ttl?`, ${cell.ttl} round${cell.ttl===1?'':'s'}`:''}.`:''}${towerMix&&cell.ttl&&fieldHint(note.id)?' '+fieldHint(note.id):''}${cell.well?` Flux spring: +${wellValue(cell)} Flux if occupied after the exchange, up to the character's maximum.`:''}${cell.barrier?` Barrier ${cell.barrier}. Blocks movement and sight.`:''}${occupant?` ${unitName(occupant)}, ${unitLabel(occupant)}, ${occupant.hp} of ${occupant.maxHp} health, ${occupant.flux} Flux.${cellStatuses?' '+cellStatuses+'.':''}`:''}${isLegal?` Available ${bend?.picking?'bend':kind} target.`:''}${movementRisk?.reason?` ${movementText(movementRisk.reason,cell)}`:movementRisk?.contestedReason?` ${movementText(movementRisk.contestedReason,cell)}`:''}${guide?.cue&&same(cell,guide.cue.at)?' '+guide.cue.label+'. '+guide.cue.why+'.':''} ${teamField?`${intentSource(teamField)}: ${teamField.name}. ${teamField.rule}.`:''}${predicted?` Planned field: ${predicted.name}. ${predictedTime(predicted.rounds)} ${predicted.shortRule}. Rival orders may change it.`:''}`;
+          return <g key={key(cell)} ref={node=>{if(node)refs.current.set(key(cell),node);else refs.current.delete(key(cell))}} role="button" data-hex={key(cell)} data-pick={isLegal?kind:undefined} data-bend-pick={isLegal&&bend?.picking||undefined} data-tile={formatTile(cell)} tabIndex={focused===key(cell)?0:-1} aria-label={label} data-tip={viewingExchange||tip===''?undefined:tip??label} data-effect={note.rounds?note.id:undefined} aria-disabled={viewingExchange||(!canInteract&&!inspecting)} className="px-cell-hit" onKeyDown={event=>onKey(event,cell)} onFocus={event=>{setFocused(key(cell));setRangeFocus(event.currentTarget.matches(':focus-visible')&&occupant&&occupant.owner!==player?occupant.id:null);previewCell(cell)}} onBlur={()=>{setRangeFocus(null);previewCell(null)}} onPointerEnter={event=>{if(event.pointerType==='mouse'&&!drag.current?.moved)previewCell(cell)}} onClick={()=>choose(cell)}><polygon points={face.floor} fill="transparent"/><polygon className="px-focus-ring" pointerEvents="none" points={face.ring} fill="none"/></g>;
         })}</g>
         {frameEncounter&&!viewingExchange&&<g className="hx-body-targets" aria-hidden="true">
           {visibleUnits.map(unit=>{

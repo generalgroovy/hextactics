@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {randomBytes} from 'node:crypto';
 import {setDefaultResultOrder} from 'node:dns';
 import {towerHeroStart,towerRewardChoices,towerRoomChoices,towerReplaceableActors} from '../lib/tower-v23.ts';
-import {chooseAIPlan} from '../lib/tactics-v22.ts';
+import {chooseAIPlan,battleSpell,bendPoints,bendSource,bendTargets,availableUnitSpellIds} from '../lib/tactics-v22.ts';
 import {openCastingLane} from '../lib/tower-alternative.ts';
 import {crowdRecoil} from '../lib/tower-company.ts';
 import {projectPlan,focusPlan} from '../lib/plan-trace.ts';
@@ -55,6 +55,48 @@ async function run(){
   return http(seat,{body:{action,stepId,runId,requestId:crypto.randomUUID(),...fields},status});
  }
  const everyone=fn=>Promise.all(slots.map(seat=>fn(seat)));
+ async function checkRelay(){
+  const b=rooms[0].session.battle;
+  assert.equal(rooms[0].session.run.drafts,1);
+  const seat=u=>b.tower.controllers[u.id];
+  const party=b.units.filter(u=>!u.owner&&u.hp>0);
+  for(const a of party)for(const spellId of availableUnitSpellIds(b,a.id)){
+   const spell=battleSpell(b,a.id,spellId);
+   for(const via of bendPoints(b,a.id,undefined,spellId)){
+    const buddy=party.find(u=>seat(u)!==seat(a)&&via.q===u.q&&via.r===u.r);
+    if(!buddy)continue;
+    const guard={unitId:buddy.id,guard:true};
+    const source=bendSource(b,a.id,via,[guard]);
+    if(!source.carried||spell.element===source.carried)continue;
+    const cast=bendTargets(b,a.id,undefined,spellId,via)[0];
+    const shot={unitId:a.id,spellId,via,cast};
+    const send=(s,...orders)=>act(s,'draft',{plan:{orders}});
+    const read=async(active)=>{
+     await everyone(http);
+     for(const r of rooms){
+      const state=r.session.battle;
+      const orders=[...r.session.plan.orders,...r.sharedBattle.teammatePlan.orders];
+      assert.deepEqual(orders.find(o=>o.unitId===a.id)?.via,via);
+      const view=projectPlan(state,{orders,owned:[a.id]});
+      const event=view.after.lastResolution.find(e=>e.kind==='cast'&&e.unitId===a.id);
+      assert.ok(event?.via);
+      assert.equal(event.relayId,active?buddy.id:undefined);
+      if(active)assert.equal(event.carried,source.carried);
+      assert.deepEqual(state.units.map(u=>u.stamina),b.units.map(u=>u.stamina));
+     }
+    };
+    await send(seat(buddy),guard);await http(seat(a));
+    await send(seat(a),shot);await read(true);
+    await send(seat(buddy));await read(false);
+    await send(seat(buddy),guard);await read(true);
+    await send(seat(a));await http(seat(buddy));
+    await send(seat(buddy));await everyone(http);
+    console.log(size+' seats saw Bend and Guard, withdrawal and return. No AP spent.');
+    return;
+   }
+  }
+  assert.fail('No two-seat relay available in this fixture.');
+ }
  for(const seat of slots){
   const room=await http(seat,{entry:true,body:{
    ...(seat?{action:'join',code}:{action:'create',capacity:slots.length,seed:full?'FIRE':'TOWER8'}),
@@ -144,6 +186,7 @@ async function run(){
     }
     console.log('Independent fights, spectating and floor lock passed.');
    }else if(rooms[0].session.battle){
+    if(floor===4&&process.env.HEX_BEND==='1')await checkRelay();
     if(split&&floor===4){
      const read=rooms[0].battleScouts[0];
      assert.ok(publicGuard(rooms[0].session.battle));

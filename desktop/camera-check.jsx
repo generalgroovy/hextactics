@@ -118,6 +118,10 @@ async function tryChoices(){
  const select=await waitFor('.hx-slot select');
  const info=()=>get('.prize-cast .tp23-spell-stats')?.textContent;
  expect(info().includes('2 Flux · reach 5'),'wrong base prize');
+ const quick=get('.prize-equip');
+ expect(quick&&quick.getClientRects().length,'missing suggested equip');
+ quick.click();
+ expect(saved[0]==='hero'&&saved[1]==='cleansing_tide','quick equip swapped the wrong job');
  select.value='4';select.dispatchEvent(new Event('change',{bubbles:true}));await pause(250);
  expect(get('.prize-cast').dataset.caster==='extra'&&info().includes('3 Flux · reach 4')&&get('.prize-change'),'wrong swapped caster');
  await frame('prize');
@@ -318,6 +322,59 @@ async function checkDiscovery(){
  }
 }
 
+async function checkBend(){
+ const battle=createTowerBattle({id:'Bend',mapId:'RING',fixed:true,variation:1,formation:1,stage:7,mode:'coop',
+  allies:[towerChampion('oh_tipi','a'),towerChampion('steezo','b')],enemies:[towerChampion('s_wayne','c')],
+  learnedSpells:[],controllers:{a:0,b:1}});
+ Object.assign(battle.units[0],{q:-3,r:0});
+ Object.assign(battle.units[1],{q:-1,r:1});
+ Object.assign(battle.units[2],{q:2,r:0});
+ let draft={orders:[]},guard=true,writes=0;
+ const draw=()=>root.render(<><TowerBattle key="bend" battle={battle} plan={draft} title="Floor 7"
+  controlledActorIds={['a']} onLockPlan={noop} teammatePlan={{orders:guard?[{unitId:'b',guard:true}]:[]}}
+  onChange={(_,orders)=>{draft=orders;writes++;draw()}} onExit={noop} onFinish={noop}/><Hints/></>);
+ const event=async (q,kind='click')=>{
+  const el=await waitFor(q);
+  el.dispatchEvent(new PointerEvent(kind,{bubbles:true,pointerType:'mouse',button:0}));await pause(280);
+ };
+ const key=async (key,options={})=>{window.dispatchEvent(new KeyboardEvent('keydown',{key,...options}));await pause(280)};
+ draw();await waitFor('[data-hex="-1,1"]');await pause(530);
+ await event('.bc41-spells button');
+ const button=get('.hx-bend');
+ expect(button&&button.getClientRects().length&&button.scrollWidth<=button.clientWidth+1,'Bend missing or clipped');
+ await event('.hx-bend');
+ const via='[data-hex="-1,1"]',end='[data-hex="2,0"]';
+ expect(get(via).dataset.pick==='cast'&&!writes,'ally cannot lend or early submit');
+ await event(via,'pointerover');
+ expect(get('[data-bend-source]')?.textContent.includes('Steam'),'no live Steam preview');
+ await frame('bend-pick');
+ await event(via);
+ expect(!writes&&get(end).dataset.pick==='cast','no second leg');
+ await key('Escape');
+ expect(get(via).dataset.pick==='cast'&&!writes,'Escape skipped corner');
+ await key('Escape');
+ expect(get('.hx-bend')?.getAttribute('aria-pressed')==='false'&&!writes,'Escape kept Bend');
+ await key('b');
+ await event(via);
+ guard=false;draw();await pause(300);
+ expect(!get('[data-bend-source]')&&!writes,'withdrawn Guard still lent Fire');
+ guard=true;draw();await pause(300);
+ expect(get('[data-bend-source]')?.textContent.includes('Steam')&&!writes,'Guard failed to return');
+ await event(end,'pointerover');
+ await frame('bend-aim');
+ await event(end);
+ expect(writes===1&&draft.orders[0]?.via?.q===-1&&draft.orders[0].cast.q===2,'wrong bent order');
+ expect(get('.hx-edit-shot')?.textContent.includes('via'),'turn missing from review');
+ await frame('bend-review');
+ await key('z',{ctrlKey:true});
+ expect(!draft.orders.length,'undo lost pre-Bend plan');
+ await key('z',{ctrlKey:true,shiftKey:true});
+ expect(draft.orders[0]?.via?.r===1,'redo lost corner');
+ await event('.hx-edit-shot');
+ await event('.bc41-actions button:nth-child(2)');
+ expect(draft.orders[0]?.guard&&!draft.orders[0].via,'Guard inherited the shot');
+ record('Bend, teammate Guard withdrawal, Steam, Esc, hotkey, one write, undo, redo and edit');
+}
 async function checkHunter(){
  // Exercise the real picker, lazy portrait, cast preview and saved start.
  root.render(<><TowerGame/><Hints/></>);
@@ -340,6 +397,7 @@ async function checkHunter(){
 async function run(){
  await checkHunter();
  await checkDiscovery();
+ await checkBend();
  await checkLead();
  await checkRidge();
  await tryChoices();

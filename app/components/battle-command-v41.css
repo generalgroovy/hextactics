@@ -33,6 +33,13 @@
 .bc41-affinities{display:flex;align-items:center;justify-content:flex-end;gap:9px;margin-top:-3px;min-height:18px}
 .bc41-affinities>span{display:inline-flex;align-items:center;gap:2px;font-size:11px;line-height:1}
 .bc41-battle .bc41-actions{display:grid;grid-template-columns:1fr 1fr;gap:5px}
+#battle .bc41-command .bc41-actions[data-bend]{grid-template-columns:repeat(3,minmax(0,1fr))!important}
+#battle .bc41-command .bc41-actions[data-bend]>button{flex-direction:column;flex-wrap:nowrap;min-width:0;gap:2px;padding:3px 1px}
+#battle .bc41-actions .hx-bend b::before{content:'';display:inline-block;width:10px;height:10px;margin-right:5px;background:#ffda80;clip-path:polygon(0 100%,0 30%,60% 30%,60% 0,100% 42%,60% 80%,60% 53%,22% 53%,22% 100%)}
+#battle .hx-bend-example{color:#ffe09b}
+#battle .hx-bend-example:focus-visible{outline:2px solid currentColor;outline-offset:2px}
+#battle .bc41-preview:empty{display:none!important}
+#battle .bc41-command:has(.hx-bend) .bc41-preview{padding-block:5px}
 .bc41-battle .bc41-actions button{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:3px 7px;min-height:42px;padding:5px 7px;border:1px solid #aeb69d;border-radius:5px;background:#f6efd9;color:#334a40}
 .bc41-actions b{font-size:13px}.bc41-actions small{font-size:10px}
 .bc41-battle .bc41-actions button[aria-pressed="true"]{color:#073e3c;background:#cce5d9;border-color:#257c72;box-shadow:inset 0 -2px #257c72}

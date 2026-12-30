@@ -45,18 +45,36 @@ export function TravelMarks({route,locked=false}:{route:XY[];locked?:boolean}){
  </g>;
 }
 
+/** The diamond is the second point of the route, never an impact reticle.
+ * Offset it beside occupied hexes so a Guard's face stays readable. */
+export function BendMark({at,carried,relayId,occupied,scale=2}:{
+ at:XY;carried?:string;relayId?:string;occupied?:boolean;scale?:number;
+}){
+ const shift=occupied?72:0;
+ return <g transform={`translate(${at.x} ${at.y})`} pointerEvents="none" aria-hidden="true"
+   data-bend-at={at.x+','+at.y} data-carried={carried} data-relay={relayId}>
+  {occupied&&<path d="M37 0H67" stroke="#fff4b7" fill="none" strokeWidth="4" strokeDasharray="5 4"/>}
+  <g transform={`translate(${shift} 0) scale(${scale})`} style={accentStyle(carried??'light')}>
+   <path d="M0 -13 13 0 0 13 -13 0Z" fill="#112431" stroke="#112431" strokeWidth="3"/>
+   <path d="M0 -13 13 0 0 13 -13 0Z" fill="none" stroke={carried?'var(--gem)':'#fff4b7'} strokeWidth="1.7"/>
+   {carried?<ElementFleck element={carried}/>:<path d="M-5 5V-2H5M1-6 5-2 1 2" stroke="#fff4b7" strokeWidth="2.4" fill="none"/>}
+  </g>
+ </g>;
+}
+
 export function ShotLine({route,element,locked}:{route:FlightRoute;element:string;locked:boolean}){
  const length=route.length;
  if(length<40)return null;
- const flight=route.path(Math.min(54/length,.22)),middle=route.at(.5);
- return <g aria-hidden="true" pointerEvents="none" className="fs-flight" fill="none" style={accentStyle(element)} data-planned={locked}>
+ const gap=Math.min(54/length,.22);
+ const flight=route.path(route.turn?Math.min(gap,(1-route.turn.at)/2):gap),middle=route.at((route.turn?.at??1)/2);
+ return <g aria-hidden="true" pointerEvents="none" className="fs-flight" fill="none" strokeLinejoin="round" style={accentStyle(element)} data-planned={locked}>
   <path d={flight} stroke="var(--umber)" strokeWidth="10" opacity=".8"/>
   <path d={flight} stroke="var(--gem)" strokeWidth="6"/>
   <path className="fs-sight" d={flight} stroke="var(--spark)" strokeWidth="3.5" strokeDasharray="11 17"/>
-  <g transform={`translate(${middle.x} ${middle.y}) scale(2.1)`}>
+  {(!route.turn||Math.hypot(middle.x-route.turn.x,middle.y-route.turn.y)>58)&&<g transform={`translate(${middle.x} ${middle.y}) scale(2.1)`}>
    <path d="M-9-5L0-10 9-5V5L0 10 -9 5Z" fill="#141d22" stroke="var(--spark)"/>
    <ElementFleck element={element}/>
-  </g>
+  </g>}
  </g>;
 }
 

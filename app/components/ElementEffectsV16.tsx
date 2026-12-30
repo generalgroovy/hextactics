@@ -36,20 +36,32 @@ function EffectFrames({frames,phase='projectile',staticFrame=1,paused=false}:{fr
 }
 
 /** A travelling cel and a short trail share the resolver's unmodified clock. */
-export function ElementProjectile({from,to,route,element,shape='hex',branch,delayMs=PHASE_MS.cast,flightFraction=1,readabilityScale=1}:{from:ScreenPoint;to:ScreenPoint;route?:FlightRoute;element:Element;shape?:string;branch?:string;delayMs?:number;flightFraction?:number;readabilityScale?:1|2}){
-  if(from.x===to.x&&from.y===to.y)return null;
+export function ElementProjectile({from,to,route,element,carried,shape='hex',branch,delayMs=PHASE_MS.cast,flightFraction=1,readabilityScale=1}:{from:ScreenPoint;to:ScreenPoint;route?:FlightRoute;element:Element;carried?:Element;shape?:string;branch?:string;delayMs?:number;flightFraction?:number;readabilityScale?:1|2}){
+  if(from.x===to.x&&from.y===to.y&&!route?.turn)return null;
   const path=route?.path()??`M${from.x} ${from.y}L${to.x} ${to.y}`;
   const material=spellPresentation({element,branch}).kind;
   const duration=PROJECTILE_TRAVEL_MS*Math.max(0,Math.min(1,flightFraction));
   const timing={animationTimingFunction:route?.pace,'--px-flight-delay':`${delayMs+PROJECTILE_ANTICIPATION_MS}ms`,'--px-flight-duration':`${duration}ms`} as CSSProperties;
-  const style={...timing,offsetPath:`path("${path}")`,offsetRotate:'0deg',offsetAnchor:'0px 0px'} as CSSProperties;
+  const style={...timing,offsetPath:`path("${path}")`,offsetRotate:route?.turn?'auto':'0deg',offsetAnchor:'0px 0px'} as CSSProperties;
   const color=ELEMENT_PALETTES[element].light;
-  const wake=projectileWake(from,to,material);
+  // The head follows the tangent through a bank. Author the wake pointing
+  // forwards in local space so it turns with the sprite on both legs.
+  const wake=route?.turn?projectileWake({x:0,y:0},{x:route.length,y:0},material):projectileWake(from,to,material);
+  const pickup=delayMs+PROJECTILE_ANTICIPATION_MS+PROJECTILE_TRAVEL_MS/2;
   return <g className={`px-v9-projectile px-v16-projectile px-v9-projectile-${material}`} data-projectile-material={material} data-projectile-shape={shape} data-projectile-launch={delayMs+PROJECTILE_ANTICIPATION_MS} data-projectile-arrival={delayMs+PROJECTILE_ANTICIPATION_MS+duration} data-projectile-fraction={flightFraction} data-element-family={element} data-projectile-scale={readabilityScale} style={materialStyle(element)} pointerEvents="none" aria-hidden="true">
     <path className="px-v16-flight-route" d={path} fill="none" stroke={color} strokeWidth="1.5" strokeDasharray="3 7"/>
     <path className="px-v9-flight-trail px-v16-flight-shadow" d={path} pathLength={100} fill="none" stroke="var(--fx-shadow)" strokeWidth="7" style={timing}/>
     <path className="px-v9-flight-trail" d={path} pathLength={100} fill="none" stroke={color} strokeWidth={material==='lightning'?4:3} style={timing}/>
-    <g className="px-v9-flight-head" style={style}><g className={`px-v16-projectile-body is-${material}`} transform={readabilityScale===2?'scale(2)':undefined}><g className="px22-flight-wake" data-flight-profile={wake[0]?.shape??material} shapeRendering="crispEdges">{wake.map((mark,index)=><g key={index} transform={`translate(${mark.x} ${mark.y})`} className={`px22-wake-mark px22-wake-${index}`}><WakePixel mark={mark}/></g>)}</g><SpellStrip material={material} bearing={Math.atan2(to.y-from.y,to.x-from.x)*180/Math.PI}/><EffectFrames frames={ELEMENT_EFFECT_FRAMES[material].projectile}/></g></g>
+    <g className="px-v9-flight-head" style={style}><g className={`px-v16-projectile-body is-${material}`} transform={readabilityScale===2?'scale(2)':undefined}>
+      <g className="px22-flight-wake" data-flight-profile={wake[0]?.shape??material} shapeRendering="crispEdges">{wake.map((mark,index)=><g key={index} transform={`translate(${mark.x} ${mark.y})`} className={`px22-wake-mark px22-wake-${index}`}><WakePixel mark={mark}/></g>)}</g>
+      <SpellStrip material={material} bearing={route?.turn?0:Math.atan2(to.y-from.y,to.x-from.x)*180/Math.PI}/>
+      <EffectFrames frames={ELEMENT_EFFECT_FRAMES[material].projectile}/>
+      {route?.turn&&carried&&<g className="px-bend-carry" data-pickup={carried} data-pickup-at={pickup}
+        style={{...materialStyle(carried),animationDelay:pickup+'ms'}} shapeRendering="crispEdges">
+       <path d="M-32-14H-9V-19H10V-13H-7V-8H-32ZM-32 14H-9V19H10V13H-7V8H-32Z" fill="var(--fx-light)" stroke="var(--fx-shadow)" strokeWidth="2"/>
+       <path d="M-21 -12h8v3h-8ZM-21 12h8v-3h-8Z" fill="var(--fx-spark)"/>
+      </g>}
+    </g></g>
   </g>;
 }
 

@@ -69,7 +69,7 @@ export default function TowerRoomPreviewV43({room,run,clues,doubleScout,regroup,
   return baseline||facts.length?[{enemy,index,identity,facts}]:[];
  });
  const ground=reports.find(report=>report.kind==='environment');
- const layout=ground&&room.floor>2&&room.enemies.length?towerEncounter({mapId:room.mapId,environment:room.environment,variation:run.variation}):undefined;
+ const layout=ground&&room.floor>2&&room.enemies.length?towerEncounter({mapId:room.mapId,environment:room.environment,variation:run.variation,routes:run.drafts&&run.encounters&&run.formation&&room.floor>=5?1:undefined}):undefined;
  const baselineClues=!confirmed?[]:intel.clues.filter(clue=>clue.label!=='Spotted'&&!(event&&clue.label==='Cost'));
  const land=known&&provinceId(room.mapId)!==undefined?provinceForMap(room.mapId):undefined;
  const routes=cooperative&&run.variation===1&&room.floor>1;
