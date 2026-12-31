@@ -10,7 +10,7 @@ import {weaponTip,weapons,keepsake,wielder} from '../../lib/forge/weapons';
 import {doors,cache} from '../../lib/forge/world';
 import {forms,runes} from '../../lib/forge/forms';
 import {reunionGift,entryHealth,foughtApart} from '../../lib/forge/journey';
-import {canLock,crossing,rendezvous,suggestions,packedTogether,splitBonus,routeOutlook} from '../../lib/forge/crossing';
+import {canLock,crossing,rendezvous,suggestions,splitOptions,packedTogether,splitBonus,routeOutlook} from '../../lib/forge/crossing';
 import type {Door} from '../../lib/forge/model';
 import {StarChoice,ProfileBook} from './Traditions';
 import {SignIcon} from './SignIcon';
@@ -80,6 +80,7 @@ export function Trail({session}:{session:Session}){
  const combatKnown=r.floor===9||(r.scouts[choice]??[]).some(i=>i>0)&&now.find(d=>d.lane===choice)?.kind!=='camp';
  const availableClues=now.reduce((n,d)=>n+(me.paths.includes(d.lane)?scoutSteps(r,d):0),0);
  const layout=useMemo(()=>r.trail?suggestions(r):undefined,[r]);
+ const routes=useMemo(()=>splitOptions(r),[r]);
  const advised=layout?.[seat];
  const counts=now.map(d=>layout?.filter(l=>l===d.lane).length??0);
  const routePlan=now.filter(d=>counts[d.lane]).map(d=>laneName[d.lane]+' '+counts[d.lane]).join(' · ');
@@ -156,7 +157,12 @@ export function Trail({session}:{session:Session}){
     {layout&&<small className="x-split" tabIndex={0} data-tip="Uses scouted rivals and your choices. A lone player brings their recruit, so sturdy pairs can take a path alone.">{'Suggested · '+routePlan}</small>}
     <p role="status">{choice>=0&&!open.includes(choice)&&!me.locked?'Choose '+open.map(l=>laneName[l]).join(' or ')+' so the team can cross.':hint}</p>
    </div>:friends?<div className="x-route-goal">
-    {layout&&r.floor<9&&<small className="x-split" tabIndex={0} data-tip={together?'Join a friend from the other path to borrow an element.':relay?'All chosen fights must be won. Defeat a rival to shield and heal a friend on another path.':'Optional split. Clear both fights to recover max HP on reunion.'}>{together?'Regroup · '+laneName[advised!]:(wide?'Risky · ':'Suggested · ')+routePlan}</small>}<p role="status">{freeHint}</p>
+    {routes&&<div className="x-path-vote" role="group" aria-label="Suggest a split to the party">
+     {([2,3] as const).map(n=><button key={n} data-spread={n} aria-pressed={wide===(n===3)} disabled={me.locked||session.busy}
+      data-tip={(n===2?'Larger teams. Win both fights and reunite for full HP.':'Smaller teams. Win all three for another weapon chance and two revealed plans next floor.')+' This changes advice for everyone. Each player still picks their own path.'}
+      onClick={()=>{if(wide!==(n===3))session.send({op:'propose',paths:n})}}>{n===2?'2 fights':'3 · risky'}</button>)}
+    </div>}
+    {layout&&r.floor<9&&<small className="x-split" tabIndex={0} data-tip={together?'Join a friend from the other path to borrow an element.':relay?'All chosen fights must be won. Defeat a rival to shield and heal a friend on another path.':'Optional split. Clear both fights to recover max HP on reunion.'}>{together?'Regroup · '+laneName[advised!]:(routes?'':wide?'Risky · ':'Suggested · ')+routePlan}</small>}<p role="status">{routes&&r.proposal&&!warning&&!preview&&!twoFights&&<b>{r.seats[r.proposal.seat].name} · </b>}{freeHint}</p>
    </div>:r.floor===8?<p>Scout a side path for camp.</p>:null}
    <div className="x-doors">{now.map(d=>{
     const allowed=me.paths.includes(d.lane),scouts=r.scouts[d.lane]??[],group=active.filter(s=>s.lane===d.lane);
@@ -212,12 +218,12 @@ export function Payout({session,watch}:{session:Session;watch:(seat:number)=>voi
  const p=picks.find(i=>i.id===swap);
  const pending=liveSeats(r).filter(m=>!m.claimed);
  const own=frontOf(r,seat);
- const rescue=own&&rescueTarget(r,own);
+ const rescue=useMemo(()=>own&&rescueTarget(r,own),[r,own]);
  const equipped=s.hands?.[s.hero];
  const borrowed=loans(s.hero,s.kit,equipped,!!s.sign);
  const helpline=!saved&&own&&!own.sent&&r.fronts.some(f=>f.game&&!f.game.winner)?<div className="x-line x-rescue">
    {r.fronts.filter(f=>f.game&&!f.game.winner).map(f=><button key={f.door.id} onClick={()=>watch(f.seats[0])} data-tip="Watch this fight to pick anyone. Each cleared room can send one shield.">Watch {laneName[f.door.lane]}</button>)}
-   {rescue&&<button className="x-primary" disabled={session.busy} data-tip={'Block up to 2 damage this turn for '+rescue.u.name+'. Once per cleared room.'+(healingAid(r)?' Also heal 2 HP.':'')} onClick={()=>session.send({op:'aid',round:rescue.f.game!.round,door:rescue.f.door.id,target:rescue.u.id})}>{healingAid(r)?'Shield + heal ':'Shield '}{rescue.u.name} · {rescue.u.hp} HP</button>}
+   {rescue&&<button className="x-primary" disabled={session.busy} data-tip={'Block 2 damage this turn.'+(healingAid(r)?' Heal 2 HP.':'')+(rescue.saved?' Forecast with aid · '+rescue.saved+' HP. Hidden orders may change this.':'')+' Once per path.'} onClick={()=>session.send({op:'aid',round:rescue.f.game!.round,door:rescue.f.door.id,target:rescue.u.id})}>{rescue.saved?'Save ':healingAid(r)?'Shield + heal ':'Shield '}{rescue.u.name} · {rescue.u.hp} HP</button>}
   </div>:null;
  if(!saved&&s.claimed)return <section className="x-centre"><div className="x-sheet"><Face id={s.hero} size={108}/><h2>{s.claimed}</h2><p>Waiting for {pending.map(m=>m.name).join(', ')}</p><Banners members={pending}/>{helpline}</div></section>;
  return <div className="x-centre"><div className="x-sheet x-prizes">

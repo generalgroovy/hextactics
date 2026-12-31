@@ -4,6 +4,12 @@
 
 HEX Tactics is a simultaneous-turn game about predicting where people and spells will meet. An order describes an **intention**. A preview is the consequence of the information currently available. A replay explains what actually happened. Keep those three things separate when extending the game.
 
+## Expedition v101
+
+- Follow a draft from [Arena](app/forge/Arena.tsx) through [preview](lib/forge/planning.ts) and [replan](lib/forge/replan.ts). The second forecast changes only the local view. Run [the correction tests](tests/forge-replan.test.ts) to check the submitted AP budget, fog of war, and the two-hit cap.
+- Compare [advice](lib/forge/crossing.ts) with the authoritative `propose`, `pick`, and `lock` commands in [run.ts](lib/forge/run.ts). A proposal changes shared advice. A pick changes one seat. The final lock launches all groups and expires the proposal.
+- Reproduce the [matched tower runs](docs/expedition-v101.md) before tuning routes. For an exercise, withhold a lethal attack from a room's reports and verify that rescue advice has no access to the hidden order.
+
 ## Expedition v100
 
 - [Free climb](docs/expedition-v100.md) has optional advice, with a higher-risk three-way route for 7–8. Start at `freePlan` in [crossing.ts](lib/forge/crossing.ts). Use only revealed opponents. Verify earlier saves and independent locked choices in [the Free climb tests](tests/forge-free-climb.test.ts).

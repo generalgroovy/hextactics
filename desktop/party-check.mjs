@@ -80,6 +80,7 @@ const server=createServer(async(req,res)=>{
      assert(seats.every(s=>s.version===final.version&&s.floor===9&&s.phase==='won'&&s.picks===8&&s.shared&&s.boards&&s.seen.length===9),'Incomplete climb');
      assert(seats[7].rejoined&&overlap>1);
      if(route==='relay'){
+      if(seed==='FIRE')assert(seats.every(s=>s.proposed.includes(5)),'Guest suggestion did not reach every profile');
       assert(seats.every(s=>s.regroups===3&&s.otherRooms>0),'Missing regroup or split');
       assert(seats.some(s=>s.early>0)&&seats.some(s=>s.aid>0),'No cross-room aid');
      }

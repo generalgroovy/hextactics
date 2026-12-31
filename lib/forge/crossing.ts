@@ -70,7 +70,7 @@ export function routeOutlook(r:Run){
 
 // A voluntary split should pair two known fights. Never send the last
 // traveller to an unseen door, or override anyone who is already ready.
-function freePlan(r:Run,team:Seat[]){
+function freePlan(r:Run,team:Seat[],wide=false){
  if(!r.guided||!r.endurance||r.floor<3||team.length<2)return;
  const plan:number[]=[];
  const canGo=(s:Seat,l:number)=>s.locked?s.lane===l:s.paths.includes(l);
@@ -79,6 +79,7 @@ function freePlan(r:Run,team:Seat[]){
   const meet=[1,0,2].filter(l=>team.every(s=>canGo(s,l)))
    .sort((a,b)=>team.filter(s=>s.lane===b).length-team.filter(s=>s.lane===a).length)[0];
   if(meet!==undefined){
+   if(wide)return;
    for(const s of team)plan[s.seat]=meet;
    return plan;
   }
@@ -93,7 +94,7 @@ function freePlan(r:Run,team:Seat[]){
  const wear=(s:Seat)=>(s.fatigue?.[s.hero]??0)+(s.wounds?.[s.hero]??0);
  // Scouting the last battle opens a higher-risk line for a healthy party.
  // Each pair gets a different path and the elite gets the extra player.
- if(r.relay&&team.length>=7&&fights.length===3&&team.every(s=>heroes[s.hero].hp-wear(s)>=6)){
+ if(wide&&r.relay&&team.length>=7&&fights.length===3&&team.every(s=>heroes[s.hero].hp-wear(s)>=6)){
   const hard=fights.find(d=>d.kind==='elite')!.lane;
   const order=[hard,1,2-hard],slots=[2,team.length-5,2];
   slots[hard]=3;
@@ -110,6 +111,7 @@ function freePlan(r:Run,team:Seat[]){
   }
   if(!slots.some(Boolean))return picks;
  }
+ if(wide)return;
  for(const side of fights.filter(d=>d!==centre).sort((a,b)=>a.enemies.length-b.enemies.length||Number(a.kind==='elite')-Number(b.kind==='elite'))){
   const lanes=[side.lane,1],wings=[[] as Seat[],[] as Seat[]],options=(s:Seat)=>lanes.filter(l=>canGo(s,l)).length;
   if(team.some(s=>!options(s)))continue;
@@ -127,13 +129,27 @@ function freePlan(r:Run,team:Seat[]){
  }
 }
 
+// A scout reveals a choice. Only a player can propose a third fight.
+// Both alternatives must still respect every player's locked route.
+export function splitOptions(r:Run){
+ if(!r.relay||r.phase!=='map'||r.floor<3||r.floor===9||crossing(r))return;
+ const team=r.seats.filter(s=>!s.retired);
+ if(team.length<7||![0,1,2].every(l=>r.scouts[l]?.includes(1)))return;
+ const three=freePlan(r,team,true);
+ const two=three&&freePlan(r,team);
+ if(two&&three)return {2:two,3:three};
+}
+
 // Advisory only. The same planner can run in every browser. It sees map
 // connections, the party's picks and revealed rosters, never a hidden enemy.
 export function suggestions(r:Run):number[]|undefined{
  const leg=crossing(r);
  if(r.phase!=='map')return;
  const members=r.seats.filter(s=>!s.retired);
- if(!leg)return freePlan(r,members);
+ if(!leg){
+  if(r.proposal?.paths===3)return freePlan(r,members,true)??freePlan(r,members);
+  return freePlan(r,members)??(r.relay&&members.length>=7?freePlan(r,members,true):undefined);
+ }
  const rooms=doors(r.seed,r.floor,r.rules);
  const kinds=rooms.map(d=>r.scouts[d.lane]?.includes(1)?d.kind:undefined);
  const need=leg.next?Math.ceil(leg.goal/2):Math.max(1,leg.goal-leg.earned);

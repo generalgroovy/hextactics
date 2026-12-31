@@ -5,7 +5,7 @@ import {choose,consider} from '../lib/forge/ai.ts';
 import {heroes} from '../lib/forge/content.ts';
 import {doors,battle} from '../lib/forge/world.ts';
 import {resolve} from '../lib/forge/engine.ts';
-import {suggestions} from '../lib/forge/crossing.ts';
+import {suggestions,splitOptions} from '../lib/forge/crossing.ts';
 import {departureStrain,entryHealth,travel,trailHealth} from '../lib/forge/journey.ts';
 import {prepareOpening,publicPreview} from '../app/forge/intent-preview.ts';
 import type {Beat} from '../lib/forge/model.ts';
@@ -108,11 +108,17 @@ test('New parties can split proactively. Unknown paths stay hidden and no pair i
   assert.equal(suggestions(s),undefined);
   const west=play(s,1,{op:'scout',lane:0});
   assert.equal(!!suggestions(west),size>=5);
-  const t=play(west,2,{op:'scout',lane:2}),layout=suggestions(t)!;
+  assert.throws(()=>play(west,2,{op:'propose',paths:3}),Invalid);
+  const known=play(west,2,{op:'scout',lane:2});
+  assert.equal(new Set(suggestions(known)).size,2);
+  assert.equal(!!splitOptions(known),size>=7);
+  if(size<7)assert.throws(()=>play(known,2,{op:'propose',paths:3}),Invalid);
+  const t=size>=7?play(known,2,{op:'propose',paths:3}):known,layout=suggestions(t)!;
   assert.ok(layout.includes(1)&&layout.includes(2));
   assert.equal(layout.includes(0),size>=7);
   const room=enter(t,layout);
   assert.equal(room.fronts.length,size>=7?3:2);
+  assert.equal(room.proposal,undefined);
   if(size>=7){
    assert.equal(room.fronts[0].seats.length,3);
    const one=play(t,2,{op:'lock',lane:layout[2]});
@@ -123,6 +129,43 @@ test('New parties can split proactively. Unknown paths stay hidden and no pair i
   assert.ok(room.fronts.every(f=>f.seats.length>=2));
   assert.equal(enter(t,Array(size).fill(1)).fronts.length,1);
  }
+});
+
+test('Any unlocked friend can propose a route without choosing a door or altering a commitment',()=>{
+ let r=setup();
+ for(const lane of [0,1,2])r=play(r,lane,{op:'scout',lane});
+ r=play(r,0,{op:'lock',lane:1});
+ r=play(r,5,{op:'pick',lane:2});
+ const wide=play(r,3,{op:'propose',paths:3});
+ assert.deepEqual(wide.seats,r.seats);
+ assert.deepEqual(wide.proposal,{seat:3,paths:3});
+ assert.equal(suggestions(wide)![0],1);
+ assert.throws(()=>play(wide,0,{op:'propose',paths:2}),Invalid);
+ assert.throws(()=>play(wide,2,{op:'propose',paths:4 as 3}),Invalid);
+ assert.throws(()=>step(wide,2,{op:'propose',paths:2,floor:3}),Invalid);
+ assert.equal(play(wide,3,{op:'leave'}).proposal,undefined);
+ const back=play(wide,1,{op:'propose',paths:2});
+ assert.deepEqual(suggestions(back),suggestions(r));
+ assert.deepEqual(back.seats,r.seats);
+});
+
+test('A visible lethal blow outranks lower HP. A shield must actually prevent it',()=>{
+ const r=enter(setup(),[1,2,1,2,1,2,1,2]);
+ const from=frontOf(r,0)!,f=frontOf(r,1)!,b=f.game!;
+ from.game!.units.find(u=>u.seat<0)!.hp=0;
+ const hurt=b.units.find(u=>u.seat===1)!,victim=b.units.find(u=>u.seat===3)!,enemy=b.units.find(u=>u.seat<0)!;
+ hurt.hp=1; victim.hp=2;
+ Object.assign(enemy,{q:0,r:0}); Object.assign(victim,{q:1,r:0});
+ for(const t of b.tiles){t.height=0;t.ground='grass';delete t.field}
+ f.reports=[];
+ assert.equal(rescueTarget(r,from)?.u.id,hurt.id);
+ f.reports=[{unit:enemy.id,action:'strike',aim:{q:1,r:0}}];
+ const before=structuredClone(r),help=rescueTarget(r,from)!;
+ assert.equal(help.u.id,victim.id);assert.equal(help.projected,0);assert.ok(help.saved>0);
+ assert.deepEqual(r,before);
+ const sent=play(r,0,{op:'aid',round:b.round,door:f.door.id,target:victim.id});
+ const after=resolve(frontOf(sent,1)!.game!,f.reports);
+ assert.equal(after.battle.units.find(u=>u.id===victim.id)!.hp,help.saved);
 });
 
 test('Prewarming a late reunion is read-only, matches launch exactly and never gives out unscouted orders',()=>{

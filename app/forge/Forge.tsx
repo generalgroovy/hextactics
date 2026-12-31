@@ -1,5 +1,5 @@
 'use client';
-import {useEffect,useState} from 'react';
+import {useEffect,useMemo,useState} from 'react';
 import {frontOf,liveSeats,canClaim,rescueTarget,chart,savedReward,type Front} from '../../lib/forge/run';
 import {prepareIslands} from './painting';
 import {Party} from './Party';
@@ -53,7 +53,7 @@ export function Expedition({session,guide}:{session:Session;guide:()=>void}){
  const team=liveSeats(r);
  const multiplayer=!!code&&!end&&!me.retired&&team.length>1;
  const saved=savedReward(r,me);
- const rescue=battle&&room&&own&&!spectate&&!playing?rescueTarget(r,own):undefined;
+ const rescue=useMemo(()=>battle&&room&&own&&!spectate&&!playing?rescueTarget(r,own):undefined,[r,battle,room,own,spectate,playing]);
  return <div className="x-stage">
   {!battle&&<><Vista/><div className="x-dim"/></>}
   <header className="x-top">
@@ -64,8 +64,8 @@ export function Expedition({session,guide}:{session:Session;guide:()=>void}){
    </div>
    {room&&r.fronts.length>1&&<div className="x-line x-watch">
     {rescue&&<button className="x-relief" data-help={rescue.u.id} disabled={session.busy}
-      data-tip={'Protect '+rescue.u.name+' on '+['West','Centre','East'][rescue.f.door.lane]+'. Block 2 and heal 2. Once per path. Watch to pick another ally.'}
-      onClick={()=>session.send({op:'aid',round:rescue.f.game!.round,door:rescue.f.door.id,target:rescue.u.id})}>Shield {['West','Centre','East'][rescue.f.door.lane]} · {rescue.u.hp} HP</button>}
+      data-tip={'Protect '+rescue.u.name+' on '+['West','Centre','East'][rescue.f.door.lane]+'. Block 2 and heal 2.'+(rescue.saved?' Forecast · down → '+rescue.saved+' HP. Hidden orders may change this.':'')+' Once per path. Watch to choose.'}
+      onClick={()=>session.send({op:'aid',round:rescue.f.game!.round,door:rescue.f.door.id,target:rescue.u.id})}>{rescue.saved?'Save ':'Shield '}{rescue.u.name} · {rescue.u.hp} HP</button>}
     <label>{!rescue&&'Watch '}<select aria-label="Watch a room" value={id} onChange={e=>{skip();tune(r.fronts.find(g=>g.door.id===e.target.value)!.seats[0])}}>{r.fronts.map(g=><option key={g.door.id} value={g.door.id}>{g===own?'My room':r.seats[g.seats[0]].name+' · '+g.door.title}{canClaim(g)?' ✓':''}</option>)}</select></label></div>}
    <div className="x-line">
     {f?.replay&&!playing&&<><button onClick={()=>review(true)} className="x-quiet">Last turn</button><button onClick={()=>replay(stamp)} className="x-quiet">Replay</button></>}

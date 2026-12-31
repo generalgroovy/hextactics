@@ -7,7 +7,7 @@ import {useEffect,useRef} from 'react';
 import {Expedition} from '../app/forge/Forge';
 import {useSession} from '../app/forge/session';
 import {frontOf,alive,canClaim,rewards} from '../lib/forge/run';
-import {suggestions} from '../lib/forge/crossing';
+import {suggestions,splitOptions} from '../lib/forge/crossing';
 import {targets} from '../lib/forge/geometry';
 import {opportunity} from '../app/forge/pairing';
 import {publicPreview} from '../app/forge/intent-preview';
@@ -24,7 +24,7 @@ window.addEventListener('error',e=>failed(e.error));
 window.addEventListener('unhandledrejection',e=>failed(e.reason));
 localStorage.setItem('hex.quiet','1');
 let seed,route,linkStage=0,checked=false;
-const wings=new Map(),restored=new Set(),aided=new Set(),early=new Set();
+const proposals=new Set(),wings=new Map(),restored=new Set(),aided=new Set(),early=new Set();
 function lane(floor,i){
  if(route==='relay')return wings.get(floor)?.[i]??1;
  if(route==='free'||floor<2||floor>7)return 1;
@@ -72,7 +72,7 @@ function Player(){
     if(!joined){await post('joined',{code,seat});joined=true;return}
     const {floor,phase}=r,me=r.seats[seat];
     if(phase==='won'||phase==='lost'){
-     const summary={version,phase,floor,pairFloors:paired.size,turns:r.rounds,seen:[...seenFloor],resolved:casts.size,regroups:restored.size,aid:aided.size,early:early.size,
+     const summary={version,phase,floor,pairFloors:paired.size,turns:r.rounds,seen:[...seenFloor],resolved:casts.size,regroups:restored.size,proposed:[...proposals],aid:aided.size,early:early.size,
       boards:painted.size,otherRooms:observed.size,picks:acquired.size,locks:ready.size,shared:shared.size,rejoined:joinedAgain};
      // Verify the exact terminal snapshot on every profile without logging any private data.
      const bytes=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(JSON.stringify(r)));
@@ -122,6 +122,14 @@ function Player(){
       if(!wings.has(floor)){
        // Identical plan on all profiles, including the rejoining guest.
        const blank={...r,seats:r.seats.map(s=>({...s,locked:false,lane:undefined}))};
+       if(floor===5&&splitOptions(blank)){
+        if(!r.proposal){
+         if(idx===2)document.querySelector('[data-spread="3"]:not(:disabled)')?.click();
+         return;
+        }
+        if(r.proposal.seat!==2||r.proposal.paths!==3)throw Error('Shared route proposal changed');
+        proposals.add(floor);
+       }
        const plan=suggestions(blank);
        if(!plan)throw Error('No suggested route');
        wings.set(floor,plan);

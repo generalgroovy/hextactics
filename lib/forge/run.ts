@@ -8,7 +8,7 @@ import {readyOrders} from './planning.ts';
 import {sentryOrders} from './encounters.ts';
 import {choose} from './ai.ts';
 import {arrive,travel,departureStrain,foughtApart} from './journey.ts';
-import {canLock,rendezvous} from './crossing.ts';
+import {canLock,rendezvous,splitOptions} from './crossing.ts';
 
 export type Seat=Squad & {
  name:string; paths:number[]; lane?:number; locked:boolean; clues:number;
@@ -29,7 +29,7 @@ export type Deal={from:number;to:number;weapon:WeaponId;want?:WeaponId};
 export type Run={
  rules?:2; pairs?:true; trail?:true;guided?:true;relay?:true;fatigue?:true; endurance?:true; falls?:number;
  format:'forge-1';seed:string;floor:number;phase:'lobby'|'map'|'rooms'|'won'|'lost';
- host?:number;linked?:boolean;
+ host?:number;linked?:boolean;proposal?:{seat:number;paths:2|3};
  seats:Seat[];fronts:Front[];scouts:Record<number,number[]>;rounds:number;offers:Trade[];deals?:Deal[];
 };
 export type Build={name:string;hero:string}&({sign:Sign;kit?:never}|{sign?:never;kit:string[]});
@@ -40,6 +40,7 @@ export type Move=
  | {op:'aid';door:string;target:string;round:number}
  | {op:'start'|'switch'|'leave'|'cancel'|'withdraw'}
  | {op:'unlock';round?:number}
+ | {op:'propose';paths:2|3}
  | {op:'pick';lane:number}
  | {op:'scout';lane:number;seen?:number}
  | {op:'offer';perk:string;to:number}
@@ -110,9 +111,25 @@ export function canAssist(r:Run,f:Front){
 }
 export function rescueTarget(r:Run,from:Front){
  if(!canAssist(r,from))return;
- return r.fronts.flatMap(f=>f.door.id!==from.door.id&&f.game&&!f.game.winner?f.game.units
-  .filter(u=>u.hp>0&&u.seat>=0&&!f.game!.aid?.some(a=>a.unit===u.id))
-  .map(u=>({f,u})):[]).sort((a,b)=>a.u.hp-b.u.hp||b.u.maxHp-a.u.maxHp)[0];
+ // Forecast only the same orders a spectator can see. A shield that
+ // actually changes a knockout takes priority over topping up a survivor.
+ return r.fronts.flatMap(f=>{
+  const b=f.game;
+  if(f.door.id===from.door.id||!b||b.winner)return [];
+  const orders=[...f.draft,...f.reports];
+  const after=resolve(b,orders).battle;
+  const hp=(game:Battle,id:string)=>game.units.find(v=>v.id===id)?.hp??0;
+  return b.units.filter(u=>u.hp>0&&u.seat>=0&&!b.aid?.some(a=>a.unit===u.id)).map(u=>{
+   const projected=hp(after,u.id);
+   let saved=0;
+   if(!projected){
+    const aid=[...b.aid??[],{unit:u.id,from:from.seats[0],...(healingAid(r)?{heal:true as const}:{})}];
+    saved=hp(resolve({...b,aid},orders).battle,u.id);
+   }
+   return {f,u,projected,saved};
+  });
+ }).sort((a,b)=>Number(!!b.saved)-Number(!!a.saved)||Number(!a.projected)-Number(!b.projected)||
+   a.projected-b.projected||a.u.hp-b.u.hp||b.u.maxHp-a.u.maxHp)[0];
 }
 export const liveSeats=(run:Run)=>run.seats.filter(s=>!s.retired);
 export const alive=(b:Battle,seat:number)=>b.units.filter(u=>u.seat===seat&&u.hp>0);
@@ -180,7 +197,7 @@ export function openingBattle(r:Run,door:Door,team:Seat[]){
 function launch(r:Run){
  const active=liveSeats(r);
  if(!active.length||!active.every(s=>s.locked))return;
- r.phase='rooms';r.offers=[];delete r.deals;
+ r.phase='rooms';r.offers=[];delete r.deals;delete r.proposal;
  r.fronts=doors(r.seed,r.floor,r.rules).flatMap(door=>{
   const team=active.filter(s=>s.lane===door.lane);
   if(!team.length)return [];
@@ -374,6 +391,7 @@ export function step(previous:Run,seat:number,m:Command):Run{
   if(r.phase==='map'){
    // The departing seat might have been the last one able to cover a
    // missing exit. Keep picks, but release incompatible commitments.
+   if(r.proposal?.seat===seat||liveSeats(r).length<7)delete r.proposal;
    if(!canLock(r,-1,-1))for(const other of liveSeats(r))other.locked=false;
    launch(r);
   }
@@ -421,6 +439,11 @@ export function step(previous:Run,seat:number,m:Command):Run{
  if(r.phase==='map'){
   if(m.op==='unlock'){check(m.round===undefined&&s.locked);s.locked=false;return r}
   check(!s.locked,'Undo ready before changing the route.');
+  if(m.op==='propose'){
+   check((m.paths===2||m.paths===3)&&splitOptions(r),'Those routes are no longer available.');
+   r.proposal={seat,paths:m.paths};
+   return r;
+  }
   if(m.op==='deal'||m.op==='accept'||m.op==='pass'){exchange(r,s,m);return r}
   if(m.op==='equip'){
    check([s.hero,...s.allies].includes(m.hero),'Choose your champion.');

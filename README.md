@@ -56,6 +56,7 @@ Each player controls one champion in a shared room. You can see teammates’ com
 | Set up a relay | One player uses **Guard**. Another picks a damaging spell and uses **Relay** or **Bend** through the guard’s landing. The shot borrows their weapon’s element, or their first element if unarmed. The guard gains Ward next turn if the shot passes them. |
 | Stop a dangerous cast | Reveal the rival’s plan. Send a shot across its flight at the same time. Your friend can now move into the threatened area. Check where the new field will land. |
 | Avoid wasting a third hit | Only the two strongest direct hits on a fighter deal damage. A third gives that target Ward and one charge. Aim elsewhere, lend an element or push the target onto a hazard. |
+| Fix a conflict | **Sidestep** separates two fighters heading to the same hex. **Aim ahead** aims where a revealed rival lands. **Target** moves a wasted third hit to another rival. Hover or focus to preview, click to use, then **Undo** to go back. |
 | Help another room | Use **Watch** to see a friend’s fight. Each room can send one shield. It blocks up to 2 damage that turn. A three-way split adds 2 healing, or 1 after dusk. In [Free climb](#free-climb), groups of four or more can earn a healing shield while both fights are still going. |
 
 <details>
@@ -105,13 +106,13 @@ In Crossings, count each occupied door once per floor. Camps count too. For a fo
 
 Solo, two-player and Crossings parties start each fight at full health. With **three or more in Free climb**, you can take any route. Watch the party’s health on floors 3–8. For a **Clean climb**, finish with no friendly knockouts, including companions. This optional challenge never ends a run early.
 
-**Try this with friends from floor 3.** Scout Centre and a side fight. Split up and defeat one rival. Use **Shield** above the battlefield to rescue the lowest-health friend in another fight, or open **Watch** to choose someone else. The other room can help you too. Each team gets one use. The shield blocks 2 and restores 2 HP, reduced to 1 healing after dusk.
+**Try this with friends from floor 3.** Scout Centre and a side fight. Split up and defeat one rival. Look above the battlefield for **Save** when a shield would prevent a knockout, or **Shield** to help a wounded friend. The forecast uses shared drafts and revealed attacks. Open **Watch** to choose someone else. The other room can help you too. Each team gets one use. The shield blocks 2 and restores 2 HP, reduced to 1 healing after dusk.
 
 ![A rescue is available for a friend on East with two HP remaining.](docs/expedition/early-aid.png)
 
 **Next floor**, bring fighters from both winning teams into one room. Everyone in the reunion gets full health, their maximum HP back, a free first-turn Bend and one borrowed element. A returning camper restores just 2 HP to companions instead. These changes apply to new Free climb parties starting with at least four players.
 
-With seven or eight healthy players, scouting all three battles can suggest a **Risky** route. Three teams can recover up to three weapons and reveal two extra enemy orders next floor. Losing one room ends the run. Pick any other reachable path to change the plan.
+With seven or eight healthy players, scout all three battles to compare two routes. **2 fights** keeps larger teams. **3 · risky** offers a third weapon pickup and reveals two extra enemy orders next floor. Lose one fight and the run ends. Changing the suggestion shows it to friends without moving anyone. Pick your door, then press **Ready**.
 
 - **Wounds** carry into the next fight. Everyone starts with at least 1 HP.
 - **Spread your attacks.** A third direct hit on one rival costs the room health on departure. Healing, guarding and shooting a different rival are safe. Area attacks can hit several rivals.
@@ -434,4 +435,4 @@ Simulation measures the decisions of a particular automated player. Verify compr
 
 </details>
 
-[Free climb and rescue checks](docs/expedition-v100.md) · [Pair rules and release checks](docs/expedition-v99.md) · [Earlier affinity, playback and eight-client checks](docs/expedition-v98.md) · [Battlefield and frame timing checks](docs/expedition-v97.md) · [Tower balance report](docs/expedition-v94.md) · [Results by party](docs/expedition-v94.csv) · [Previous sign comparison](docs/expedition-v93.md) · [Results by starter and sign](docs/expedition-signs.csv) · [Earlier Expedition measurements](docs/expedition-v92.md) · [Rebuild notes](docs/rebuild-v87.md) · [Operations](docs/handbook/DEVELOPMENT.md) · [Back to play](#first-climb)
+[Turn planning and shared routes](docs/expedition-v101.md) · [Free climb and rescue checks](docs/expedition-v100.md) · [Pair rules and release checks](docs/expedition-v99.md) · [Earlier affinity, playback and eight-client checks](docs/expedition-v98.md) · [Battlefield and frame timing checks](docs/expedition-v97.md) · [Tower balance report](docs/expedition-v94.md) · [Results by party](docs/expedition-v94.csv) · [Previous sign comparison](docs/expedition-v93.md) · [Results by starter and sign](docs/expedition-signs.csv) · [Earlier Expedition measurements](docs/expedition-v92.md) · [Rebuild notes](docs/rebuild-v87.md) · [Operations](docs/handbook/DEVELOPMENT.md) · [Back to play](#first-climb)

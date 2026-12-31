@@ -8,7 +8,7 @@ import {Trail,Payout} from '../app/forge/Trail';
 import {doors} from '../lib/forge/world.ts';
 import Arena from '../app/forge/Arena';
 import {begin,enroll,step} from '../lib/forge/run.ts';
-import {corners} from '../lib/forge/geometry.ts';
+import {corners,moves} from '../lib/forge/geometry.ts';
 import {same} from '../lib/forge/model.ts';
 import {Lobby} from '../app/forge/Home';
 import {Party} from '../app/forge/Party';
@@ -250,6 +250,13 @@ async function run(){
  if(!q('.x-door .x-sketch')||q('[aria-label="Survey Centre"]'))throw Error('Survey did not finish');
  trek=step(trek,2,{op:'scout',lane:0,floor:5});trek=step(trek,3,{op:'scout',lane:2,floor:5});
  drawTrail();await wait(()=>q('.x-suggestion'));await shot('survey');
+ if(!q('[data-spread="2"][aria-pressed="true"]'))throw Error('Third scout escalated risk');
+ await press(()=>q('[data-spread="3"]'));
+ await wait(()=>q('[data-spread="3"][aria-pressed="true"]'));
+ if(trek.proposal?.paths!==3||trek.seats.some(s=>s.lane!==undefined||s.locked))throw Error('Advisory path picked for a player');
+ await shot('wide');
+ await press(()=>q('[data-spread="2"]'));
+ await wait(()=>q('[data-spread="2"][aria-pressed="true"]'));
  await press(()=>q('[data-hex-enter]'));
  if(trek.seats[0].lane===undefined||trek.seats[0].locked)throw Error('Suggestion should pick without locking');
  await press(()=>q('.x-swap'));
@@ -368,6 +375,29 @@ async function run(){
  await wait(()=>q('[data-paired="Steam"]'));await shot('linked');
  await press(()=>btn('Undo'));await wait(()=>q('[data-team-plan="Steam"]'));
  record('Lobby, changed draft, plan and undo OK');
+ const conflict=run.fronts[0],zone=conflict.game;
+ conflict.reports=[];
+ const steps=moves(zone,aim.id);
+ const common=steps.find(h=>moves(zone,partner.id).some(t=>same(t,h))&&steps.some(t=>
+  t.cost<=h.cost&&Math.max(Math.abs(h.q-t.q),Math.abs(h.r-t.r),Math.abs(h.q+h.r-t.q-t.r))===1));
+ if(!common)throw Error('Missing collision fixture');
+ const destination={q:common.q,r:common.r};
+ conflict.draft=[{unit:aim.id,move:destination},{unit:partner.id,move:destination}];
+ const revise=()=>screen(8,<Arena key="edit" session={{view:{run,seat:0},send(m){run=step(run,0,{...m,floor:8});revise()}}} f={run.fronts[0]} muted speed={1} playing={false} end={()=>{}} onPhase={()=>{}}/>);
+ revise();await delay(350);
+ await press(()=>q('.x-commands button[data-auto]'));
+ const correction=await wait(()=>q('[data-replan="collision"]'));
+ await shot('sidestep');
+ correction.focus();
+ await wait(()=>q('.x-float')?.textContent.includes('Your path is clear'));
+ await shot('sidestep-preview');
+ const ownMove=()=>run.fronts[0].draft.find(o=>o.unit===aim.id).move;
+ if(!same(ownMove(),destination))throw Error('Inspect changed the order');
+ await press(()=>correction);
+ if(same(ownMove(),destination)||q('[data-replan]'))throw Error('Collision remained');
+ await press(()=>btn('Undo'));
+ if(!same(ownMove(),destination))throw Error('Undo did not restore the blocked order');
+ record('Preview, sidestep and undo OK');
  data.cameraFrame='complete'
 }
 if(window.parent===window)run().catch(fail);
