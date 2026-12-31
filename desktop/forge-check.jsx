@@ -3,7 +3,7 @@
 import '../app/globals.css';
 import {createRoot} from 'react-dom/client';
 import GameHints from '../app/components/GameHints';
-import Forge from '../app/forge/Forge';
+import Forge,{Expedition} from '../app/forge/Forge';
 import {Trail,Payout} from '../app/forge/Trail';
 import {doors} from '../lib/forge/world.ts';
 import Arena from '../app/forge/Arena';
@@ -50,8 +50,9 @@ async function narrowParty(run){
  const positions=()=>buttons.map(b=>b.getBoundingClientRect().y);
  const before=positions();
  const focus=buttons[3];focus.focus();
+ await wait(()=>focus.matches('[data-inspect]'));
  await delay(110);
- if(!focus.matches('[data-inspect]')||positions().some((y,i)=>Math.abs(y-before[i])>1))throw Error('Focus moved a player card');
+ if(!focus.matches('[data-inspect]')||positions().some((y,i)=>Math.abs(y-before[i])>1))throw Error('Focus moved a player card '+JSON.stringify({before,after:positions(),focus:focus.matches('[data-inspect]')}));
  focus.blur();
  const last=doc.querySelector('.friends .x-combatant:last-child').getBoundingClientRect();
  const top=doc.querySelector('.x-commands').getBoundingClientRect().top;
@@ -216,6 +217,19 @@ async function run(){
  await press(()=>q('.x-door:nth-child(2) .x-pick'));
  await wait(()=>q('.x-bio-link')?.textContent.includes('11/11 HP')&&q('.x-return')?.textContent.includes('echo'));
  await shot('reunion');
+ // Take a real knockout opportunity before either fight ends.
+ let rescue=step(step(run,0,{op:'mode',floor:1,linked:false}),0,{op:'start',floor:1});
+ rescue.floor=5;
+ for(const s of rescue.seats){s.routes=[1,1,1,1];s.clues=2}
+ for(let i=0;i<8;i++)rescue=step(rescue,i,{op:'lock',floor:5,lane:1+i%2});
+ rescue.fronts[0].game.units.find(u=>u.seat<0).hp=0;
+ rescue.fronts[1].game.units.find(u=>u.seat===3).hp=2;
+ function onFront(){
+  root.render(<main className="x-game"><Expedition session={{view:{run:rescue,seat:0,version:1,code:'RIVER42'},send(m){rescue=step(rescue,0,{...m,floor:5});onFront()}}} guide={()=>{}}/></main>);
+ }
+ onFront();await wait(()=>q('[data-help="p3"]'));await delay(640);await shot('early-aid');
+ await press(()=>q('[data-help="p3"]'));
+ if(!rescue.fronts[1].game.aid?.[0]?.heal||q('[data-help]'))throw Error('Shield was not spent');
  // A five-seat group can still change its mind before committing.
  let warning=step(five,0,{op:'start',floor:1});
  warning.floor=4;

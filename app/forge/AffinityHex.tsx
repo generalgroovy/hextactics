@@ -1,6 +1,6 @@
 import {memo,useEffect,useLayoutEffect,useRef} from 'react';
 import {heroes} from '../../lib/forge/content';
-import {carve,shimmer} from './affinity-art';
+import {shimmer} from './affinity-art';
 import ChampionFrames from '../components/ChampionFrames';
 import {stature} from '../../lib/forge/appearance';
 import {actorClock} from '../../lib/actor-clock';
@@ -10,13 +10,17 @@ import {footing} from './footing';
 const release=400;
 const usePaint=typeof window==='undefined'?useEffect:useLayoutEffect;
 
+function pose(id:string,file:string){
+ const {ids,cols,rows}=rosterArt,index=ids.indexOf(id);
+ return {
+  backgroundImage:'url("/pixel/field/'+file+'.webp")',backgroundSize:cols*100+'% '+rows*100+'%',
+  backgroundPosition:index%cols*100/(cols-1)+'% '+Math.floor(index/cols)*100/(rows-1)+'%'
+ };
+}
+
 export const AffinityHex=memo(function AffinityHex({id,small=false,casting=false}:{id:string;small?:boolean;casting?:boolean}){
- const stone=useRef<HTMLCanvasElement>(null),fx=useRef<HTMLCanvasElement>(null);
+ const fx=useRef<HTMLCanvasElement>(null);
  const elements=heroes[id].elements;
- usePaint(()=>{
-  const c=stone.current?.getContext('2d',{willReadFrequently:true});
-  if(c)carve(c,elements,small);
- },[elements,small]);
  usePaint(()=>{
   const c=fx.current?.getContext('2d',{willReadFrequently:true});
   if(!c)return;
@@ -31,17 +35,14 @@ export const AffinityHex=memo(function AffinityHex({id,small=false,casting=false
   reset();reduced.addEventListener('change',reset);
   return ()=>{cancelAnimationFrame(raf);reduced.removeEventListener('change',reset)};
  },[elements,casting]);
- return <span aria-hidden="true" className={small?'x-plinth small':'x-plinth'} data-affinities={elements.join(' ')}>
-  <canvas ref={stone} width={small?64:200} height={small?24:88}/>
+ return <span aria-hidden="true" className={small?'x-plinth small':'x-plinth'} data-affinities={elements.join(' ')} style={pose(id,small?'steps':'plinths')}>
   {!small&&<canvas className="x-shimmer" ref={fx} width={200} height={172}/>}
  </span>
 });
 
 export function RosterPose({id,size}:{id:string;size?:number}){
- const {ids,cols,rows}=rosterArt,index=ids.indexOf(id);
  return <span className={size?'x-party-pose':'x-mini-pose'} aria-hidden="true" style={{
-  width:size,height:size,backgroundImage:'url("/pixel/field/roster.webp")',backgroundSize:cols*100+'% '+rows*100+'%',
-  backgroundPosition:index%cols*100/(cols-1)+'% '+Math.floor(index/cols)*100/(rows-1)+'%'
+  width:size,height:size,...pose(id,'roster')
  }}/>;
 }
 export function Miniature({id}:{id:string}){

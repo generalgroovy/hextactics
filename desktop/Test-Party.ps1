@@ -2,7 +2,7 @@
 # profiles are separate. The public service is contacted only with -Live.
 param(
     [ValidatePattern('^[A-Z0-9-]{1,14}$')][string] $Seed='TIDE',
-    [ValidateSet('free','late')][string] $Route='late',
+    [ValidateSet('free','late','relay')][string] $Route='late',
     [string] $Origin='http://127.0.0.1:5173',
     [switch] $Live
 )

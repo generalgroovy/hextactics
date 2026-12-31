@@ -7,7 +7,7 @@ import {issue,resolve} from './engine.ts';
 import {readyOrders} from './planning.ts';
 import {sentryOrders} from './encounters.ts';
 import {choose} from './ai.ts';
-import {arrive,travel,departureStrain} from './journey.ts';
+import {arrive,travel,departureStrain,foughtApart} from './journey.ts';
 import {canLock,rendezvous} from './crossing.ts';
 
 export type Seat=Squad & {
@@ -27,7 +27,7 @@ export type Front={
 type Trade={from:number;to:number;perk:string};
 export type Deal={from:number;to:number;weapon:WeaponId;want?:WeaponId};
 export type Run={
- rules?:2; pairs?:true; trail?:true;guided?:true;fatigue?:true; endurance?:true; falls?:number;
+ rules?:2; pairs?:true; trail?:true;guided?:true;relay?:true;fatigue?:true; endurance?:true; falls?:number;
  format:'forge-1';seed:string;floor:number;phase:'lobby'|'map'|'rooms'|'won'|'lost';
  host?:number;linked?:boolean;
  seats:Seat[];fronts:Front[];scouts:Record<number,number[]>;rounds:number;offers:Trade[];deals?:Deal[];
@@ -78,7 +78,7 @@ export function begin(seed:string,build:Build,lobby=false):Run{
  check(typeof seed==='string'&&/^[A-Z0-9-]{1,14}$/.test(seed),'Use a 1–14 character seed with letters or numbers.');
  const leader=member(build,0);
  if(leader.sign)leader.rules=2;
- return {...(leader.rules?{rules:leader.rules,pairs:true as const,...(lobby?{trail:true as const,guided:true as const}:{})}:{}),format:'forge-1',seed,floor:1,phase:lobby?'lobby':'map',linked:lobby,seats:[leader],fronts:[],scouts:{},rounds:0,offers:[]};
+ return {...(leader.rules?{rules:leader.rules,pairs:true as const,...(lobby?{trail:true as const,guided:true as const,relay:true as const}:{})}:{}),format:'forge-1',seed,floor:1,phase:lobby?'lobby':'map',linked:lobby,seats:[leader],fronts:[],scouts:{},rounds:0,offers:[]};
 }
 export function enroll(run:Run,build:Build):Run{
  check(run.phase==='lobby','The climb has started.');
@@ -101,7 +101,19 @@ export function chart(run:Run){
  return {completed,extra:completed.reduce((n,lanes)=>n+Math.max(0,lanes.size-1),0)};
 }
 export const frontOf=(run:Run,seat:number)=>run.fronts.find(f=>f.seats.includes(seat));
-export const healingAid=(r:Run)=>!!r.trail&&r.fronts.length===3;
+// One rescue per path, even if several people try to send it at once.
+// A camp can still send a shield, but cannot unlock early aid in a lone battle.
+export const separateFights=(r:Run)=>!!r.relay&&r.floor>=3&&r.fronts.filter(f=>f.game).length>1;
+export const healingAid=(r:Run)=>!!r.trail&&(r.fronts.length===3||separateFights(r));
+export function canAssist(r:Run,f:Front){
+ return !f.sent&&(canClaim(f)||separateFights(r)&&!!f.game?.units.some(u=>u.seat<0&&!u.hp));
+}
+export function rescueTarget(r:Run,from:Front){
+ if(!canAssist(r,from))return;
+ return r.fronts.flatMap(f=>f.door.id!==from.door.id&&f.game&&!f.game.winner?f.game.units
+  .filter(u=>u.hp>0&&u.seat>=0&&!f.game!.aid?.some(a=>a.unit===u.id))
+  .map(u=>({f,u})):[]).sort((a,b)=>a.u.hp-b.u.hp||b.u.maxHp-a.u.maxHp)[0];
+}
 export const liveSeats=(run:Run)=>run.seats.filter(s=>!s.retired);
 export const alive=(b:Battle,seat:number)=>b.units.filter(u=>u.seat===seat&&u.hp>0);
 export function canClaim(f:Front){return !f.game||f.game.winner==='party'}
@@ -156,6 +168,15 @@ function inspect(r:Run,s:Seat,lane:number){
 export function canRetune(r:Run,s:Seat){
  return !!s.sign&&!s.locked&&r.phase==='map'&&r.floor>1&&doors(r.seed,r.floor-1,r.rules).some(d=>d.lane===s.routes.at(-1)&&d.kind==='camp');
 }
+// Prepare the actual arrival without changing the saved party. The same
+// projector is safe to use while a route is still being decided.
+export function openingBattle(r:Run,door:Door,team:Seat[]){
+ const game=battle(r.seed,door,team);
+ if(r.pairs)game.pairs=true;
+ if(rendezvous(team))game.reunion=true;
+ if(r.trail)arrive(r,game,team);
+ return game;
+}
 function launch(r:Run){
  const active=liveSeats(r);
  if(!active.length||!active.every(s=>s.locked))return;
@@ -163,11 +184,9 @@ function launch(r:Run){
  r.fronts=doors(r.seed,r.floor,r.rules).flatMap(door=>{
   const team=active.filter(s=>s.lane===door.lane);
   if(!team.length)return [];
-  const game=door.kind==='camp'?undefined:battle(r.seed,door,team);
-  if(game&&r.pairs)game.pairs=true;
-  if(game&&rendezvous(team))game.reunion=true;
+  const game=door.kind==='camp'?undefined:openingBattle(r,door,team);
   if(game&&r.trail){
-   arrive(r,game,team);
+   if(r.fatigue&&foughtApart(r,team))for(const s of team)delete s.fatigue;
    for(const u of game.units)if(u.seat>=0&&u.echo){
     const s=r.seats[u.seat];s.reunions=(s.reunions??0)+1;
    }
@@ -231,8 +250,9 @@ export function saveReward(previous:Run,seat:number){
  s.claimed='Reward saved';
  advance(r);return r;
 }
-export function intents(b:Battle){
- return choose(b,'foes').map(o=>({unit:o.unit,move:!!o.move,action:o.action||'wait',element:o.spell?spells[o.spell]?.element:undefined}));
+export function intents(b:Battle){return orderHints(choose(b,'foes'))}
+export function orderHints(orders:Order[]){
+ return orders.map(o=>({unit:o.unit,move:!!o.move,action:o.action||'wait',element:o.spell?spells[o.spell]?.element:undefined}));
 }
 export const knownOrders=(f:Front)=>f.game&&f.game.floor<=2?choose(f.game,'foes'):f.reports;
 function cleanPoint(x:Hex):Hex{
@@ -395,6 +415,7 @@ export function step(previous:Run,seat:number,m:Command):Run{
   check(liveSeats(r).length>1,'Invite another player first.');
   if(r.trail&&!r.linked&&liveSeats(r).length>=3)r.endurance=true;
   if(r.guided&&r.endurance&&liveSeats(r).length>=6)r.fatigue=true;
+  if(!r.guided||!r.endurance||liveSeats(r).length<4)delete r.relay;
   r.phase='map';return r;
  }
  if(r.phase==='map'){
@@ -444,7 +465,8 @@ export function step(previous:Run,seat:number,m:Command):Run{
  check(f);
  if(m.op==='aid'){
   const other=r.fronts.find(g=>g.door.id===m.door),game=other?.game;
-  check(other!==f&&canClaim(f)&&!f.sent,'Only a cleared path can send one shield.');
+  check(!f.sent,'A teammate already sent this shield.');
+  check(other!==f&&canAssist(r,f),separateFights(r)?'Defeat a rival to send one shield per path.':'Only a cleared path can send one shield.');
   check(game&&!game.winner&&game.round===m.round,'That fight has moved on.');
   const unit=game.units.find(u=>u.id===m.target&&u.seat>=0&&u.hp>0);
   check(unit&&!game.aid?.some(a=>a.unit===unit.id),'Pick a living ally without a shield.');

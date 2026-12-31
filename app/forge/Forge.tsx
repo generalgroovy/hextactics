@@ -1,6 +1,7 @@
 'use client';
 import {useEffect,useState} from 'react';
-import {frontOf,liveSeats,canClaim,chart,savedReward,type Front} from '../../lib/forge/run';
+import {frontOf,liveSeats,canClaim,rescueTarget,chart,savedReward,type Front} from '../../lib/forge/run';
+import {prepareIslands} from './painting';
 import {Party} from './Party';
 import {SignIcon} from './SignIcon';
 import {signCue} from './signCues';
@@ -42,10 +43,17 @@ export function Expedition({session,guide}:{session:Session;guide:()=>void}){
  const skip=()=>{record(stamp);replay('');label('')};
  const end=r.phase==='lost'||r.phase==='won',room=r.phase==='rooms';
  const battle=!!f?.game&&(playing||room&&!canClaim(f)),spectate=f!==own;
+ // Votes, rescues and draft changes keep the same terrain. Only
+ // the participating rooms of this floor qualify for prefetch.
+ useEffect(()=>{
+  if(!room||r.fronts.length<2)return;
+  return prepareIslands(r.fronts.flatMap(g=>g!==own&&g.game&&!g.game.winner?[g.game]:[]));
+ },[r.floor,r.seed,room,seat]);
  const leave=()=>{session.home();pause(false)};
  const team=liveSeats(r);
  const multiplayer=!!code&&!end&&!me.retired&&team.length>1;
  const saved=savedReward(r,me);
+ const rescue=battle&&room&&own&&!spectate&&!playing?rescueTarget(r,own):undefined;
  return <div className="x-stage">
   {!battle&&<><Vista/><div className="x-dim"/></>}
   <header className="x-top">
@@ -54,7 +62,11 @@ export function Expedition({session,guide}:{session:Session;guide:()=>void}){
     {!battle&&<span className="x-faint">{r.seed}</span>}
     {code&&r.phase!=='lobby'&&(multiplayer?<button className="x-text" aria-haspopup="dialog" data-tip="Party status · cover a disconnected friend" onClick={()=>checkParty(true)}>Party{session.view!.recovery?' •':<small> {code}</small>}</button>:<small>Party {code}</small>)}
    </div>
-   {room&&r.fronts.length>1&&<div className="x-line x-watch"><label>Watch <select value={id} onChange={e=>{skip();tune(r.fronts.find(g=>g.door.id===e.target.value)!.seats[0])}}>{r.fronts.map(g=><option key={g.door.id} value={g.door.id}>{g===own?'My room':r.seats[g.seats[0]].name+' · '+g.door.title}{canClaim(g)?' ✓':''}</option>)}</select></label></div>}
+   {room&&r.fronts.length>1&&<div className="x-line x-watch">
+    {rescue&&<button className="x-relief" data-help={rescue.u.id} disabled={session.busy}
+      data-tip={'Protect '+rescue.u.name+' on '+['West','Centre','East'][rescue.f.door.lane]+'. Block 2 and heal 2. Once per path. Watch to pick another ally.'}
+      onClick={()=>session.send({op:'aid',round:rescue.f.game!.round,door:rescue.f.door.id,target:rescue.u.id})}>Shield {['West','Centre','East'][rescue.f.door.lane]} · {rescue.u.hp} HP</button>}
+    <label>{!rescue&&'Watch '}<select aria-label="Watch a room" value={id} onChange={e=>{skip();tune(r.fronts.find(g=>g.door.id===e.target.value)!.seats[0])}}>{r.fronts.map(g=><option key={g.door.id} value={g.door.id}>{g===own?'My room':r.seats[g.seats[0]].name+' · '+g.door.title}{canClaim(g)?' ✓':''}</option>)}</select></label></div>}
    <div className="x-line">
     {f?.replay&&!playing&&<><button onClick={()=>review(true)} className="x-quiet">Last turn</button><button onClick={()=>replay(stamp)} className="x-quiet">Replay</button></>}
     {playing&&<button onClick={skip}>Skip</button>}

@@ -6,7 +6,9 @@ import {preparePortraits} from './stage-art';
 import {useCallback,useEffect,useState,useSyncExternalStore} from 'react';
 import {heroes,spells} from '../../lib/forge/content';
 import {partnerships} from '../../lib/forge/partnership';
-import {liveSeats,type Seat} from '../../lib/forge/run';
+import {prepareIslands} from './painting';
+import {doors} from '../../lib/forge/world';
+import {begin,openingBattle,liveSeats,type Seat} from '../../lib/forge/run';
 import {reaction} from '../../lib/forge/reactions';
 import {fieldCue,fieldDetail} from './terms';
 import type {Sign,Element} from '../../lib/forge/model';
@@ -108,7 +110,7 @@ function Affinities({elements}:{elements:Element[]}){
  return <div className="x-recipes" role="group" aria-label="Affinity combinations">
   <div className="x-line x-affinities">
    {elements.map(e=><span key={e} style={tone(e)} tabIndex={0} data-tip={wordTip(e)}><Glyph e={e} size={20}/>{cap(e)}</span>)}
-   {!trio&&<><i aria-hidden="true">→</i>{result(elements,true)}</>}
+   {!trio&&<><svg width="18" height="14" viewBox="0 0 18 14" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><path d="M1 7h15m-6-6 6 6-6 6"/></svg>{result(elements,true)}</>}
   </div>
   <div className="x-pairs">{trio?pairs.map(es=>result(es)):<span>{fieldCue(elements)}</span>}</div>
   {open&&<Modal label="Affinity combinations" close={()=>explain(false)}>
@@ -127,7 +129,7 @@ function Affinities({elements}:{elements:Element[]}){
 
 export function Home({session,guide}:{session:Session;guide:()=>void}){
  // Make the same roster assets discoverable during server rendering and in the shell.
- preload('/pixel/field/roster.webp',{as:'image'});
+ for(const image of ['roster','valley','steps','plinths'])preload('/pixel/field/'+image+'.webp',{as:'image'});
  preload('/fonts/source-sans-3-latin-wght-normal.woff2',{as:'font',type:'font/woff2',crossOrigin:'anonymous'});
  preload('/fonts/cinzel-latin-wght-normal.woff2',{as:'font',type:'font/woff2',crossOrigin:'anonymous'});
  const {start,local,busy,resume}=session;
@@ -148,15 +150,22 @@ export function Home({session,guide}:{session:Session;guide:()=>void}){
  }
  const [seed,change]=useChoice(initial.seed),[nickname,name]=useChoice(initial.nickname),[invite,join]=useChoice(initial.invite);
  const [panel,set]=useChoice<Panel>(initial.panel),[press,cast]=useState(false),[returnTo,back]=useState<'join'|'host'>();
+ const solo=local.view?.run;
+ // Begin the centre island while the player is choosing their starter.
+ // Ground is seed-only. Switching champion or sign must not restart it.
+ useEffect(()=>{
+  if(panel!=='solo'||solo||!seed)return;
+  const r=begin(seed,{hero:id,name:'',sign});
+  return prepareIslands([openingBattle(r,doors(seed,1,r.rules)[1],r.seats)]);
+ },[seed,panel,!!solo]);
  const settle=useCallback(()=>cast(false),[]);
  const hero=heroes[id],opener=spells[repertoire(id)[0]],race=heritage(id);
- const solo=local.view?.run;
  function launch(mode:'solo'|'host'|'join'|'resume',code=''){
   try{localStorage.setItem('hex.call',nickname)}catch{}
   void start({hero:id,name:nickname,sign},seed||'FIRE',mode,code);
  }
  const world=()=> <div className="x-input"><label>Map seed <input maxLength={14} onChange={e=>change(from(e.target.value))} value={seed} placeholder="FIRE" data-tip={wordTip('seed')}/></label>
-  <button type="button" onClick={()=>change(randomSeed())} aria-label="Roll a new seed" data-tip="Roll a different map">↻</button></div>;
+  <button type="button" onClick={()=>change(randomSeed())} aria-label="Roll a new seed" data-tip="Roll a different map"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 18 18" fill="none" stroke="currentColor" strokeWidth="2"><path d="M16 8a7 7 0 1 0-1 5M11 8h5V3"/></svg></button></div>;
  return <div className="x-home" data-hex-home="">
   <Vista/><div className="x-veil"/>
   <header className="x-top">
@@ -185,7 +194,7 @@ export function Home({session,guide}:{session:Session;guide:()=>void}){
      <div><b data-tip={spellTip(opener)} tabIndex={0}>{opener.name}</b> <span>· First spell</span>
       <p><Keywords text={description(opener)+' · '+opener.ap+' AP'}/></p>
      </div>
-     <button className="x-text" onClick={()=>set('tune')}>Spellbook →</button>
+     <button className="x-text" onClick={()=>set('tune')}>Spellbook</button>
     </div>
     <ChosenSign value={sign} choose={()=>set('sign')}/>
     <div className="x-start">
@@ -294,7 +303,7 @@ export function Lobby({session}:{session:Session}){
   {run.pairs&&<button className="x-text" onClick={()=>pick(me.hero)}>Change champion</button>}
   {active.length>=3&&<div className="x-route-mode">
    <div className="x-tabs">{[true,false].map(on=><button key={String(on)} disabled={!host||session.busy} aria-pressed={!!run.linked===on} onClick={()=>session.send({op:'mode',linked:on})}>{on?'Crossings':'Free climb'}</button>)}</div>
-   <p>{run.linked?'Clear '+[2,4,6].map(f=>crossingGoal(active.length,f,run.trail)).join(' / ')+' rooms across floor pairs 2–3, 4–5 and 6–7. Camps count.':run.guided&&active.length>=6?'Any route. Wounds carry after floor 3. Extra hits cost 2 max HP. Swap, camp or regroup after separate fights.':run.trail?'Any route. After floor 3, wounds carry over. Camp, rest a fighter or regroup to heal.':'Stay together or split up. Everyone advances together.'}</p>
+   <p>{run.linked?'Clear '+[2,4,6].map(f=>crossingGoal(active.length,f,run.trail)).join(' / ')+' rooms across floor pairs 2–3, 4–5 and 6–7. Camps count.':run.relay&&active.length>=4?'Any path. Wounds carry after floor 3. Win separate fights and regroup for full HP.':run.guided&&active.length>=6?'Any route. Wounds carry after floor 3. Extra hits cost 2 max HP. Swap, camp or regroup after separate fights.':run.trail?'Any route. After floor 3, wounds carry over. Camp, rest a fighter or regroup to heal.':'Stay together or split up. Everyone advances together.'}</p>
   </div>}
   {host?<button className="x-primary" disabled={active.length<2||session.busy} onClick={()=>session.send({op:'start'})}>{active.length<2?'Waiting for a friend':'Start with '+active.length+' players'}</button>:<p>Waiting for {run.seats[run.host??0]?.name} to start</p>}
   </>}

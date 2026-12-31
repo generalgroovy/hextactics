@@ -1,5 +1,5 @@
 // Run from the repo with an isolated --party-check bundle and PartyCheck.exe.
-// node desktop/party-check.mjs <check-directory> <local-origin|--live> <seed> <late|free>
+// node desktop/party-check.mjs <check-directory> <local-origin|--live> <seed> <late|free|relay>
 import {spawn} from 'node:child_process';
 import {createServer} from 'node:http';
 import {readFile} from 'node:fs/promises';
@@ -9,7 +9,7 @@ import assert from 'node:assert/strict';
 const [base,to,seed,route]=process.argv.slice(2);
 const destination=new URL(to==='--live'?'https://hex.iffyotp.chatgpt.site':to);
 assert(to==='--live'||destination.hostname==='127.0.0.1'&&destination.protocol==='http:');
-assert(/^[A-Z0-9-]{1,14}$/.test(seed)&&['late','free'].includes(route));
+assert(/^[A-Z0-9-]{1,14}$/.test(seed)&&['late','free','relay'].includes(route));
 const assets=path.resolve(base,'game'),id=randomUUID(),prefix='/'+id+'/';
 const members=new Set(),results=new Map(),progress=Array(8).fill(0);
 let checked=false;
@@ -79,6 +79,10 @@ const server=createServer(async(req,res)=>{
      assert(new Set([...results.values()].map(s=>s.digest)).size===1,'Divergent end states');
      assert(seats.every(s=>s.version===final.version&&s.floor===9&&s.phase==='won'&&s.picks===8&&s.shared&&s.boards&&s.seen.length===9),'Incomplete climb');
      assert(seats[7].rejoined&&overlap>1);
+     if(route==='relay'){
+      assert(seats.every(s=>s.regroups===3&&s.otherRooms>0),'Missing regroup or split');
+      assert(seats.some(s=>s.early>0)&&seats.some(s=>s.aid>0),'No cross-room aid');
+     }
      if(route==='late')assert(seats.some(s=>s.otherRooms>0));
      console.log('Eight matching final states, all seats won.');
      setTimeout(()=>end(),300);

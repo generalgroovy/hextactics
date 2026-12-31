@@ -7,6 +7,7 @@ import {useEffect,useRef} from 'react';
 import {Expedition} from '../app/forge/Forge';
 import {useSession} from '../app/forge/session';
 import {frontOf,alive,canClaim,rewards} from '../lib/forge/run';
+import {suggestions} from '../lib/forge/crossing';
 import {targets} from '../lib/forge/geometry';
 import {opportunity} from '../app/forge/pairing';
 import {publicPreview} from '../app/forge/intent-preview';
@@ -23,7 +24,9 @@ window.addEventListener('error',e=>failed(e.error));
 window.addEventListener('unhandledrejection',e=>failed(e.reason));
 localStorage.setItem('hex.quiet','1');
 let seed,route,linkStage=0,checked=false;
+const wings=new Map(),restored=new Set(),aided=new Set(),early=new Set();
 function lane(floor,i){
+ if(route==='relay')return wings.get(floor)?.[i]??1;
  if(route==='free'||floor<2||floor>7)return 1;
  if(floor===4)return [1,0,1][i%3];
  return floor%2?[1,0,2][i%3]:1;
@@ -69,7 +72,7 @@ function Player(){
     if(!joined){await post('joined',{code,seat});joined=true;return}
     const {floor,phase}=r,me=r.seats[seat];
     if(phase==='won'||phase==='lost'){
-     const summary={version,phase,floor,pairFloors:paired.size,turns:r.rounds,seen:[...seenFloor],resolved:casts.size,
+     const summary={version,phase,floor,pairFloors:paired.size,turns:r.rounds,seen:[...seenFloor],resolved:casts.size,regroups:restored.size,aid:aided.size,early:early.size,
       boards:painted.size,otherRooms:observed.size,picks:acquired.size,locks:ready.size,shared:shared.size,rejoined:joinedAgain};
      // Verify the exact terminal snapshot on every profile without logging any private data.
      const bytes=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(JSON.stringify(r)));
@@ -89,7 +92,7 @@ function Player(){
      if(idx===7&&me.hero!==builds[7]){act({op:'champion',hero:builds[7],sign:'comet'});return}
      if(idx||r.seats[7].hero!==builds[7])return;
      if(!document.querySelector('[data-pair]'))return;
-     if(route==='free'&&r.linked)act({op:'mode',linked:false});
+     if(route!=='late'&&r.linked)act({op:'mode',linked:false});
      else act({op:'start'});
      return;
     }
@@ -104,11 +107,27 @@ function Player(){
       joinedAgain=true;
       await start(build,seed,'resume',code);return;
      }
-     const path=lane(floor,idx);
      if(!r.scouts[1]?.length){
       if(!seat)act({op:'scout',lane:1,seen:0});
       return;
      }
+     if(route==='relay'&&floor>=3&&floor<9){
+      if(!r.relay||!r.fatigue)throw Error('Missing Free climb rules');
+      for(const side of [0,2])if(!r.scouts[side]?.includes(1)){
+       const scout=r.seats.find(s=>s.paths.includes(side)&&s.clues===1+s.allies.length);
+       if(!scout)throw Error('Missing eligible scout');
+       if(idx===scout.seat)act({op:'scout',lane:side,seen:0});
+       return;
+      }
+      if(!wings.has(floor)){
+       // Identical plan on all profiles, including the rejoining guest.
+       const blank={...r,seats:r.seats.map(s=>({...s,locked:false,lane:undefined}))};
+       const plan=suggestions(blank);
+       if(!plan)throw Error('No suggested route');
+       wings.set(floor,plan);
+      }
+     }
+     const path=lane(floor,idx);
      if(!me.locked&&me.lane!==path){act({op:'pick',lane:path});return}
      if(r.seats.some(s=>s.lane!==lane(floor,s.seat)))return;
      if(!me.locked)act({op:'lock',lane:path});
@@ -152,10 +171,21 @@ function Player(){
      if(!casts.has(stamp)){casts.add(stamp);screenTime=performance.now()}
      if(document.querySelector('.x-play')&&performance.now()-screenTime<7000)return;
     }
+    if(route==='relay'){
+     if(f.sent)aided.add(floor);
+     if(b?.reunion){
+      restored.add(floor);
+      if(b.round===1&&b.units.some(u=>u.seat>=0&&(u.hp!==u.maxHp||!u.echo)))throw Error('Incomplete recovery');
+     }
+     const help=document.querySelector('[data-help]');
+     if(help&&idx===f.seats[0]&&!pending.has(floor+'/0/aid')&&!f.sent&&!canClaim(f)){
+      pending.add(floor+'/0/aid');early.add(floor);help.click();return;
+     }
+    }
     if(canClaim(f)){
      if(me.claimed||floor===9)return;
      if(f.seats[0]===idx&&!f.sent&&!pending.has(floor+'/0/aid')){
-      const target=r.fronts.flatMap(g=>!canClaim(g)?g.game.units.filter(u=>u.hp&&u.seat>=0&&!g.game.aid?.some(a=>a.unit===u.id)):[]).sort((a,b)=>a.hp-b.hp)[0];
+      const target=r.fronts.flatMap(g=>g!==f&&!canClaim(g)?g.game.units.filter(u=>u.hp&&u.seat>=0&&!g.game.aid?.some(a=>a.unit===u.id)):[]).sort((a,b)=>a.hp-b.hp)[0];
       if(target){
        const other=frontOf(r,target.seat);
        pending.add(floor+'/0/aid');send({op:'aid',door:other.door.id,target:target.id,round:other.game.round});return;

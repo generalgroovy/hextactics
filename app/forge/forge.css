@@ -33,6 +33,7 @@
 .x-game button.x-text{color:var(--mint);padding:.24em}
 .x-game .x-link{text-decoration:none}
 .x-game .x-vista,.x-veil,.x-dim{position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated;z-index:-1;pointer-events:none}
+.x-game .x-vista{background:url('/pixel/field/valley.webp') 24.5% 48% / cover no-repeat;object-fit:cover;object-position:24.5% 48%}
 .x-veil{background:linear-gradient(90deg,transparent 23%,#05172533 38%,#071624cb 59%,#060f1b 100%),linear-gradient(0deg,#050e18 1%,#071624ba 17%,transparent 51%,transparent 84%,#05111db0)}
 .x-dim{background:#06142195}
 .x-game .x-line,.x-game .x-spread,.x-top,.x-start,.x-input,.x-sign,.x-game .x-tech,.x-badges,.x-tabs,.x-kitrow,.x-powers,.x-modal header,.x-people,.x-flags,.x-finish{display:flex;align-items:center;gap:.68em;min-width:0}
@@ -77,6 +78,8 @@
 .x-spot:is(:hover,[data-casting=true]) .x-halo{opacity:1}
 .x-plinth,.x-model,.x-miniature{display:block;position:relative;pointer-events:none;image-rendering:pixelated}
 .x-plinth{position:absolute;left:0;bottom:0;width:100%;filter:none}
+.x-plinth{aspect-ratio:200/88}
+.x-plinth.small{aspect-ratio:64/24}
 .x-plinth canvas{display:block;width:100%;height:auto;image-rendering:pixelated}
 .x-plinth .x-shimmer{position:absolute;will-change:contents;left:0;bottom:1.13636%}
 .x-model{position:absolute;bottom:calc(var(--tile)*.28);left:50%}
@@ -222,6 +225,9 @@
 .x-cluster .x-flags>span{width:26px}
 .x-cluster .x-flags .pf-champion{flex-shrink:0}
 .x-watch+.x-line{gap:4px}
+.x-game .x-top button.x-relief{color:var(--mint);border-color:#549991;padding:.33em .6em;white-space:nowrap}
+.x-game .x-top .x-watch:has(.x-relief) select{max-width:10vw}
+@media(max-width:1220px){.x-top:has(.x-relief) .x-round{display:none}.x-game .x-top:has(.x-relief) button{padding-inline:.36em}}
 .x-top:has(.x-watch) .x-place,.x-top:has(.x-watch) small{display:none}
 .x-waiting{max-width:100%}
 .x-game button.x-ability{flex:1;min-width:0;text-align:left;padding:.48em .54em;border-top:2px solid var(--accent);background:linear-gradient(180deg,color-mix(in srgb,var(--accent) 10%,#102331),#10212e)}

@@ -98,9 +98,9 @@ function request(url:string){
   if(full){queue.push(start);pump()}else start();
  });
  pool.set(url,result);
- // Keep one full party, its rivals and two recent visitors. The board also
+ // Keep three islands plus shared art, and a full party with its rivals. The board also
  // holds its own references, so an eviction cannot remove a visible fighter.
- let left=full?14:13;
+ let left=16;
  for(const key of [...pool.keys()].reverse()){
   if(key.startsWith('/pixel/turns/')===full&&--left<0)pool.delete(key);
  }

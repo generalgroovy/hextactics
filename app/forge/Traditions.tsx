@@ -24,7 +24,7 @@ export function ChosenSign({value,choose}:{value:Sign;choose:()=>void}){
   <SignIcon id={value} size={34}/>
   <div><b>{signs[value].name}</b> <span>· <Keywords text="Sign"/></span>
    <p><Keywords text={value==='comet'?'From floor 2, Bend one shot around obstacles for free each fight.':signs[value].detail}/></p></div>
-  <button className="x-text" data-hex-signs="" onClick={choose}>Change →</button>
+  <button className="x-text" data-hex-signs="" onClick={choose}>Change</button>
  </div>;
 }
 

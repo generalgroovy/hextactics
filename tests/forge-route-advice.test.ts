@@ -117,9 +117,10 @@ test('A ready player stays put. Scouting a late elite moves the suggestion off t
  }
 });
 
-test('One max HP penalty in a crowded floor, no stacking from splash. Smaller parties and older saves keep their original wound rules',()=>{
+test('Pre-relay climbs retain their old strain limits and a single splash never counts twice',()=>{
  for(const [size,old] of [[5,false],[6,false],[8,false],[8,true]] as const){
   const r=map(size,4,true,'FIRE',old),large=size>=6&&!old;
+  delete r.relay; // saved before Free climb rescues
   const g=lock(r,Array(size).fill(1)).fronts[0].game!;
   const hit=(actor:string):Beat=>({kind:'excess',actor,phase:'impact',to:{q:0,r:0}});
   assert.equal(departureStrain(r,0,g,[hit('e0')]),0);
@@ -144,7 +145,7 @@ test('Recovery is per fighter. Camp and rest remove fatigue. Reuniting restores 
   const view=entryHealth(r,s,s.hero,team);
   assert.deepEqual([game.units[0].hp,game.units[0].maxHp],[view.hp,view.max]);
   assert.equal(view.max,lane===2-camp?base:base-6);
-  assert.equal(view.hp,lane===1?base-10:view.max);
+  assert.equal(view.hp,lane===1?base-10:lane===camp?view.max-2:view.max);
   assert.equal(foughtApart(r,team),lane===2-camp);
  }
  r.seats[1].routes[5]=1;

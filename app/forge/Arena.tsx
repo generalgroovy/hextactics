@@ -16,8 +16,8 @@ import {identity,stature} from '../../lib/forge/appearance';
 import {runes} from '../../lib/forge/forms';
 import {opportunity,sharedField,type Link} from './pairing';
 import {fieldCue,fieldDetail} from './terms';
-import {publicPreview} from './intent-preview';
-import {frontOf,canClaim,alive,type Front} from '../../lib/forge/run';
+import {prepareOpening,publicPreview} from './intent-preview';
+import {frontOf,canAssist,alive,type Front} from '../../lib/forge/run';
 import {same,at,type Fighter,type Hex,type Order} from '../../lib/forge/model';
 import type {Session} from './session';
 import {Face,Glyph,nameOf,Keywords,description,spellTip,tone,cap} from './Pieces';
@@ -85,7 +85,7 @@ export default function Arena({session,f,muted,speed,playing,end,onPhase}:Props)
  const chosen=spells[spell],canPay=(n:number)=>!!unit&&n+cost(b,base)+spent<=4;
  const ready=!!unit&&!blocked,price=unit?bendPrice(b,unit):1;
  const own=frontOf(run,seat);
- const support=watch&&own&&canClaim(own)&&!own.sent&&!playing;
+ const support=watch&&own&&canAssist(run,own)&&!playing;
  const canBend=!!chosen?.damage&&!!chosen.range&&b.floor>1;
  const route=useMemo(()=>ready&&canBend&&canPay(chosen.ap+price)?corners(b,shot):[],
   [ready,canBend,b,id,spell,plan.move,plan.guard,spent,price]);
@@ -100,7 +100,10 @@ export default function Arena({session,f,muted,speed,playing,end,onPhase}:Props)
  const cornerAlly=b.pairs&&infused?undefined:relays.find(a=>a.e!==chosen.element)??relays[0];
  const infusion=infused&&unit?.echo?[unit.echo]:[];
  const recipe=cornerAlly&&reaction([chosen.element,cornerAlly.e,...infusion]);
- const {exact,hints}=useMemo(()=>publicPreview(f),[f]);
+ // The last turn already has its own orders. Spread next-turn hints over
+ // the replay instead of delaying movement for an unused forecast.
+ useEffect(()=>{if(playing)return prepareOpening(b)},[playing,b.round]);
+ const {exact,hints}=useMemo(()=>playing?{exact:[],hints:[]}:publicPreview(f),[f,playing]);
  const enemy=b.units.filter(u=>u.seat<0&&u.hp>0);
  const unread=enemy.filter(u=>!exact.some(o=>o.unit===u.id));
  const report=unit&&scoutCue(unit,unread.length),readCost=report?.cost??1;
@@ -317,7 +320,7 @@ export default function Arena({session,f,muted,speed,playing,end,onPhase}:Props)
     {!playing&&<button className="x-fit" onClick={()=>fit(reset+1)} data-tip="Wheel to zoom · drag to pan · Home to reset">Fit map</button>}</aside>
    {!playing&&<div className="x-float" aria-live="polite">
     {dusk(b.round)>0&&<b className="minus">Dusk · −{dusk(b.round)} HP · half healing</b>}
-    {caution?<span className="minus">{caution}</span>:extra?<span tabIndex={0} data-tip={'Only two direct hits count. Other shots still push and change the ground.'+(run.fatigue?' Extra hits lower max HP by 2 once per floor. Rest, camp or reunite after separate fights.':run.endurance?' Extra hits cost your room 2 HP on departure, up to '+maxStrain+' per floor.':'')}>{replayNames(extra.actor!)} · {penalty?<b className="minus">−{penalty} {run.fatigue?'max ':''}HP on departure · </b>:null}{replayNames(extra.target!)} gains Ward + charge. {enemy.some(v=>v.id!==extra.target)?'Switch targets':'Try Guard'}</span>:
+    {caution?<span className="minus">{caution}</span>:extra?<span tabIndex={0} data-tip={'Only two direct hits count. Other shots still push and change the ground.'+(run.fatigue?(run.relay?' Each extra attacker costs 1 max HP on departure. Up to 3 per floor.':' Extra hits lower max HP by 2 once per floor. Rest, camp or reunite after separate fights.'):run.endurance?' Extra hits cost your room 2 HP on departure, up to '+maxStrain+' per floor.':'')}>{replayNames(extra.actor!)} · {penalty?<b className="minus">−{penalty} {run.fatigue?'max ':''}HP on departure · </b>:null}{replayNames(extra.target!)} gains Ward + charge. {enemy.some(v=>v.id!==extra.target)?'Switch targets':'Try Guard'}</span>:
      compare&&(!shared||compare.score!==0)?<span tabIndex={0} data-tip={compare.detail} data-echo-compare=""><b>{compare.target}</b> Plain {compare.plain} · <strong className={compare.score<0?'minus':compare.score>0?'plus':''}>Blend {compare.blend}</strong></span>:
      drop&&find?<span data-tip={weaponTip(drop.weapon)}><WeaponIcon weapon={drop.weapon}/><b>{find.name} · +1 {cap(find.element)}</b> {drop.ineligible.includes(seat)?'Already owned':unit?.weapon?'Finish here to pack':'Finish here to equip'} · {find.detail}</span>:
      clash?<span tabIndex={0} data-tip={'Both shots stop. '+fieldDetail(reaction(clash.elements!).detail)}>{clash.elements!.map(e=><Glyph key={e} e={e}/>)}<b>{clash.text}</b> · shots stop</span>:
@@ -340,7 +343,7 @@ export default function Arena({session,f,muted,speed,playing,end,onPhase}:Props)
    })}</div>
    {credits.length>0&&<b data-tip={credits.join('\n')}>{credits.slice(0,2).join('   ·   ')}{credits.length>2?'  +'+(credits.length-2):''}</b>}</div>
    </div>:!unit||watch?<div className="x-play x-aid">
-    {support?<><div><b>Send a shield</b><small>{healingAid(run)?'Three paths · block 2 and heal 2':'Block 2 this turn · once per room'}</small></div>
+    {support?<><div><b>Send a shield</b><small>{healingAid(run)?'Block 2 and heal 2 · once per path':'Block 2 this turn · once per room'}</small></div>
      {units.filter(u=>u.seat>=0).map(u=><button key={u.id} disabled={session.busy||!!b.aid?.some(a=>a.unit===u.id)} data-tip={run.seats[u.seat].name+' · '+u.name+' · '+u.hp+' / '+u.maxHp+' HP'} onPointerEnter={()=>inspect(u.id)} onPointerLeave={()=>inspect('')} onClick={()=>{inspect('');session.send({op:'aid',round:b.round,door:f.door.id,target:u.id})}}>
        {u.weapon?<ArmedPreview size={Math.round(stature(u.hero).cell*.45)} still id={u.hero} weapon={u.weapon} facing={1}/>:<Face id={nameOf(u)} size={40} still/>}<span>{run.seats[u.seat].name}<small>{u.hp} HP</small></span></button>)}</>:watch&&own?.sent?'Shield sent by '+run.seats[own.sent.by].name:guidance}
    </div>:

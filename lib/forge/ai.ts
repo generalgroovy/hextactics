@@ -30,6 +30,17 @@ function training(b:Battle,u:Fighter,enemies:Fighter[],taken:Set<string>):Order{
  * order is accepted as input. Rotate the first party planner on crowded
  * turns to distribute early targets as well as late support jobs. */
 export function choose(b:Battle,side:'party'|'foes',style:Style='mixed'):Order[]{
+ const job=consider(b,side,style);
+ for(;;){
+  const step=job.next();
+  if(step.done)return step.value;
+ }
+}
+
+// The server runs to completion. While choosing a path or watching a
+// replay, the client can yield between candidates. Time never affects
+// scores, ordering or which candidates are considered.
+export function* consider(b:Battle,side:'party'|'foes',style:Style='mixed',sliced=false):Generator<void,Order[]>{
  if(b.winner)return [];
  const friends=sorted(b,side),enemies=sorted(b,side==='party'?'foes':'party');
  if(!enemies.length)return [];
@@ -45,7 +56,7 @@ export function choose(b:Battle,side:'party'|'foes',style:Style='mixed'):Order[]
  const orders:Order[]=[];
  const pressureCount=new Map<string,number>();
  for(const u of friends){
-  const order=pick(u);
+  const order=yield* pick(u);
   orders.push(order);
   const end=order.move??u;
   taken.add(key(end));
@@ -63,7 +74,7 @@ export function choose(b:Battle,side:'party'|'foes',style:Style='mixed'):Order[]
   }
  }
  return orders;
- function pick(u:Fighter):Order{
+ function* pick(u:Fighter):Generator<void,Order>{
   if(u.brain==='sentry')return salvos.find(o=>o.unit===u.id)??{unit:u.id};
   if(u.brain==='training')return training(b,u,enemies,taken);
   if(u.brain==='guard'&&b.round===1)return {unit:u.id,action:'guard'};
@@ -118,6 +129,7 @@ export function choose(b:Battle,side:'party'|'foes',style:Style='mixed'):Order[]
   }
   if(enemy&&b.floor===2&&b.round%3===0)return {unit:u.id};
   for(const {tile:start,cost,utility,range} of shortlist){
+   if(sliced)yield;
    if(enemy&&b.floor===2&&cost&&formation!==0)continue;
    if(enemy&&cost>1&&formation!==0&&!fieldRules(terrain(home)).harm)continue;
    const available=4-cost;
@@ -148,6 +160,7 @@ export function choose(b:Battle,side:'party'|'foes',style:Style='mixed'):Order[]
    }).slice(0,12):[];
    for(const spell of book){
     if(spell.ap>available)continue;
+    if(sliced)yield;
     if(spell.effect?.includes('wall')){
      // Block a live firing lane towards a threatened friend instead of
      // aiming a wall at an occupied tile. It rises after this volley.

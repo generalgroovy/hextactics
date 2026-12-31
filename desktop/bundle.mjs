@@ -24,9 +24,11 @@ await build({
  minify:true,target:'chrome112',
 });
 fs.cpSync(path.join(root,'public'),dest,{recursive:true,force:true});
-const opening='<link rel="preload" href="/fonts/source-sans-3-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="/fonts/cinzel-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" as="image" href="/pixel/field/roster.webp"><link rel="preload" as="image" href="/pixel/showcase/oh_tipi.webp?v=bare1">';
+const opening='<link rel="preload" href="/fonts/PixelifySans-Variable.ttf" as="font" type="font/ttf" crossorigin><link rel="preload" href="/fonts/source-sans-3-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="/fonts/cinzel-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" as="image" href="/pixel/field/roster.webp"><link rel="preload" as="image" href="/pixel/field/valley.webp"><link rel="preload" as="image" href="/pixel/field/steps.webp"><link rel="preload" as="image" href="/pixel/field/plinths.webp"><link rel="preload" as="image" href="/pixel/showcase/oh_tipi.webp?v=bare1">';
+// Show the actual home background and wordmark while the engine parses.
+const valley='<div class="x-game" aria-hidden="true"><div class="x-home"><div class="x-vista"></div><div class="x-veil"></div><header class="x-top"><h1 class="x-wordmark">HEX <span>Tactics</span></h1></header></div></div>';
 function page(name,prefix,hints){
- fs.writeFileSync(path.join(dest,name),'<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>HEX Tactics</title>'+hints+'<link rel="stylesheet" href="/'+prefix+'.css"></head><body class="antialiased"><div id="game"></div><script src="/'+prefix+'.js"></script></body></html>');
+ fs.writeFileSync(path.join(dest,name),'<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>HEX Tactics</title>'+hints+'<link rel="stylesheet" href="/'+prefix+'.css"></head><body class="antialiased"><div id="game">'+(hints?valley:'')+'</div><script defer src="/'+prefix+'.js"></script></body></html>');
 }
 page('index.html','engine',opening);
 if(shipping)page('legacy.html','legacy','');

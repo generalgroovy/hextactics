@@ -4,7 +4,7 @@
 // Matched late split: ... FIRE,MOSS,INK,TIDE 7 reinforce,flank
 // The same pilot, founders, seats and prize policy for every route.
 import assert from 'node:assert/strict';
-import {begin,enroll,step,frontOf,alive,rewards,canClaim} from '../lib/forge/run.ts';
+import {begin,enroll,step,frontOf,alive,rewards,canClaim,rescueTarget,healingAid} from '../lib/forge/run.ts';
 import {suggestions,splitBonus} from '../lib/forge/crossing.ts';
 import {defaultSign} from '../lib/forge/schools.ts';
 import {heroes} from '../lib/forge/content.ts';
@@ -42,7 +42,7 @@ function expedition(seed,size,route,id){
  const act=(seat,m)=>r=step(r,seat,{...m,floor:r.floor});
  if(['free','tour','rest','relay'].includes(route))act(0,{op:'mode',linked:false});
  act(0,{op:'start'});
- const stats={seed,size,id,route,sign,gifts:0,strain:0,rested:0,healingShields:0,echoes:0,infused:0,pickups:0,armedStrikes:0,relay:0,aid:0,lateHits:0,freeBends:0,rallies:0,scouts:0,protected:0,restored:0,ko:0,reported:0,rounds:0,peak:0,log:[]};
+ const stats={seed,size,id,route,sign,gifts:0,strain:0,rested:0,healingShields:0,echoes:0,infused:0,pickups:0,armedStrikes:0,relay:0,aid:0,earlyAid:0,lateHits:0,freeBends:0,rallies:0,scouts:0,protected:0,restored:0,ko:0,reported:0,rounds:0,peak:0,log:[]};
  for(let floor=1;floor<=9;floor++){
   assert.equal(r.floor,floor);assert.equal(r.phase,'map');
   // Both variants follow the late split and spend real scouts. Only
@@ -106,13 +106,13 @@ function expedition(seed,size,route,id){
   while(r.phase==='rooms'&&r.floor===floor){
    assert.ok(++tick<=22);
    for(const front of r.fronts){
-    if(!canClaim(front)||front.sent)continue;
-    const target=r.fronts.flatMap(g=>!canClaim(g)?g.game.units.filter(u=>u.hp&&u.seat>=0&&!g.game.aid?.some(a=>a.unit===u.id)):[]).sort((a,b)=>a.hp-b.hp)[0];
-    if(!target)continue;
-    const other=frontOf(r,target.seat);
+    const help=rescueTarget(r,front);
+    if(!help)continue;
+    const {u:target,f:other}=help;
     act(front.seats[0],{op:'aid',door:other.door.id,round:other.game.round,target:target.id});
     stats.aid++;
-    if(r.fronts.length===3)stats.healingShields++;
+    if(!canClaim(front))stats.earlyAid++;
+    if(healingAid(r))stats.healingShields++;
    }
    for(const s of r.seats)if(!s.claimed&&canClaim(frontOf(r,s.seat))){
     const list=rewards(r,s),p=list.find(x=>x.kind!=='spell')??list[0];

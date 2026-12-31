@@ -49,10 +49,10 @@ function hash(s:string){
 }
 type Mark={t:string;at:Point;fill:string;priority:number};
 type Scene={loaded:Promise<void>;g:Geometry;pal:Palette;art:Book;ground?:HTMLCanvasElement;under?:HTMLCanvasElement;fade?:number;bits:number;stamp:number;timers:Map<string,ReturnType<typeof actorClock>>;marks:Mark[];surfaces:string};
-export function scene(b:Battle,g:Geometry,refresh:()=>void,previous?:Scene):Scene{
+export function scene(b:Battle,g:Geometry,refresh:()=>void,previous?:Scene,terrainOnly=false):Scene{
  const pal=province[b.theme]??province.grove;
  const staticUrls=[texture,props,...[0,1,2].map(n=>groundArt(pal,n))];
- const actorUrls=b.units.map(u=>atlas(u.creature??u.hero));
+ const actorUrls=terrainOnly?[]:b.units.map(u=>atlas(u.creature??u.hero));
  const {art:land,loaded:materials}=collect(staticUrls,refresh);
  const {art,loaded:actors}=collect([entrance,impact,...actorUrls],refresh);
  for(const [k,v] of land)art.set(k,v);
@@ -76,6 +76,22 @@ export function scene(b:Battle,g:Geometry,refresh:()=>void,previous?:Scene):Scen
  return s;
 }
 const lands=new Map<string,HTMLCanvasElement>();
+// A multiplayer floor has up to three live boards. Bake them one at a
+// time, leaving the full character animation sheets to the selected board.
+// A new floor stops queued work. Work in progress is shared with scene().
+export function prepareIslands(battles:Battle[]){
+ let stopped=false,timer=0;
+ const queue=[...battles];
+ const next=()=>{
+  const b=queue.shift();
+  if(!b||stopped)return;
+  void scene(b,geometry(b),()=>{},undefined,true).loaded.then(()=>{
+   if(!stopped&&queue.length)timer=window.setTimeout(next,85);
+  });
+ };
+ if(queue.length)timer=window.setTimeout(next,360);
+ return ()=>{stopped=true;clearTimeout(timer)};
+}
 // Warm a single selected room. Terrain is fixed regardless of attendance.
 // No draft, order, AI decision or combat state is cached here.
 export function prepareRoom(b:Battle){
@@ -357,7 +373,7 @@ function* buildLand(s:Scene){
 
  flush();
  lands.set(s.surfaces,canvas);
- if(lands.size>2)lands.delete(lands.keys().next().value!);
+ if(lands.size>3)lands.delete(lands.keys().next().value!);
  return canvas;
 }
 

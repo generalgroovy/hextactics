@@ -83,22 +83,45 @@ function freePlan(r:Run,team:Seat[]){
    return plan;
   }
  }
- if(!r.fatigue||team.length<4||r.floor===9||!team.some(s=>s.fatigue?.[s.hero]))return;
+ if(team.length<4||r.floor===9)return;
+ if(!r.relay&&(!r.fatigue||!team.some(s=>s.fatigue?.[s.hero])))return;
  const fights=visible.filter(d=>d.kind!=='camp');
  const centre=fights.find(d=>d.lane===1);
  if(!centre)return;
- // Keep at least three fighters on both fronts when possible. Spread
- // fatigue across the groups before giving any spare seat to an elite.
- for(const side of fights.filter(d=>d!==centre).sort((a,b)=>a.enemies.length-b.enemies.length)){
+ // A fresh party can split before they need a rescue. Avoid sending two
+ // travellers to face three rivals. Balance known wounds and respect locks.
+ const wear=(s:Seat)=>(s.fatigue?.[s.hero]??0)+(s.wounds?.[s.hero]??0);
+ // Scouting the last battle opens a higher-risk line for a healthy party.
+ // Each pair gets a different path and the elite gets the extra player.
+ if(r.relay&&team.length>=7&&fights.length===3&&team.every(s=>heroes[s.hero].hp-wear(s)>=6)){
+  const hard=fights.find(d=>d.kind==='elite')!.lane;
+  const order=[hard,1,2-hard],slots=[2,team.length-5,2];
+  slots[hard]=3;
+  const picks:number[]=[];
+  const health=(s:Seat)=>heroes[s.hero].hp-wear(s);
+  const reach=(s:Seat)=>order.filter(l=>canGo(s,l)).length;
+  const byNeed=team.slice().sort((a,b)=>reach(a)-reach(b)||health(b)-health(a)||a.seat-b.seat);
+  const size=slots.slice();
+  for(const s of byNeed){
+   const rank=(l:number)=>slots[l]/size[l]+Number(l===s.lane);
+   const lane=order.filter(l=>slots[l]&&canGo(s,l)).sort((a,b)=>rank(b)-rank(a))[0];
+   if(lane===undefined)break;
+   picks[s.seat]=lane;slots[lane]--;
+  }
+  if(!slots.some(Boolean))return picks;
+ }
+ for(const side of fights.filter(d=>d!==centre).sort((a,b)=>a.enemies.length-b.enemies.length||Number(a.kind==='elite')-Number(b.kind==='elite'))){
   const lanes=[side.lane,1],wings=[[] as Seat[],[] as Seat[]],options=(s:Seat)=>lanes.filter(l=>canGo(s,l)).length;
   if(team.some(s=>!options(s)))continue;
   const goal=Math.ceil(team.length/2)+Number(side.kind==='elite'&&team.length===8);
   const target=[goal,team.length-goal];
-  for(const s of team.slice().sort((a,b)=>options(a)-options(b)||(b.fatigue?.[b.hero]??0)-(a.fatigue?.[a.hero]??0)||a.seat-b.seat)){
+  if(r.relay&&goal<side.enemies.length)continue;
+  const load=(s:Seat)=>r.relay?wear(s):s.fatigue?.[s.hero]??0;
+  for(const s of team.slice().sort((a,b)=>options(a)-options(b)||load(b)-load(a)||a.seat-b.seat)){
    const score=(i:number)=>!canGo(s,lanes[i])?Infinity:wings[i].length/target[i]+(wings[i].length>=target[i]?2:0)-(s.lane===lanes[i]?0.5:0);
    wings[score(0)<=score(1)?0:1].push(s);
   }
-  if(wings.some(w=>w.length<2))continue;
+  if(wings.some((w,i)=>w.length<(r.relay?Math.min(3,Math.max(2,i?centre.enemies.length:side.enemies.length)):2)))continue;
   wings.forEach((members,i)=>members.forEach(s=>plan[s.seat]=lanes[i]));
   return plan;
  }

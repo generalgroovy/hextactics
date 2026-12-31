@@ -4,6 +4,12 @@
 
 HEX Tactics is a simultaneous-turn game about predicting where people and spells will meet. An order describes an **intention**. A preview is the consequence of the information currently available. A replay explains what actually happened. Keep those three things separate when extending the game.
 
+## Expedition v100
+
+- [Free climb](docs/expedition-v100.md) has optional advice, with a higher-risk three-way route for 7–8. Start at `freePlan` in [crossing.ts](lib/forge/crossing.ts). Use only revealed opponents. Verify earlier saves and independent locked choices in [the Free climb tests](tests/forge-free-climb.test.ts).
+- [Run](lib/forge/run.ts) fixes the party rules on start. `openingBattle` is read-only. Map preparation and actual arrival use the same [health calculation](lib/forge/journey.ts). Only launch clears fatigue and awards reunion credit. A shield is shared per front and applied by the resolver once.
+- Regenerate the valley and both affinity atlases with `node --experimental-strip-types scripts/forge-panels.mjs` after rebuilding the roster. The game still paints moving reflections, sparks and magic. [Painting](app/forge/painting.ts) caches three occupied landscapes. [Intent previews](app/forge/intent-preview.ts) slice the same AI search over several frames and store only public information. Always compare the final orders to a synchronous search.
+
 ## Expedition v99
 
 - [Lobby](app/forge/Home.tsx) compares two [starting repertoires](lib/forge/partnership.ts) using the same learning schedule as combat. Apply a change through the authenticated lobby seat. A running climb cannot change its starter.
