@@ -4,6 +4,12 @@
 
 HEX Tactics is a simultaneous-turn game about predicting where people and spells will meet. An order describes an **intention**. A preview is the consequence of the information currently available. A replay explains what actually happened. Keep those three things separate when extending the game.
 
+## Champions · v89
+
+Each of the 33 champions has an unarmed base. [The source paintings](scripts/folio/unarmed) include a front view and six independent tactical facings. Pah Ulusz has a separate plate. [Source indexing](scripts/folio-source.mjs) associates each pose with a stable saved ID. [Appearance](lib/forge/appearance.ts) controls the three heights and shadows. None of these drawing measurements enter the combat resolver.
+
+The roster uses [folio-rig](scripts/folio-rig.mjs) and battles use [turn-rig](scripts/turn-rig.mjs). Both plant the feet at row 82 in a 100-unit cell. Generate only the champions you change with `node --experimental-strip-types scripts/turns.mjs oh_tipi`. Repeat with `scripts/folio-actors.mjs` and `scripts/showcase.mjs` for the two portrait sizes, then refresh both field guides. Use `--check` to compare against committed pixels. [Alpha checks](tests/actor-alpha.test.ts) measure the height bands in all six views. [Direction checks](tests/six-directions.test.ts) reject mirrored poses. The original source plates remain available for comparison.
+
 ## Expedition · v88
 
 Read [Crossings](docs/crossings-v88.md) for the co-op changes. The seed fixes the encounter. Party size changes only the route goal. Trace `canLock` in [crossing.ts](lib/forge/crossing.ts), then `launch` and `aid` in [run.ts](lib/forge/run.ts). Compare an eight-seat and a solo deployment in [the invariant tests](tests/forge-cooperation.test.ts). For a landmark, follow its description and coordinates in [forms.ts](lib/forge/forms.ts), effect in [terrain.ts](lib/forge/terrain.ts), AI valuation and glyph in [painting.ts](app/forge/painting.ts).

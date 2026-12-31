@@ -211,8 +211,8 @@ Ranks **2 and 5** each add one hex to nonzero reach. Rank 2 also discounts ordin
 | --- | --- | --- | --- | --- | --- |
 | <a name="falling-ribbon"></a>**Falling Ribbon**<br>[Grace Riva](champions.md#grace-riva) | 3 | 3 / 3 | 3 | 5 · Fan 5 | All −2 HP · Pull 1 toward caster · Self gains Haste (1) |
 | <a name="patient-reserve"></a>**Patient Reserve**<br>[Fluup](champions.md#fluup) | 3 | 2 / 3 | 3 | Self · 1 hex | Self +2 HP · Self gains Ward 2 (1), Haste (2) |
-| <a name="rising-feint"></a>**Rising Feint**<br>[Spai Si](champions.md#spai-si) | 3 | 3 / 3 | 3 | 6 · Burst 19 | All −4/3/1 HP · Push 1 from caster · Self gains Clarity (1) |
-| <a name="bright-rush"></a>**Bright Rush**<br>[Sai Laas](champions.md#sai-laas) | 3 | 3 / 3 | 3 | 5 · Burst 19 | All −4/3/1 HP · Push 1 from caster · Self −1 HP · Self gains Haste (2) |
+| <a name="rising-feint"></a>**Rising Feint**<br>[Spai Si Meetboll](champions.md#spai-si-meetboll) | 3 | 3 / 3 | 3 | 6 · Burst 19 | All −4/3/1 HP · Push 1 from caster · Self gains Clarity (1) |
+| <a name="bright-rush"></a>**Bright Rush**<br>[Sy Laas](champions.md#sy-laas) | 3 | 3 / 3 | 3 | 5 · Burst 19 | All −4/3/1 HP · Push 1 from caster · Self −1 HP · Self gains Haste (2) |
 
 ### Air techniques
 

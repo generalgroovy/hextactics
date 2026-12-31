@@ -1,5 +1,6 @@
 // Run from the repository root with Node 22.13+ and --experimental-strip-types.
 import {readFileSync,writeFileSync} from 'node:fs';
+import {identity} from '../lib/forge/appearance.ts';
 import {heroes,spells,perks,supportPerk} from '../lib/forge/content.ts';
 import {elements} from '../lib/forge/model.ts';
 import {reaction,statusTips} from '../lib/forge/reactions.ts';
@@ -9,8 +10,8 @@ const lines=['# Expedition reference','','[Quick start](../README.md) · [Combat
 function table(head,columns,rows){
  lines.push('','## '+head,'','| '+columns.join(' | ')+' |','|'+columns.map(()=>'---').join('|')+'|',...rows.map(a=>'| '+a.join(' | ')+' |'));
 }
-table('Champions',['Champion','Race · HP','Schools','Passive','Equipped spells','Signature','Reserve perk'],Object.values(heroes).map(h=>
- [h.name,h.race+' · '+h.hp,h.elements.join(', '),h.passive,h.kit.map(k=>spells[k].name).join(', '),spells[h.signature].name,perks[supportPerk(h.id)].name]));
+table('Champions',['Champion','Race · HP','Size · pronouns','Schools','Passive','Equipped spells','Signature','Reserve perk'],Object.values(heroes).map(h=>
+ [h.name,h.race+' · '+h.hp,identity(h.id),h.elements.join(', '),h.passive,h.kit.map(k=>spells[k].name).join(', '),spells[h.signature].name,perks[supportPerk(h.id)].name]));
 lines.push('','A spell has one centre. Its range is measured from the projected position after moving. Aim and splash are different. Power falls off from the centre. Fields last for the impact and up to two more turns. Signature spells need three charge.');
 for(const el of elements){
  table(el[0].toUpperCase()+el.slice(1)+' spells',['Name','AP','Range','Radius','Hit','Heal','Action','Signature owner'], Object.values(spells).filter(s=>s.element===el).map(s=>[

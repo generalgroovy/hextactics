@@ -35,9 +35,13 @@
 
 The in-game **Field guide** explains the six schools, pairs, spells and statuses. The [full reference](docs/expedition-reference.md) lists **33 champions, 24 common spells, 33 signatures, 63 fields, six statuses and 22 perks**. It includes each champion’s race, HP, passive, equipment choices and reserve perk. Choose four of six compatible spells before a run. Keep a ranged opener. Guard, land a hit or intercept to build signature charge. Three pips let you cast it. Dusk begins on turn nine of a fight. Healing drops by half and escalating damage ends stalemates.
 
-## With friends
+### Champion size
 
-![Eight champions in the same encounter](docs/expedition/coop.png)
+![Champions on the same board at their actual relative sizes](docs/expedition/coop.png)
+
+Champions fight empty-handed. **Small** Mifu, **Medium** Spai Si Meetboll and **Large** Pah Ulusz show the three builds. Sy Laas is a small Nymph. All occupy one hex and use the same targeting rules. Size has no effect on AP in Expedition. Choose a champion to see their size next to their race. See [the full roster](docs/expedition-reference.md#champions) for spells and traits.
+
+## With friends
 
 [Host a party](https://hex.iffyotp.chatgpt.site/tower?play=friends) and share **Copy invite link** privately. Two to eight people can join in separate profiles. A seed reproduces the map. Only an invite joins the same room. Reopen the same profile to rejoin. Rooms expire after seven days without a successful write.
 
