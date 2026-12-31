@@ -2,8 +2,9 @@
 // Usage: node --experimental-strip-types scripts/forge-climbs.mjs FIRE,MOSS 1,2 mixed draft
 // Optional founder, route and first teammate follow the reward policy.
 // Example: ... FIRE 2 mixed fixed haara 111111111 s_wayne
-import {repertoire,signIds} from '../lib/forge/schools.ts';
+import {defaultSign,repertoire,signIds} from '../lib/forge/schools.ts';
 import {begin,enroll,step,frontOf,rewards,alive} from '../lib/forge/run.ts';
+import {issue,resolve} from '../lib/forge/engine.ts';
 import {choose} from '../lib/forge/ai.ts';
 import {heroes,spells} from '../lib/forge/content.ts';
 import assert from 'node:assert/strict';
@@ -19,11 +20,12 @@ const schedule=['star','haara','net','lens','bell','boots','mail','cinder'];
 // production game and draft runs never admit duplicate recruits.
 const twin='fixed_haara';
 if(policy==='fixed')heroes[twin]=heroes.haara;
-assert.ok(sign==='legacy'||signIds.includes(sign));
-const build=hero=>({hero,name:'',...(sign==='legacy'?{kit:heroes[hero].kit}:{sign})});
+assert.ok(sign==='default'||sign==='legacy'||signIds.includes(sign));
+const build=hero=>({hero,name:'',...(sign==='legacy'?{kit:heroes[hero].kit}:{sign:sign==='default'?defaultSign(hero):sign})});
 function run(seed,size,style,id){
  const start=Date.now();
  let r=begin(seed,build(id),size>1);
+ let signUses=0,reads=0,retargets=0;
  const act=(seat,m)=>r=step(r,seat,{...m,floor:r.floor});
  if(size>1){
   for(const hero of party.slice(0,size-1))r=enroll(r,build(hero));
@@ -40,7 +42,26 @@ function run(seed,size,style,id){
   }
   while(f.game&&!f.game.winner){
    assert.ok(++n<=20);
-   const plans=choose(f.game,'party',style);
+   let plans=choose(f.game,'party',style);
+   // Optional matched sign experiment. Only use information paid for by
+   // the free Owl report. A scout may reveal that a planned hit would miss.
+   if(process.argv.includes('--read')&&f.game.floor>2){
+    for(const reader of f.game.units.filter(u=>u.hp>0&&u.sign==='owl'&&!u.signUsed&&u.seat>=0)){
+     const rival=f.game.units.find(v=>v.hp>0&&v.seat<0&&!f.reports.some(o=>o.unit===v.id));
+     if(!rival)break;
+     act(reader.seat,{op:'read',unit:reader.id,target:rival.id,round:f.game.round});
+     f=frontOf(r,0);reads++;
+    }
+    for(const report of f.reports.filter(o=>o.move)){
+     const value=os=>resolve(f.game,[...os,...f.reports]).battle.units.reduce((n,u)=>n+(u.hp+(u.hp?2:0))*(u.seat<0?-1:1),0);
+     for(const plan of plans)if(plan.spell&&spells[plan.spell].damage){
+      const adjusted={...plan,aim:report.move};
+      if(issue(f.game,adjusted))continue;
+      const next=plans.map(p=>p===plan?adjusted:p);
+      if(value(next)>value(plans)){plans=next;retargets++}
+     }
+    }
+   }
    for(const s of r.seats){
     const units=alive(f.game,s.seat);if(!units.length)continue;
     const orders=plans.filter(o=>units.some(u=>u.id===o.unit));
@@ -48,6 +69,7 @@ function run(seed,size,style,id){
    }
    f=frontOf(r,0);assert.equal(f.game.round,n+1);
    const {orders,events,before}=f.replay;
+   signUses+=events.filter(e=>e.kind==='sign'&&e.actor===before.units[0].id).length;
    totals.echoes+=events.filter(e=>e.kind==='echo').length;
    totals.infused+=orders.filter(o=>o.echo).length;
    totals.pickups+=events.filter(e=>e.kind==='pickup').length;
@@ -88,7 +110,7 @@ function run(seed,size,style,id){
   }
  }
  assert.ok(['won','lost'].includes(r.phase));
- console.log(JSON.stringify({seed,size,policy,style,sign,id,teammate:size>1?teammate:undefined,log,picks,clear:r.phase==='won',floor:r.floor,turns:r.rounds,...totals,ms:Date.now()-start}));
+ console.log(JSON.stringify({seed,size,policy,style,sign,signUses,reads,retargets,chosenSign:build(id).sign,id,teammate:size>1?teammate:undefined,log,picks,clear:r.phase==='won',floor:r.floor,turns:r.rounds,...totals,ms:Date.now()-start}));
 }
 for(const seed of seeds.split(','))for(const size of sizes.split(',').map(Number))for(const style of styles.split(','))
  for(const hero of who==='*'?roster:who.split(','))run(seed,size,style,hero);

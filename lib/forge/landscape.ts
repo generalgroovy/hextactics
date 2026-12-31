@@ -1,5 +1,6 @@
 import {dist,key,at,type Tile,type Hex,type Element,type Door} from './model.ts';
 import {carve} from './forms.ts';
+import {batteries} from './encounters.ts';
 
 // Reserve all eight approach squares even in a solo climb. A different
 // group size uses exactly the same board, cover, enemies and heights.
@@ -19,6 +20,9 @@ function flip(p:Hex,invert:boolean):Hex{
 }
 
 export function enemyPosts(seed:string,door:Door){
+  if(door.rules===2&&door.form==='crown'){
+    return [{q:3,r:-1},{q:2,r:1},...batteries.map(p=>at(p.post))];
+  }
   const layouts:Record<number,Hex[]>={
     1:[{q:2,r:0}], 2:[{q:2,r:0}],
     3:[{q:3,r:0},{q:3,r:-1}],
@@ -123,6 +127,7 @@ export function mapFor(seed:string,door:Door,rng:()=>number):Tile[]{
       mark(2,-2,'dark');mark(0,2,'water');paint(2,0,'stone',1);
       break;
     case 9:
+      if(door.rules===2)break; // Authored firing lanes below.
       paint(0,0,'crystal',1,'light',4);
       paint(1,0,'stone',1);paint(-1,0,'stone',1);
       for(const r of [-2,2]){
@@ -148,5 +153,17 @@ export function mapFor(seed:string,door:Door,rng:()=>number):Tile[]{
     else if(turn<.32)t.ground=region.land==='sand'?'grass':'sand';
   }
   carve(map,door,kept,invert);
+  if(door.rules===2&&door.form==='crown'){
+    // Both sentries need clear sight of the wing and the central beacon.
+    // Cover on the outside works as a backstop against a shove.
+    for(const {post,vent,wing} of batteries){
+      for(const t of map.values()){
+        if(Math.sign(t.r)!==Math.sign(post.r)||Math.abs(t.r)>3||kept.has(key(t)))continue;
+        const x=t.q+t.r/2;
+        if(x>=wing.q+wing.r/2&&x<=1.5)map.set(key(t),{...at(t),ground:'stone',height:0});
+      }
+      map.set(key(vent),{...vent,ground:'stone',height:0,rune:'ember'});
+    }
+  }
   return [...map.values()];
 }

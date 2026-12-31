@@ -1,14 +1,14 @@
 import {spells} from './content.ts';
 import {arm,nearestPatient,relaySchool,weapons,type WeaponId} from './weapons.ts';
 import {canStrike} from './geometry.ts';
-import {at,key,same,dist,type Battle,type Beat,type Element,type Fighter,type Hex,type Order,type Outcome} from './model.ts';
+import {at,key,same,dist,type Battle,type Beat,type Element,type Fighter,type Hex,type Order,type Outcome,type Sign} from './model.ts';
 import {alive,canCast,guarding,hostile,issue,path,tileMap} from './geometry.ts';
 import {contacts,ingredients,flying,type Shot} from './flight.ts';
 import {dusk,fieldRules,terrain,ordered,reaction} from './reactions.ts';
 import {ground,paint,tickFields,shove,displace,mark,cleanse,type Force,type Imprint} from './terrain.ts';
 import {attackBonus,guardBonus,pushBonus,arrivalElement} from './traits.ts';
 
-type Blow={actor:string;amount:number;pierce?:boolean;elements?:Element[];weapon?:WeaponId};
+type Blow={actor:string;amount:number;pierce?:boolean;elements?:Element[];weapon?:WeaponId;centre?:boolean};
 type RecordOfHits={blows:Blow[];heals:Blow[];marks:string[]};
 function stable(a:Fighter,b:Fighter){return a.id<b.id?-1:a.id>b.id?1:0}
 
@@ -26,8 +26,15 @@ export function resolve(b:Battle,orders:Order[]):Outcome{
  const original=(u:Fighter)=>b.units.find(x=>x.id===u.id)!;
  const tiles=tileMap(battle),cell=(u:Hex)=>tiles.get(key(u))!;
  const guards=new Set(actors.filter(u=>action(u)&&guarding(action(u)!)).map(u=>u.id));
- const held=new Set<string>(),spent=new Set<string>();
+ const held=new Set<string>(),spent=new Set<string>(),reflected=new Set<string>();
  const impacts:Beat[]=[],fields:Beat[]=[];
+ function activate(u:Fighter,id:Sign,phase:Beat['phase'],element:Element,text:string){
+  if(u.sign!==id||u.signUsed)return false;
+  u.signUsed=true;
+  const list=phase==='field'?fields:phase==='impact'?impacts:events;
+  list.push({phase,kind:'sign',actor:u.id,target:u.id,to:at(u),elements:[element],text});
+  return true;
+ }
  const misses=(u:Fighter,text:string)=>events.push({phase:'cast',kind:'miss',actor:u.id,to:at(u),text});
  for(const u of actors){
   const o=action(u);
@@ -38,6 +45,7 @@ export function resolve(b:Battle,orders:Order[]):Outcome{
   }else{
    Object.assign(u,to);
    events.push({phase:'move',kind:'move',actor:u.id,from,to,path:path(b,o)});
+   activate(u,'hare','move','air','Hare · +2 move');
   }
  }
  const shots:Shot[]=[],paints:Imprint[]=[],force=new Map<string,Force>();
@@ -88,7 +96,8 @@ export function resolve(b:Battle,orders:Order[]):Outcome{
   // An echo rides the whole flight. A relay joins only after the corner.
   // Never spend a stored element on a cast that failed to launch.
   shots.push({source:u,spell,aim,via,borrowed,echo:o.echo?u.echo:undefined});
-  if(o.echo)delete u.echo;
+  activate(u,'lantern','cast','light','Lantern · +2 range');
+  if(o.echo&&u.echo&&!activate(u,'moth','cast',u.echo,'Moth · kept '+u.echo))delete u.echo;
   if(spell.signature)spent.add(u.id);
  }
  // Interceptions paint fields but cannot deliver direct effects.
@@ -98,6 +107,10 @@ export function resolve(b:Battle,orders:Order[]):Outcome{
   for(const s of group){
    const u=s.source;
    held.add(u.id);
+   if(activate(u,'mirror','impact','light','Mirror · Ward + charge')){
+    reflected.add(u.id);
+    book(u).marks.push('ward');
+   }
    if(!u.sign||u.seat<0||u.echo)continue;
    // Catch a rival's cast, never a teammate's or the element we threw.
    // Preserve the first unspent echo even if more projectiles meet.
@@ -145,7 +158,7 @@ export function resolve(b:Battle,orders:Order[]):Outcome{
    held.add(u.id);
    if(spell.damage){
     const amount=Math.max(1,spell.damage-ring)+attackBonus(u,v,battle,spell,via);
-    hit.blows.push({actor:u.id,amount,elements,pierce:tags.includes('pierce')});
+    hit.blows.push({actor:u.id,amount,elements,pierce:tags.includes('pierce'),centre:ring===0});
     if(tags.includes('drain'))book(u).heals.push({actor:u.id,amount:1,elements});
    }
    for(const k of ['burn','wet','root','blind'])if(tags.includes(k))hit.marks.push(k);
@@ -192,12 +205,26 @@ export function resolve(b:Battle,orders:Order[]):Outcome{
     blocked+=fromGuard+fromCell;
    }
    if(amount){
+    // Connecting hits only. A blocked or excess hit cannot spend a sign.
+    // Health still reflects the start of the volley, so Wolf is independent
+    // of which target or spell happens to appear first in the order list.
+    const w=blow.weapon,source=actors.find(a=>a.id===blow.actor)!;
+    if(!blow.elements){
+     if(activate(source,'ram','impact','earth','Ram · +1 damage, push 1')){
+      amount++;
+      shove(force,u,source,1,source.id);
+     }
+    }else{
+     if(blow.centre&&activate(source,'sun','impact','light','Sun · +1 centre damage'))amount++;
+     if(u.hp<u.maxHp&&activate(source,'wolf','impact','dark','Wolf · heal')){
+      book(source).heals.push({actor:source.id,amount:2,elements:['dark']});
+     }
+    }
     harm+=amount;
-    const w=blow.weapon,source=w&&actors.find(a=>a.id===blow.actor);
     impacts.push({phase:'impact',kind:'hit',actor:blow.actor,target:u.id,to:at(u),elements:w?[weapons[w].element]:blow.elements,amount,text:'−'+amount});
     // Effects require a connecting hit. Stage them before applying any
     // health or charge change, even if the patient acts earlier in the list.
-    if(source&&w){
+    if(w){
      if(w==='saber')h.marks.push('ignite');
      if(w==='trident'){
       h.marks.push('wet');
@@ -242,11 +269,24 @@ export function resolve(b:Battle,orders:Order[]):Outcome{
    impacts.push({phase:'impact',kind:'heal',actor:offer.actor,target:u.id,to:at(u),elements:offer.elements,amount,text:'+'+amount});
    healing-=amount;
   }
-  u.charge=spent.has(u.id)?Number(h.blows.length>2):Math.min(3,u.charge+Number(held.has(u.id))+(chargeDelta.get(u.id)??0));
+  const charge=spent.has(u.id)?Number(h.blows.length>2):u.charge+Number(held.has(u.id))+(chargeDelta.get(u.id)??0);
+  u.charge=Math.min(3,charge+Number(reflected.has(u.id)));
+  // All forces have now been summed. Guard or opposing forces cancelling
+  // one another should leave Anchor available for a later turn.
+  const dir=force.get(u.id)?.dir;
+  if(alive(u)&&dir&&(dir.q||dir.r)&&!guards.has(u.id)&&activate(u,'anchor','impact','earth','Anchor · held ground, Ward')){
+   force.delete(u.id);
+   mark(u,'ward');
+  }
  }
  displace(battle,force,guards,impacts);
  for(const u of actors){
   if(alive(u))ground(battle,u,!same(u,original(u)),fields);
+  if(alive(u)&&u.hp*2<=u.maxHp&&activate(u,'spring','field','water','Spring · recover')){
+   const amount=Math.min(u.maxHp-u.hp,dusk(b.round)?1:2);
+   u.hp+=amount;
+   fields.push({phase:'field',kind:'heal',actor:u.id,target:u.id,to:at(u),amount,elements:['water'],text:'+'+amount});
+  }
   if(!alive(u)){
    fields.push({phase:'field',kind:'defeat',target:u.id,to:at(u),text:u.name+' down'});
    u.status={};

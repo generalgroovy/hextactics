@@ -1,13 +1,14 @@
 'use client';
 import {useEffect,useState} from 'react';
-import {frontOf,liveSeats,canClaim,chart,type Front} from '../../lib/forge/run';
+import {frontOf,liveSeats,canClaim,chart,savedReward,type Front} from '../../lib/forge/run';
+import {Party} from './Party';
 import {weapons} from '../../lib/forge/weapons';
 import {forms} from '../../lib/forge/forms';
 import {spells} from '../../lib/forge/content';
 import {reaction} from '../../lib/forge/engine';
 import {Home,Lobby} from './Home';
 import {Trail,Payout} from './Trail';
-import {Guide,Modal,Face,PowerList,nameOf,Glyph,cap} from './Pieces';
+import {Guide,Keywords,Modal,Face,PowerList,nameOf,Glyph,cap} from './Pieces';
 import {useSession,type Session} from './session';
 import Arena from './Arena';
 import Vista from './Vista';
@@ -27,6 +28,7 @@ function Expedition({session,guide}:{session:Session;guide:()=>void}){
  const {run:r,seat,code}=session.view!,me=r.seats[seat];
  const [watch,tune]=useState(seat),[menu,pause]=useState(false),[muted,mute]=useState(false),[speed,rate]=useState(1);
  const [ledger,review]=useState(false);
+ const [party,checkParty]=useState(false),[retire,confirmRetire]=useState(false);
  const [phase,label]=useState(''),[manual,replay]=useState('');
  const own=frontOf(r,seat),f=frontOf(r,watch)??own;
  const id=f?.door.id||'',turn=f?.game?.round,stamp=id+'/'+turn;
@@ -40,13 +42,15 @@ function Expedition({session,guide}:{session:Session;guide:()=>void}){
  const battle=!!f?.game&&(playing||room&&!canClaim(f)),spectate=f!==own;
  const leave=()=>{session.home();pause(false)};
  const team=liveSeats(r);
+ const multiplayer=!!code&&!end&&!me.retired&&team.length>1;
+ const saved=savedReward(r,me);
  return <div className="x-stage">
   {!battle&&<><Vista/><div className="x-dim"/></>}
   <header className="x-top">
    <div className="x-line"><strong data-tip={'Seed · '+r.seed}>Floor {r.floor} / 9</strong>
-    {battle&&<><span className="x-place" data-tip={f!.door.form?f!.door.title+' · '+forms[f!.door.form].tip:undefined}>{f!.door.form?forms[f!.door.form].name:f!.door.title}</span><b className="x-round">{playing?({move:'Movement',cast:'Cast',impact:'Impact',field:'Aftermath'}[phase]||'Movement'):'Turn '+turn}</b></>}
+    {battle&&<><span className="x-place" data-tip={f!.door.form?f!.door.title+' · '+f!.door.hint:undefined}>{f!.door.form?forms[f!.door.form].name:f!.door.title}</span><b className="x-round">{playing?({move:'Movement',cast:'Cast',impact:'Impact',field:'Aftermath'}[phase]||'Movement'):'Turn '+turn}</b></>}
     {!battle&&<span className="x-faint">{r.seed}</span>}
-    {code&&r.phase!=='lobby'&&<small>Party {code}</small>}
+    {code&&r.phase!=='lobby'&&(multiplayer?<button className="x-text" aria-haspopup="dialog" data-tip="Party status · cover a disconnected friend" onClick={()=>checkParty(true)}>Party{session.view!.recovery?' •':<small> {code}</small>}</button>:<small>Party {code}</small>)}
    </div>
    {room&&r.fronts.length>1&&<div className="x-line x-watch"><label>Watch <select value={id} onChange={e=>{skip();tune(r.fronts.find(g=>g.door.id===e.target.value)!.seats[0])}}>{r.fronts.map(g=><option key={g.door.id} value={g.door.id}>{g===own?'My room':r.seats[g.seats[0]].name+' · '+g.door.title}{canClaim(g)?' ✓':''}</option>)}</select></label></div>}
    <div className="x-line">
@@ -65,15 +69,20 @@ function Expedition({session,guide}:{session:Session;guide:()=>void}){
     <p>{r.seed} · {r.rounds} turns across {team.length>1?'all rooms · '+chart(r).extra+' extra paths cleared':'the climb'}</p><PowerList list={me.perks}/>
     <div className="x-line"><button onClick={leave}>Roster</button>{!code&&<button className="x-primary" onClick={()=>{const seed=r.seed;leave();history.replaceState(null,'','?seed='+seed)}}>Same seed</button>}</div>
    </div></section>:
-   r.phase==='lobby'?<Lobby session={session}/>:r.phase==='map'?<Trail key={r.floor} session={session}/>:
+   r.phase==='lobby'?<Lobby session={session}/>:saved?<Payout key={'saved'+saved.floor} session={session} watch={tune}/>:r.phase==='map'?<Trail key={r.floor} session={session}/>:
    spectate?<section className="x-centre"><div className="x-sheet"><h2>{f?.door.title} cleared</h2><button onClick={()=>tune(seat)}>My room</button></div></section>:
    <Payout key={id} session={session} watch={tune}/>}
   {ledger&&f?.replay&&<RecordBook f={f} close={()=>review(false)}/>}
-  {menu&&<Modal close={()=>pause(false)} label={'Floor '+r.floor+' · '+r.seed}>
+  {party&&multiplayer&&<Party session={session} close={()=>checkParty(false)}/>}
+  {menu&&<Modal close={()=>{pause(false);confirmRetire(false)}} label={'Floor '+r.floor+' · '+r.seed}>
    <div className="x-stack"><PowerList list={me.perks}/>
-    <button className="x-primary" onClick={()=>pause(false)}>Continue</button>
-    <button onClick={leave}>{end?'Roster':'Save & return to roster'}</button>
-    {code&&!end&&team.length>1&&<button disabled={session.busy} onClick={()=>{session.send({op:'leave'});pause(false)}}>Retire from this party</button>}
+    {retire&&multiplayer?<><p>Retiring gives up your place for this climb. To come back later, save and return to the roster.</p>
+     <button onClick={()=>confirmRetire(false)}>Keep my place</button>
+     <button disabled={session.busy} onClick={()=>{session.send({op:'leave'});pause(false);confirmRetire(false)}}>Retire permanently</button></>:<>
+     <button className="x-primary" onClick={()=>pause(false)}>Continue</button>
+     <button onClick={leave}>{end?'Roster':'Save & return to roster'}</button>
+     {multiplayer&&<button disabled={session.busy} onClick={()=>confirmRetire(true)}>Retire from this party</button>}
+    </>}
    </div>
   </Modal>}
  </div>
@@ -85,7 +94,7 @@ function RecordBook({f,close}:{f:Front;close:()=>void}){
  return <Modal label={'Turn '+before.round+' · '+before.title} close={close}>
   {events.filter(e=>e.kind==='clash').map((e,i)=><div className="x-line" key={i}>
    <strong>{acted(e.actor)?.name} × {acted(e.target)?.name}</strong>
-   <span>{e.text} · {reaction(e.elements!).detail}</span>
+   <span><Keywords text={e.text+' · '+reaction(e.elements!).detail}/></span>
   </div>)}
   <div className="x-ledger">{before.units.filter(u=>u.hp>0).map(u=>{
    const after=f.game!.units.find(a=>a.id===u.id)!;
@@ -93,7 +102,7 @@ function RecordBook({f,close}:{f:Front;close:()=>void}){
    const actions=[o?.move?'Move':'',o?.guard?'Guard':'',cast?cast.name+(o?.echo&&u.echo?' + '+cap(u.echo):''):(o?.action==='strike'?u.weapon?weapons[u.weapon].name:'Strike':'')].filter(Boolean);
    const changes=events.flatMap(e=>{
     if((e.kind==='miss'||e.kind==='bounce')&&e.actor===u.id)return [e.text];
-    if(e.kind==='excess'&&e.actor===u.id)return ['Hit limit · '+unit(e.target)?.name+' gains Ward and charge'];
+    if(e.kind==='excess'&&e.actor===u.id)return ['Third hit · no direct damage'];
     if(e.kind==='relay'&&e.actor===u.id)return ['Via '+unit(e.target)?.name];
     if(e.target!==u.id||e.kind==='clash'||e.kind==='strike')return [];
     if(['aid','relay','rune','pickup','steal','echo','sign'].includes(e.kind))return [e.text];
@@ -103,7 +112,7 @@ function RecordBook({f,close}:{f:Front;close:()=>void}){
    });
    return <div key={u.id}><Face id={nameOf(u)} size={40} still/><b className={u.seat<0?'minus':'plus'}>{u.name}</b>
     <span>{cast&&<Glyph e={cast.element} size={19}/>} {actions.join(' + ')||'Wait'}</span>
-    <span>{changes.join(' · ')}</span><strong>{u.hp} → {after.hp||'KO'}</strong></div>
+    <span><Keywords text={changes.join(' · ')}/></span><strong>{u.hp} → {after.hp||'KO'}</strong></div>
   })}</div>
  </Modal>
 }

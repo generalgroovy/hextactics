@@ -51,6 +51,7 @@ export function attackBonus(u:Fighter,target:Fighter,b:Battle,spell:Spell|undefi
       case 'joh_haynes':return cover(u,b);
       case 'h_le_ne':return !!spell?.effect?.includes('pierce');
       case 'crokeh_taas':return !!mark.blind;
+      case 'der_scheer':return !!foe?.field?.includes('air');
       case 'pah_ulusz':return hurt(target);
       default:return false;
     }
@@ -63,14 +64,15 @@ export function stepBonus(u:Fighter,on:Tile):number{
   const skill=(u.trait==='grace_reava'&&on.height>0)||(u.trait==='haara'&&u.hp<u.maxHp)
     ||(u.trait==='anh_kaah'&&!!u.status.ward);
   return Number(!!raceRule(u)?.move?.(u,on))+Number(skill)+source+Number(has(u,'boots')&&(on.ground==='ice'||on.ground==='bridge'))
-    +Number(has(u,'helm')&&!!on.field?.length);
+    +Number(has(u,'helm')&&!!on.field?.length)+2*Number(u.sign==='hare'&&!u.signUsed);
 }
 
 export function reachBonus(u:Fighter,on:Tile):number{
   const skill=u.trait==='nico_lai'&&on.ground==='crystal'||u.trait==='leaf_hidden'&&on.ground==='grass'
     ||u.trait==='luuh_i_zeh'&&!!on.field?.includes('dark')||u.trait==='faab_i_yaina'&&hurt(u)
     ||u.trait==='sai_laas'&&!!on.field?.includes('air');
-  return Number(!!raceRule(u)?.cast?.(u,on))+Number(skill)+Number(has(u,'wick')&&!!u.status.ward)+Number(has(u,'lantern')&&on.height>0);
+  return Number(!!raceRule(u)?.cast?.(u,on))+Number(skill)+Number(has(u,'wick')&&!!u.status.ward)+Number(has(u,'lantern')&&on.height>0)
+    +2*Number(u.sign==='lantern'&&!u.signUsed);
 }
 
 export function guardBonus(u:Fighter,b:Battle):number{
@@ -84,7 +86,7 @@ export function guardBonus(u:Fighter,b:Battle):number{
 }
 export function pushBonus(u:Fighter,target:Fighter,b:Battle):number{
   const tile=cell(b,target);
-  const skill=u.trait==='fluup'&&!!target.status.burn||u.trait==='spai_si'&&dist(u,target)<=2
+  const skill=u.trait==='kirtap_reburg'&&(cell(b,u)?.height??0)>(tile?.height??0)||u.trait==='fluup'&&!!target.status.burn||u.trait==='spai_si'&&dist(u,target)<=2
     ||u.trait==='ba_djoh'&&target.hp===target.maxHp||u.trait==='juul_i_yaina'&&!!target.status.wet;
   return Number(!!raceRule(u)?.shove?.(u,target))+Number(skill)+Number(has(u,'hook')&&!!tile&&(water(tile)||tile.ground==='ice'));
 }

@@ -4,12 +4,15 @@ import {isSign,repertoire,scoutPrice} from './schools.ts';
 import {battle,doors,prizes,face,cache} from './world.ts';
 import {carrying,disarm,isWeapon,storeWeapon,wielder,type WeaponId} from './weapons.ts';
 import {issue,resolve} from './engine.ts';
+import {readyOrders} from './planning.ts';
+import {sentryOrders} from './encounters.ts';
 import {choose} from './ai.ts';
 import {canLock,rendezvous} from './crossing.ts';
 
 export type Seat=Squad & {
  name:string; paths:number[]; lane?:number; locked:boolean; clues:number;
  claimed?:string; retired?:boolean; reserves:Record<string,string[]>; routes:number[];
+ saved?:{floor:number;lane:number}[];
 };
 export type Replay={before:Battle;events:Beat[];orders:Order[]};
 export type Front={
@@ -20,6 +23,7 @@ export type Front={
 type Trade={from:number;to:number;perk:string};
 export type Deal={from:number;to:number;weapon:WeaponId;want?:WeaponId};
 export type Run={
+ rules?:2;
  format:'forge-1';seed:string;floor:number;phase:'lobby'|'map'|'rooms'|'won'|'lost';
  host?:number;linked?:boolean;
  seats:Seat[];fronts:Front[];scouts:Record<number,number[]>;rounds:number;offers:Trade[];deals?:Deal[];
@@ -40,7 +44,7 @@ export type Move=
  | {op:'lock';lane:number}
  | {op:'read';unit:string;target:string;round:number}
  | {op:'plan'|'ready';round:number;orders:Order[]}
- | {op:'prize';id:string;slot?:number};
+ | {op:'prize';id:string;slot?:number;saved?:number};
 export type Command=Move&{floor:number};
 
 export class Invalid extends Error{}
@@ -66,7 +70,9 @@ function member(input:Build,seat:number):Seat{
 }
 export function begin(seed:string,build:Build,lobby=false):Run{
  check(typeof seed==='string'&&/^[A-Z0-9-]{1,14}$/.test(seed),'Use a 1–14 character seed with letters or numbers.');
- return {format:'forge-1',seed,floor:1,phase:lobby?'lobby':'map',linked:lobby,seats:[member(build,0)],fronts:[],scouts:{},rounds:0,offers:[]};
+ const leader=member(build,0);
+ if(leader.sign)leader.rules=2;
+ return {...(leader.rules?{rules:leader.rules}:{}),format:'forge-1',seed,floor:1,phase:lobby?'lobby':'map',linked:lobby,seats:[leader],fronts:[],scouts:{},rounds:0,offers:[]};
 }
 export function enroll(run:Run,build:Build):Run{
  check(run.phase==='lobby','The climb has started.');
@@ -80,6 +86,7 @@ export function enroll(run:Run,build:Build):Run{
   // A pre-update lobby keeps its original rules until that climb ends.
   delete newcomer.sign;newcomer.kit=[...heroes[newcomer.hero].kit];
  }
+ if(run.rules)newcomer.rules=run.rules;
  seats[index]=newcomer;
  return {...run,seats};
 }
@@ -90,9 +97,17 @@ export function chart(run:Run){
 export const frontOf=(run:Run,seat:number)=>run.fronts.find(f=>f.seats.includes(seat));
 export const liveSeats=(run:Run)=>run.seats.filter(s=>!s.retired);
 export const alive=(b:Battle,seat:number)=>b.units.filter(u=>u.seat===seat&&u.hp>0);
-export const rewards=(r:Run,s:Seat)=>prizes(r.seed,frontOf(r,s.seat)!.door,s);
 export function canClaim(f:Front){return !f.game||f.game.winner==='party'}
-const possible=(r:Run,s:Seat,lane:number)=>s.paths.includes(lane)&&doors(r.seed,r.floor).some(d=>d.lane===lane);
+// Recreate each earned choice in order, just as if the owner had selected
+// the previous one in time. This avoids duplicate spells or perks after a
+// multi-floor absence. Never change a squad in the middle of its fight.
+export function savedReward(r:Run,s:Seat){
+ const oldest=s.saved?.[0];
+ if(!oldest||s.retired||r.phase!=='map'&&!(r.phase==='rooms'&&canClaim(frontOf(r,s.seat)!)))return;
+ return doors(r.seed,oldest.floor,r.rules).find(d=>d.lane===oldest.lane);
+}
+export const rewards=(r:Run,s:Seat)=>prizes(r.seed,savedReward(r,s)??frontOf(r,s.seat)!.door,s);
+const possible=(r:Run,s:Seat,lane:number)=>s.paths.includes(lane)&&doors(r.seed,r.floor,r.rules).some(d=>d.lane===lane);
 export function facts(d:Door):string[]{
  const foes=d.enemies.map(id=>face(id).name).join(' · ');
  return [d.title,d.kind==='camp'?'Rest · choose a reward':(d.kind==='elite'?'Elite · ':d.kind==='boss'?'Final battle · ':'Rivals · ')+foes,d.hint];
@@ -106,13 +121,13 @@ function inspect(r:Run,s:Seat,lane:number){
  clues.push(list[salt%list.length]);s.clues--;
 }
 export function canRetune(r:Run,s:Seat){
- return !!s.sign&&!s.locked&&r.phase==='map'&&r.floor>1&&doors(r.seed,r.floor-1).some(d=>d.lane===s.routes.at(-1)&&d.kind==='camp');
+ return !!s.sign&&!s.locked&&r.phase==='map'&&r.floor>1&&doors(r.seed,r.floor-1,r.rules).some(d=>d.lane===s.routes.at(-1)&&d.kind==='camp');
 }
 function launch(r:Run){
  const active=liveSeats(r);
  if(!active.length||!active.every(s=>s.locked))return;
  r.phase='rooms';r.offers=[];delete r.deals;
- r.fronts=doors(r.seed,r.floor).flatMap(door=>{
+ r.fronts=doors(r.seed,r.floor,r.rules).flatMap(door=>{
   const team=active.filter(s=>s.lane===door.lane);
   if(!team.length)return [];
   const game=door.kind==='camp'?undefined:battle(r.seed,door,team);
@@ -120,7 +135,8 @@ function launch(r:Run){
   // Splitting on the preceding floor supplies one opening report for
   // every extra path. No door's enemies or rewards change with attendance.
   const extra=(chart(r).completed.at(-1)?.size??1)-1;
-  const reports=game&&r.floor>2&&extra>0?choose(game,'foes').slice(0,extra):[];
+  const reports=game?sentryOrders(game):[];
+  if(game&&r.floor>2&&extra>0)reports.push(...choose(game,'foes').filter(o=>!reports.some(k=>k.unit===o.unit)).slice(0,extra));
   return [{door,seats:team.map(s=>s.seat),game,ready:[],draft:[],reports,spent:{}}];
  });
  for(const f of r.fronts)if(!f.game)salvage(r,f);
@@ -166,6 +182,14 @@ function advance(r:Run){
  }
  r.floor++;r.phase='map';r.scouts={};r.fronts=[];
 }
+// Only the room server can defer a decision for an absent player.
+export function saveReward(previous:Run,seat:number){
+ const r=structuredClone(previous),s=r.seats[seat],f=frontOf(r,seat);
+ check(r.phase==='rooms'&&r.floor<9&&s&&!s.retired&&!s.claimed&&f&&canClaim(f));
+ (s.saved??=[]).push({floor:r.floor,lane:f.door.lane});
+ s.claimed='Reward saved';
+ advance(r);return r;
+}
 export function intents(b:Battle){
  return choose(b,'foes').map(o=>({unit:o.unit,move:!!o.move,action:o.action||'wait',element:o.spell?spells[o.spell]?.element:undefined}));
 }
@@ -202,7 +226,7 @@ function advanceTurn(r:Run,f:Front){
  const allies=f.seats.some(x=>r.seats[x].retired)?choose(b,'party').filter(o=>r.seats[b.units.find(u=>u.id===o.unit)!.seat]?.retired):[];
  const all=[...f.draft,...allies,...choose(b,'foes')];
  const {battle:next,events}=resolve(b,all);
- f.replay={before:b,events,orders:all};f.game=next;f.ready=[];f.spent={};f.draft=[];f.reports=[];r.rounds++;
+ f.replay={before:b,events,orders:all};f.game=next;f.ready=[];f.spent={};f.draft=[];f.reports=next.winner?[]:sentryOrders(next);r.rounds++;
  const pickup=events.find(e=>e.kind==='pickup');
  if(pickup&&b.find){
   const actor=next.units.find(a=>a.id===pickup.actor)!;
@@ -296,6 +320,20 @@ export function step(previous:Run,seat:number,m:Command):Run{
   }
   return r;
  }
+ if(m.op==='prize'&&m.saved!==undefined){
+  const saved=savedReward(r,s);
+  check(saved&&saved.floor===m.saved,'This reward has already been collected.');
+  const p=rewards(r,s).find(v=>v.id===m.id);check(p,'Choose an offered prize.');
+  const claimed=s.claimed;
+  claim(s,p,m.slot);
+  if(saved.floor!==r.floor){
+   if(claimed)s.claimed=claimed;else delete s.claimed;
+  }
+  if(r.phase==='map'&&p.kind==='hero')s.clues++;
+  s.saved!.shift();
+  if(!s.saved!.length)delete s.saved;
+  return r;
+ }
  if(r.phase==='lobby'){
   check(seat===(r.host??0),'Only the host can set the route or start the climb.');
   if(m.op==='mode'){check(typeof m.linked==='boolean');r.linked=m.linked;return r}
@@ -351,7 +389,7 @@ export function step(previous:Run,seat:number,m:Command):Run{
   (game.aid??=[]).push({unit:unit.id,from:seat});f.sent={by:seat,to:unit.id};return r;
  }
  if(m.op==='prize'){
-  check(canClaim(f)&&!s.claimed&&r.floor<9);
+  check(canClaim(f)&&!s.claimed&&!s.saved?.length&&r.floor<9);
   const p=rewards(r,s).find(v=>v.id===m.id);check(p,'Choose an offered prize.');claim(s,p,m.slot);
   advance(r);return r;
  }
@@ -375,16 +413,9 @@ export function step(previous:Run,seat:number,m:Command):Run{
   if(!price)reader.signUsed=true;
   f.spent[m.unit]=next;f.reports.push(report);return r;
  }
- const orders=verify(b,s,m.orders,f.spent);
- if(m.op==='ready'){
-  for(const u of own){
-   const o=orders.find(a=>a.unit===u.id);
-   if(!o?.action&&!o?.guard&&(!o||!issue(b,{...o,guard:true},f.spent[u.id]??0))&&(f.spent[u.id]??0)<4){
-    if(o)o.guard=true;else orders.push({unit:u.id,guard:true});
-   }
-  }
-  f.ready.push(seat);
- }
+ const verified=verify(b,s,m.orders,f.spent);
+ const orders=m.op==='ready'?readyOrders(b,seat,verified,f.spent):verified;
+ if(m.op==='ready')f.ready.push(seat);
  f.draft=[...f.draft.filter(o=>!own.some(u=>u.id===o.unit)),...orders].sort((a,b)=>a.unit.localeCompare(b.unit));
  if(m.op==='ready')advanceTurn(r,f);
  return r;

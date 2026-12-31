@@ -4,7 +4,7 @@ import {identity} from '../lib/forge/appearance.ts';
 import {heroes,spells,perks,supportPerk} from '../lib/forge/content.ts';
 import {elements} from '../lib/forge/model.ts';
 import {heritage} from '../lib/forge/heritage.ts';
-import {repertoire,signs,signIds} from '../lib/forge/schools.ts';
+import {defaultSign,repertoire,signs,signIds} from '../lib/forge/schools.ts';
 import {keepsake,weapons} from '../lib/forge/weapons.ts';
 import {reaction,statusTips} from '../lib/forge/reactions.ts';
 const f='docs/expedition-reference.md';
@@ -16,8 +16,8 @@ function table(head,columns,rows){
 lines.push('','A new Expedition starts with one cast. Floor two opens a second element and any matching techniques. From floor three you have your full book and a signature. Learn a form to keep it on that champion for this climb. An interception can also give you one enemy element to Blend into a different spell for free. Unused echoes fade after the fight.');
 table('Signs',['Sign','Once per fighter per fight'],signIds.map(id=>[signs[id].name,signs[id].detail]));
 lines.push('','Your sign applies to your companion too. After taking a camp reward, use Change sign on the map before you ready up. A free reunion Bend preserves Comet.');
-table('Champions',['Champion','Race · HP','Size · pronouns','Schools','Passive','Starting forms','Signature','Reserve perk'],Object.values(heroes).map(h=>
- [h.name,h.race+' · '+h.hp,identity(h.id),h.elements.join(', '),h.passive,repertoire(h.id).map(k=>spells[k].name).join(', '),spells[h.signature].name,perks[supportPerk(h.id)].name]));
+table('Champions',['Champion','Race · HP','Size · pronouns','Schools','Default sign','Passive','Starting forms','Signature','Reserve perk'],Object.values(heroes).map(h=>
+ [h.name,h.race+' · '+h.hp,identity(h.id),h.elements.join(', '),signs[defaultSign(h.id)].name,h.passive,repertoire(h.id).map(k=>spells[k].name).join(', '),spells[h.signature].name,perks[supportPerk(h.id)].name]));
 const cast=Object.values(heroes);
 const ancestries=[...new Set(cast.map(h=>h.race))].sort();
 table('Ancestry',['Race','Perk','Trigger and benefit'],ancestries.map(race=>{
@@ -30,7 +30,7 @@ table('Keepsakes',['Champion','Hold','Borrow this form','Use'],cast.map(h=>{
  return [h.name,weapons[b.weapon].name,s.name,s.description];
 }));
 lines.push('','Any champion can use any weapon. A keepsake also lends the listed form while equipped. Learning it as a reward keeps it available after a trade. A form only appears once.');
-lines.push('','A spell has one centre. Its range is measured from the projected position after moving. Aim and splash are different. Power falls off from the centre. Fields last for the impact and up to two more turns. Signature spells need three charge.');
+lines.push('','A spell has one centre. Its range is measured from the projected position after moving. Aim and splash are different. Power falls off from the centre. A centre lasts three turns including impact. The first ring lasts two, the outer ring one. Mixed ingredients expire independently. Pips count down to the next change. Signature spells need three charge.');
 for(const el of elements){
  table(el[0].toUpperCase()+el.slice(1)+' spells',['Name','AP','Range','Radius','Hit','Heal','Action','Signature owner'], Object.values(spells).filter(s=>s.element===el).map(s=>[
   s.name,s.ap,s.range,s.radius,s.damage||'–',s.heal||'–',s.description,Object.values(heroes).find(h=>h.signature===s.id)?.name||'–']));

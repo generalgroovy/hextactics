@@ -346,3 +346,21 @@
  .x-game .x-book:has(.x-ability:nth-of-type(4)) .x-ability>span{gap:2px}
  .x-game .x-identity .x-heritage {font-size:14px}
 }
+
+/* Forecasts live on the health bars. One instruction stays above the board. */
+.x-float .x-draft{color:#ced9e1;border-style:dashed;font-size:.94em}
+.x-float>span{max-width:100%;line-height:1.28}
+.x-game .x-minis button[data-auto=true]{border-style:dashed;border-color:#76b9ac}
+.x-game .x-sequence{gap:1em;font-size:clamp(14px,1.08vw,17px)}
+.x-sequence>div{display:grid;gap:7px;justify-items:center;min-width:0}
+.x-cast-list{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;column-gap:1.1em}
+.x-cast-list>span{gap:.22em;color:#e3f3ed}
+.x-sequence b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:86vw}
+.x-game .x-help>span{line-height:1.22}
+.x-trigger {outline:1px solid var(--gold);outline-offset:2px;border-radius:4px;box-shadow:0 0 8px #f4c7784d}
+.x-game .x-rail .x-combatant small[aria-label]{white-space:normal;overflow-wrap:anywhere;line-height:1.13}
+@media (max-height:740px) {
+ .x-game .x-rail .x-combatant small[aria-label]{white-space:nowrap}
+ .x-game .x-rail{gap:3px}
+ .x-game .x-combatant{padding-block:3px}
+}

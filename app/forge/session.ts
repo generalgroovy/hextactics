@@ -1,9 +1,10 @@
 import {useCallback,useEffect,useRef,useState} from 'react';
-import {begin,step,type Build,type Run,type Move,type Command} from '../../lib/forge/run';
+import {begin,step,type Build,type Run,type Move} from '../../lib/forge/run';
+import type {Checks,RecoveryMove} from '../../lib/forge/recovery';
 import {heroes} from '../../lib/forge/content';
 
 const STORE='hex.expedition.1';
-export type View={run:Run;seat:number;code:string;version:number};
+export type View={run:Run;seat:number;code:string;version:number;recovery?:{checks:Checks;now:number;received?:number}};
 type Local={view?:View;recent?:string};
 function stored(key:string){
  try{return localStorage.getItem(key)??''}catch{return ''}
@@ -31,6 +32,7 @@ async function request(code:string,token:string,body?:object,version=-1):Promise
  if(res.status===304)return;
  const data=await res.json() as View&{error?:string};
  if(!res.ok)throw Error(data.error||'Try reconnecting.');
+ if(data.recovery)data.recovery.received=Date.now();
  return data;
 }
 export function useSession(){
@@ -84,12 +86,13 @@ export function useSession(){
   timer=window.setTimeout(poll,750);
   return ()=>{live=false;clearTimeout(timer)};
  },[view?.code,accept]);
- function send(move:Move){
+ function send(move:Move|RecoveryMove){
   const v=current.current;
   if(!v)return;
-  const command:Command={...move,floor:v.run.floor};
+  const command={...move,floor:v.run.floor};
   setError('');
   if(!v.code){
+   if(command.op==='ping'||command.op==='cover')return;
    try{accept({...v,run:step(v.run,v.seat,command),version:v.version+1})}
    catch(e){setError((e as Error).message)}
    return;

@@ -14,6 +14,7 @@ export const ordered=(es:readonly Element[])=>elements.filter(e=>es.includes(e))
 const names:Record<string,string>={
  fire:'Fire',water:'Flood',earth:'Stone',air:'Wind',light:'Light',dark:'Dark',
  'fire water':'Steam','fire earth':'Magma','fire air':'Firestorm','fire light':'Flare','fire dark':'Hellfire',
+ 'fire water earth':'Steam + Stone',
  'water earth':'Mud','water air':'Current','water light':'Spring','water dark':'Black Ice',
  'earth air':'Sandstorm','earth light':'Crystal','earth dark':'Blight',
  'air light':'Refraction','air dark':'Vortex','light dark':'Eclipse'
@@ -46,19 +47,20 @@ export function reaction(es:Element[]):{name:string;detail:string}{
  const f=fieldRules(all);
  const name=names[all.join(' ')]??(all.length===6?'Prismatic storm':all.map(e=>names[e]).join(' + '));
  const lines=[
-  f.cover&&(f.steam?'−1 spell damage.':'Cover blocks 1 spell damage.'),
-  f.harm&&('Lose '+f.harm+' HP at rest.'),
-  f.burn&&('Burn for '+f.burn+' turn'+(f.burn===1?'':'s')+'.'),
-  f.heal&&('Restore '+f.heal+' HP at rest.'),
-  f.wet&&(f.ice?'Quench Burn. Slide to the ice edge.':f.mud?'Quench Burn. +2 effort to enter.':
+  f.cover&&(f.steam?'Steam blocks 1 spell damage.':'Cover blocks 1 spell damage.'),
+  f.harm&&('Lose '+f.harm+' HP at turn end.'),
+  f.burn&&!f.cleanse&&('Burn for '+f.burn+' turn'+(f.burn===1?'':'s')+'.'),
+  f.heal&&('Restore '+f.heal+' HP at turn end.'),
+  f.ice&&f.cleanse&&'Slide to the ice edge.',
+  f.wet&&!f.cleanse&&(f.ice?'Quench Burn. Slide to the ice edge.':f.mud?'Quench Burn. +2 effort to enter.':
    f.steam?'Quench Burn.':'Quench Burn. +1 effort to enter.'),
-  f.haste&&'Gain Haste.',
+  f.haste&&'Gain Haste (+1 move).',
   f.lift&&'Move here for 1 HP.',
   f.prism&&'+1 spell reach.',
   f.drain&&('Lose '+f.drain+' charge.'),
-  f.cleanse&&'Clear ailments.',
+  f.cleanse&&'Clear Burn, Blind and Root.',
   f.ward&&'Gain Ward.',
-  f.blind&&'Blind for 1 turn.',
+  f.blind&&!f.cleanse&&'Blind for 1 turn.',
   f.vortex&&'Pull toward the impact.'
  ];
  return {name,detail:lines.filter(Boolean).join(' ')};

@@ -9,7 +9,7 @@ export type BoardProps={
  battle:Battle;seat:number;selected:string;orders:Order[];revealed:Order[];options:Hex[];
  mode:'move'|'cast'|'via'|'strike'|'scout'|'idle';
  corner?:Hex;hover?:Hex;onHover:(h?:Hex,client?:Point)=>void;onPick:(h:Hex)=>void;
- forecast?:Outcome;playback?:Outcome;onEnd:()=>void;onPhase:(phase:string)=>void;
+ uncertain?:boolean;paused?:boolean;forecast?:Outcome;playback?:Outcome;onEnd:()=>void;onPhase:(phase:string)=>void;
  muted:boolean;speed:number;reset:number;threats?:Hex[];marks?:Hex[];
 };
 
@@ -103,6 +103,7 @@ export default function Board(props:BoardProps){
    const p=latest.current;
    if(!dirty&&!p.playback&&now-lastPaint<(reduced.matches?225:38))return;
    if(!dirty&&ended&&p.playback)return;
+   if(!dirty&&p.paused&&p.playback){previous=now;return}
    dirty=false;lastPaint=now;
    if(p.battle!==battle){
     const fresh=p.battle.seed!==battle.seed||p.battle.floor!==battle.floor||p.battle.title!==battle.title;
@@ -132,7 +133,8 @@ export default function Board(props:BoardProps){
     }
    }
    if(outcome){
-    elapsed+=Math.min(96,now-previous)*clamp(p.speed||1,.25,6);previous=now;
+    if(!p.paused)elapsed+=Math.min(96,now-previous)*clamp(p.speed||1,.25,6);
+    previous=now;
     const t=ease(clamp(elapsed/290));
     cam={...lerp(start,target,t),scale:mix(start.scale,target.scale,t)};
    }
@@ -140,9 +142,9 @@ export default function Board(props:BoardProps){
    if(outcome&&!time){if(!ended){ended=true;p.onEnd()}return}
    if(time&&phase!==time.phase){
     phase=time.phase;p.onPhase(phase);
-    if(!p.muted)sound.cue(time.phase,outcome!.events,p.speed);
+    if(!p.muted)sound.cue(time.phase,outcome!.events,p.speed,p.selected);
    }
-   if(p.muted)sound.silence();
+   if(p.muted||p.paused)sound.silence();
    if(time?.phase==='field'&&outcome&&!after)after=scene(outcome.battle,geometry(outcome.battle),()=>dirty=true,art);
    paint(c!,ratio,v,cam,after??art,p,reduced.matches?0:now,time);
   }

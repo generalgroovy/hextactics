@@ -31,7 +31,7 @@ export function battleSound(){
    osc.frequency.exponentialRampToValueAtTime(b,t+length);osc.connect(g);osc.start(t);osc.stop(t+length);
   }
  }
- function cue(phase:Beat['phase'],events:Beat[],speed:number){
+ function cue(phase:Beat['phase'],events:Beat[],speed:number,selected?:string){
   if(!ctx||!bus||ctx.state!=='running')return;
   bus.gain.setTargetAtTime(.18,ctx.currentTime,.01);
   const rate=1/Math.max(.5,speed||1);
@@ -50,10 +50,13 @@ export function battleSound(){
    const attacks=events.filter(e=>e.kind==='cast');
    if(!attacks.length){sweep(400,95,.21,.65,.1,true);return}
    const hz:Record<Element,number>={fire:270,water:720,earth:135,air:1250,light:1720,dark:190};
-   const el=attacks[0].elements?.[0]??'water';
+   const el=(attacks.find(e=>e.actor===selected)??attacks[0]).elements?.[0]??'water';
    sweep(hz[el]*.44,hz[el],.34*rate,.31,0,el==='fire'||el==='air');
    sweep(5900,720,.31,1,.325*rate,true);
-   const contact=events.find(e=>e.kind==='clash');
+   const contact=events.find(e=>e.kind==='clash'&&(e.actor===selected||e.target===selected))??events.find(e=>e.kind==='clash');
+   if(events.some(e=>e.kind==='relay'&&(e.actor===selected||e.target===selected))){
+    sweep(490,1460,.15,.23,.81*rate);sweep(940,2210,.17,.13,.88*rate,true);
+   }
    if(contact){
     const t=(.33+1.04*(contact.time??.5))*rate;
     sweep(144,48,.19,.82,t);sweep(3400,640,.31,1,t,true);

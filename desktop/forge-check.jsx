@@ -8,6 +8,9 @@ import {Trail,Payout} from '../app/forge/Trail';
 import {doors} from '../lib/forge/world.ts';
 import Arena from '../app/forge/Arena';
 import {begin,enroll,step} from '../lib/forge/run.ts';
+import {corners} from '../lib/forge/geometry.ts';
+import {same} from '../lib/forge/model.ts';
+import {Party} from '../app/forge/Party';
 import {heroes} from '../lib/forge/content.ts';
 import {weaponIds} from '../lib/forge/weapons.ts';
 import {geometry,frame} from '../app/forge/projection.ts';
@@ -34,19 +37,21 @@ async function run(){
  history.replaceState(null,'','/tower?seed=FIRE');
  root.render(<><Forge/><GameHints/></>);
  await wait(()=>q('[data-hex-solo]'));await delay(570);await shot('roster');
- for(const [name,scale,label] of [['Sy Laas','Small','sy'],['Spai Si Meetboll','Medium','spai'],['Mifu','Small','mifu']]){
+ await press(()=>q('.x-filter button:last-child'));await shot('all');
+ for(const [name,scale,label] of [['Kirtap Reburg','Small','kirtap'],['Der Scheer','Medium','scheer'],['Sy Laas','Small','sy'],['Spai Si Meetboll','Medium','spai'],['Mifu','Small','mifu']]){
   await press(()=>q('.x-gallery button[aria-label="'+name+'"]'));
   await wait(()=>q('.x-model .pf-champion[data-animation-ready="true"]'));
   if(q('.x-identity h2').textContent!==name||q('.x-model').dataset.scale!==scale)throw Error('Incorrect champion '+name);
   await shot(label);
  }
  await press(()=>q('.x-gallery button[aria-label="Oh Tipi"]'));
- await press(()=>q('[data-star="oak"]'));await shot('oak');
- await press(()=>q('[data-star="owl"]'));await shot('owl');
- await press(()=>q('[data-star="comet"]'));
+ await press(()=>q('[data-hex-signs]'));if(document.querySelectorAll('[data-star]').length!==12)throw Error('Missing signs');await shot('signs');await press(()=>q('[data-star="oak"]'));await shot('oak');
+ await press(()=>q('[data-hex-signs]'));await press(()=>q('[data-star="owl"]'));await shot('owl');
+ await press(()=>q('[data-hex-signs]'));await press(()=>q('[data-star="comet"]'));
  await press(()=>btn('Spellbook'));await shot('book');await press(()=>btn('Close'));
  await press(()=>q('[data-hex-solo]'));await press(()=>btn('Scout'));await shot('map');
  await press(()=>q('[data-hex-enter]'));await wait(()=>q('.forge-field'));await shot('planning');
+ await press(()=>btn('Field guide'));await shot('guide');await press(()=>btn('Elements'));await shot('elements');await press(()=>btn('Close'));
  await press(()=>q('[data-hex-spell]'));
  const b=stored().run.fronts[0].game;
  const c=q('.forge-field'),r=c.getBoundingClientRect(),g=geometry(b),cam=frame({w:r.width,h:r.height},g.bounds);
@@ -55,11 +60,15 @@ async function run(){
  await shot('aim');
  c.dispatchEvent(new KeyboardEvent('keydown',{key:'Enter'}));await delay(170);
  if(!stored().run.fronts[0].draft[0]?.spell)throw Error('missing committed aim '+el.innerText);
- await press(()=>q('[data-hex-ready]'));await shot('casting');
+ await press(()=>q('[data-hex-ready]'));await shot('casting');await press(()=>btn('Pause'));await delay(400);await press(()=>btn('Resume turn'));
  await wait(()=>!q('.x-play'));await shot('aftermath');
  if(!stored().run.fronts[0].game.units[0].echo)throw Error('No echo on Fire contact');
  await press(()=>q('[data-hex-blend]'));await shot('blend');
  if(q('[data-hex-blend]').getAttribute('aria-pressed')!=='true')throw Error('Blend not armed');
+ c.dispatchEvent(new PointerEvent('pointermove',p));
+ await wait(()=>q('[data-echo-compare]'));
+ if(!q('[data-echo-compare]').textContent.includes('Plain 1 HP')||!q('[data-echo-compare]').textContent.includes('Blend 2 HP'))throw Error('Incorrect echo comparison');
+ await shot('compare');
  await press(()=>btn('Replay'));await wait(()=>btn('Skip'));await press(()=>btn('Skip'));
  await press(()=>btn('Menu'));await press(()=>btn('Save &'));
  await press(()=>btn('Resume'));await wait(()=>btn('Replay'));record('Resume OK');
@@ -113,7 +122,7 @@ async function run(){
  canvas.dispatchEvent(new KeyboardEvent('keydown',{key:'Enter'}));await delay(150);await press(()=>q('[data-hex-ready]'));
  if(find.seats[0].weapons?.[0]!==bb.find.weapon)throw Error('Pickup command missed weapon');
  await wait(()=>q('.x-grip'));await shot('picked');
- const camp=doors('FIRE',3).find(d=>d.kind==='camp').lane;
+ const camp=doors('FIRE',3,run.rules).find(d=>d.kind==='camp').lane;
  let group=step(run,0,{op:'start',floor:1});
  group.floor=3;
  for(const s of group.seats)s.routes=[1,1];
@@ -134,7 +143,11 @@ async function run(){
  }
  for(const s of run.seats)s.routes=[1,1,1,1,1,1,s.seat%3];
  for(let i=0;i<8;i++)run=step(run,i,{op:'lock',floor:8,lane:1});
- run=step(run,1,{op:'plan',floor:8,round:1,orders:[{unit:'p1',guard:true}]});
+ const circle=run.fronts[0].game;
+ const turns=corners(circle,{unit:'p0',action:'cast',spell:'jet'});
+ const lender=circle.units.find(u=>u.seat>0&&turns.some(t=>same(t,u)));
+ if(!lender)throw Error('No guard can lend at this position');
+ run=step(run,lender.seat,{op:'plan',floor:8,round:1,orders:[{unit:lender.id,guard:true}]});
  root.render(<main className="x-game"><div className="x-stage"><header className="x-top">Floor 8</header><Arena session={{view:{run,seat:0},send(){}}} f={run.fronts[0]} muted speed={1} playing={false} end={()=>{}} onPhase={()=>{}}/></div></main>);
  await delay(630);await shot('coop');
  if(q('.x-ability b').textContent.endsWith('0')||document.querySelectorAll('button[data-element]').length<3||document.querySelectorAll('.x-ability').length!==3)throw Error('Incorrect affinity display');
@@ -146,6 +159,14 @@ async function run(){
  await press(()=>q('[data-hex-spell="jet"]'));await shot('relay');
  if(!btn('Bend')?.textContent.includes('Free'))throw Error('Reunion did not waive Bend cost');
  await press(()=>q('.x-bend button+button'));await shot('corner');
+ screen(8,<Party session={{view:{run,seat:0,version:21,code:'RIVER42'},send(){}}} close={()=>{}}/>);
+ await wait(()=>q('dialog'));await shot('party');
+ let summit=step(begin('FIRE',build(heroes.der_scheer),true),0,{op:'mode',linked:false,floor:1});
+ summit=enroll(summit,build(heroes.kirtap_reburg));
+ summit=step(summit,0,{op:'start',floor:1});summit.floor=9;
+ for(const i of [0,1])summit=step(summit,i,{op:'lock',floor:9,lane:1});
+ screen(9,<Arena key="summit" session={{view:{run:summit,seat:0},send(){}}} f={summit.fronts[0]} muted speed={1} playing={false} end={()=>{}} onPhase={()=>{}}/>);
+ await wait(()=>q('.forge-field'));await delay(400);await shot('summit');
  data.cameraFrame='complete'
 }
 run().catch(fail);

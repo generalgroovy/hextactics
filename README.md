@@ -22,7 +22,7 @@
 | Guard | 1 | Reduce damage and protect nearby friends. Can accompany a spell. Idle fighters guard when they have AP. |
 | Scout | 1 | Share one rival’s exact plan with the room. The cost is final. Enemy plans are free for the first two floors. |
 
-**Timing matters.** Paths that cross at different times can pass safely. A simultaneous collision cancels the normal impacts and creates a field at the meeting point. Two distinct elements deposited on the same ground also combine. A centre can affect this turn and the next two. Each ring loses a turn. Count the pips on the tile.
+**Timing matters.** Paths that cross at different times can pass safely. A simultaneous collision cancels the normal impacts and creates a field at the meeting point. Two distinct elements deposited on the same ground also combine. A centre can affect this turn and the next two. Each ring loses a turn. Ingredients fade independently. An Earth splash over Water can briefly make Mud, then leave Flood. The pips count down to the next change.
 
 | Try this | Result | Response |
 | --- | --- | --- |
@@ -39,25 +39,38 @@
 
 ![Oh Tipi’s opening forms and his Tidefork technique](docs/expedition/book.png)
 
-**Catch an echo.** When two opposing spells of different elements meet, you keep the rival’s element. Select another element and press **Blend** to include the echo at no extra AP. The result appears before you aim. You can hold one echo until the encounter ends. With a friend, Bend the blended shot through a guarding ally to add a third element after the corner.
+**Catch an echo.** When two opposing spells of different elements meet, you keep the rival’s element. Select another element and press **Blend** to include the echo at no extra AP. Aim to compare a plain cast and a blend. On FIRE, a direct Water Jet after the first interception leaves Cinder on **1 HP**. Blending Fire makes Steam and leaves Cinder on **2 HP**. Keeping the echo is a real choice. You can hold one echo until the encounter ends. With a friend, Bend the blended shot through a guarding ally to add a third element after the corner.
 
-![The Fire echo changes Water Jet into a Steam play](docs/expedition/blend.png)
+![Plain and blended Water Jet compared on Cinder](docs/expedition/compare.png)
 
 ### Choose one sign
 
-Your champion and recruit each get one use per fight. After resting at a camp, use **Change sign** on the map before you ready up.
+Each champion has a suggested sign. Choose **Change** before solo play or before joining a party to try any of the twelve. This device remembers your selection separately for each starter. Your champion and recruit each get one use per fight. After resting at a camp, use **Change sign** on the map before you ready up.
 
 | Sign | First use | Try it when |
 | --- | --- | --- |
 | Comet | A Bend that would cost 1 AP is free | An obstacle blocks your best shot. A free reunion Bend saves Comet. |
 | Oak | Guard gives you and adjacent friends Ward next turn | Your friends can finish their moves beside you. |
 | Owl | Scout a rival for free from floor three | You need an exact aim before committing all 4 AP. |
+| Hare | Add two steps to your first move | Reach a ridge, then cast. |
+| Ram | First damaging Strike hits for one more and shoves one hex | Corner a rival against a tree or a wall. |
+| Mirror | Intercept for Ward and an extra charge | Set up a signature while screening a teammate. |
+| Sun | First damaging spell centre hits for one more | Scout where your rival will end up. |
+| Lantern | First spell reaches two hexes farther | Cast from safety or Guard instead of moving. |
+| Spring | Recover 2 HP when you first end a turn alive at half health or less | Take a calculated hit to keep a good angle. |
+| Anchor | Resist one unguarded push or pull and gain Ward | Hold a bridge or beacon. |
+| Wolf | First damaging spell against an already wounded rival heals you for 2 | Finish a rival after trading hits. |
+| Moth | Keep your first blended echo | Cast the same mix again or change its second element. |
+
+![Twelve signs with their one-use effects](docs/expedition/signs.png)
+
+**Two new starters.** Kirtap Reburg is a small Dark and Water Hobbit. Use high ground for extra pull on Undertow or his signature, Undersluice. Der Scheer is a Fire and Air angel. Hit rivals on Wind for extra damage or drive them into a wall with Scarlet Wing.
 
 **Race and personal traits work together.** As a Seakin, Oh Tipi casts one hex farther while Wet. His own trait lets him move farther from Water. A Goblin can escape Fire faster, while a burning Undead can cast farther. Hover a portrait for details.
 
-The in-game **Field guide** explains the six schools, pairs, spells and statuses. The [full reference](docs/expedition-reference.md) lists **33 champions, 22 racial traits, 24 common spells, 33 signatures, 63 fields, six statuses and 22 reward or reserve perks**. Dusk begins on turn nine of a fight. Healing drops by half and escalating damage ends stalemates.
+The in-game **Field guide** explains the six schools, pairs, spells and statuses. The [full reference](docs/expedition-reference.md) lists **35 champions, 22 racial traits, 24 common spells, 35 signatures, 63 fields, six statuses and 22 reward or reserve perks**. Dusk begins on turn nine of a fight. Healing drops by half and escalating damage ends stalemates.
 
-[Design and test results](docs/constellations-v91.md) · Older expeditions keep their original loadouts. Start a fresh climb for signs, forms and echoes.
+[Design and test results](docs/expedition-v92.md) · Older expeditions keep their saved rules. Start a fresh climb for the new encounters and independent field durations.
 
 ### Weapons
 
@@ -90,13 +103,14 @@ On the map, open **Weapons**. Select a champion and a weapon to preview, rotate,
 
 ![Champions on the same board at their actual relative sizes](docs/expedition/coop.png)
 
-Champions start empty-handed. **Small** Mifu, **Medium** Spai Si Meetboll and **Large** Pah Ulusz show the three builds. Sy Laas is a small Nymph. All occupy one hex and use the same targeting rules. Size has no effect on AP in Expedition. Choose a champion to see their size next to their race. See [the full roster](docs/expedition-reference.md#champions) for spells and traits.
+Champions start empty-handed. **Small** Mifu, **Medium** Spai Si Meetboll and **Large** Pah Ulusz show the three builds. Sy Laas is a small Nymph. All occupy one hex and use the same targeting rules. Size has no effect on AP in Expedition. Point at a champion’s race to see their size. See [the full roster](docs/expedition-reference.md#champions) for spells and traits.
 
 ## With friends
 
 [Host a party](https://hex.iffyotp.chatgpt.site/tower?play=friends) and share **Copy invite link** privately. Two to eight people can join in separate profiles. A seed reproduces the map. Only an invite joins the same room. Reopen the same profile to rejoin. Rooms expire after seven days without a successful write.
 
 - **Travel together** to fight on one board. Each player commands one champion. A recruited companion lends a perk. Choose the same path or click the path with your friends’ portraits. Unready players can revise their plans. Everyone moves when all active players confirm.
+- **Party** lets you check a missing player’s connection. If they do not answer for 60 seconds you can cover their next path or turn, or save their reward for them. The original player regains control when they reconnect using their original profile. They choose saved rewards between battles.
 - **Swap** to lead with your recruit. Share doors or split between rooms. All paths converge at the summit.
 
 ### Crossings
@@ -135,9 +149,11 @@ Hover a marked hex for its effect. Finish your turn on it to trigger it. A push 
 | Sunken pools | Hold a spring to recover 2 HP, or pull a rival off it before recovery. |
 | Shield gate | Defend a plate for Ward, then advance through the opening. |
 | Ice run | Ride the ice to a marked end for Haste. Check the landing first. |
-| Sky throne | Control the central beacon and avoid the vents on the flanks. |
+| Sky throne | Sentries aim at the sides on odd turns and the centre on even turns. Intercept, move away, push one off its post or wet its vent to silence it. |
 
-The teal shield is yours. Blue squares mark friends and red hexagons mark enemies. Hover a rival to inspect danger. A forecast assumes unscouted rivals wait. Wheel to zoom, drag to pan, **Home** to fit. On a focused map use arrows and **Enter**. Keys **1–4** select an element, **Q** cycles forms, **E** blends an echo, **R** selects your signature, **M** moves, **G** guards, **S** strikes, **B** bends, **Ctrl Z** undoes an order, **Esc** cancels targeting and **Space** confirms.
+![Der Scheer and Kirtap facing the two sentries at the summit](docs/expedition/summit.png)
+
+The teal shield is yours. Blue squares mark friends and red hexagons mark enemies. Hover a rival to inspect danger. A striped health bar and **~** flag a draft. Unscouted rivals are assumed to wait and allies might still change their plans. Ready adds Guard to any fighter without an attack who has a spare point. Pause during playback or open **Last turn** to check hits and effects. Wheel to zoom, drag to pan, **Home** to fit. On a focused map use arrows and **Enter**. Keys **1–6** select an element, **Q** cycles forms, **E** blends an echo, **R** selects your signature, **M** moves, **G** guards, **S** strikes, **B** bends, **Ctrl Z** undoes an order, **Esc** cancels targeting and **Space** confirms.
 
 [Co-op design and tests](docs/crossings-v88.md) · [Expedition rebuild](docs/rebuild-v87.md) · [Code walkthrough](LEARNING.md) · [Classic Tower](https://hex.iffyotp.chatgpt.site/tower?classic=1) · [Classic co-op](https://hex.iffyotp.chatgpt.site/tower?classic=1&play=friends) · [Reference source](https://github.com/generalgroovy/hextactics/tree/reference-v86)
 

@@ -49,6 +49,8 @@ const bonds:Record<string,readonly [WeaponId,string]>={
  anh_kaah:['staff','aegis'],
  crokeh_taas:['saber','lance'],
  pah_ulusz:['sickle','snare'],
+ kirtap_reburg:['trident','freeze'],
+ der_scheer:['bow','vacuum'],
 };
 export function keepsake(heroId:string){
  const [weapon,spell]=bonds[heroes[heroId]?.id??heroId];

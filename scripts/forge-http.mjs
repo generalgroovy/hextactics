@@ -19,11 +19,12 @@ const split=early||flags.includes('--split')||flags.includes('split');
 const smoke=flags.includes('--smoke')||flags.includes('smoke');
 assert.ok(Number.isInteger(players)&&players>=2&&players<=8,'Use 2 to 8 seats.');
 assert.ok(/^[A-Z0-9-]{1,14}$/.test(seed),'Use a seed of 1–14 capital letters, digits or hyphens.');
-assert.ok(flags.every(f=>/^(--)?(early|split|smoke|full|together)$/.test(f)),'Expected --early, --split, --together or --smoke.');
+assert.ok(flags.every(f=>/^(--)?(early|split|smoke|full|together|originals|recover)$/.test(f)),'Expected --early, --split, --together or --smoke.');
 assert.ok(['http:','https:'].includes(url.protocol)&&!url.username&&!url.password);
 const seats=Array.from({length:players},(_,i)=>i);
 const roster=['oh_tipi','steezo','s_wayne','treevor_mason','red_baron','oll_i','wa_bidi','ha_rekt'];
-const builds=seats.map(i=>({name:'Tester '+(i+1),hero:roster[i],sign:['comet','oak','owl'][i%3]}));
+if(flags.includes('--originals'))roster.splice(0,2,'der_scheer','kirtap_reburg');
+const builds=seats.map(i=>({name:'Tester '+(i+1),hero:roster[i],sign:flags.includes('--originals')?['lantern','moth','owl'][i%3]:['comet','oak','owl'][i%3]}));
 const tokens=seats.map(()=>randomBytes(32).toString('hex'));
 const checks={forms:0,echoes:0,blends:0,orders:0,views:0,scouts:0,plans:0,concurrent:0,reads:0,observed:0,locks:0,claims:0,trades:0,shields:0,reunions:0,equips:0,weaponGifts:0,weaponSwaps:0};
 const log=[],started=Date.now(),writes=[];
@@ -50,7 +51,9 @@ async function request(seat,body,status=200,known=-1){
  assert.equal(response.status,status,context+' '+(payload?.error??''));
  assert.match(response.headers.get('cache-control')??'',/no-store/);
  if(status!==200)return;
- assert.deepEqual(Object.keys(payload).sort(),['code','run','seat','version']);
+ if(payload.recovery){
+  assert(flags.includes('--recover'));assert.deepEqual(Object.keys(payload).sort(),['code','recovery','run','seat','version']);
+ }else assert.deepEqual(Object.keys(payload).sort(),['code','run','seat','version']);
  assert.equal(payload.seat,seat,context);
  if(code)assert.equal(payload.code,code,context);
  else assert.match(payload.code,/^[A-Z2-9]{7}$/);
@@ -92,6 +95,43 @@ await request(1,command({op:'mode',linked:false}),409);
 if(!split)await act(0,{op:'mode',linked:false});
 const start=await act(0,{op:'start'});
 accept(await request(0,start),run,0); // Retry the same nonce without a second transition.
+
+if(flags.includes('--recover')){
+ const target=players-1;
+ const ask=async()=>{const r=await request(0,command({op:'ping',target}));accept(r,run);return r.recovery.checks[target]-r.recovery.now};
+ const cover=async(lane)=>{const a=command({op:'cover',target,lane,revision:version});const result=await request(0,a);
+  const {cover:standIn}=await import('../lib/forge/recovery.ts');
+  accept(result,standIn(run,run.seats[target],lane));};
+ await ask();
+ await request(0,command({op:'cover',target,lane:1,revision:version}),409);
+ accept(await request(target,null,200,version),run);
+ const delay=await ask();
+ assert(delay>50000&&delay<=60000);
+ for(let seat=0;seat<target;seat++)await act(seat,{op:'lock',lane:1});
+ await wait(delay+250);
+ await cover(1);
+ while(run.fronts[0].game&&!run.fronts[0].game.winner){
+  const b=run.fronts[0].game;
+  assert(b.round<18);
+  if(alive(b,target).length)await cover();
+  for(let seat=0;seat<target;seat++){
+   const units=alive(b,seat);if(!units.length)continue;
+   const orders=choose(b,'party').filter(p=>units.some(u=>u.id===p.unit));
+   await act(seat,{op:'ready',round:b.round,orders});
+  }
+ }
+ assert.equal(run.fronts[0].game.winner,'party');
+ await cover();
+ for(let seat=0;seat<target;seat++)await act(seat,{op:'prize',id:rewards(run,run.seats[seat])[0].id});
+ assert.equal(run.floor,2);
+ const resumed=await request(target,{op:'join',code,build:builds[target]});
+ accept(resumed,run);assert(!resumed.recovery);
+ assert.equal(run.seats[target].saved[0].floor,1);
+ await act(target,{op:'prize',saved:1,id:rewards(run,run.seats[target])[0].id});
+ assert(!run.seats[target].saved);
+ console.log(JSON.stringify({players,reconnected:true,revision:version,floor:run.floor,rounds:run.rounds}));
+ process.exit(0);
+}
 
 // Exercise the real authenticated reducer. Restore starting ownership and
 // equipment so comparison battles still use the same strategy.
@@ -142,8 +182,8 @@ async function travel(floor){
  assert.equal(run.phase,'map');assert.equal(run.floor,floor);
  // Separate training fights, meet for recruitment, then let one group
  // take the third-floor camp and watch the other battle before regrouping.
- const camp=doors(seed,floor).find(d=>d.kind==='camp');
- const campSide=doors(seed,3).find(d=>d.kind==='camp').lane;
+ const camp=doors(seed,floor,run.rules).find(d=>d.kind==='camp');
+ const campSide=doors(seed,3,run.rules).find(d=>d.kind==='camp').lane;
  const lanes=seats.map(i=>{
   if(!split)return 1;
   if(floor===1)return 2*(i%2);

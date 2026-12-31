@@ -31,7 +31,7 @@ function turn(b:Battle,...orders:Order[]){
  return result;
 }
 
-test('the server builds a variable repertoire for all 33 champions, preserving a simple opening',()=>{
+test('the server builds a variable repertoire for all champions, preserving a simple opening',()=>{
  const sizes=new Set<number>();
  for(const h of Object.values(heroes))for(const sign of signIds){
   const r=begin('FIRE',build(sign,h.id)),s=r.seats[0],book=s.kit;

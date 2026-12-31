@@ -16,8 +16,8 @@ const centre=(floor:number,seed='FIRE')=>doors(seed,floor).find(d=>d.lane===1)!;
 
 test('all 33 original identities retain schools and signatures with two early attacking elements',()=>{
   const roster=Object.values(heroes);
-  assert.equal(roster.length,33);
-  for(const column of ['trait','passive','role','signature'] as const)assert.equal(new Set(roster.map(c=>c[column])).size,33);
+  assert.equal(roster.length,35);
+  for(const column of ['trait','passive','role','signature'] as const)assert.equal(new Set(roster.map(c=>c[column])).size,roster.length);
   for(const old of PLAYABLE_CHAMPIONS){
     const c=heroes[old.id],special=spells[c.signature];
     assert.equal(c.name,old.name);

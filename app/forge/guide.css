@@ -1,0 +1,129 @@
+/* A term is part of the sentence. Keep it on the text baseline even inside
+   the flex containers used by the battle controls and prize cards. */
+.x-game span.x-key {
+ display:inline; font:inherit; font-weight:630; text-underline-offset:.2em;
+ text-decoration:underline dotted #9fb6bf8c 1px; color:#e4edf0; cursor:help;
+}
+.x-game button span.x-key {cursor:inherit}
+.x-game span.x-key:is(:hover,:focus-visible) {text-decoration-color:currentColor}
+.x-game .x-identity .x-affinities {gap:.86em; font-size:1em; margin-bottom:.28em}
+.x-game .x-affinities>span {display:flex; align-items:center; gap:.3em; color:var(--accent); font-weight:640}
+.x-game .x-roster .x-filter {gap:4px}
+.x-game .x-filter button {padding:.37em .72em; font-size:.96em}
+.x-game .x-roster .x-all {grid-template-columns:repeat(var(--portraits),minmax(0,1fr))}
+.x-game .x-roster .x-all .pf-champion {transform:scale(min(1.05,calc(100vw / 1820px),calc(100vh / 775px)))}
+.x-game .x-roster .x-picks {grid-template-columns:repeat(3,minmax(0,1fr)); gap:clamp(6px,.65vw,12px)}
+.x-game .x-roster .x-picks button {
+ display:flex; text-align:left; height:clamp(62px,10.6vh,112px); max-height:none;
+ aspect-ratio:auto; padding-inline:.48em; gap:.42em;
+}
+.x-game .x-roster .x-picks .pf-champion {position:relative!important; flex-shrink:0; transform:none; bottom:auto}
+.x-game .x-picks b {display:block; color:var(--accent); font-size:1.04em}
+.x-game .x-picks small {display:block; color:#c0d0d5; margin-top:.32em; font-weight:450}
+.x-game .x-roster .x-opening,.x-game .x-roster .x-star-current {
+ display:flex; align-items:center; gap:.8em; padding:.68em .86em;
+ border:1px solid #2e4958; border-left:3px solid var(--accent); background:#0b1c28; border-radius:5px;
+}
+.x-game .x-roster :is(.x-opening,.x-star-current) button {margin-left:auto; flex:none}
+.x-game .x-roster :is(.x-opening,.x-star-current) b {color:var(--accent); font-size:1.08em}
+.x-game .x-roster :is(.x-opening,.x-star-current) div>span {color:var(--faint)}
+.x-game .x-roster :is(.x-opening,.x-star-current) p {margin-top:.15em; line-height:1.22}
+.x-game .x-home .x-input label {display:flex; align-items:center; gap:.6em}
+.x-game .x-modal:has(.x-connect) {width:min(485px,90vw)}
+.x-game .x-lobby .x-people>div {max-width:155px}
+.x-game .x-lobby .x-people:has(>div:nth-child(5)) {display:grid; grid-template-columns:repeat(4,minmax(125px,1fr))}
+.x-game .x-lobby .x-people :is(b,small) {overflow-wrap:anywhere; max-width:100%}
+.x-game .x-lobby .x-people small {display:inline-flex; align-items:center; gap:.3em}
+.x-game .x-lobby .x-route-mode .x-tabs {justify-content:center; margin-bottom:.45em}
+.x-game .x-lobby input {width:100%}
+.x-game .x-connect .x-input label {flex:1}
+.x-game .x-modal:has(.x-guide,.x-stars,.x-bio,.x-armory,.x-propose) {width:min(1020px,93vw); max-height:94vh}
+.x-game .x-modal:has(.x-guide,.x-stars,.x-bio,.x-armory,.x-propose)>section {padding:clamp(14px,2.4vh,30px) clamp(18px,2.4vw,36px); gap:clamp(10px,1.8vh,22px)}
+.x-game .x-guide {display:grid; grid-template-columns:20% minmax(0,1fr); gap:2.1em}
+.x-game .x-guide nav {display:flex; align-items:stretch; flex-direction:column; gap:.24em; border-right:1px solid var(--edge); padding-right:1.28em}
+.x-game .x-guide nav input {width:100%; margin-bottom:.58em}
+.x-game .x-guide nav button {text-align:left; padding:.52em .8em; color:#c2d6dc; background:transparent; border-color:transparent}
+.x-game .x-guide nav button[aria-pressed=true] {background:#302e27; color:var(--gold); border-color:#937e51; box-shadow:none}
+.x-game .x-guide>section {display:flex; flex-direction:column; gap:1em; min-width:0; min-height:min(480px,59vh)}
+.x-game .x-guide>section>p {font-size:1.06em; line-height:1.38}
+.x-game .x-guide h3 {color:var(--paper); font-size:1.5em}
+.x-game .x-guide .x-reference {margin:0; display:grid}
+.x-game .x-reference>div {display:grid; grid-template-columns:24% 1fr; gap:1em; border-bottom:1px solid #2d4551; align-items:center; padding:.62em 0}
+.x-game .x-reference>div:first-child {padding-top:0}
+.x-game .x-reference>div:last-child {border-bottom:none; padding-bottom:0}
+.x-game .x-reference dt {font-size:1.04em; font-weight:650; color:var(--gold); display:flex; align-items:center; gap:.52em}
+.x-game .x-reference dd {margin:0; color:#ccdee4; line-height:1.32}
+.x-game .x-keys .x-reference {grid-template-columns:1fr 1fr; column-gap:1.6em}
+.x-game .x-keys .x-reference>div {grid-template-columns:1fr auto; padding:1.15em 0; border-bottom:1px solid var(--edge)}
+.x-game .x-keys .x-reference dd {padding:.3em .6em; background:#0e1e2b; border:1px solid var(--edge); border-radius:5px}
+.x-rune-dot {width:.7em; aspect-ratio:1; clip-path:polygon(25% 0,75% 0,100% 50%,75% 100%,25% 100%,0 50%)}
+.x-turn-demo {display:grid; list-style:none; padding:0; margin:0}
+.x-turn-demo li {display:flex; gap:1em; align-items:center; padding:.82em 0; border-top:1px solid #324954}
+.x-turn-demo li>span {display:grid; place-items:center; width:2.4em; aspect-ratio:1; color:#112531; background:var(--mint); font-weight:800; border-radius:50%; flex:none}
+.x-turn-demo li:nth-child(2)>span {background:var(--gold)}
+.x-turn-demo li:last-child>span {background:#90c9f3}
+.x-turn-demo li b {font-size:1.17em}
+.x-turn-demo li i {margin-left:auto; min-width:3em; text-align:right}
+.x-game .x-guide button.x-demo {display:flex; align-items:center; gap:1.1em; text-align:left; min-height:4.6em}
+.x-game .x-demo>span {display:inline-flex; align-items:center; gap:.4em; flex-shrink:0; color:#e3f2f5}
+.x-game .x-demo small {font-size:1em; line-height:1.3; color:#bcd3de}
+.x-game .x-scholar {display:grid; grid-template-columns:repeat(6,1fr); gap:.4em}
+.x-game .x-scholar button {display:flex; align-items:center; justify-content:center; padding:.6em .2em; gap:.42em; color:var(--accent)}
+.x-game .x-formula {background:#0b1c2b; border:1px solid var(--edge); padding:.92em; border-radius:6px; min-height:6.5em}
+.x-game .x-formula b {display:flex; align-items:center; gap:.36em; font-size:1.14em; color:var(--paper); margin-bottom:.35em}
+.x-game .x-mixtures button.x-text {justify-content:center; border:1px dashed var(--edge)}
+.x-game .x-mixtures {display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:.5em}
+.x-game .x-mixtures button {display:flex; text-align:left; align-items:center; gap:.5em; color:var(--accent)}
+.x-game .x-mixtures i {margin-left:auto; font-size:1.1em; color:var(--accent)}
+.x-game .x-mixtures small {display:block; margin-top:.2em}
+.x-game .x-school-list {display:grid; gap:.6em}
+.x-game .x-school-list article {padding:.8em; border-left:2px solid var(--accent); background:#0b1d2b}
+.x-game .x-school-list strong {color:var(--accent); font-size:1.1em}
+.x-game .x-school-list article>span {float:right; color:#c1d9df}
+.x-game .x-school-list p {clear:both; margin-top:.32em}
+.x-game .x-bio .x-tech i {padding-left:.38em}
+.x-game .x-bio .x-tech>small {text-align:right; color:#ffdd96; max-width:6em}
+.x-game .x-bio .x-bond {border-top:1px solid var(--edge); padding-top:.7em}
+.x-game .x-bio .x-bond b {color:var(--gold)}
+.x-game .x-stars {display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:.62em}
+.x-game .x-stars button {display:flex; gap:.74em; align-items:center; text-align:left; padding:1em .74em; min-height:clamp(74px,12.4vh,118px)}
+.x-game .x-stars b {color:var(--accent); display:block; font-size:1.08em}
+.x-game .x-stars small {display:block; color:#d5e0e6; margin-top:.22em; line-height:1.24; font-weight:490; font-size:.96em}
+.x-game .x-stars button[aria-pressed=true] {background:color-mix(in srgb,var(--accent) 10%,#102334)}
+.x-game .x-stars i {font-size:.84em; margin-left:.45em; color:#cee4e6}
+.x-game .x-guide-stars {display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:.45em}
+.x-game .x-guide-stars button {display:flex; align-items:center; gap:.68em; color:var(--accent)}
+.x-game .x-comparison {display:flex; align-items:baseline; gap:.25em .6em; flex-wrap:wrap; line-height:1.26; color:#d5e0e6}
+.x-game .x-comparison b {color:var(--paper)}
+.x-game .x-comparison [data-tip] {cursor:help; text-decoration:underline dotted #9fb6bf8c 1px; text-underline-offset:.2em}
+.x-game .x-armory .x-stack {width:auto; justify-self:stretch}
+.x-game .x-equip-preview {display:grid; gap:.42em; background:#0b1c28; border-left:2px solid #587988; padding:.7em}
+.x-game .x-trade-back {align-self:flex-start}
+.x-game .x-trade-preview {display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:1em}
+.x-game .x-trade-preview>div {display:grid; align-content:start; gap:.52em; background:#0b1c28; border:1px solid var(--edge); border-radius:6px; padding:1em}
+.x-game .x-trade-preview p {text-align:left}
+.x-game .x-trade-preview h3 {overflow-wrap:anywhere; color:var(--mint)}
+.x-game .x-trade-preview .x-comparison {padding-top:.48em; border-top:1px solid var(--edge)}
+.x-game .x-deal>button {padding:.28em .34em}
+@media(min-width:1560px) and (min-height:840px) {
+ .x-game .x-roster .x-picks .pf-champion {transform:scale(1.14)}
+ .x-game .x-roster .x-picks button {gap:.8em; padding-inline:.8em}
+}
+@media(max-height:760px),(max-width:1220px) {
+ .x-game .x-guide {gap:1.3em}
+ .x-game .x-guide>section {gap:.72em}
+ .x-game .x-guide .x-reference>div {padding:.5em 0}
+ .x-game .x-guide nav button {padding:.44em .66em}
+ .x-game .x-stars button {padding:.65em .5em; gap:.5em}
+ .x-game .x-roster .x-picks button {gap:.2em; padding-inline:.28em}
+ .x-game .x-roster .x-picks .pf-champion {transform:scale(.88)}
+}
+@media(max-height:670px) {
+ .x-game .x-roster .x-picks button {height:55px}
+ .x-game .x-guide>section {gap:.5em}
+ .x-game .x-guide .x-reference>div {padding:.35em 0}
+ .x-game .x-guide .x-turn-demo li {padding:.5em 0}
+ .x-game .x-stars button {padding:.42em; min-height:72px}
+ .x-game .x-stars small {font-size:.91em}
+ .x-game .x-roster .x-opening,.x-game .x-roster .x-star-current {padding:.4em .66em}
+}

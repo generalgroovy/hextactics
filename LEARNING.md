@@ -4,6 +4,15 @@
 
 HEX Tactics is a simultaneous-turn game about predicting where people and spells will meet. An order describes an **intention**. A preview is the consequence of the information currently available. A replay explains what actually happened. Keep those three things separate when extending the game.
 
+## Expedition v92
+
+- Start at [the player guide](README.md#first-climb) and [the measured results](docs/expedition-v92.md). Run `node --experimental-strip-types --test "tests/forge-*.test.ts"` to check Expedition separately.
+- [Planning](lib/forge/planning.ts) prepares automatic Guard exactly as [Ready](lib/forge/run.ts) does. In [Arena](app/forge/Arena.tsx), compare a cast with and without its echo using only revealed enemy orders. To reproduce the FIRE case, follow [the preview tests](tests/forge-preview.test.ts).
+- [Per-tile timers](lib/forge/terrain.ts) retain the longest deposit of each ingredient. The board and guide read the same [net field rules](lib/forge/reactions.ts). Preserve `rules` when extending the run, doors and battles. Missing flags identify saved encounters.
+- [Stand-ins](lib/forge/recovery.ts) cover one decision at a time. [Room persistence](lib/forge/rooms.ts) checks elapsed server time and revision, while [the party menu](app/forge/Party.tsx) displays the deadline.
+- [Original actor rig](scripts/forge-actors.mjs) draws the new sprites and supplies wrist positions for [the equipment atlas](scripts/weapon-grips.mjs). Verify both with `node scripts/forge-actors.mjs --check` and `node --experimental-strip-types scripts/weapon-grips.mjs --check`.
+- Exercise. Add a controlled fourth ingredient to the wet-centre test. Predict all three turns, then verify the initial, one-turn and two-turn ground states without replacing the snapshot in place.
+
 ## Forms, echoes and signs · v91
 
 Begin in [schools.ts](lib/forge/schools.ts). A new seat provides a champion and one sign. The server builds a repertoire and limits the opening lessons by floor. [world.ts](lib/forge/world.ts) copies that book into a fighter before [weapons.ts](lib/forge/weapons.ts) lends any temporary forms. [Casting](app/forge/Casting.tsx) groups the result by element. The reward path appends permanent forms to the current champion’s book. Existing expeditions without a sign retain their saved loadouts.
@@ -22,7 +31,7 @@ For the art, start with [weapon-ink](lib/forge/weapon-ink.ts) and [weapon-rig](l
 
 ## Champions · v89
 
-Each of the 33 champions has an unarmed base. [The source paintings](scripts/folio/unarmed) include a front view and six independent tactical facings. Pah Ulusz has a separate plate. [Source indexing](scripts/folio-source.mjs) associates each pose with a stable saved ID. [Appearance](lib/forge/appearance.ts) controls the three heights and shadows. None of these drawing measurements enter the combat resolver.
+Each of the 35 Expedition champions has an unarmed base. The first 33 use painted source plates. [The source paintings](scripts/folio/unarmed) include a front view and six independent tactical facings. Pah Ulusz has a separate plate. [Source indexing](scripts/folio-source.mjs) associates each pose with a stable saved ID. [Appearance](lib/forge/appearance.ts) controls the three heights and shadows. None of these drawing measurements enter the combat resolver.
 
 The roster uses [folio-rig](scripts/folio-rig.mjs) and battles use [turn-rig](scripts/turn-rig.mjs). Both plant the feet at row 82 in a 100-unit cell. Generate only the champions you change with `node --experimental-strip-types scripts/turns.mjs oh_tipi`. Repeat with `scripts/folio-actors.mjs` and `scripts/showcase.mjs` for the two portrait sizes, then refresh both field guides. Use `--check` to compare against committed pixels. [Alpha checks](tests/actor-alpha.test.ts) measure the height bands in all six views. [Direction checks](tests/six-directions.test.ts) reject mirrored poses. The original source plates remain available for comparison.
 

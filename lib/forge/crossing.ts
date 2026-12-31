@@ -29,7 +29,7 @@ export function canLock(r:Run,seat:number,lane:number):boolean{
  const members=r.seats.filter(s=>!s.retired);
  if(seat>=0&&!members.some(s=>s.seat===seat&&s.paths.includes(lane)))return false;
  const options=(s:Seat)=>s.seat===seat?[lane]:s.locked?[s.lane!]:s.paths;
- const exits=doors(r.seed,r.floor);
+ const exits=doors(r.seed,r.floor,r.rules);
  // Low three bits describe this floor, high three describe the next.
  let masks=new Set([0]);
  for(const s of members){

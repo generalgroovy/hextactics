@@ -13,46 +13,57 @@ A new Expedition starts with one cast. Floor two opens a second element and any 
 | Comet | Bend a shot for free once per fight. |
 | Oak | Your first Guard gives you and adjacent allies Ward next turn. |
 | Owl | Scout one rival for free each fight from floor three. |
+| Hare | Your first move reaches 2 steps farther. |
+| Ram | Your first Strike to get past protection deals 1 extra damage and pushes 1 hex. |
+| Mirror | Intercept an enemy spell to gain Ward and 1 extra charge, once per fight. |
+| Sun | Deal 1 extra damage on your first unblocked spell hit at the centre. |
+| Lantern | Your first spell reaches 2 hexes farther. |
+| Spring | The first turn you finish at half health or less, recover 2 HP if still standing. |
+| Anchor | Ignore the first push or pull that gets past Guard and gain Ward. |
+| Wolf | Deal spell damage to a wounded rival to restore 2 HP, once per fight. |
+| Moth | Keep the first echo you blend into a spell each fight. You can use it again. |
 
 Your sign applies to your companion too. After taking a camp reward, use Change sign on the map before you ready up. A free reunion Bend preserves Comet.
 
 ## Champions
 
-| Champion | Race · HP | Size · pronouns | Schools | Passive | Starting forms | Signature | Reserve perk |
-|---|---|---|---|---|---|---|---|
-| Oh Tipi | Seakin · 11 | Medium | water, fire | Move 1 farther from Water. | Water Jet, Ember, Undertow | Current Anchor | Brookling |
-| S. Wayne | Hobbit · 10 | Small | dark, light | Deal 1 more to rivals with a harmful mark. | Night Thorn, Radiant Bolt, Siphon | Shadow Budget | Morrow |
-| The Red Baron | Undead · 11 | Large | fire, water | Guard blocks 1 more near Fire. | Ember, Water Jet, Flare | Last Redoubt | Cinder |
-| Grace Riva | Sylph · 10 | Small | air, water, light | Move 1 farther from high ground. | Gust, Water Jet, Radiant Bolt, Vacuum | Falling Ribbon | Pip |
-| Wa Bidi | Goblin · 10 | Small | fire, air | Deal 1 more within two hexes. | Ember, Gust, Cinderkick | Scrap Spark | Cinder |
-| Steezo | Goblin · 11 | Small | fire, light | Bent shots deal 1 more. | Ember, Radiant Bolt, Sunspot | Slide Encore | Cinder |
-| Treevor the Mason | Treefolk · 12 | Large | earth, air, fire | Guard blocks 1 more beside a wall or tree. | Stone, Gust, Ember, Raise Cairn | Mason's Stance | Pebble |
-| Oll' I | Werewolf · 12 | Large | earth, fire, light | Strike deals 1 more. | Stone, Ember, Radiant Bolt, Cinderkick | Cornered Bound | Pebble |
-| Fluup | Orc · 11 | Large | air, fire, water | Pull or push a burning rival 1 farther. | Gust, Ember, Water Jet, Vacuum | Patient Reserve | Pip |
-| Waka Aren Si | Gnome · 10 | Small | fire, light | Cast 1 farther from a crystal. | Ember, Radiant Bolt, Sunspot | Quiet Circuit | Cinder |
-| Spai Si Meetboll | Demon · 10 | Medium · he/him | air, earth, light | Push or pull a nearby rival 1 farther. | Gust, Stone, Radiant Bolt, Squall | Rising Feint | Pip |
-| Leaf the Hidden | Treefolk · 11 | Medium | water, earth, light | Cast 1 farther from grass. | Water Jet, Radiant Bolt, Stone, Briar Grip | Sheltered Sap | Brookling |
-| Ha Rekt | Wyrmborn · 11 | Large | water, air, fire | Deal 1 more from above the target. | Water Jet, Gust, Ember, Rime | Spent-Wing Rudder | Brookling |
-| Dr. Apex | Stoneborn · 12 | Large | earth, light, water | Deal 1 more to rivals with Ward or on Earth. | Stone, Water Jet, Radiant Bolt, Undertow | Counterweight | Pebble |
-| Haara | Nymph · 10 | Small | light, air | Move 1 farther when hurt. | Radiant Bolt, Gust, Mend | Sunlit Pace | Wick |
-| Hesus Christo | Elf · 11 | Medium | earth, water | Wet rivals take 1 more from Earth. | Stone, Water Jet, Briar Grip | Grounded Reprise | Pebble |
-| Grimm Bow | Troll · 12 | Large | earth, water | Guard blocks 1 more at half health or less. | Stone, Water Jet, Undertow | Second Breath | Pebble |
-| Biggy Bob | Dwarf · 11 | Medium | earth, fire, light | Deal 1 more to a rooted rival. | Stone, Ember, Radiant Bolt, Briar Grip | Low Bellows | Pebble |
-| Jan Wicked | Human · 10 | Medium | water, dark, fire | Deal 1 more to an isolated rival. | Water Jet, Night Thorn, Ember, Nightweb | Measured Exit | Brookling |
-| Ba Djoh | Minotaur · 12 | Large | earth, fire, water | Push or pull a rival at full health 1 farther. | Stone, Ember, Water Jet, Undertow | Open-Lane Charge | Pebble |
-| Urzh | Stoneborn · 12 | Large | fire, earth | Guard blocks 1 more on stone or Earth. | Ember, Stone, Cinderkick | Weighted Resolve | Cinder |
-| Don Doko Don | Dwarf · 11 | Medium | earth, fire, water | Guard blocks 1 more beside an ally. | Stone, Ember, Water Jet, Warm Tide | Set the Anvil | Pebble |
-| Djonah Thaan | Vampire · 10 | Medium | fire, dark | Deal 1 more on half health or less. | Ember, Night Thorn, Siphon | Retreating Hunger | Cinder |
-| Luuh I Zeh | Spiderkin · 10 | Small | dark, water | Cast 1 farther from shadow. | Night Thorn, Water Jet, Nightweb | Wall Thread | Morrow |
-| Juul I Yaina | Demon · 10 | Small | water, air | Push or pull Wet rivals 1 farther. | Water Jet, Gust, Undertow | Last Ember Step | Brookling |
-| Faab I Yaina | Angel · 10 | Medium | fire, light | Cast 1 farther while at half health or less. | Ember, Radiant Bolt, Mend | Steady Descent | Cinder |
-| Joh Haynes | Orc · 12 | Large | earth, fire | Deal 1 more beside a wall or tree. | Stone, Ember, Cinderkick | Unbroken Bearing | Pebble |
-| H. Lenee | Stoneborn · 11 | Medium | earth, air, fire | Piercing shots deal 1 more. | Stone, Gust, Ember, Kiln Lance | Quiet Facet | Pebble |
-| Mifu | Treefolk · 11 | Small · she/her | water, air, light | Guard blocks 1 more while Wet. | Water Jet, Gust, Radiant Bolt, Warm Tide | Landing Dew | Brookling |
-| Sy Laas | Nymph · 10 | Small · he/him | air, fire | Cast 1 farther from an Air field. | Gust, Ember, Squall | Bright Rush | Pip |
-| Muun Sheyn | Sylph · 10 | Small | earth, light, air | Move 1 farther while shielded. | Stone, Radiant Bolt, Gust, River Clay | Moonveil | Pebble |
-| Crokeh Taas | Frogfolk · 10 | Small | light, fire | Deal 1 more to a Blind rival. | Radiant Bolt, Ember, Sunspot | Firefly Flash | Wick |
-| Pah Ulusz | Werewolf · 11 | Large | dark, earth | Deal 1 more to rivals at half health or less. | Night Thorn, Stone, Siphon | Moon Snare | Morrow |
+| Champion | Race · HP | Size · pronouns | Schools | Default sign | Passive | Starting forms | Signature | Reserve perk |
+|---|---|---|---|---|---|---|---|---|
+| Oh Tipi | Seakin · 11 | Medium | water, fire | Comet | Move 1 farther from Water. | Water Jet, Ember, Undertow | Current Anchor | Brookling |
+| S. Wayne | Hobbit · 10 | Small | dark, light | Owl | Deal 1 more to rivals with a harmful mark. | Night Thorn, Radiant Bolt, Siphon | Shadow Budget | Morrow |
+| The Red Baron | Undead · 11 | Large | fire, water | Oak | Guard blocks 1 more near Fire. | Ember, Water Jet, Flare | Last Redoubt | Cinder |
+| Grace Riva | Sylph · 10 | Small | air, water, light | Hare | Move 1 farther from high ground. | Gust, Water Jet, Radiant Bolt, Vacuum | Falling Ribbon | Pip |
+| Wa Bidi | Goblin · 10 | Small | fire, air | Ram | Deal 1 more within two hexes. | Ember, Gust, Cinderkick | Scrap Spark | Cinder |
+| Steezo | Goblin · 11 | Small | fire, light | Comet | Bent shots deal 1 more. | Ember, Radiant Bolt, Sunspot | Slide Encore | Cinder |
+| Treevor the Mason | Treefolk · 12 | Large | earth, air, fire | Oak | Guard blocks 1 more beside a wall or tree. | Stone, Gust, Ember, Raise Cairn | Mason's Stance | Pebble |
+| Oll' I | Werewolf · 12 | Large | earth, fire, light | Ram | Strike deals 1 more. | Stone, Ember, Radiant Bolt, Cinderkick | Cornered Bound | Pebble |
+| Fluup | Orc · 11 | Large | air, fire, water | Mirror | Pull or push a burning rival 1 farther. | Gust, Ember, Water Jet, Vacuum | Patient Reserve | Pip |
+| Waka Aren Si | Gnome · 10 | Small | fire, light | Owl | Cast 1 farther from a crystal. | Ember, Radiant Bolt, Sunspot | Quiet Circuit | Cinder |
+| Spai Si Meetboll | Demon · 10 | Medium · he/him | air, earth, light | Lantern | Push or pull a nearby rival 1 farther. | Gust, Stone, Radiant Bolt, Squall | Rising Feint | Pip |
+| Leaf the Hidden | Treefolk · 11 | Medium | water, earth, light | Owl | Cast 1 farther from grass. | Water Jet, Radiant Bolt, Stone, Briar Grip | Sheltered Sap | Brookling |
+| Ha Rekt | Wyrmborn · 11 | Large | water, air, fire | Lantern | Deal 1 more from above the target. | Water Jet, Gust, Ember, Rime | Spent-Wing Rudder | Brookling |
+| Dr. Apex | Stoneborn · 12 | Large | earth, light, water | Sun | Deal 1 more to rivals with Ward or on Earth. | Stone, Water Jet, Radiant Bolt, Undertow | Counterweight | Pebble |
+| Haara | Nymph · 10 | Small | light, air | Hare | Move 1 farther when hurt. | Radiant Bolt, Gust, Mend | Sunlit Pace | Wick |
+| Hesus Christo | Elf · 11 | Medium | earth, water | Moth | Wet rivals take 1 more from Earth. | Stone, Water Jet, Briar Grip | Grounded Reprise | Pebble |
+| Grimm Bow | Troll · 12 | Large | earth, water | Spring | Guard blocks 1 more at half health or less. | Stone, Water Jet, Undertow | Second Breath | Pebble |
+| Biggy Bob | Dwarf · 11 | Medium | earth, fire, light | Sun | Deal 1 more to a rooted rival. | Stone, Ember, Radiant Bolt, Briar Grip | Low Bellows | Pebble |
+| Jan Wicked | Human · 10 | Medium | water, dark, fire | Wolf | Deal 1 more to an isolated rival. | Water Jet, Night Thorn, Ember, Nightweb | Measured Exit | Brookling |
+| Ba Djoh | Minotaur · 12 | Large | earth, fire, water | Ram | Push or pull a rival at full health 1 farther. | Stone, Ember, Water Jet, Undertow | Open-Lane Charge | Pebble |
+| Urzh | Stoneborn · 12 | Large | fire, earth | Oak | Guard blocks 1 more on stone or Earth. | Ember, Stone, Cinderkick | Weighted Resolve | Cinder |
+| Don Doko Don | Dwarf · 11 | Medium | earth, fire, water | Anchor | Guard blocks 1 more beside an ally. | Stone, Ember, Water Jet, Warm Tide | Set the Anvil | Pebble |
+| Djonah Thaan | Vampire · 10 | Medium | fire, dark | Spring | Deal 1 more on half health or less. | Ember, Night Thorn, Siphon | Retreating Hunger | Cinder |
+| Luuh I Zeh | Spiderkin · 10 | Small | dark, water | Moth | Cast 1 farther from shadow. | Night Thorn, Water Jet, Nightweb | Wall Thread | Morrow |
+| Juul I Yaina | Demon · 10 | Small | water, air | Hare | Push or pull Wet rivals 1 farther. | Water Jet, Gust, Undertow | Last Ember Step | Brookling |
+| Faab I Yaina | Angel · 10 | Medium | fire, light | Wolf | Cast 1 farther while at half health or less. | Ember, Radiant Bolt, Mend | Steady Descent | Cinder |
+| Joh Haynes | Orc · 12 | Large | earth, fire | Anchor | Deal 1 more beside a wall or tree. | Stone, Ember, Cinderkick | Unbroken Bearing | Pebble |
+| H. Lenee | Stoneborn · 11 | Medium | earth, air, fire | Mirror | Piercing shots deal 1 more. | Stone, Gust, Ember, Kiln Lance | Quiet Facet | Pebble |
+| Mifu | Treefolk · 11 | Small · she/her | water, air, light | Spring | Guard blocks 1 more while Wet. | Water Jet, Gust, Radiant Bolt, Warm Tide | Landing Dew | Brookling |
+| Sy Laas | Nymph · 10 | Small · he/him | air, fire | Comet | Cast 1 farther from an Air field. | Gust, Ember, Squall | Bright Rush | Pip |
+| Muun Sheyn | Sylph · 10 | Small | earth, light, air | Mirror | Move 1 farther while shielded. | Stone, Radiant Bolt, Gust, River Clay | Moonveil | Pebble |
+| Crokeh Taas | Frogfolk · 10 | Small | light, fire | Sun | Deal 1 more to a Blind rival. | Radiant Bolt, Ember, Sunspot | Firefly Flash | Wick |
+| Pah Ulusz | Werewolf · 11 | Large | dark, earth | Wolf | Deal 1 more to rivals at half health or less. | Night Thorn, Stone, Siphon | Moon Snare | Morrow |
+| Kirtap Reburg | Hobbit · 10 | Small | dark, water | Moth | Push and pull 1 farther from higher ground. | Night Thorn, Water Jet, Undertow | Undersluice | Morrow |
+| Der Scheer | Angel · 10 | Medium · he/him | fire, air | Lantern | Deal 1 more to rivals standing on Wind. | Ember, Gust, Squall | Scarlet Wing | Cinder |
 
 ## Ancestry
 
@@ -120,10 +131,12 @@ Movement checks the starting tile. Casting and Guard check the landing tile. Dis
 | Muun Sheyn | Sunwood Staff | Dawn Shelter | Shield allies and clear harmful marks. |
 | Crokeh Taas | Cinder Sabre | Kiln Lance | Punch through protection. |
 | Pah Ulusz | Dusk Sickle | Nightweb | Pin a rival in place. |
+| Kirtap Reburg | Tidefork | Rime | Freeze wet ground into a slide. |
+| Der Scheer | Gale Bow | Vacuum | Pull two hexes. Gather a crowd. |
 
 Any champion can use any weapon. A keepsake also lends the listed form while equipped. Learning it as a reward keeps it available after a trade. A form only appears once.
 
-A spell has one centre. Its range is measured from the projected position after moving. Aim and splash are different. Power falls off from the centre. Fields last for the impact and up to two more turns. Signature spells need three charge.
+A spell has one centre. Its range is measured from the projected position after moving. Aim and splash are different. Power falls off from the centre. A centre lasts three turns including impact. The first ring lasts two, the outer ring one. Mixed ingredients expire independently. Pips count down to the next change. Signature spells need three charge.
 
 ## Fire spells
 
@@ -140,6 +153,7 @@ A spell has one centre. Its range is measured from the projected position after 
 | Weighted Resolve | 3 | 4 | 2 | 4 | 2 | Ward · cleanse | Urzh |
 | Retreating Hunger | 3 | 5 | 2 | 4 | – | Burn · drain | Djonah Thaan |
 | Steady Descent | 3 | 4 | 2 | 4 | 3 | Ward | Faab I Yaina |
+| Scarlet Wing | 3 | 5 | 2 | 4 | – | Push 2 · burn · haste | Der Scheer |
 
 ## Water spells
 
@@ -211,6 +225,7 @@ A spell has one centre. Its range is measured from the projected position after 
 | Shadow Budget | 3 | 5 | 2 | 4 | – | Drain · blind | S. Wayne |
 | Wall Thread | 3 | 6 | 2 | 3 | – | Pull 2 · root | Luuh I Zeh |
 | Moon Snare | 3 | 5 | 1 | 5 | – | Pull 1 · root · drain | Pah Ulusz |
+| Undersluice | 3 | 5 | 2 | 4 | – | Pull 2 · wet · drain | Kirtap Reburg |
 
 Extra ingredients add or change effects. Water quenches Fire. Dark turns water to ice and suppresses Light healing. The table describes the finished ground, independently of any spell hits or displacement.
 
@@ -218,69 +233,69 @@ Extra ingredients add or change effects. Water quenches Fire. Dark turns water t
 
 | Elements | Result | Effect |
 |---|---|---|
-| fire | Fire | Lose 1 HP at rest. |
+| fire | Fire | Lose 1 HP at turn end. |
 | water | Flood | Quench Burn. +1 effort to enter. |
 | earth | Stone | Cover blocks 1 spell damage. |
-| air | Wind | Gain Haste. |
-| light | Light | Restore 1 HP at rest. |
+| air | Wind | Gain Haste (+1 move). |
+| light | Light | Restore 1 HP at turn end. |
 | dark | Dark | Lose 1 charge. |
-| fire + water | Steam | −1 spell damage. Quench Burn. |
-| fire + earth | Magma | Lose 2 HP at rest. |
+| fire + water | Steam | Steam blocks 1 spell damage. Quench Burn. |
+| fire + earth | Magma | Lose 2 HP at turn end. |
 | water + earth | Mud | Cover blocks 1 spell damage. Quench Burn. +2 effort to enter. |
-| fire + air | Firestorm | Lose 1 HP at rest. Burn for 1 turn. Gain Haste. |
-| water + air | Current | Quench Burn. +1 effort to enter. Gain Haste. Move here for 1 HP. |
-| earth + air | Sandstorm | Gain Haste. Blind for 1 turn. |
-| fire + light | Flare | Lose 1 HP at rest. Restore 1 HP at rest. Clear ailments. |
-| water + light | Spring | Restore 2 HP at rest. Quench Burn. +1 effort to enter. |
-| earth + light | Crystal | Cover blocks 1 spell damage. Restore 1 HP at rest. Gain Ward. |
-| air + light | Refraction | Restore 1 HP at rest. Gain Haste. +1 spell reach. |
-| fire + dark | Hellfire | Lose 1 HP at rest. Burn for 2 turns. Lose 1 charge. |
+| fire + air | Firestorm | Lose 1 HP at turn end. Burn for 1 turn. Gain Haste (+1 move). |
+| water + air | Current | Quench Burn. +1 effort to enter. Gain Haste (+1 move). Move here for 1 HP. |
+| earth + air | Sandstorm | Gain Haste (+1 move). Blind for 1 turn. |
+| fire + light | Flare | Lose 1 HP at turn end. Restore 1 HP at turn end. Clear Burn, Blind and Root. |
+| water + light | Spring | Restore 2 HP at turn end. Quench Burn. +1 effort to enter. |
+| earth + light | Crystal | Cover blocks 1 spell damage. Restore 1 HP at turn end. Gain Ward. |
+| air + light | Refraction | Restore 1 HP at turn end. Gain Haste (+1 move). +1 spell reach. |
+| fire + dark | Hellfire | Lose 1 HP at turn end. Burn for 2 turns. Lose 1 charge. |
 | water + dark | Black Ice | Quench Burn. Slide to the ice edge. Lose 1 charge. |
-| earth + dark | Blight | Lose 1 HP at rest. Lose 1 charge. |
-| air + dark | Vortex | Gain Haste. Lose 1 charge. Pull toward the impact. |
+| earth + dark | Blight | Lose 1 HP at turn end. Lose 1 charge. |
+| air + dark | Vortex | Gain Haste (+1 move). Lose 1 charge. Pull toward the impact. |
 | light + dark | Eclipse | Lose 2 charge. |
-| fire + water + earth | Fire + Flood + Stone | −1 spell damage. Quench Burn. |
-| fire + water + air | Fire + Flood + Wind | −1 spell damage. Quench Burn. Gain Haste. Move here for 1 HP. |
-| fire + earth + air | Fire + Stone + Wind | Lose 2 HP at rest. Burn for 1 turn. Gain Haste. Blind for 1 turn. |
-| water + earth + air | Flood + Stone + Wind | Quench Burn. +2 effort to enter. Gain Haste. Move here for 1 HP. Blind for 1 turn. |
-| fire + water + light | Fire + Flood + Light | −1 spell damage. Restore 2 HP at rest. Quench Burn. Clear ailments. |
-| fire + earth + light | Fire + Stone + Light | Lose 2 HP at rest. Restore 1 HP at rest. Clear ailments. Gain Ward. |
-| water + earth + light | Flood + Stone + Light | Cover blocks 1 spell damage. Restore 2 HP at rest. Quench Burn. +2 effort to enter. Gain Ward. |
-| fire + air + light | Fire + Wind + Light | Lose 1 HP at rest. Burn for 1 turn. Restore 1 HP at rest. Gain Haste. +1 spell reach. Clear ailments. |
-| water + air + light | Flood + Wind + Light | Restore 2 HP at rest. Quench Burn. +1 effort to enter. Gain Haste. Move here for 1 HP. +1 spell reach. |
-| earth + air + light | Stone + Wind + Light | Restore 1 HP at rest. Gain Haste. +1 spell reach. Gain Ward. Blind for 1 turn. |
-| fire + water + dark | Fire + Flood + Dark | −1 spell damage. Quench Burn. Slide to the ice edge. Lose 1 charge. |
-| fire + earth + dark | Fire + Stone + Dark | Lose 2 HP at rest. Burn for 2 turns. Lose 1 charge. |
-| water + earth + dark | Flood + Stone + Dark | Lose 1 HP at rest. Quench Burn. Slide to the ice edge. Lose 1 charge. |
-| fire + air + dark | Fire + Wind + Dark | Lose 1 HP at rest. Burn for 2 turns. Gain Haste. Lose 1 charge. Pull toward the impact. |
-| water + air + dark | Flood + Wind + Dark | Quench Burn. Slide to the ice edge. Gain Haste. Move here for 1 HP. Lose 1 charge. Pull toward the impact. |
-| earth + air + dark | Stone + Wind + Dark | Lose 1 HP at rest. Gain Haste. Lose 1 charge. Blind for 1 turn. Pull toward the impact. |
-| fire + light + dark | Fire + Light + Dark | Lose 1 HP at rest. Burn for 2 turns. Lose 2 charge. Clear ailments. |
+| fire + water + earth | Steam + Stone | Steam blocks 1 spell damage. Quench Burn. |
+| fire + water + air | Fire + Flood + Wind | Steam blocks 1 spell damage. Quench Burn. Gain Haste (+1 move). Move here for 1 HP. |
+| fire + earth + air | Fire + Stone + Wind | Lose 2 HP at turn end. Burn for 1 turn. Gain Haste (+1 move). Blind for 1 turn. |
+| water + earth + air | Flood + Stone + Wind | Quench Burn. +2 effort to enter. Gain Haste (+1 move). Move here for 1 HP. Blind for 1 turn. |
+| fire + water + light | Fire + Flood + Light | Steam blocks 1 spell damage. Restore 2 HP at turn end. Clear Burn, Blind and Root. |
+| fire + earth + light | Fire + Stone + Light | Lose 2 HP at turn end. Restore 1 HP at turn end. Clear Burn, Blind and Root. Gain Ward. |
+| water + earth + light | Flood + Stone + Light | Cover blocks 1 spell damage. Restore 2 HP at turn end. Quench Burn. +2 effort to enter. Gain Ward. |
+| fire + air + light | Fire + Wind + Light | Lose 1 HP at turn end. Restore 1 HP at turn end. Gain Haste (+1 move). +1 spell reach. Clear Burn, Blind and Root. |
+| water + air + light | Flood + Wind + Light | Restore 2 HP at turn end. Quench Burn. +1 effort to enter. Gain Haste (+1 move). Move here for 1 HP. +1 spell reach. |
+| earth + air + light | Stone + Wind + Light | Restore 1 HP at turn end. Gain Haste (+1 move). +1 spell reach. Gain Ward. Blind for 1 turn. |
+| fire + water + dark | Fire + Flood + Dark | Steam blocks 1 spell damage. Quench Burn. Slide to the ice edge. Lose 1 charge. |
+| fire + earth + dark | Fire + Stone + Dark | Lose 2 HP at turn end. Burn for 2 turns. Lose 1 charge. |
+| water + earth + dark | Flood + Stone + Dark | Lose 1 HP at turn end. Quench Burn. Slide to the ice edge. Lose 1 charge. |
+| fire + air + dark | Fire + Wind + Dark | Lose 1 HP at turn end. Burn for 2 turns. Gain Haste (+1 move). Lose 1 charge. Pull toward the impact. |
+| water + air + dark | Flood + Wind + Dark | Quench Burn. Slide to the ice edge. Gain Haste (+1 move). Move here for 1 HP. Lose 1 charge. Pull toward the impact. |
+| earth + air + dark | Stone + Wind + Dark | Lose 1 HP at turn end. Gain Haste (+1 move). Lose 1 charge. Blind for 1 turn. Pull toward the impact. |
+| fire + light + dark | Fire + Light + Dark | Lose 1 HP at turn end. Lose 2 charge. Clear Burn, Blind and Root. |
 | water + light + dark | Flood + Light + Dark | Quench Burn. Slide to the ice edge. Lose 2 charge. |
-| earth + light + dark | Stone + Light + Dark | Lose 1 HP at rest. Lose 2 charge. Gain Ward. |
-| air + light + dark | Wind + Light + Dark | Gain Haste. +1 spell reach. Lose 2 charge. Pull toward the impact. |
-| fire + water + earth + air | Fire + Flood + Stone + Wind | −1 spell damage. Quench Burn. Gain Haste. Move here for 1 HP. Blind for 1 turn. |
-| fire + water + earth + light | Fire + Flood + Stone + Light | −1 spell damage. Restore 2 HP at rest. Quench Burn. Clear ailments. Gain Ward. |
-| fire + water + air + light | Fire + Flood + Wind + Light | −1 spell damage. Restore 2 HP at rest. Quench Burn. Gain Haste. Move here for 1 HP. +1 spell reach. Clear ailments. |
-| fire + earth + air + light | Fire + Stone + Wind + Light | Lose 2 HP at rest. Burn for 1 turn. Restore 1 HP at rest. Gain Haste. +1 spell reach. Clear ailments. Gain Ward. Blind for 1 turn. |
-| water + earth + air + light | Flood + Stone + Wind + Light | Restore 2 HP at rest. Quench Burn. +2 effort to enter. Gain Haste. Move here for 1 HP. +1 spell reach. Gain Ward. Blind for 1 turn. |
-| fire + water + earth + dark | Fire + Flood + Stone + Dark | −1 spell damage. Lose 1 HP at rest. Quench Burn. Slide to the ice edge. Lose 1 charge. |
-| fire + water + air + dark | Fire + Flood + Wind + Dark | −1 spell damage. Quench Burn. Slide to the ice edge. Gain Haste. Move here for 1 HP. Lose 1 charge. Pull toward the impact. |
-| fire + earth + air + dark | Fire + Stone + Wind + Dark | Lose 2 HP at rest. Burn for 2 turns. Gain Haste. Lose 1 charge. Blind for 1 turn. Pull toward the impact. |
-| water + earth + air + dark | Flood + Stone + Wind + Dark | Lose 1 HP at rest. Quench Burn. Slide to the ice edge. Gain Haste. Move here for 1 HP. Lose 1 charge. Blind for 1 turn. Pull toward the impact. |
-| fire + water + light + dark | Fire + Flood + Light + Dark | −1 spell damage. Quench Burn. Slide to the ice edge. Lose 2 charge. Clear ailments. |
-| fire + earth + light + dark | Fire + Stone + Light + Dark | Lose 2 HP at rest. Burn for 2 turns. Lose 2 charge. Clear ailments. Gain Ward. |
-| water + earth + light + dark | Flood + Stone + Light + Dark | Lose 1 HP at rest. Quench Burn. Slide to the ice edge. Lose 2 charge. Gain Ward. |
-| fire + air + light + dark | Fire + Wind + Light + Dark | Lose 1 HP at rest. Burn for 2 turns. Gain Haste. +1 spell reach. Lose 2 charge. Clear ailments. Pull toward the impact. |
-| water + air + light + dark | Flood + Wind + Light + Dark | Quench Burn. Slide to the ice edge. Gain Haste. Move here for 1 HP. +1 spell reach. Lose 2 charge. Pull toward the impact. |
-| earth + air + light + dark | Stone + Wind + Light + Dark | Lose 1 HP at rest. Gain Haste. +1 spell reach. Lose 2 charge. Gain Ward. Blind for 1 turn. Pull toward the impact. |
-| fire + water + earth + air + light | Fire + Flood + Stone + Wind + Light | −1 spell damage. Restore 2 HP at rest. Quench Burn. Gain Haste. Move here for 1 HP. +1 spell reach. Clear ailments. Gain Ward. Blind for 1 turn. |
-| fire + water + earth + air + dark | Fire + Flood + Stone + Wind + Dark | −1 spell damage. Lose 1 HP at rest. Quench Burn. Slide to the ice edge. Gain Haste. Move here for 1 HP. Lose 1 charge. Blind for 1 turn. Pull toward the impact. |
-| fire + water + earth + light + dark | Fire + Flood + Stone + Light + Dark | −1 spell damage. Lose 1 HP at rest. Quench Burn. Slide to the ice edge. Lose 2 charge. Clear ailments. Gain Ward. |
-| fire + water + air + light + dark | Fire + Flood + Wind + Light + Dark | −1 spell damage. Quench Burn. Slide to the ice edge. Gain Haste. Move here for 1 HP. +1 spell reach. Lose 2 charge. Clear ailments. Pull toward the impact. |
-| fire + earth + air + light + dark | Fire + Stone + Wind + Light + Dark | Lose 2 HP at rest. Burn for 2 turns. Gain Haste. +1 spell reach. Lose 2 charge. Clear ailments. Gain Ward. Blind for 1 turn. Pull toward the impact. |
-| water + earth + air + light + dark | Flood + Stone + Wind + Light + Dark | Lose 1 HP at rest. Quench Burn. Slide to the ice edge. Gain Haste. Move here for 1 HP. +1 spell reach. Lose 2 charge. Gain Ward. Blind for 1 turn. Pull toward the impact. |
-| fire + water + earth + air + light + dark | Prismatic storm | −1 spell damage. Lose 1 HP at rest. Quench Burn. Slide to the ice edge. Gain Haste. Move here for 1 HP. +1 spell reach. Lose 2 charge. Clear ailments. Gain Ward. Blind for 1 turn. Pull toward the impact. |
+| earth + light + dark | Stone + Light + Dark | Lose 1 HP at turn end. Lose 2 charge. Gain Ward. |
+| air + light + dark | Wind + Light + Dark | Gain Haste (+1 move). +1 spell reach. Lose 2 charge. Pull toward the impact. |
+| fire + water + earth + air | Fire + Flood + Stone + Wind | Steam blocks 1 spell damage. Quench Burn. Gain Haste (+1 move). Move here for 1 HP. Blind for 1 turn. |
+| fire + water + earth + light | Fire + Flood + Stone + Light | Steam blocks 1 spell damage. Restore 2 HP at turn end. Clear Burn, Blind and Root. Gain Ward. |
+| fire + water + air + light | Fire + Flood + Wind + Light | Steam blocks 1 spell damage. Restore 2 HP at turn end. Gain Haste (+1 move). Move here for 1 HP. +1 spell reach. Clear Burn, Blind and Root. |
+| fire + earth + air + light | Fire + Stone + Wind + Light | Lose 2 HP at turn end. Restore 1 HP at turn end. Gain Haste (+1 move). +1 spell reach. Clear Burn, Blind and Root. Gain Ward. |
+| water + earth + air + light | Flood + Stone + Wind + Light | Restore 2 HP at turn end. Quench Burn. +2 effort to enter. Gain Haste (+1 move). Move here for 1 HP. +1 spell reach. Gain Ward. Blind for 1 turn. |
+| fire + water + earth + dark | Fire + Flood + Stone + Dark | Steam blocks 1 spell damage. Lose 1 HP at turn end. Quench Burn. Slide to the ice edge. Lose 1 charge. |
+| fire + water + air + dark | Fire + Flood + Wind + Dark | Steam blocks 1 spell damage. Quench Burn. Slide to the ice edge. Gain Haste (+1 move). Move here for 1 HP. Lose 1 charge. Pull toward the impact. |
+| fire + earth + air + dark | Fire + Stone + Wind + Dark | Lose 2 HP at turn end. Burn for 2 turns. Gain Haste (+1 move). Lose 1 charge. Blind for 1 turn. Pull toward the impact. |
+| water + earth + air + dark | Flood + Stone + Wind + Dark | Lose 1 HP at turn end. Quench Burn. Slide to the ice edge. Gain Haste (+1 move). Move here for 1 HP. Lose 1 charge. Blind for 1 turn. Pull toward the impact. |
+| fire + water + light + dark | Fire + Flood + Light + Dark | Steam blocks 1 spell damage. Slide to the ice edge. Lose 2 charge. Clear Burn, Blind and Root. |
+| fire + earth + light + dark | Fire + Stone + Light + Dark | Lose 2 HP at turn end. Lose 2 charge. Clear Burn, Blind and Root. Gain Ward. |
+| water + earth + light + dark | Flood + Stone + Light + Dark | Lose 1 HP at turn end. Quench Burn. Slide to the ice edge. Lose 2 charge. Gain Ward. |
+| fire + air + light + dark | Fire + Wind + Light + Dark | Lose 1 HP at turn end. Gain Haste (+1 move). +1 spell reach. Lose 2 charge. Clear Burn, Blind and Root. Pull toward the impact. |
+| water + air + light + dark | Flood + Wind + Light + Dark | Quench Burn. Slide to the ice edge. Gain Haste (+1 move). Move here for 1 HP. +1 spell reach. Lose 2 charge. Pull toward the impact. |
+| earth + air + light + dark | Stone + Wind + Light + Dark | Lose 1 HP at turn end. Gain Haste (+1 move). +1 spell reach. Lose 2 charge. Gain Ward. Blind for 1 turn. Pull toward the impact. |
+| fire + water + earth + air + light | Fire + Flood + Stone + Wind + Light | Steam blocks 1 spell damage. Restore 2 HP at turn end. Gain Haste (+1 move). Move here for 1 HP. +1 spell reach. Clear Burn, Blind and Root. Gain Ward. |
+| fire + water + earth + air + dark | Fire + Flood + Stone + Wind + Dark | Steam blocks 1 spell damage. Lose 1 HP at turn end. Quench Burn. Slide to the ice edge. Gain Haste (+1 move). Move here for 1 HP. Lose 1 charge. Blind for 1 turn. Pull toward the impact. |
+| fire + water + earth + light + dark | Fire + Flood + Stone + Light + Dark | Steam blocks 1 spell damage. Lose 1 HP at turn end. Slide to the ice edge. Lose 2 charge. Clear Burn, Blind and Root. Gain Ward. |
+| fire + water + air + light + dark | Fire + Flood + Wind + Light + Dark | Steam blocks 1 spell damage. Slide to the ice edge. Gain Haste (+1 move). Move here for 1 HP. +1 spell reach. Lose 2 charge. Clear Burn, Blind and Root. Pull toward the impact. |
+| fire + earth + air + light + dark | Fire + Stone + Wind + Light + Dark | Lose 2 HP at turn end. Gain Haste (+1 move). +1 spell reach. Lose 2 charge. Clear Burn, Blind and Root. Gain Ward. Pull toward the impact. |
+| water + earth + air + light + dark | Flood + Stone + Wind + Light + Dark | Lose 1 HP at turn end. Quench Burn. Slide to the ice edge. Gain Haste (+1 move). Move here for 1 HP. +1 spell reach. Lose 2 charge. Gain Ward. Blind for 1 turn. Pull toward the impact. |
+| fire + water + earth + air + light + dark | Prismatic storm | Steam blocks 1 spell damage. Lose 1 HP at turn end. Slide to the ice edge. Gain Haste (+1 move). Move here for 1 HP. +1 spell reach. Lose 2 charge. Clear Burn, Blind and Root. Gain Ward. Pull toward the impact. |
 
 ## Weapons
 

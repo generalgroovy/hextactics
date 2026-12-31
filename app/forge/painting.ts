@@ -680,7 +680,7 @@ function drawBody(c:Brush,s:Scene,p:BoardProps,b:Body,now:number,time?:Time){
 }
 function life(c:Brush,s:Scene,p:BoardProps,b:Body,cam:Camera,time?:Time){
  const {unit:u,pos,hp,delta}=b,col=team(u,p);
- if(delta||b.blocked){
+ if(time&&(delta||b.blocked)){
   const t=time?1-Math.pow(1-clamp(time.offset/480),2):0;
   s.marks.push({at:{x:pos.x+(time?0:26),y:pos.y-29-12*t},t:delta>0?'+'+delta:delta<0?(hp===0?'KO':'−'+Math.abs(delta)):'Block',
    fill:delta>0?'#99ffc9':delta<0?'#ff9b80':'#f9dfa4',priority:time?4:2});
@@ -696,7 +696,10 @@ function life(c:Brush,s:Scene,p:BoardProps,b:Body,cam:Camera,time?:Time){
  c.fillStyle=col;c.fillRect(-w/2+6,-2,w*hp/u.maxHp,5);
  if(!time&&delta){
   c.fillStyle=delta>0?'#f9ffb1':'#fff4ee';
-  c.fillRect(-w/2+6+w*Math.min(hp,hp+delta)/u.maxHp,-2,w*Math.abs(delta)/u.maxHp,5);
+  const start=-w/2+6+w*Math.min(hp,hp+delta)/u.maxHp,change=w*Math.abs(delta)/u.maxHp;
+  if(p.uncertain){
+   for(let x=0;x<change;x+=4)c.fillRect(start+x,-2,Math.min(2,change-x),5);
+  }else c.fillRect(start,-2,change,5);
  }
  const x=-w/2-5,r=u.maxHp>9?12:10;
  c.translate(x,0);c.beginPath();

@@ -17,10 +17,13 @@ export const forms:Record<Form,{name:string;tip:string;rune:Rune;icon:string[]}>
  mirror:{name:'Ice run',tip:'Slide to the ends for Haste.',rune:'stride',icon:['0001111','0011121','1111111','1211100','1111000']},
  crown:{name:'Sky throne',tip:'The centre feeds charge. Both flanks burn.',rune:'spark',icon:['1010101','1112111','1111111','0111110','0011100']},
 };
-export function formFor(seed:string,floor:number,lane:number):Form|undefined{
+export function formFor(seed:string,floor:number,lane:number,shuffle?:(deck:Form[])=>Form[]):Form|undefined{
  if(floor===9)return 'crown';
  if(floor<3)return;
  const cycle:Form[]=['ford','roost','forge','garden','gate','mirror'];
+ // Shuffle once per expedition. Each lane still visits every form and
+ // adjacent doors always make different offers, independent of attendance.
+ if(shuffle)return shuffle(cycle)[(floor-3+[2,0,4][lane])%cycle.length];
  const offset=[...seed].reduce((n,c)=>n+c.charCodeAt(0),0);
  return cycle[(offset+floor+[2,0,4][lane])%6];
 }
@@ -73,7 +76,12 @@ export function carve(map:Map<string,Tile>,door:Door,kept:Set<string>,mirror:boo
    }
    set(0,0,'water');break;
   case 'gate':
-   for(const i of [-2,-1,1,2])set(0,i,wall);
+   // The upper gate spans a second river. Leave shallow crossings outside
+   // the two pylons so a shove need not end in a wall on either bank.
+   for(const i of [-2,-1,1,2]){
+    const sluice=door.rules===2&&door.floor>=7&&Math.abs(i)===2;
+    set(0,i,sluice?'water':wall);
+   }
    set(0,0,'bridge');set(-1,0,'stone',0,'shield');set(1,0,'stone',0,'shield');
    break;
   case 'mirror':
@@ -82,6 +90,11 @@ export function carve(map:Map<string,Tile>,door:Door,kept:Set<string>,mirror:boo
   case 'crown':
    set(0,0,'crystal',1,'spark');
    for(const side of [-1,1]){
+    if(door.rules===2){
+     set(3,side*2,wall);
+     set(-3,side,'stone',0,'shield');
+     continue;
+    }
     set(0,side*2,wall);set(0,side*3,'stone',0,'ember');set(-side,side,'stone',0,'shield');
    }
    break;

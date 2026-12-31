@@ -2,7 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import sharp from 'sharp';
 import {fileURLToPath} from 'node:url';
-import {PLAYABLE_CHAMPIONS} from '../lib/roster-v13.ts';
+import {heroes} from '../lib/forge/content.ts';
+const PLAYABLE_CHAMPIONS=Object.values(heroes);
 import {HEX_FACINGS,TURN_ACTIONS,turnRow} from '../lib/turn-animation.ts';
 import {weaponIds} from '../lib/forge/weapons.ts';
 import {armPose,faceMask,form,iconPose,rasterWeapon,type Stamp} from '../lib/forge/weapon-rig.ts';
@@ -63,5 +64,5 @@ test('each weapon stays on the hand, visible and inside its own cel for every ch
   }
   if(cache.size>2400)cache.clear();
  }
- assert.equal(checked,33*6*5*16*6);
+ assert.equal(checked,PLAYABLE_CHAMPIONS.length*6*5*16*6);
 });

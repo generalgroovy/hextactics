@@ -3,6 +3,7 @@ import {opening} from './traits.ts';
 import {learned,repertoire} from './schools.ts';
 import {arm,weaponIds,dropSpot,bySchool,stockBonus,type WeaponId} from './weapons.ts';
 import {formFor,forms} from './forms.ts';
+import {crossfireTip} from './encounters.ts';
 import {mapFor,shore,enemyPosts} from './landscape.ts';
 import {at,type Hex,type Element,type Squad,type Door,type Prize,type Battle,type Fighter} from './model.ts';
 
@@ -78,7 +79,8 @@ const hints=[
   'The centre is exposed on both sides.',
 ];
 const landscapes=Object.keys(regions).filter(k=>k!=='crown');
-export function doors(seed:string,floor:number):Door[]{
+const newcomers:Record<string,string>={kirtap_reburg:'dusk',der_scheer:'kiln'};
+export function doors(seed:string,floor:number,rules?:2):Door[]{
   if(!Number.isInteger(floor)||floor<1||floor>9)return [];
   // A central player visits every ordinary province once before the
   // final ascent. Side trails sample two different neighbouring schools.
@@ -92,7 +94,12 @@ export function doors(seed:string,floor:number):Door[]{
   const elite=floor>=3&&floor<9?(rest===0?2:rest===2?0:random()<.5?0:2):-1;
   return (floor===9?[1]:[0,1,2]).map(lane=>{
     const theme=floor===9?'crown':trail[(floor+trail.length-1+[2,0,4][lane])%trail.length];
-    const region=regions[theme],locals=draw(region.heroes,random);
+    const region=regions[theme];
+    // Historic saves draw the exact original roster. Even an unselected
+    // name would shift every subsequent draw from this seed.
+    const roster=rules===2?[...region.heroes,...Object.keys(newcomers).filter(id=>heroes[id]&&newcomers[id]===theme)]:
+      theme==='crown'?region.heroes.filter(id=>!newcomers[id]):region.heroes;
+    const locals=draw(roster,random);
     const kind:Door['kind']=floor===9?'boss':lane===rest?'camp':lane===elite?'elite':'battle';
     const title=kind==='camp'?['Geyser Inn','Windbreak','Moss Market'][Math.floor(random()*3)]:draw(region.places,random)[0];
     const school=region.school;
@@ -104,7 +111,8 @@ export function doors(seed:string,floor:number):Door[]{
       else if(floor===9){
         const chief=locals[0];
         const rival=locals.find(h=>heroes[h].elements[0]!==heroes[chief].elements[0])!;
-        threats.push(chief,rival,creature(other,0,random));
+        if(rules===2)threats.push(chief,rival,'creature-fire-cinder','creature-fire-wicktail');
+        else threats.push(chief,rival,creature(other,0,random));
       }else if(floor>=7||kind==='elite'&&floor>=5){
         threats.push(locals[0],locals[1]);
         if(kind==='elite')threats.push(creature(other,0,random));
@@ -113,9 +121,9 @@ export function doors(seed:string,floor:number):Door[]{
       }
     }
     const paths=floor===9?[]:floor===8?[1]:lane===1?[0,1,2]:lane===0?[0,1]:[1,2];
-    const form=kind==='camp'?undefined:formFor(seed,floor,lane);
-    return {id:'f'+floor+'l'+lane,title,theme,kind,floor,lane,paths,enemies:threats,...(form?{form}:{}),
-      hint:kind==='camp'?'Choose a gift. No fight.':form?forms[form].tip:hints[floor-1]};
+    const form=kind==='camp'?undefined:formFor(seed,floor,lane,rules===2?deck=>draw(deck,stream(seed+'/forms')):undefined);
+    return {id:'f'+floor+'l'+lane,title,theme,kind,floor,lane,paths,enemies:threats,...(form?{form}:{}),...(rules===2?{rules}:{}),
+      hint:kind==='camp'?'Choose a gift. No fight.':rules===2&&form==='crown'?crossfireTip:form?forms[form].tip:hints[floor-1]};
   });
 }
 
@@ -138,6 +146,9 @@ function rival(door:Door,id:string,index:number,p:Hex):Fighter{
     // hearts. Focusing that wing is a viable alternative to holding both.
     const apprentice=door.floor<5||door.floor===7&&door.kind==='battle'&&index===1;
     f.hp=f.maxHp=c.hp-(apprentice?2:0);
+    // Both champions are one good action from their signature. Stopping a
+    // clean hit or draining a charge now buys a turn on the central volley.
+    if(door.rules===2&&door.form==='crown')f.charge=2;
     // Visible equipment belongs to the door. A party entering late, alone
     // or together meets exactly the same armed guard.
     if(door.kind==='elite'&&(index===0||door.floor>=5)||door.floor===9&&index===1){
@@ -153,7 +164,20 @@ function rival(door:Door,id:string,index:number,p:Hex):Fighter{
   const place=fauna[school].indexOf(slug),tier=Math.floor(place/2);
   const book=bestiary[school];
   const hp=[4,6,8][tier];
+  if(door.rules===2&&door.form==='crown'){
+    return {...at(p),id:unit,seat:-1,hero:tokens[school],creature:id,name:face(id).name,
+      hp,maxHp:hp,charge:0,perks:[],status:{ward:1},trait:'',spells:['flare'],brain:'sentry'};
+  }
   const techniques=door.floor===1?[book[0]]:tier===0?[book[0],book[1]]:tier===1?[book[0],book[1+place%2]]:[book[0],book[2],book[3]];
+  if(door.rules===2&&door.form){
+    // Native techniques do a different job on different boards. Push and
+    // pull near ice and vents, screen an approach, or hold a narrow bridge.
+    const dislodge=door.form==='forge'||door.form==='mirror';
+    const choke=door.form==='gate'||door.form==='ford';
+    const choice=dislodge?book.find(id=>spells[id].push):
+      choke?book.find(id=>spells[id].effect?.match(/root|wall|blind/)):undefined;
+    if(choice&&choice!==book[0])techniques[1]=choice;
+  }
   return {...at(p),id:unit,seat:-1,hero:tokens[school],creature:id,name:face(id).name,
     hp,maxHp:hp,charge:0,perks:[],status:{},trait:'',spells:techniques,
     brain:door.floor===1?'training':place%2===0?'hunter':'support'};
@@ -165,6 +189,9 @@ export function battle(seed:string,door:Door,squads:TravellingSquad[]):Battle{
   if(!squads.length||squads.length>8||new Set(squads.map(s=>s.seat)).size!==squads.length)throw Error('Choose a party.');
   const seats=squads.slice().sort((a,b)=>a.seat-b.seat),party:Fighter[]=[];
   const posts=shore(door.floor);
+  // Keep the teaching shots fixed. After that, rotate the same reserved
+  // landing cells so friends do not always start behind the same players.
+  const offset=door.rules===2&&door.floor>2&&seats.length>2?door.floor-2:0;
   for(const [i,squad] of seats.entries()){
     const id=squad.hero,c=heroes[id];
     const reserve=squad.allies.find(other=>other!==id);
@@ -179,7 +206,7 @@ export function battle(seed:string,door:Door,squads:TravellingSquad[]):Battle{
       }
       party.push(fighter);
     };
-    deploy(champion(id,squad.seat,'p'+squad.seat,posts[i],book,powers));
+    deploy(champion(id,squad.seat,'p'+squad.seat,posts[(i+offset)%seats.length],book,powers));
     if(seats.length===1&&reserve){
       const saved=squad.reserves?.[reserve]??(squad.sign?repertoire(reserve):heroes[reserve].kit);
       deploy(champion(reserve,squad.seat,'a'+squad.seat,posts[1],[...saved,heroes[reserve].signature],[]));
@@ -191,13 +218,14 @@ export function battle(seed:string,door:Door,squads:TravellingSquad[]):Battle{
   const weapon=cache(seed,door);
   const spot=weapon&&dropSpot(tiles,[...posts,...sentries],posts[0],stream(seed+'/'+door.id+'/drop')());
   const find=weapon&&spot?{...at(spot),weapon,ineligible:seats.filter(s=>s.weapons?.includes(weapon)).map(s=>s.seat)}:undefined;
-  return {seed,floor:door.floor,round:1,theme:door.theme,title:door.title,...(door.form?{form:door.form}:{}),tiles,units:[...party,...foes],...(find&&find.ineligible.length<seats.length?{find}:{})};
+  return {seed,floor:door.floor,round:1,theme:door.theme,title:door.title,...(door.form?{form:door.form}:{}),...(door.rules===2?{rules:door.rules}:{}),tiles,units:[...party,...foes],...(find&&find.ineligible.length<seats.length?{find}:{})};
 }
 
 function companionChoices(seed:string,squad:Squad):Prize[]{
   const founder=heroes[squad.hero];
   const start=spells[squad.kit[0]].element;
-  const alternatives=draw(Object.values(heroes).filter(c=>c.id!==founder.id&&spells[c.kit[0]].element!==start),stream(seed));
+  const alternatives=draw(Object.values(heroes).filter(c=>c.id!==founder.id&&spells[c.kit[0]].element!==start&&
+    (squad.rules===2||!newcomers[c.id])),stream(seed));
   const offered:Prize[]=[];
   const schools=new Set<Element>();
   for(const c of alternatives){

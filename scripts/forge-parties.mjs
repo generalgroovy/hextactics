@@ -3,13 +3,14 @@
 // The same pilot, founders, seats and prize policy for every route.
 import assert from 'node:assert/strict';
 import {begin,enroll,step,frontOf,alive,rewards,canClaim} from '../lib/forge/run.ts';
+import {defaultSign} from '../lib/forge/schools.ts';
 import {heroes} from '../lib/forge/content.ts';
 import {choose} from '../lib/forge/ai.ts';
 import {doors} from '../lib/forge/world.ts';
 
-const [seeds='FIRE,MOSS',sizes='3,4,5,6,7,8',styles='early,late,rotate,pairs,free',leads='oh_tipi,steezo,wa_bidi,s_wayne,haara']=process.argv.slice(2);
+const [seeds='FIRE,MOSS',sizes='3,4,5,6,7,8',styles='early,late,rotate,pairs,free',leads='oh_tipi,steezo,wa_bidi,s_wayne,haara',sign='comet']=process.argv.slice(2);
 const roster=['steezo','s_wayne','treevor_mason','red_baron','oll_i','wa_bidi','ha_rekt'];
-const build=hero=>({hero,sign:'comet',name:''});
+const build=hero=>({hero,sign:sign==='default'?defaultSign(hero):sign,name:''});
 function laneFor(size,route,floor,i){
  if(route==='free'||floor<2||floor>7)return 1;
  const rotate=route==='rotate'&&floor===5;
@@ -34,7 +35,7 @@ function expedition(seed,size,route,id){
  const act=(seat,m)=>r=step(r,seat,{...m,floor:r.floor});
  if(route==='free')act(0,{op:'mode',linked:false});
  act(0,{op:'start'});
- const stats={seed,size,id,route,echoes:0,infused:0,pickups:0,armedStrikes:0,relay:0,aid:0,lateHits:0,freeBends:0,rallies:0,ko:0,reported:0,rounds:0,peak:0,log:[]};
+ const stats={seed,size,id,route,sign,echoes:0,infused:0,pickups:0,armedStrikes:0,relay:0,aid:0,lateHits:0,freeBends:0,rallies:0,ko:0,reported:0,rounds:0,peak:0,log:[]};
  for(let floor=1;floor<=9;floor++){
   assert.equal(r.floor,floor);assert.equal(r.phase,'map');
   // Both variants follow the late split and spend real scouts. Only
@@ -46,7 +47,7 @@ function expedition(seed,size,route,id){
     act(scout.seat,{op:'scout',lane});
    }
    assert.ok([0,2].every(lane=>r.scouts[lane].includes(1)));
-   elite=doors(seed,floor).find(d=>d.kind==='elite').lane;
+   elite=doors(seed,floor,r.rules).find(d=>d.kind==='elite').lane;
   }
   for(let i=0;i<size;i++){
    // Swap Steezo and Treevor between West and Centre on floor seven.

@@ -6,6 +6,7 @@ import {walks,tileMap,alive,canCast,active,issue,sight,solid,direction,add,guard
 import {dusk,fieldRules,terrain} from './reactions.ts';
 import {attackBonus,pushBonus,guardBonus} from './traits.ts';
 import {ventDamage} from './terrain.ts';
+import {sentryOrders} from './encounters.ts';
 
 type Style='attack'|'control'|'defend'|'mixed';
 const byId=(a:Fighter,b:Fighter)=>a.id<b.id?-1:a.id>b.id?1:0;
@@ -25,13 +26,21 @@ function training(b:Battle,u:Fighter,enemies:Fighter[],taken:Set<string>):Order{
  return issue(b,close)?o:close;
 }
 /** Score actual landing candidates, not wishes. No draft turn or opposing
- * order is accepted as input. Fixed actor order breaks equal-value ties. */
+ * order is accepted as input. Rotate the first party planner on crowded
+ * turns to distribute early targets as well as late support jobs. */
 export function choose(b:Battle,side:'party'|'foes',style:Style='mixed'):Order[]{
  if(b.winner)return [];
  const friends=sorted(b,side),enemies=sorted(b,side==='party'?'foes':'party');
  if(!enemies.length)return [];
+ const modern=b.rules===2&&b.floor>2;
+ if(modern&&side==='party'&&friends.length>2){
+  const priority=(u:Fighter)=>(u.seat+b.floor+b.round)%8;
+  friends.sort((a,c)=>priority(a)-priority(c));
+ }
+ const salvos=sentryOrders(b);
  const tiles=tileMap(b),cell=(p:Hex)=>tiles.get(key(p))!;
  const taken=new Set<string>(),focus=new Map<string,number>(),escort=new Map<string,Fighter>();
+ if(side==='foes')for(const s of salvos)if(s.move)taken.add(key(s.move));
  const orders:Order[]=[];
  const pressureCount=new Map<string,number>();
  for(const u of friends){
@@ -54,6 +63,7 @@ export function choose(b:Battle,side:'party'|'foes',style:Style='mixed'):Order[]
  }
  return orders;
  function pick(u:Fighter):Order{
+  if(u.brain==='sentry')return salvos.find(o=>o.unit===u.id)??{unit:u.id};
   if(u.brain==='training')return training(b,u,enemies,taken);
   if(u.brain==='guard'&&b.round===1)return {unit:u.id,action:'guard'};
   const home=cell(u),book=active(u),turnCost=bendPrice(b,u);
@@ -61,7 +71,7 @@ export function choose(b:Battle,side:'party'|'foes',style:Style='mixed'):Order[]
   const formation=(b.round+friends.indexOf(u))%3;
   const hunter=u.brain==='hunter',sniper=u.brain==='sniper';
   const defensiveness=style==='defend'?1.5:style==='attack' ? .45 : 1;
-  const control=style==='control'?2:style==='attack' ? .25 : 1;
+  const control=style==='control'?2:style==='attack' ? .25 : modern&&enemy&&u.brain==='support'?1.5:1;
   const night=dusk(b.round);
   const setup=u.brain==='support'?1.32:1;
   // Keep useful terrain unless another firing lane is worth the move.
@@ -78,7 +88,13 @@ export function choose(b:Battle,side:'party'|'foes',style:Style='mixed'):Order[]
    const gap=hunter?1:sniper?4:3;
    const commit=enemy&&formation!==0&&(!hunter||range===1)&&!fieldRules(terrain(home)).harm;
    const pickup=!enemy&&b.find&&!u.weapon&&!b.find.ineligible.includes(u.seat)&&same(b.find,tile)?1.05:0;
-   const utility=pickup+ground+tile.height*.16+lane-cost*(commit?1.9:.13)-Math.max(0,range-gap)*(hunter ? .43 : .2)-Math.max(0,gap-range)*.09;
+   // Only the same public volley available to every human is considered.
+   let risk=0;
+   if(!enemy)for(const o of salvos)if(o.aim&&o.spell){
+    const s=spells[o.spell],d=dist(tile,o.aim);
+    if(d<=s.radius)risk+=Math.max(1,s.damage-d)+Number(!f.wet);
+   }
+   const utility=pickup+ground+tile.height*.16+lane-cost*(commit?1.9:.13)-Math.max(0,range-gap)*(hunter ? .43 : .2)-Math.max(0,gap-range)*.09-risk*defensiveness;
    return {tile,cost,utility,range};
   });
   const shortlist=positions.sort((a,c)=>c.utility-a.utility).slice(0,7);
@@ -130,7 +146,24 @@ export function choose(b:Battle,side:'party'|'foes',style:Style='mixed'):Order[]
     return prior(c)-prior(a);
    }).slice(0,12):[];
    for(const spell of book){
-    if(spell.ap>available||spell.effect?.includes('wall'))continue;
+    if(spell.ap>available)continue;
+    if(spell.effect?.includes('wall')){
+     // Block a live firing lane towards a threatened friend instead of
+     // aiming a wall at an occupied tile. It rises after this volley.
+     if(modern&&enemy&&!night&&friends.length>1&&formation!==0){
+      for(const ally of friends){
+       if(ally===u||ally.brain==='sentry')continue;
+       const protect=cell(ally);
+       const threats=enemies.filter(v=>dist(v,protect)>=2&&dist(v,protect)<=6&&sight(tiles,cell(v),protect));
+       if(!threats.length||threats.length===1&&ally.hp>ally.maxHp/2)continue;
+       const screen=tiles.get(key(add(protect,direction(protect,threats[0]))));
+       if(!screen||screen.rune||taken.has(key(screen))||b.units.some(v=>alive(v)&&same(v,screen))||!canCast(tiles,u,spell,start,screen))continue;
+       const blocked=threats.filter(v=>same(add(protect,direction(protect,v)),screen)).length;
+       accept(1+blocked*1.6+Number(ally.hp<=ally.maxHp/2)*1.6,{...order,action:'cast',spell:spell.id,aim:at(screen)},spell.ap);
+      }
+     }
+     continue;
+    }
     const aims=new Map<string,Tile>();
     if(spell.damage)for(const v of enemies){
      aims.set(key(v),cell(v));
@@ -192,6 +225,12 @@ export function choose(b:Battle,side:'party'|'foes',style:Style='mixed'):Order[]
       }
      }
      const effect=Number(!!spell.effect?.match(/root|blind|burn/))*.55+f.burn*.6+Number(f.blind)*.3+f.drain*.15+Number(!!spell.effect?.includes('drain')&&u.hp<u.maxHp)*.5;
+     if(modern&&enemy&&!capped){
+      if(spell.effect?.includes('root')&&!v.status.root)value+=f.harm||range<=2?1.4:.6;
+      if(spell.effect?.includes('blind')&&!v.status.blind&&dist(v,start)>=4)value+=.75;
+      if(spell.effect?.includes('pierce')&&v.status.ward)value+=.6;
+      if(spell.effect?.includes('burn')&&(v.status.wet||f.wet))value-=.55;
+     }
      const pressure=(v.hp-assigned<=harm&&v.hp>assigned?1.3:0)+Number(v.hp<v.maxHp)*.25;
      // Never spend a third hit purely for damage. An important push
      // can still justify giving the target a defensive response.

@@ -5,7 +5,8 @@ import {runes} from './forms.ts';
 export const ventDamage=(tile:Tile)=>tile.rune==='ember'&&!terrain(tile).includes('water')?2:0;
 
 export type Imprint={centre:Hex;elements:Element[];radius:number;freeze?:boolean;wall?:boolean};
-type Deposit={elements:Element[];ttl:number;freeze:boolean;wall:boolean;centre:Hex};
+type Timers=Partial<Record<Element,number>>;
+type Deposit={life:Timers;iceTurns:number;elements:Element[];ttl:number;freeze:boolean;wall:boolean;centre:Hex};
 function change(t:Tile,kind:'wall'|'ice'){
  t.restore??=t.ground;
  t.ground=kind;
@@ -16,11 +17,16 @@ export function paint(b:Battle,prints:Imprint[],events:Beat[]){
   const ring=dist(p.centre,t);
   if(ring>p.radius)continue;
   const k=key(t);
-  const mark=marks.get(k)??{elements:[],ttl:0,freeze:false,wall:false,centre:p.centre};
+  const mark:Deposit=marks.get(k)??{life:{},iceTurns:0,elements:[],ttl:0,freeze:false,wall:false,centre:p.centre};
   mark.elements=ordered([...mark.elements,...p.elements]);
   mark.wall||=!!p.wall&&!ring;
   mark.freeze||=!!p.freeze;
-  mark.ttl=Math.max(mark.ttl,3-ring,1);
+  const turns=Math.max(1,3-ring);
+  mark.ttl=Math.max(mark.ttl,turns);
+  if(b.rules===2){
+   for(const e of p.elements)mark.life[e]=Math.max(turns,mark.life[e]??0);
+   if(p.freeze)mark.iceTurns=Math.max(mark.iceTurns,turns);
+  }
   if(!ring)mark.centre=p.centre;
   marks.set(k,mark);
  }
@@ -32,11 +38,22 @@ export function paint(b:Battle,prints:Imprint[],events:Beat[]){
   const old=terrain(t),mix=ordered([...old,...p.elements]);
   const flame=mix.includes('fire');
   if(t.ground==='tree'&&flame)t.ground='grass';
-  if(t.ground==='ice'&&flame){t.ground=t.restore??'water';delete t.restore}
-  if(p.freeze&&old.includes('water')&&!flame&&t.ground!=='ice'&&!solid(t))change(t,'ice');
-  if(p.wall&&!solid(t)&&!b.units.some(u=>alive(u)&&same(u,t)))change(t,'wall');
-  t.field=mix;
-  t.ttl=p.ttl;
+  if(t.ground==='ice'&&flame){t.ground=t.restore??'water';delete t.restore;delete t.surfaceTurns}
+  if(p.freeze&&old.includes('water')&&!flame&&!solid(t)){
+   if(t.ground!=='ice')change(t,'ice');
+   if(b.rules===2&&t.restore)t.surfaceTurns=Math.max(t.surfaceTurns??0,p.iceTurns);
+  }
+  if(p.wall&&!solid(t)&&!b.units.some(u=>alive(u)&&same(u,t))){
+   change(t,'wall');
+   if(b.rules===2)t.surfaceTurns=3;
+  }
+  if(b.rules===2){
+   // A glancing spell must neither erase an older centre nor inherit its lifetime.
+   const life=t.remaining??Object.fromEntries((t.field??[]).map(e=>[e,t.ttl??1])) as Timers;
+   for(const e of p.elements)life[e]=Math.max(life[e]??0,p.life[e]!);
+   t.remaining=life;
+   updateTimers(t);
+  }else{t.field=mix;t.ttl=p.ttl}
   if(fieldRules(mix).vortex)pulls.set(key(t),p.centre);
   const id=mix.join('/');
   let seen=groups.get(id);
@@ -50,8 +67,36 @@ export function paint(b:Battle,prints:Imprint[],events:Beat[]){
  events.push(...groups.values());
  return pulls;
 }
+function updateTimers(t:Tile){
+ const timers=t.remaining!;
+ const active=Object.keys(timers) as Element[];
+ if(!active.length&&!t.surfaceTurns){
+  delete t.remaining;delete t.field;delete t.ttl;
+  return;
+ }
+ t.field=terrain({...t,field:active});
+ t.ttl=Math.min(t.surfaceTurns??Infinity,...active.map(e=>timers[e]!));
+}
+function elapse(t:Tile,delta:number){
+ const timers=t.remaining!;
+ for(const e of Object.keys(timers) as Element[])if((timers[e]!-=delta)<=0)delete timers[e];
+ if(t.surfaceTurns&&(t.surfaceTurns-=delta)<=0){
+  if(t.restore)t.ground=t.restore;
+  delete t.restore;delete t.surfaceTurns;
+ }
+ updateTimers(t);
+}
+/** Inspect the next change without advancing the simulation or mutating a save. */
+export function nextField(t:Tile){
+ if(!t.ttl)return;
+ const copy={...t,remaining:{...t.remaining},surfaceTurns:t.surfaceTurns??(t.restore?t.ttl:undefined)};
+ elapse(copy,t.ttl);
+ const next=reaction(terrain(copy)).name;
+ return next===reaction(terrain(t)).name?undefined:next;
+}
 export function tickFields(b:Battle){
- for(const t of b.tiles)if(t.ttl!==undefined&&--t.ttl<=0){
+ for(const t of b.tiles)if(t.remaining)elapse(t,1);
+ else if(t.ttl!==undefined&&--t.ttl<=0){
   if(t.restore)t.ground=t.restore;
   delete t.field;delete t.ttl;delete t.restore;
  }

@@ -118,6 +118,11 @@ hero('crokeh_taas','Crokeh Taas','Frogfolk',['light','fire'],'Lantern keeper',10
 hero('pah_ulusz','Pah Ulusz','Werewolf',['dark','earth'],'Tracker',11,
   'Deal 1 more to rivals at half health or less.',['shade','stone','drain','roots'],['Moon Snare',5,1,5,'root drain',-1]);
 
+hero('kirtap_reburg','Kirtap Reburg','Hobbit',['dark','water'],'Lockkeeper',10,
+  'Push and pull 1 farther from higher ground.',['shade','jet','current','snare'],['Undersluice',5,2,4,'wet drain',-2]);
+hero('der_scheer','Der Scheer','Angel',['fire','air'],'Dawn herald',10,
+  'Deal 1 more to rivals standing on Wind.',['ember','gust','gale','ash'],['Scarlet Wing',5,2,4,'burn haste',2]);
+
 export function options(heroId:string):string[]{
   const champion=heroes[heroId];
   if(!champion)return [];
