@@ -229,14 +229,14 @@ internal sealed class HexWindow : Form {
                     await WaitForCheck("document.querySelector('[aria-label=\"Tower seed\"]')?.value==='FIRE' && document.querySelector('.t41-play-style a:last-child')?.href.includes('seed=FIRE')","Missing map link");
                     await core.ExecuteScriptAsync("document.querySelector('button[type=submit].t22-primary').click()");
                     await WaitForCheck(saved+"==='FIRE'","Missing first climb");
-                    resumeStage=1;core.Navigate(Origin + "/tower?seed=MOSS");return;
+                    resumeStage=1;core.Navigate(Origin + "/tower?classic=1&seed=MOSS");return;
                 }
                 await WaitForCheck("document.querySelector('.t22-restart-dialog[open]') && "+saved+"==='FIRE'","Map link replaced the existing save");
                 if(resumeStage==1){
                     using(var f=File.Create(scratch+"-switch.png")) await core.CapturePreviewAsync(CoreWebView2CapturePreviewImageFormat.Png,f);
                     await core.ExecuteScriptAsync("document.querySelector('.t22-restart-dialog .t22-dialog-actions button').click()");
-                    await WaitForCheck("!location.search && "+saved+"==='FIRE' && document.querySelector('.tc-example')","Could not cancel the challenge");
-                    resumeStage=2;core.Navigate(Origin + "/tower?seed=MOSS");return;
+                    await WaitForCheck("!new URLSearchParams(location.search).has('seed') && "+saved+"==='FIRE' && document.querySelector('.tc-example')","Could not cancel the challenge");
+                    resumeStage=2;core.Navigate(Origin + "/tower?classic=1&seed=MOSS");return;
                 }
                 await core.ExecuteScriptAsync("document.querySelector('.t22-restart-dialog .t22-dialog-actions button.t22-primary').click()");
                 await WaitForCheck(saved+"==='MOSS' && "+before+"==='FIRE' && document.querySelector('.tc-example')","Missing checkpoint");
@@ -278,7 +278,7 @@ internal sealed class HexWindow : Form {
                     await WaitForCheck(HasDraftMove,"No draft move before returning home");
                     await Task.Delay(500);
                     resumeStage=1;
-                    core.Navigate(Origin + "/");
+                    core.Navigate(Origin + "/?classic=1");
                     return;
                 }
             }
