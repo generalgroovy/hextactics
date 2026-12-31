@@ -1,49 +1,169 @@
-// Run from the repository root with Node 22.13+ and --experimental-strip-types.
+// Generate a navigable rules reference from the same data used by the game.
+// Run with Node 22.13+ and --experimental-strip-types. Pass --check in CI.
+import assert from 'node:assert/strict';
 import {readFileSync,writeFileSync} from 'node:fs';
 import {identity} from '../lib/forge/appearance.ts';
-import {heroes,spells,perks,supportPerk} from '../lib/forge/content.ts';
+import {heroes,spells,perks,bonds,imprints,supportPerk} from '../lib/forge/content.ts';
 import {elements} from '../lib/forge/model.ts';
 import {heritage} from '../lib/forge/heritage.ts';
-import {defaultSign,repertoire,signs,signIds} from '../lib/forge/schools.ts';
-import {keepsake,weapons} from '../lib/forge/weapons.ts';
+import {defaultSign,learned,repertoire,signs,signIds} from '../lib/forge/schools.ts';
+import {bySchool,keepsake,weapons} from '../lib/forge/weapons.ts';
 import {reaction,statusTips} from '../lib/forge/reactions.ts';
-const f='docs/expedition-reference.md';
-const lines=['# Expedition reference','','[Quick start](../README.md) · [Combat and architecture](rebuild-v87.md) · [Play FIRE](https://hex.iffyotp.chatgpt.site/tower?seed=FIRE)',
- '', 'This reference comes from the same definitions used by the roster, simulator and game. Run `node --experimental-strip-types scripts/forge-handbook.mjs` after changing rules or content.'];
-function table(head,columns,rows){
- lines.push('','## '+head,'','| '+columns.join(' | ')+' |','|'+columns.map(()=>'---').join('|')+'|',...rows.map(a=>'| '+a.join(' | ')+' |'));
+import {forms,runes} from '../lib/forge/forms.ts';
+import {crossfireTip} from '../lib/forge/encounters.ts';
+import {cap,fieldDetail,terms} from '../app/forge/terms.ts';
+
+const file=new URL('../docs/expedition-reference.md',import.meta.url);
+const sorted=items=>items.slice().sort((a,b)=>a.name<b.name?-1:a.name>b.name?1:0);
+const cast=sorted(Object.values(heroes));
+const races=[...new Set(cast.map(h=>h.race))].sort();
+const owner=new Map(cast.map(h=>[h.signature,h]));
+const book=Object.values(spells);
+const recipes=Array.from({length:2**elements.length-1},(_,i)=>elements.filter((_,k)=>(i+1)&1<<k))
+ .sort((a,b)=>a.length-b.length);
+const lines=['# Expedition reference'];
+const anchors=new Set();
+function anchor(id){
+ assert(!anchors.has(id),'Duplicate anchor '+id);
+ anchors.add(id);
+ return '<a name="'+id+'"></a>';
 }
-lines.push('','A new Expedition starts with one cast. Floor two opens a second element and any matching techniques. From floor three you have your full book and a signature. Learn a form to keep it on that champion for this climb. An interception can also give you one enemy element to Blend into a different spell for free. Unused echoes fade after the fight.');
-table('Signs',['Sign','Once per fighter per fight'],signIds.map(id=>[signs[id].name,signs[id].detail]));
-lines.push('','Your sign applies to your companion too. After taking a camp reward, use Change sign on the map before you ready up. A free reunion Bend preserves Comet.');
-table('Champions',['Champion','Race · HP','Size · pronouns','Schools','Default sign','Passive','Starting forms','Signature','Reserve perk'],Object.values(heroes).map(h=>
- [h.name,h.race+' · '+h.hp,identity(h.id),h.elements.join(', '),signs[defaultSign(h.id)].name,h.passive,repertoire(h.id).map(k=>spells[k].name).join(', '),spells[h.signature].name,perks[supportPerk(h.id)].name]));
-const cast=Object.values(heroes);
-const ancestries=[...new Set(cast.map(h=>h.race))].sort();
-table('Ancestry',['Race','Perk','Trigger and benefit'],ancestries.map(race=>{
+function link(label,id){
+ assert(label&&id,'Missing link definition');
+ return '['+label+'](#'+id+')';
+}
+const champion=id=>link(heroes[id].name,'hero-'+id);
+const spell=id=>link(spells[id].name,'spell-'+id);
+const perk=id=>link(perks[id].name,'perk-'+id);
+const weapon=id=>link(weapons[id].name,'weapon-'+id);
+const school=el=>link(cap(el),el+'-spells');
+function note(...text){lines.push('',...text)}
+function chapter(title,detail){
+ const id=title.toLowerCase().replaceAll(' ','-');
+ assert(!anchors.has(id));
+ anchors.add(id);
+ note('## '+title);
+ if(detail)note(detail);
+}
+function table(columns,rows){
+ const render=row=>'| '+row.map(value=>String(value).replaceAll('|','\\|')).join(' | ')+' |';
+ assert(rows.length>0,columns[0]);
+ for(const row of rows){
+  assert(row.length===columns.length&&row.every(item=>item!==undefined&&item!==null),JSON.stringify(row));
+ }
+ note(render(columns),render(columns.map(()=>'---')),...rows.map(render));
+}
+
+note('[First climb](../README.md#first-climb) · [Play FIRE](https://hex.iffyotp.chatgpt.site/tower?seed=FIRE) · [Co-op](../README.md#with-friends) · [How turns work](../README.md#combat)');
+note('Select a champion’s name to see when their spells open. Select a spell for its numbers, a race for its shared trait or a sign for its trigger. The search box in **Field guide** uses the same names.');
+table(['Look up','Where to start'],[
+ ['Build a champion',link(cast.length+' champions','champions')+' · '+link(races.length+' races','ancestry')+' · '+link('Starting spells','spellbooks')+' · '+link(signIds.length+' signs','signs')],
+ ['Plan an attack',link('Rivals','rivals')+' · '+elements.map(school).join(' · ')],
+ ['Read a tile',link(recipes.length+' fields','fields')+' · '+link('Statuses','statuses')+' · '+link('Spell effects','spell-effects')+' · '+link('Battlefields','battlefields')+' · '+link('Runes','runes')],
+ ['Choose a reward',link('Weapons','weapons')+' · '+link('Keepsakes','keepsakes')+' · '+link('Perks and bonds','perks-and-bonds')],
+]);
+
+chapter('Champions','HP is starting health before perks and equipment. All sizes occupy one hex and refresh 4 AP each turn. The first element is the one an unarmed Guard lends to a teammate’s shot. Each player champion has both a personal trait and a race trait.');
+table(['Champion','Race','Size','HP','Elements','Suggested sign','Personal trait'],cast.map(h=>{
+ const sign=defaultSign(h.id);
+ return [anchor('hero-'+h.id)+link(h.name,'book-'+h.id)+'<br>'+h.role,link(h.race,'race-'+h.race),identity(h.id),h.hp,
+  h.elements.map(school).join(', '),link(signs[sign].name,'sign-'+sign),h.passive];
+}));
+
+chapter('Ancestry','Movement checks the starting hex. Casting and Guard check the landing after movement. A shove checks the rival’s position before displacement.');
+table(['Race','Trait','When it helps'],races.map(race=>{
  const h=cast.find(h=>h.race===race),rule=heritage(h.id);
- return [race,rule.name,rule.detail];
+ return [anchor('race-'+race)+race,rule.name,rule.detail];
 }));
-lines.push('','Movement checks the starting tile. Casting and Guard check the landing tile. Displacement checks the struck rival.');
-table('Keepsakes',['Champion','Hold','Borrow this form','Use'],cast.map(h=>{
- const b=keepsake(h.id),s=spells[b.spell];
- return [h.name,weapons[b.weapon].name,s.name,s.description];
+
+chapter('Spellbooks','Each column shows what opens on that floor. Earlier spells stay available. The final column is the perk the champion lends your leader when this champion stays in reserve in a shared room.');
+table(['Champion','Floor 1','Added on 2','Added on 3','Signature from 3','Reserve perk'],cast.map(h=>{
+ const kit=repertoire(h.id);
+ const opens=floor=>learned(kit,floor).filter(id=>floor===1||!learned(kit,floor-1).includes(id)).map(spell).join(', ')||'—';
+ return [anchor('book-'+h.id)+champion(h.id),opens(1),opens(2),opens(3),spell(h.signature),perk(supportPerk(h.id))];
 }));
-lines.push('','Any champion can use any weapon. A keepsake also lends the listed form while equipped. Learning it as a reward keeps it available after a trade. A form only appears once.');
-lines.push('','A spell has one centre. Its range is measured from the projected position after moving. Aim and splash are different. Power falls off from the centre. A centre lasts three turns including impact. The first ring lasts two, the outer ring one. Mixed ingredients expire independently. Pips count down to the next change. Signature spells need three charge.');
+note('Choose a champion’s name on the map for their current spellbook and '+link('keepsake','keepsakes')+'. A spell learned as a prize stays with that champion throughout the climb. A borrowed spell depends on the equipped weapon.');
+
+chapter('Signs','Each deployed champion can trigger your chosen sign once per fight. Your recruit uses the same sign. You can change it on the map after resting at camp. The suggested pairings below are starting ideas.');
+table(['Sign','Trigger and benefit','Suggested for'],signIds.map(id=>[
+ anchor('sign-'+id)+signs[id].name,signs[id].detail,cast.filter(h=>defaultSign(h.id)===id).map(h=>champion(h.id)).join(', ')||'—',
+]));
+
+chapter('Spell effects','Reach is the base distance from your landing to the centre. Radius counts rings around it. Radius 0 affects one hex, 1 reaches up to 7 hexes and 2 reaches up to 19. Damage to rivals and healing for allies drop by 1 per ring, to a minimum of 1 for a positive base value. The numbers below exclude equipment, traits, protection and ground effects.');
+table(['Effect','Rule'],['Push','Pull','Cleanse','Drain','Pierce','Freeze','Wall','Signature','Charge','Scout','Intercept','Echo','Blend','Bend','Relay'].map(k=>[k,terms[k]]));
+note('The tables contain '+(book.length-owner.size)+' common spells and '+owner.size+' signatures. A dash means no direct damage or healing. Each spell also leaves its element on the affected ground. A signature belongs to the champion named in the final column.');
 for(const el of elements){
- table(el[0].toUpperCase()+el.slice(1)+' spells',['Name','AP','Range','Radius','Hit','Heal','Action','Signature owner'], Object.values(spells).filter(s=>s.element===el).map(s=>[
-  s.name,s.ap,s.range,s.radius,s.damage||'–',s.heal||'–',s.description,Object.values(heroes).find(h=>h.signature===s.id)?.name||'–']));
+ chapter(cap(el)+' spells');
+ table(['Spell','AP','Reach','Radius','Damage','Healing','Other effects','Owner'],book.filter(s=>s.element===el).map(s=>{
+  const h=owner.get(s.id);
+  assert(Boolean(s.signature)===Boolean(h),s.id);
+  const force=s.push?(s.push>0?'Push ':'Pull ')+Math.abs(s.push):'';
+  const effects=[force,...(s.effect||'').split(' ').filter(Boolean).map(cap)].filter(Boolean);
+  return [anchor('spell-'+s.id)+s.name,s.ap,s.range,s.radius,s.damage||'—',s.heal||'—',effects.join(', ')||s.description||'—',h?champion(h.id):'—'];
+ }));
 }
-const recipes=Array.from({length:63},(_,i)=>elements.filter((_,k)=>(i+1)&1<<k)).sort((a,b)=>a.length-b.length);
-lines.push('','Extra ingredients add or change effects. Water quenches Fire. Dark turns water to ice and suppresses Light healing. The table describes the finished ground, independently of any spell hits or displacement.');
-table('Fields',['Elements','Result','Effect'],recipes.map(es=>[es.join(' + '),reaction(es).name,reaction(es).detail]));
-table('Weapons',['Weapon','Affinity','Lent spell','Strike reach','On a landed hit'],Object.values(weapons).map(w=>[w.name,'+1 '+w.element,spells[w.spell].name,w.reach,w.detail]));
-lines.push('','Weapons grant +1 range on matching ranged spells. The basic lent spell appears only if you lack a regular spell of that element. Guard relays use the held element. With three different weapons in your inventory each armed champion starts with two extra HP.');
-table('Statuses',['Name','Effect'],Object.entries(statusTips));
-table('Perks and bonds',['Name','Effect'],Object.values(perks).map(p=>[p.name,p.detail]));
+
+chapter('Statuses','A status travels with its fighter. A field stays on the hex. Cleanse removes Burn, Blind and Root. Wet puts out Burn.');
+table(['Status','While active'],Object.keys(statusTips).map(k=>[cap(k),terms[cap(k)]]));
+note('**Dusk** · '+terms.Dusk);
+
+chapter('Fields','Both teams use the same ground effects. Spell cover applies during impact. Movement costs matter when entering. Most other effects apply where a fighter finishes after pushes and pulls. Each ingredient keeps its own duration, so a mixture can change before it disappears.');
+note('A new centre lasts three turns including impact. The first ring lasts two turns and the second ring lasts one. Another hit with the same element keeps the longer duration. The dots count down to the next change. Water and ice supply Water, and natural crystals supply Light.');
+for(let n=1;n<=elements.length;n++){
+ const rows=recipes.filter(es=>es.length===n).map(es=>{
+  const field=reaction(es);
+  return [es.map(cap).join(' + '),field.name,fieldDetail(field.detail)];
+ });
+ if(n>2)note('<details>','<summary>'+n+' elements · '+rows.length+(rows.length===1?' combination':' combinations')+'</summary>');
+ table([n===1?'Element':'Ingredients','Field','Effect'],rows);
+ if(n>2)note('</details>');
+}
+chapter('Battlefields','Scout the room for its shape. Floors 3–8 use six different layouts, mixed by seed. The last floor always uses Sky throne.');
+table(['Layout','Key rune','What to look for'],Object.entries(forms).map(([id,f])=>[f.name,runes[f.rune].name,id==='crown'?crossfireTip:f.tip]));
+chapter('Runes','A rune is a permanent mark on a hex. A spell can change the ground beneath it. A Spring rune and the Water + Light field named Spring can both heal a fighter on the same tile.');
+table(['Mark','Effect'],Object.values(runes).map(r=>[r.name,r.detail]));
+
+chapter('Rivals','A rival champion uses a different book from your starting champion. The map can reveal who is behind a door. In battle, scouting reveals what they are about to do. The first two floors show every enemy order for free.');
+table(['Floor','Ordinary room','Elite side room'],[
+ ['1–2','One elemental. On floor 1 it has a single spell.','—'],
+ ['3–4','One champion with 2 fewer HP and one elemental.','The champion carries a weapon. The elemental has 6 HP.'],
+ ['5–6','One champion and one 6 HP elemental.','Two armed champions and an elemental. The leader has Ward, 1 charge and a signature.'],
+ ['7–8','Two champions. On floor 7 the second one has 2 fewer HP.','Two armed champions and an elemental. Both have signatures.'],
+ ['9','Two champions start with 2 charge. The second is armed. Two sentries use '+spell('flare')+'.','—'],
+]);
+note('Elementals can change a technique to suit the room. Expect pushes or pulls near ice and vents, and spells that block, pin or blind at gates and bridges.');
+note('<details>','<summary>Rival spellbooks and weapons by champion</summary>');
+note('The first two columns of spells show the base attacks before equipment. All rival champions have their signature from floor 7. A weapon lends the basic spell of its element if the rival lacks one in that school. Only player champions get keepsake spells.');
+table(['Rival','From floor 3','Added on 5','Signature','When armed'],cast.map(h=>[
+ champion(h.id),h.kit.slice(0,2).map(spell).join(', '),h.kit.slice(2).map(spell).join(', '),spell(h.signature),weapon(bySchool(h.elements[0])),
+]));
+note('</details>');
+
+chapter('Weapons','A Strike costs 1 AP and deals 2 base damage. Weapon effects need a hit that gets through protection. Holding a weapon gives matching spells +1 reach. It supplies the spell below only if the champion currently lacks an ordinary spell of that element.');
+table(['Weapon','Element','Strike reach','Loan','On a landed hit'],Object.entries(weapons).map(([id,w])=>[
+ anchor('weapon-'+id)+w.name,school(w.element),w.reach,spell(w.spell),w.detail,
+]));
+note('Guard lends the held weapon’s element. With three or more different weapons in your inventory each armed champion starts the next fight with 2 extra HP.');
+chapter('Keepsakes','Each favourite weapon also lends a particular spell while equipped. If the champion already learned it, the book keeps one copy through trades.');
+table(['Champion','Weapon','Borrowed spell','Use'],cast.map(h=>{
+ const b=keepsake(h.id);
+ return [champion(h.id),weapon(b.weapon),spell(b.spell),spells[b.spell].description];
+}));
+
+chapter('Perks and bonds','A reward perk applies to the current leader and follows the role when you swap. A companion in reserve adds one perk in a room with other players. The companion’s first element determines the reserve perk. A duplicate bonus applies once.');
+table(['Perk','Type','Effect'],Object.entries(perks).map(([id,p])=>{
+ const source=elements.find(el=>bonds[el]===id);
+ return [anchor('perk-'+id)+p.name,source?cap(source)+' reserve or reward':imprints.includes(id)?'Imprint':'Reward',p.detail];
+}));
+note('An imprint adds an element when a spell arrives. Interception stops the spell before the imprint joins it. If trades give a champion multiple imprints, the first usable one applies.');
+note('[Back to the player guide](../README.md) · [Read the simulation](../lib/forge/engine.ts) · [Regenerate these tables](../scripts/forge-handbook.mjs)');
+
 const body=lines.join('\n')+'\n';
+for(const [,id] of body.matchAll(/\]\(#([^)]+)\)/g))assert(anchors.has(id),'Missing target #'+id);
+assert(!body.includes('undefined'),'Incomplete catalogue row');
+const guide=readFileSync(new URL('../README.md',import.meta.url),'utf8');
+for(const [,id] of guide.matchAll(/\]\(docs\/expedition-reference\.md#([^)]+)\)/g))assert(anchors.has(id),'Unknown reference in README #'+id);
 if(process.argv.includes('--check')){
- if(body!==readFileSync(f,'utf8').replaceAll('\r\n','\n'))throw Error('Refresh '+f);
-}else writeFileSync(f,body);
-console.log(cast.length,'champions',ancestries.length,'ancestries',signIds.length,'signs',Object.keys(spells).length,'spells',recipes.length,'fields',Object.keys(perks).length,'perks');
+ if(body!==readFileSync(file,'utf8').replaceAll('\r\n','\n'))throw Error('Refresh docs/expedition-reference.md with node --experimental-strip-types scripts/forge-handbook.mjs');
+}else writeFileSync(file,body);
+console.log(cast.length,'champions',races.length,'ancestries',signIds.length,'signs',book.length,'spells',recipes.length,'fields',Object.keys(perks).length,'perks',anchors.size,'links and headings');

@@ -14,10 +14,10 @@ import Vista from './Vista';
 type Panel='solo'|'host'|'join'|'tune'|'replace'|'modes'|'sign';
 export const randomSeed=()=>Math.random().toString(36).slice(2,8).toUpperCase();
 
-// Offer one opening tactic per element. All champions remain available from the start.
+// Keep the familiar eight in reading order. Their short labels describe a tactic.
 const starters:Record<string,string>={
- oh_tipi:'Flood lanes',red_baron:'Spread fire',treevor_mason:'Build cover',
- grace_reava:'Push rivals',haara:'Heal allies',pah_ulusz:'Finish rivals',
+ oh_tipi:'Flood lanes',s_wayne:'Hunt marked foes',red_baron:'Guard by fire',steezo:'Bend shots',
+ treevor_mason:'Hold cover',oll_i:'Strike harder',nico_lai:'Cast by crystals',wa_bidi:'Fight up close',
 };
 const roster=[...Object.keys(starters),...Object.keys(heroes).filter(k=>!starters[k])].map(k=>heroes[k]);
 const legacyModes=[
@@ -56,12 +56,12 @@ function Gallery({id,pick}:{id:string;pick:(id:string)=>void}){
   <div className="x-spread">
    <h2>Choose a champion</h2>
    <div className="x-tabs x-filter" role="group" aria-label="Show champions">
-    <button aria-pressed={!all} onClick={()=>browse(false)}>First picks</button>
+    <button aria-pressed={!all} onClick={()=>{if(!starters[id])pick(visible[0].id);browse(false)}}>First picks</button>
     <button aria-pressed={all} onClick={()=>browse(true)}>All {roster.length}</button>
    </div>
   </div>
   <div className={'x-gallery '+(all?'x-all':'x-picks')} role="group" aria-label="Champions" onKeyDown={e=>{
-    const columns=all?Math.ceil(roster.length/3):3;
+    const columns=all?Math.ceil(roster.length/3):4;
     const steps:Record<string,number>={ArrowLeft:-1,ArrowRight:1,ArrowUp:-columns,ArrowDown:columns};
     const step=steps[e.key];
     if(!step)return;
@@ -80,7 +80,7 @@ function Gallery({id,pick}:{id:string;pick:(id:string)=>void}){
    {visible.map(h=><button key={h.id} style={tone(h.elements[0])} tabIndex={focus===h.id?0:-1}
      aria-label={h.name} data-tip={h.name+' · '+h.race+' · '+h.hp+' HP\n'+h.passive} aria-pressed={id===h.id} onClick={()=>pick(h.id)}>
      <Face id={h.id} size={64} still/>
-     {!all&&starters[h.id]&&<span><b>{h.name}</b><small>{starters[h.id]}</small></span>}
+     {!all&&starters[h.id]&&<span><b>{h.id==='treevor_mason'?'Treevor':h.name}</b><small>{starters[h.id]}</small></span>}
     </button>)}
   </div>
  </>;
@@ -191,7 +191,7 @@ export function Lobby({session}:{session:Session}){
   {fallback&&<input aria-label="Invite link" readOnly value={href} onFocus={e=>e.target.select()}/>}
   {active.length>=3&&<div className="x-route-mode">
    <div className="x-tabs">{[true,false].map(on=><button key={String(on)} disabled={!host||session.busy} aria-pressed={!!run.linked===on} onClick={()=>session.send({op:'mode',linked:on})}>{on?'Crossings':'Free climb'}</button>)}</div>
-   <p>{run.linked?'Split up to clear '+crossingGoal(active.length)+' rooms per two floors, starting on floor 2.'+(active.length>=7?' Floors 4–5 need five.':' Camps count.'):'An easier climb. Stay together or split up. Everyone advances together.'}</p>
+   <p>{run.linked?'Clear '+[2,4,6].map(f=>crossingGoal(active.length,f,run.trail)).join(' / ')+' rooms across floor pairs 2–3, 4–5 and 6–7. Camps count.':run.trail?'Any route. After floor 3, wounds carry over. Camp, rest a fighter or regroup to heal.':'Stay together or split up. Everyone advances together.'}</p>
   </div>}
   {host?<button className="x-primary" disabled={active.length<2||session.busy} onClick={()=>session.send({op:'start'})}>{active.length<2?'Waiting for a friend':'Start with '+active.length+' players'}</button>:<p>Waiting for {run.seats[run.host??0]?.name} to start</p>}
  </div></section>

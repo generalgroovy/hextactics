@@ -11,15 +11,17 @@ import {choose} from '../lib/forge/ai.ts';
 import {issue} from '../lib/forge/engine.ts';
 import {heroes} from '../lib/forge/content.ts';
 import {doors} from '../lib/forge/world.ts';
+import {suggestions} from '../lib/forge/crossing.ts';
 
 const [base='http://127.0.0.1:8787',count='2',seed='FIRE',...flags]=process.argv.slice(2);
 const players=Number(count),url=new URL('/api/forge',base);
 const early=flags.includes('--early')||flags.includes('early');
-const split=early||flags.includes('--split')||flags.includes('split');
+const guided=flags.includes('--guided')||flags.includes('guided');
+const split=guided||early||flags.includes('--split')||flags.includes('split');
 const smoke=flags.includes('--smoke')||flags.includes('smoke');
 assert.ok(Number.isInteger(players)&&players>=2&&players<=8,'Use 2 to 8 seats.');
 assert.ok(/^[A-Z0-9-]{1,14}$/.test(seed),'Use a seed of 1–14 capital letters, digits or hyphens.');
-assert.ok(flags.every(f=>/^(--)?(early|split|smoke|full|together|originals|recover)$/.test(f)),'Expected --early, --split, --together or --smoke.');
+assert.ok(flags.every(f=>/^(--)?(early|split|guided|smoke|full|together|originals|recover)$/.test(f)),'Expected --early, --split, --together or --smoke.');
 assert.ok(['http:','https:'].includes(url.protocol)&&!url.username&&!url.password);
 const seats=Array.from({length:players},(_,i)=>i);
 const roster=['oh_tipi','steezo','s_wayne','treevor_mason','red_baron','oll_i','wa_bidi','ha_rekt'];
@@ -44,8 +46,15 @@ async function request(seat,body,status=200,known=-1){
  }else{
   endpoint.searchParams.set('code',code);endpoint.searchParams.set('version',String(known));checks.views++;
  }
- options.signal=AbortSignal.timeout(30000);
- const response=await fetch(endpoint,options);
+ // A prior run may still share this address's minute window. Honour the
+ // whole cooldown and retry once with the exact body and nonce.
+ let response=await fetch(endpoint,{...options,signal:AbortSignal.timeout(30000)});
+ if(response.status===429&&body?.op!=='create'){
+  const seconds=Number(response.headers.get('retry-after'))||60;
+  await response.body?.cancel();
+  await wait(Math.max(60,seconds)*1000+250);
+  response=await fetch(endpoint,{...options,signal:AbortSignal.timeout(30000)});
+ }
  const payload=response.status===304?null:await response.json();
  const context='Seat '+seat+' · '+(body?.command?.op??body?.op??'watch')+' · floor '+(run?.floor??1);
  assert.equal(response.status,status,context+' '+(payload?.error??''));
@@ -196,17 +205,31 @@ async function travel(floor){
    if(floor===5)return [campSide,1,1][i%3];
    if(floor===7)return 1;
   }
+  if(players===4&&floor===4)return [1,campSide,1,campSide][i];
+  if(players===4&&floor===5)return [1,1,campSide,campSide][i];
   if(players>=7&&floor===4)return [1,campSide,1][i%3];
   if(players>=7&&floor===5)return [1,campSide,2-campSide][i%3];
   if(players>=3&&[5,7].includes(floor))return [1,0,2][i%(players>=5?3:2)];
   return 1;
  });
  assert.deepEqual(run.scouts,{});
- if(floor>=3)await exercisePack(lanes);
+
  await act(0,{op:'scout',lane:lanes[0]});
  const seen=await watch(1);
  assert.equal(seen.scouts[lanes[0]].length,1);assert.equal(seen.seats[1].clues,1+seen.seats[1].allies.length);
  checks.scouts++;
+ if(guided&&floor>=3&&floor<=7){
+  for(const lane of [0,2])while(!run.scouts[lane]?.includes(1)){
+   const scouter=run.seats.find(s=>s.clues&&s.paths.includes(lane));
+   if(!scouter)break;
+   await act(scouter.seat,{op:'scout',lane});checks.scouts++;
+  }
+  const plan=suggestions(run);
+  assert.ok(plan);
+  assert.deepEqual(suggestions(await watch(1)),plan);
+  lanes.splice(0,lanes.length,...plan);
+ }
+ if(floor>=3)await exercisePack(lanes);
  if(floor<=2){
   for(const seat of seats)await act(seat,{op:'pick',lane:lanes[seat]});
   assert.deepEqual((await watch(0)).seats.map(s=>s.lane),lanes);

@@ -364,3 +364,19 @@
  .x-game .x-rail{gap:3px}
  .x-game .x-combatant{padding-block:3px}
 }
+
+/* Keep the proposed headcount and your own path separate from ready checks. */
+.x-game .x-route-goal .x-split {color:var(--mint);margin-left:auto;font-size:.93em}
+.x-game .x-door-info .x-suggestion {display:inline-block;font-size:.82em;line-height:1.28;margin-left:.6em;vertical-align:.06em;font-style:normal;font-weight:600;color:var(--mint)}
+.x-game .x-return {display:inline-flex;align-items:center;gap:.32em;color:var(--mint);font-weight:620}
+.x-game .x-routepanel .x-party .x-bio-link span {white-space:nowrap}
+.x-game .x-routepanel .x-party .x-swap {white-space:nowrap}
+.x-game .x-routepanel .x-flags {flex-shrink:1;flex-wrap:wrap;justify-content:end}
+.x-game .x-door-info {overflow-wrap:anywhere}
+.x-game .x-routepanel .x-party {flex-wrap:wrap;row-gap:.3em}
+.x-game .x-routepanel .x-powers {flex-wrap:wrap;row-gap:.2em}
+@media (max-height:740px) {
+ .x-game .x-routepanel .x-door {min-height:57px}
+ .x-game .x-routepanel .x-party .x-swap {padding-inline:.38em}
+ .x-game .x-routepanel .x-route-goal {gap:.22em .55em}
+}

@@ -37,6 +37,11 @@ async function run(){
  history.replaceState(null,'','/tower?seed=FIRE');
  root.render(<><Forge/><GameHints/></>);
  await wait(()=>q('[data-hex-solo]'));await delay(570);await shot('roster');
+ const first=Array.from(document.querySelectorAll('.x-picks button'));
+ if(first.map(b=>b.getAttribute('aria-label')).join('|')!=="Oh Tipi|S. Wayne|The Red Baron|Steezo|Treevor the Mason|Oll' I|Waka Aren Si|Wa Bidi")throw Error('Missing first pick');
+ for(const card of first)if(card.scrollWidth>card.clientWidth+1||card.scrollHeight>card.clientHeight+1)throw Error('Clipped starter '+card.getAttribute('aria-label'));
+ first[0].dispatchEvent(new KeyboardEvent('keydown',{key:'ArrowDown',bubbles:true}));
+ await wait(()=>q('.x-identity h2').textContent==='Treevor the Mason');
  await press(()=>q('.x-filter button:last-child'));await shot('all');
  for(const [name,scale,label] of [['Kirtap Reburg','Small','kirtap'],['Der Scheer','Medium','scheer'],['Sy Laas','Small','sy'],['Spai Si Meetboll','Medium','spai'],['Mifu','Small','mifu']]){
   await press(()=>q('.x-gallery button[aria-label="'+name+'"]'));
@@ -86,6 +91,27 @@ async function run(){
  }
  for(const i of [1,2,3])scout=step(scout,i,{op:'lock',lane:scout.seats[i].lane,floor:4});
  const screen=(floor,child)=>root.render(<main className="x-game"><div className="x-stage"><header className="x-top">Floor {floor}</header>{child}</div></main>);
+ const five=structuredClone(run);five.seats=five.seats.slice(0,5);
+ let split=step(five,0,{op:'start',floor:1});
+ split.floor=5;
+ for(const s of split.seats){s.routes=[1,1,1,1];s.clues=2}
+ split.scouts={0:[1],2:[1]};
+ screen(5,<Trail key="advice" session={{view:{run:split,seat:0},send(){}}}/>);
+ await wait(()=>q('.x-suggestion'));await shot('advice');
+ const dangerous=doors('FIRE',5,split.rules).find(d=>d.kind==='elite').lane;
+ split=step(split,1,{op:'pick',floor:5,lane:dangerous});
+ screen(5,<Trail key="elite" session={{view:{run:split,seat:0},send(){}}}/>);
+ await wait(()=>q('.x-route-goal')?.textContent.includes('Send backup'));await shot('backup');
+ let free=step(step(five,0,{op:'mode',floor:1,linked:false}),0,{op:'start',floor:1});
+ free.floor=6;
+ for(const s of free.seats){s.routes=[1,1,1,1,s.seat%2];s.clues=2}
+ Object.assign(free.seats[0],{wounds:{oh_tipi:7},allies:['haara'],reserves:{haara:heroes.haara.kit}});
+ free=step(free,1,{op:'pick',floor:6,lane:1});
+ const journey=()=>screen(6,<Trail key="endurance" session={{view:{run:free,seat:0},send(m){free=step(free,0,{...m,floor:6});journey()}}}/>);
+ journey();await wait(()=>q('.x-bio-link')?.textContent.includes('4/11 HP'));await shot('wounds');
+ await press(()=>q('.x-door:nth-child(2) .x-pick'));
+ await wait(()=>q('.x-bio-link')?.textContent.includes('11/11 HP')&&q('.x-return')?.textContent.includes('echo'));
+ await shot('reunion');
  const me=scout.seats[0];
  me.weapons=['trident','bow','maul','staff','saber'];
  me.hands={oh_tipi:'trident'};

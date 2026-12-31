@@ -7,15 +7,19 @@ import {issue,resolve} from './engine.ts';
 import {readyOrders} from './planning.ts';
 import {sentryOrders} from './encounters.ts';
 import {choose} from './ai.ts';
+import {arrive,travel,strainAfter} from './journey.ts';
 import {canLock,rendezvous} from './crossing.ts';
 
 export type Seat=Squad & {
  name:string; paths:number[]; lane?:number; locked:boolean; clues:number;
  claimed?:string; retired?:boolean; reserves:Record<string,string[]>; routes:number[];
  saved?:{floor:number;lane:number}[];
+ wounds?:Record<string,number>;reunions?:number;shields?:number;
 };
-export type Replay={before:Battle;events:Beat[];orders:Order[]};
+type FreeRead={unit:string;target:string};
+export type Replay={freeReads?:FreeRead[];before:Battle;events:Beat[];orders:Order[]};
 export type Front={
+ strain?:number;freeReads?:FreeRead[];
  door:Door; seats:number[]; game?:Battle; replay?:Replay; draft:Order[];
  ready:number[]; spent:Record<string,number>; reports:Order[];sent?:{by:number;to:string};
  found?:{seat:number;weapon:WeaponId;hero?:string;field:boolean};
@@ -23,7 +27,7 @@ export type Front={
 type Trade={from:number;to:number;perk:string};
 export type Deal={from:number;to:number;weapon:WeaponId;want?:WeaponId};
 export type Run={
- rules?:2;
+ rules?:2; trail?:true; endurance?:true; falls?:number;
  format:'forge-1';seed:string;floor:number;phase:'lobby'|'map'|'rooms'|'won'|'lost';
  host?:number;linked?:boolean;
  seats:Seat[];fronts:Front[];scouts:Record<number,number[]>;rounds:number;offers:Trade[];deals?:Deal[];
@@ -72,7 +76,7 @@ export function begin(seed:string,build:Build,lobby=false):Run{
  check(typeof seed==='string'&&/^[A-Z0-9-]{1,14}$/.test(seed),'Use a 1–14 character seed with letters or numbers.');
  const leader=member(build,0);
  if(leader.sign)leader.rules=2;
- return {...(leader.rules?{rules:leader.rules}:{}),format:'forge-1',seed,floor:1,phase:lobby?'lobby':'map',linked:lobby,seats:[leader],fronts:[],scouts:{},rounds:0,offers:[]};
+ return {...(leader.rules?{rules:leader.rules,...(lobby?{trail:true as const}:{})}:{}),format:'forge-1',seed,floor:1,phase:lobby?'lobby':'map',linked:lobby,seats:[leader],fronts:[],scouts:{},rounds:0,offers:[]};
 }
 export function enroll(run:Run,build:Build):Run{
  check(run.phase==='lobby','The climb has started.');
@@ -95,6 +99,7 @@ export function chart(run:Run){
  return {completed,extra:completed.reduce((n,lanes)=>n+Math.max(0,lanes.size-1),0)};
 }
 export const frontOf=(run:Run,seat:number)=>run.fronts.find(f=>f.seats.includes(seat));
+export const healingAid=(r:Run)=>!!r.trail&&r.fronts.length===3;
 export const liveSeats=(run:Run)=>run.seats.filter(s=>!s.retired);
 export const alive=(b:Battle,seat:number)=>b.units.filter(u=>u.seat===seat&&u.hp>0);
 export function canClaim(f:Front){return !f.game||f.game.winner==='party'}
@@ -132,6 +137,12 @@ function launch(r:Run){
   if(!team.length)return [];
   const game=door.kind==='camp'?undefined:battle(r.seed,door,team);
   if(game&&rendezvous(team))game.reunion=true;
+  if(game&&r.trail){
+   arrive(r,game,team);
+   for(const u of game.units)if(u.seat>=0&&u.echo){
+    const s=r.seats[u.seat];s.reunions=(s.reunions??0)+1;
+   }
+  }
   // Splitting on the preceding floor supplies one opening report for
   // every extra path. No door's enemies or rewards change with attendance.
   const extra=(chart(r).completed.at(-1)?.size??1)-1;
@@ -176,7 +187,8 @@ function claim(s:Seat,p:Prize,slot?:number){
 function advance(r:Run){
  if(!liveSeats(r).every(s=>s.claimed))return;
  for(const s of liveSeats(r)){
-  const d=frontOf(r,s.seat)!.door;
+  const front=frontOf(r,s.seat)!,d=front.door;
+  if(r.endurance)travel(s,front.game,front.strain);
   s.routes.push(d.lane);s.paths=[...d.paths];
   delete s.lane;delete s.claimed;s.locked=false;s.clues=1+s.allies.length;
  }
@@ -215,6 +227,7 @@ function verify(b:Battle,s:Seat,orders:Order[],spent:Front['spent']){
    }
    if(a.action!=='guard'){check(o.aim,'Choose a target.');a.aim=cleanPoint(o.aim)}
   }
+  check(!a.via||b.floor>1,'Bend opens on floor two.');
   const problem=issue(b,a,spent[o.unit]??0);
   check(!problem,problem);
   return a;
@@ -226,7 +239,13 @@ function advanceTurn(r:Run,f:Front){
  const allies=f.seats.some(x=>r.seats[x].retired)?choose(b,'party').filter(o=>r.seats[b.units.find(u=>u.id===o.unit)!.seat]?.retired):[];
  const all=[...f.draft,...allies,...choose(b,'foes')];
  const {battle:next,events}=resolve(b,all);
- f.replay={before:b,events,orders:all};f.game=next;f.ready=[];f.spent={};f.draft=[];f.reports=next.winner?[]:sentryOrders(next);r.rounds++;
+ if(r.endurance){
+  f.strain=strainAfter(f.strain??0,b,events);
+  const fallen=next.units.filter(u=>u.seat>=0&&!u.hp&&b.units.some(v=>v.id===u.id&&v.hp>0));
+  r.falls=(r.falls??0)+fallen.length;
+ }
+ f.replay={before:b,events,orders:all,...(f.freeReads?{freeReads:f.freeReads}:{})};delete f.freeReads;
+ f.game=next;f.ready=[];f.spent={};f.draft=[];f.reports=next.winner?[]:sentryOrders(next);r.rounds++;
  const pickup=events.find(e=>e.kind==='pickup');
  if(pickup&&b.find){
   const actor=next.units.find(a=>a.id===pickup.actor)!;
@@ -338,7 +357,9 @@ export function step(previous:Run,seat:number,m:Command):Run{
   check(seat===(r.host??0),'Only the host can set the route or start the climb.');
   if(m.op==='mode'){check(typeof m.linked==='boolean');r.linked=m.linked;return r}
   check(m.op==='start');
-  check(liveSeats(r).length>1,'Invite another player first.');r.phase='map';return r;
+  check(liveSeats(r).length>1,'Invite another player first.');
+  if(r.trail&&!r.linked&&liveSeats(r).length>=3)r.endurance=true;
+  r.phase='map';return r;
  }
  if(r.phase==='map'){
   if(m.op==='unlock'){check(m.round===undefined&&s.locked);s.locked=false;return r}
@@ -386,7 +407,9 @@ export function step(previous:Run,seat:number,m:Command):Run{
   check(game&&!game.winner&&game.round===m.round,'That fight has moved on.');
   const unit=game.units.find(u=>u.id===m.target&&u.seat>=0&&u.hp>0);
   check(unit&&!game.aid?.some(a=>a.unit===unit.id),'Pick a living ally without a shield.');
-  (game.aid??=[]).push({unit:unit.id,from:seat});f.sent={by:seat,to:unit.id};return r;
+  (game.aid??=[]).push({unit:unit.id,from:seat,...(healingAid(r)?{heal:true as const}:{})});f.sent={by:seat,to:unit.id};
+  if(r.trail)s.shields=(s.shields??0)+1;
+  return r;
  }
  if(m.op==='prize'){
   check(canClaim(f)&&!s.claimed&&!s.saved?.length&&r.floor<9);
@@ -410,7 +433,10 @@ export function step(previous:Run,seat:number,m:Command):Run{
   const price=scoutPrice(reader);
   const next=(f.spent[m.unit]??0)+price;
   check(next<=4&&!issue(b,f.draft.find(o=>o.unit===m.unit)??{unit:m.unit},next),'Keep 1 AP free to scout.');
-  if(!price)reader.signUsed=true;
+  if(!price){
+   reader.signUsed=true;
+   (f.freeReads??=[]).push({unit:m.unit,target:m.target});
+  }
   f.spent[m.unit]=next;f.reports.push(report);return r;
  }
  const verified=verify(b,s,m.orders,f.spent);

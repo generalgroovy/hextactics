@@ -1,5 +1,6 @@
 import {useEffect,useState} from 'react';
-import {canLock} from '../../lib/forge/crossing';
+import {canLock,rendezvous} from '../../lib/forge/crossing';
+import {trailHealth} from '../../lib/forge/journey';
 import {grace,waiting} from '../../lib/forge/recovery';
 import {frontOf,liveSeats} from '../../lib/forge/run';
 import {Face,Modal} from './Pieces';
@@ -24,11 +25,16 @@ export function Party({session,close}:{session:Session;close:()=>void}){
    const gate=waiting(r,s),target=s.seat,deadline=recovery?.checks[target];
    const left=deadline?Math.ceil((deadline-now)/1000):0;
    const f=frontOf(r,target);
-   const label=gate==='path'?'Choosing a path':gate==='turn'?'Planning turn '+f!.game!.round:
-    gate==='reward'?'Choosing a reward':s.claimed||(!s.locked||s.lane===undefined?'Ready':paths[s.lane]+' · Ready');
+   const active=f?.game?.units.find(u=>u.seat===target&&u.hero===s.hero);
+   const rejoining=s.lane!==undefined&&rendezvous(liveSeats(r).filter(a=>a.lane===s.lane));
+   const next=r.endurance&&r.phase==='map'&&r.floor>3?trailHealth(s,s.hero,rejoining):undefined;
+   const state=gate==='path'?(s.lane===undefined?'Choosing a path':'Planning'):gate==='turn'?'Turn '+f!.game!.round:
+    gate==='reward'?'Choosing a reward':s.claimed?'Prize taken':active&&!active.hp?'Down':'Ready';
+   const label=s.lane===undefined?state:paths[s.lane]+' · '+state;
    const cover=(lane?:number)=>session.send({op:'cover',target,revision:version,lane});
    return <div key={target} className="x-spread">
     <div className="x-line"><Face id={s.hero} size={42} still/>
+     {(active||next)&&<small className={(active?active.hp*2<=active.maxHp:next!.hp*2<=next!.max)?'minus':'plus'}>{active?active.hp+'/'+active.maxHp:next!.hp+'/'+next!.max} HP</small>}
      <b>{s.name}{target===seat?' · You':''}</b><small>{label}</small>
     </div>
     {target!==seat&&gate&&<div className="x-line">

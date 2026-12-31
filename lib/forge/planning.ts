@@ -52,11 +52,15 @@ export function compareEcho(b:Battle,orders:Order[],outcome:Outcome,id:string){
    (e.actor===id||e.target===id||Math.hypot(e.to.q-cast.to.q,e.to.r-cast.to.r)<.98));
  const name=collision&&collision.text||place?.text||reaction(cast.elements!).name;
  const text=changes.map(({u,a,z})=>u.name+' · Plain '+effect(a.hp)+' · Blend '+effect(z.hp));
+ const moth=unit.sign==='moth'&&!unit.signUsed;
+ const bonus=moth&&result(mixed,unit).charge>result(plain,unit).charge;
+ const kept=bonus?'Moth keeps your echo and adds 1 charge.':'Moth keeps your echo.';
+ if(moth)text.push(kept);
  if(row)return {name,target:row.u.name,plain:effect(row.a.hp),blend:effect(row.z.hp),detail:text.join('\n'),score:row.score};
  for(const {u,a,z} of b.units.filter(u=>u.hp>0).map(u=>({u,a:result(plain,u),z:result(mixed,u)}))){
   const mark=(v:Fighter)=>Object.keys(v.status).sort().join(', ')||'clear';
   if(mark(a)!==mark(z))return {name,target:u.name,plain:mark(a),blend:mark(z),score:0,detail:'Same health. The marks on '+u.name+' change.'};
-  if(a.charge!==z.charge)return {name,target:u.name,plain:a.charge+' charge',blend:z.charge+' charge',score:0,detail:'Same health. Changes signature charge.'};
+  if(a.charge!==z.charge)return {name,target:u.name,plain:a.charge+' charge',blend:z.charge+' charge',score:0,detail:moth&&u===unit?kept:'Same health. Changes signature charge.'};
   if(!same(a,z))return {name,target:u.name,plain:'same HP',blend:'new landing',score:0,detail:'The blend changes where '+u.name+' ends the turn.'};
  }
  const first=plain.battle.tiles.find((t,i)=>reaction(terrain(t)).detail!==reaction(terrain(mixed.battle.tiles[i])).detail);
@@ -65,8 +69,9 @@ export function compareEcho(b:Battle,orders:Order[],outcome:Outcome,id:string){
   return {name,target:'Same HP',plain:reaction(terrain(first)).name,blend:reaction(terrain(next)).name,score:0,detail:reaction(terrain(next)).detail};
  }
  const again=result(mixed,unit).echo;
- if(again&&(unit.sign!=='moth'||unit.signUsed))return {name,target:'Same result',plain:'keep echo',blend:'catch '+again,score:0,detail:'The interception catches '+again+' after the blend.'};
- return {name,target:'Same result',plain:'keep echo',blend:unit.sign==='moth'&&!unit.signUsed?'use Moth':'spend echo',score:0,detail:'Save the echo for another turn.'};
+ if(again&&moth)return {name,target:'Same effect',plain:'save Moth',blend:'use Moth',score:0,detail:'Both keep your echo. A plain cast also saves Moth for later.'};
+ if(again)return {name,target:'Same effect',plain:'keep echo',blend:'catch '+again,score:0,detail:'The interception catches '+again+' after the blend.'};
+ return {name,target:'Same effect',plain:'keep echo',blend:'spend echo',score:0,detail:'Save the echo for another turn.'};
 }
 
 export function relayCredit(b:Battle,events:Outcome['events'],names:(id:string)=>string,owner:(seat:number)=>string=()=> 'Ally'){

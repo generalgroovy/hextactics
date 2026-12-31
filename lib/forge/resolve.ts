@@ -35,6 +35,7 @@ export function resolve(b:Battle,orders:Order[]):Outcome{
   list.push({phase,kind:'sign',actor:u.id,target:u.id,to:at(u),elements:[element],text});
   return true;
  }
+ const hunts=new Set<string>(),kept=new Set<string>();
  const misses=(u:Fighter,text:string)=>events.push({phase:'cast',kind:'miss',actor:u.id,to:at(u),text});
  for(const u of actors){
   const o=action(u);
@@ -96,8 +97,15 @@ export function resolve(b:Battle,orders:Order[]):Outcome{
   // An echo rides the whole flight. A relay joins only after the corner.
   // Never spend a stored element on a cast that failed to launch.
   shots.push({source:u,spell,aim,via,borrowed,echo:o.echo?u.echo:undefined});
-  activate(u,'lantern','cast','light','Lantern · +2 range');
-  if(o.echo&&u.echo&&!activate(u,'moth','cast',u.echo,'Moth · kept '+u.echo))delete u.echo;
+  // A short spell does not spend the extra reach. Test the actual firing
+  // position, including a failed move and the two segments of a Bend.
+  if(u.sign==='lantern'&&!u.signUsed&&!canCast(tiles,{...u,signUsed:true},spell,cell(u),cell(aim),via)){
+   activate(u,'lantern','cast','light','Lantern · +2 range');
+  }
+  if(o.echo&&u.echo){
+   if(activate(u,'moth','cast',u.echo,'Moth · kept '+u.echo+' · +1 charge'))kept.add(u.id);
+   else delete u.echo;
+  }
   if(spell.signature)spent.add(u.id);
  }
  // Interceptions paint fields but cannot deliver direct effects.
@@ -175,7 +183,10 @@ export function resolve(b:Battle,orders:Order[]):Outcome{
   const ally=actors.find(v=>v!==u&&!hostile(u,v)&&guards.has(v.id)&&dist(u,v)===1);
   const aid=b.aid?.find(a=>a.unit===u.id);
   cover.set(u.id,(guards.has(u.id)?2+guardBonus(u,battle):Number(!!ally))+Number(!!u.status.ward)+(aid?2:0));
-  if(aid)events.push({phase:'cast',kind:'aid',target:u.id,to:at(u),text:'Shield +2'});
+  if(aid){
+   if(aid.heal)book(u).heals.push({actor:u.id,amount:2,elements:['light']});
+   events.push({phase:'cast',kind:'aid',target:u.id,to:at(u),text:aid.heal?'Shield +2 · heal':'Shield +2'});
+  }
  }
  delete battle.aid;
  const pulls=paint(battle,paints,fields);
@@ -210,15 +221,13 @@ export function resolve(b:Battle,orders:Order[]):Outcome{
     // of which target or spell happens to appear first in the order list.
     const w=blow.weapon,source=actors.find(a=>a.id===blow.actor)!;
     if(!blow.elements){
-     if(activate(source,'ram','impact','earth','Ram · +1 damage, push 1')){
-      amount++;
+     if(activate(source,'ram','impact','earth','Ram · +2 damage, push 1')){
+      amount+=2;
       shove(force,u,source,1,source.id);
      }
     }else{
      if(blow.centre&&activate(source,'sun','impact','light','Sun · +1 centre damage'))amount++;
-     if(u.hp<u.maxHp&&activate(source,'wolf','impact','dark','Wolf · heal')){
-      book(source).heals.push({actor:source.id,amount:2,elements:['dark']});
-     }
+     if(u.hp<u.maxHp&&source.sign==='wolf'&&!source.signUsed)hunts.add(source.id);
     }
     harm+=amount;
     impacts.push({phase:'impact',kind:'hit',actor:blow.actor,target:u.id,to:at(u),elements:w?[weapons[w].element]:blow.elements,amount,text:'−'+amount});
@@ -260,7 +269,13 @@ export function resolve(b:Battle,orders:Order[]):Outcome{
   }
   // Apply all direct damage and all healing together, even across a
   // would-be knockout. Overtime reduces this volley of healing once.
-  const offered=h.heals.reduce((sum,h)=>sum+h.amount,0);
+  let offered=h.heals.reduce((sum,h)=>sum+h.amount,0);
+  // A simultaneous hit can make Wolf useful even at full starting HP.
+  if(hunts.has(u.id)&&u.maxHp-u.hp+harm>(dusk(b.round)?Math.floor(offered/2):offered)){
+   activate(u,'wolf','impact','dark','Wolf · heal');
+   h.heals.push({actor:u.id,amount:2,elements:['dark']});
+   offered+=2;
+  }
   let healing=Math.min(u.maxHp-u.hp+harm,dusk(b.round)?Math.floor(offered/2):offered);
   u.hp=Math.max(0,u.hp+healing-harm);
   for(const offer of h.heals){
@@ -270,7 +285,7 @@ export function resolve(b:Battle,orders:Order[]):Outcome{
    healing-=amount;
   }
   const charge=spent.has(u.id)?Number(h.blows.length>2):u.charge+Number(held.has(u.id))+(chargeDelta.get(u.id)??0);
-  u.charge=Math.min(3,charge+Number(reflected.has(u.id)));
+  u.charge=Math.min(3,charge+Number(reflected.has(u.id))+Number(kept.has(u.id)));
   // All forces have now been summed. Guard or opposing forces cancelling
   // one another should leave Anchor available for a later turn.
   const dir=force.get(u.id)?.dir;

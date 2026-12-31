@@ -2,6 +2,8 @@
 import {useEffect,useState} from 'react';
 import {frontOf,liveSeats,canClaim,chart,savedReward,type Front} from '../../lib/forge/run';
 import {Party} from './Party';
+import {SignIcon} from './SignIcon';
+import {signCue} from './signCues';
 import {weapons} from '../../lib/forge/weapons';
 import {forms} from '../../lib/forge/forms';
 import {spells} from '../../lib/forge/content';
@@ -35,7 +37,7 @@ function Expedition({session,guide}:{session:Session;guide:()=>void}){
  const [last,record]=useState(stamp);
  const playing=!!f?.replay&&(manual===stamp||last!==stamp&&last.split('/')[0]===id);
  useEffect(()=>{if(!playing){record(stamp);replay('');label('')}},[playing,stamp]);
- useEffect(()=>{if(!f)tune(seat)},[r.floor,f,seat]);
+ useEffect(()=>{if(watch!==seat&&(r.phase!=='rooms'||!frontOf(r,watch)))tune(seat)},[r,seat,watch]);
  useEffect(()=>{try{mute(localStorage.getItem('hex.quiet')==='1')}catch{}},[]);
  const skip=()=>{record(stamp);replay('');label('')};
  const end=r.phase==='lost'||r.phase==='won',room=r.phase==='rooms';
@@ -66,7 +68,9 @@ function Expedition({session,guide}:{session:Session;guide:()=>void}){
    battle?<Arena key={id} session={session} f={f!} muted={muted} speed={speed} playing={playing} end={skip} onPhase={label}/>:
    end?<section className="x-centre"><div className="x-sheet"><div className="x-finish">{team.map(s=><Face key={s.seat} id={s.hero} size={team.length>4?75:124}/>)}</div>
     <h2>{r.phase==='won'?'Summit reached':'Defeated · '+(r.fronts.find(g=>g.game?.winner==='foes')?.door.title||'Floor '+r.floor)}</h2>
-    <p>{r.seed} · {r.rounds} turns across {team.length>1?'all rooms · '+chart(r).extra+' extra paths cleared':'the climb'}</p><PowerList list={me.perks}/>
+    {r.endurance&&<p className={r.falls?'':'plus'}>{r.falls?r.falls+(r.falls===1?' knockout':' knockouts'):r.phase==='won'?'Clean climb · no one went down':'No friendly knockouts'}</p>}
+    {r.trail&&team.length>1&&chart(r).extra>0&&<p className="x-return">{chart(r).extra} extra paths · {r.seats.reduce((n,s)=>n+(s.reunions??0),0)} reunion echoes · {r.seats.reduce((n,s)=>n+(s.shields??0),0)} shields sent</p>}
+    <p>{r.seed} · {r.rounds} turns across {team.length>1?r.trail?'all rooms':'all rooms · '+chart(r).extra+' extra paths cleared':'the climb'}</p><PowerList list={me.perks}/>
     <div className="x-line"><button onClick={leave}>Roster</button>{!code&&<button className="x-primary" onClick={()=>{const seed=r.seed;leave();history.replaceState(null,'','?seed='+seed)}}>Same seed</button>}</div>
    </div></section>:
    r.phase==='lobby'?<Lobby session={session}/>:saved?<Payout key={'saved'+saved.floor} session={session} watch={tune}/>:r.phase==='map'?<Trail key={r.floor} session={session}/>:
@@ -88,7 +92,7 @@ function Expedition({session,guide}:{session:Session;guide:()=>void}){
  </div>
 }
 function RecordBook({f,close}:{f:Front;close:()=>void}){
- const {before,events,orders}=f.replay!;
+ const {before,events,orders,freeReads}=f.replay!;
  const unit=(id?:string)=>before.units.find(u=>u.id===id);
  const acted=(id?:string)=>spells[orders.find(o=>o.unit===id)?.spell??''];
  return <Modal label={'Turn '+before.round+' · '+before.title} close={close}>
@@ -99,20 +103,21 @@ function RecordBook({f,close}:{f:Front;close:()=>void}){
   <div className="x-ledger">{before.units.filter(u=>u.hp>0).map(u=>{
    const after=f.game!.units.find(a=>a.id===u.id)!;
    const cast=acted(u.id),o=orders.find(a=>a.unit===u.id);
-   const actions=[o?.move?'Move':'',o?.guard?'Guard':'',cast?cast.name+(o?.echo&&u.echo?' + '+cap(u.echo):''):(o?.action==='strike'?u.weapon?weapons[u.weapon].name:'Strike':'')].filter(Boolean);
+   const cue=signCue(before,u,events,freeReads,true);
+   const actions=[o?.move?'Move':'',o?.guard||o?.action==='guard'?'Guard':'',cast?cast.name+(o?.echo&&u.echo?' + '+cap(u.echo):''):(o?.action==='strike'?u.weapon?weapons[u.weapon].name:'Strike':'')].filter(Boolean);
    const changes=events.flatMap(e=>{
     if((e.kind==='miss'||e.kind==='bounce')&&e.actor===u.id)return [e.text];
     if(e.kind==='excess'&&e.actor===u.id)return ['Third hit · no direct damage'];
     if(e.kind==='relay'&&e.actor===u.id)return ['Via '+unit(e.target)?.name];
     if(e.target!==u.id||e.kind==='clash'||e.kind==='strike')return [];
-    if(['aid','relay','rune','pickup','steal','echo','sign'].includes(e.kind))return [e.text];
+    if(['aid','relay','rune','pickup','steal','echo'].includes(e.kind))return [e.text];
     if(e.kind==='status')return [cap(e.text!)];
     if(e.kind==='hit'||e.kind==='heal')return [(unit(e.actor)?.name??'')+' '+e.text];
     return e.kind==='blocked'?[e.text]:[];
    });
    return <div key={u.id}><Face id={nameOf(u)} size={40} still/><b className={u.seat<0?'minus':'plus'}>{u.name}</b>
-    <span>{cast&&<Glyph e={cast.element} size={19}/>} {actions.join(' + ')||'Wait'}</span>
-    <span><Keywords text={changes.join(' · ')}/></span><strong>{u.hp} → {after.hp||'KO'}</strong></div>
+    <span>{cast&&<Glyph e={cast.element} size={19}/>} {actions.join(' + ')||(cue?.trigger&&cue.id==='owl'?'Scout':'Wait')}</span>
+    <span>{cue?.trigger&&<><SignIcon id={cue.id} size={19}/> </>}<Keywords text={[cue?.trigger,...changes].filter(Boolean).join(' · ')}/></span><strong>{u.hp} → {after.hp||'KO'}</strong></div>
   })}</div>
  </Modal>
 }

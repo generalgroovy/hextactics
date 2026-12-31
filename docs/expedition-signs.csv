@@ -1,0 +1,421 @@
+Champion,Sign,Suggested,Before clears,After clears,FIRE,MOSS,INK,TIDE,CRAG,GALE,Lead activations,Companion activations
+Oh Tipi,Comet,Yes,6,6,Win,Win,Win,Win,Win,Win,42,42
+Oh Tipi,Oak,No,5,5,Win,Win,Win,Lost 8,Win,Win,52,41
+Oh Tipi,Owl,No,6,6,Win,Win,Win,Win,Win,Win,42,42
+Oh Tipi,Hare,No,6,6,Win,Win,Win,Win,Win,Win,54,42
+Oh Tipi,Ram,No,5,5,Win,Win,Win,Lost 8,Win,Win,19,4
+Oh Tipi,Mirror,No,5,5,Win,Win,Win,Lost 8,Win,Win,32,30
+Oh Tipi,Sun,No,5,5,Win,Win,Win,Lost 8,Win,Win,49,34
+Oh Tipi,Lantern,No,5,4,Win,Win,Win,Lost 8,Lost 9,Win,28,31
+Oh Tipi,Spring,No,6,6,Win,Win,Win,Win,Win,Win,8,10
+Oh Tipi,Anchor,No,5,5,Win,Win,Win,Lost 7,Win,Win,10,8
+Oh Tipi,Wolf,No,5,5,Win,Win,Win,Lost 8,Win,Win,27,28
+Oh Tipi,Moth,No,5,5,Win,Win,Win,Lost 8,Win,Win,8,16
+S. Wayne,Comet,No,5,5,Win,Win,Win,Win,Win,Lost 9,42,42
+S. Wayne,Oak,No,4,4,Win,Win,Win,Win,Lost 5,Lost 7,44,34
+S. Wayne,Owl,Yes,5,5,Win,Win,Win,Win,Lost 5,Win,38,38
+S. Wayne,Hare,No,6,6,Win,Win,Win,Win,Win,Win,53,42
+S. Wayne,Ram,No,4,4,Win,Win,Win,Win,Lost 5,Lost 7,7,5
+S. Wayne,Mirror,No,5,5,Win,Win,Win,Win,Lost 5,Win,31,27
+S. Wayne,Sun,No,5,5,Win,Win,Win,Win,Win,Lost 7,44,37
+S. Wayne,Lantern,No,5,5,Win,Win,Win,Win,Win,Lost 9,30,35
+S. Wayne,Spring,No,5,5,Win,Win,Win,Win,Win,Lost 7,11,15
+S. Wayne,Anchor,No,4,4,Win,Win,Win,Win,Lost 5,Lost 7,15,8
+S. Wayne,Wolf,No,5,5,Win,Win,Win,Win,Win,Lost 7,25,31
+S. Wayne,Moth,No,4,4,Win,Win,Win,Win,Lost 5,Lost 7,12,15
+The Red Baron,Comet,No,4,4,Win,Win,Win,Lost 7,Win,Lost 9,40,40
+The Red Baron,Oak,Yes,5,5,Win,Win,Win,Win,Win,Lost 7,50,40
+The Red Baron,Owl,No,6,6,Win,Win,Win,Win,Win,Win,42,42
+The Red Baron,Hare,No,4,4,Win,Lost 8,Win,Lost 8,Win,Win,52,40
+The Red Baron,Ram,No,4,5,Win,Win,Win,Win,Win,Lost 7,9,11
+The Red Baron,Mirror,No,6,6,Win,Win,Win,Win,Win,Win,29,33
+The Red Baron,Sun,No,5,5,Win,Win,Win,Win,Win,Lost 7,43,31
+The Red Baron,Lantern,No,3,2,Win,Lost 8,Win,Lost 7,Lost 8,Lost 7,25,30
+The Red Baron,Spring,No,6,6,Win,Win,Win,Win,Win,Win,11,11
+The Red Baron,Anchor,No,5,5,Win,Lost 9,Win,Win,Win,Win,12,11
+The Red Baron,Wolf,No,4,4,Win,Lost 7,Win,Win,Win,Lost 7,30,28
+The Red Baron,Moth,No,6,6,Win,Win,Win,Win,Win,Win,13,16
+Steezo,Comet,Yes,6,6,Win,Win,Win,Win,Win,Win,42,41
+Steezo,Oak,No,3,3,Lost 5,Lost 7,Win,Win,Win,Lost 7,45,32
+Steezo,Owl,No,5,5,Lost 9,Win,Win,Win,Win,Win,42,42
+Steezo,Hare,No,5,5,Win,Win,Win,Win,Lost 4,Win,49,37
+Steezo,Ram,No,3,3,Lost 5,Lost 7,Win,Win,Win,Lost 7,7,7
+Steezo,Mirror,No,3,3,Lost 5,Lost 9,Win,Win,Win,Lost 7,27,26
+Steezo,Sun,No,4,4,Win,Lost 7,Win,Win,Win,Lost 7,40,33
+Steezo,Lantern,No,4,6,Win,Win,Win,Win,Win,Win,33,31
+Steezo,Spring,No,5,5,Win,Win,Win,Win,Win,Lost 7,15,12
+Steezo,Anchor,No,5,5,Win,Win,Win,Win,Win,Lost 7,16,15
+Steezo,Wolf,No,5,5,Win,Win,Win,Win,Win,Lost 7,29,26
+Steezo,Moth,No,3,3,Lost 5,Lost 7,Win,Win,Win,Lost 7,13,10
+Treevor the Mason,Comet,No,4,4,Lost 8,Win,Win,Win,Lost 4,Win,36,36
+Treevor the Mason,Oak,Yes,6,6,Win,Win,Win,Win,Win,Win,50,41
+Treevor the Mason,Owl,No,6,6,Win,Win,Win,Win,Win,Win,42,42
+Treevor the Mason,Hare,No,5,5,Lost 8,Win,Win,Win,Win,Win,53,40
+Treevor the Mason,Ram,No,6,6,Win,Win,Win,Win,Win,Win,19,7
+Treevor the Mason,Mirror,No,6,6,Win,Win,Win,Win,Win,Win,28,32
+Treevor the Mason,Sun,No,6,6,Win,Win,Win,Win,Win,Win,43,38
+Treevor the Mason,Lantern,No,6,6,Win,Win,Win,Win,Win,Win,35,36
+Treevor the Mason,Spring,No,6,6,Win,Win,Win,Win,Win,Win,8,13
+Treevor the Mason,Anchor,No,5,5,Win,Lost 9,Win,Win,Win,Win,14,11
+Treevor the Mason,Wolf,No,6,6,Win,Win,Win,Win,Win,Win,34,32
+Treevor the Mason,Moth,No,5,5,Win,Lost 9,Win,Win,Win,Win,11,19
+Oll' I,Comet,No,5,5,Win,Win,Win,Win,Lost 4,Win,37,37
+Oll' I,Oak,No,6,6,Win,Win,Win,Win,Win,Win,54,41
+Oll' I,Owl,No,6,6,Win,Win,Win,Win,Win,Win,42,42
+Oll' I,Hare,No,6,6,Win,Win,Win,Win,Win,Win,54,42
+Oll' I,Ram,Yes,6,6,Win,Win,Win,Win,Win,Win,17,3
+Oll' I,Mirror,No,5,5,Win,Win,Win,Lost 8,Win,Win,26,29
+Oll' I,Sun,No,6,6,Win,Win,Win,Win,Win,Win,38,38
+Oll' I,Lantern,No,6,6,Win,Win,Win,Win,Win,Win,36,40
+Oll' I,Spring,No,5,5,Win,Win,Win,Win,Lost 9,Win,9,18
+Oll' I,Anchor,No,6,6,Win,Win,Win,Win,Win,Win,10,17
+Oll' I,Wolf,No,6,6,Win,Win,Win,Win,Win,Win,33,33
+Oll' I,Moth,No,5,6,Win,Win,Win,Win,Win,Win,10,15
+Waka Aren Si,Comet,No,4,4,Lost 8,Lost 9,Win,Win,Win,Win,41,41
+Waka Aren Si,Oak,No,5,5,Win,Lost 6,Win,Win,Win,Win,50,38
+Waka Aren Si,Owl,Yes,6,6,Win,Win,Win,Win,Win,Win,42,42
+Waka Aren Si,Hare,No,4,4,Win,Lost 9,Win,Win,Win,Lost 9,54,42
+Waka Aren Si,Ram,No,4,5,Win,Lost 6,Win,Win,Win,Win,9,8
+Waka Aren Si,Mirror,No,4,4,Win,Lost 8,Win,Lost 8,Win,Win,26,21
+Waka Aren Si,Sun,No,4,4,Win,Lost 6,Win,Lost 7,Win,Win,42,32
+Waka Aren Si,Lantern,No,3,4,Win,Win,Win,Lost 7,Win,Lost 7,26,28
+Waka Aren Si,Spring,No,6,6,Win,Win,Win,Win,Win,Win,13,16
+Waka Aren Si,Anchor,No,4,4,Win,Lost 6,Win,Lost 7,Win,Win,16,16
+Waka Aren Si,Wolf,No,5,5,Win,Win,Win,Lost 7,Win,Win,27,30
+Waka Aren Si,Moth,No,4,4,Win,Lost 6,Win,Lost 7,Win,Win,8,12
+Wa Bidi,Comet,No,5,5,Win,Win,Lost 8,Win,Win,Win,41,41
+Wa Bidi,Oak,No,4,4,Win,Win,Lost 6,Win,Win,Lost 7,38,35
+Wa Bidi,Owl,No,6,6,Win,Win,Win,Win,Win,Win,42,42
+Wa Bidi,Hare,No,6,6,Win,Win,Win,Win,Win,Win,54,41
+Wa Bidi,Ram,Yes,4,4,Win,Win,Lost 6,Win,Win,Lost 7,9,4
+Wa Bidi,Mirror,No,5,5,Win,Win,Win,Win,Win,Lost 7,28,27
+Wa Bidi,Sun,No,4,4,Win,Win,Lost 6,Win,Win,Lost 7,38,30
+Wa Bidi,Lantern,No,4,4,Win,Win,Lost 6,Win,Win,Lost 7,21,28
+Wa Bidi,Spring,No,5,5,Win,Win,Win,Win,Win,Lost 7,11,14
+Wa Bidi,Anchor,No,4,4,Win,Win,Lost 6,Win,Win,Lost 7,9,14
+Wa Bidi,Wolf,No,5,5,Win,Win,Win,Win,Win,Lost 7,25,30
+Wa Bidi,Moth,No,4,4,Win,Win,Lost 6,Win,Win,Lost 7,9,13
+Grace Riva,Comet,No,6,6,Win,Win,Win,Win,Win,Win,42,42
+Grace Riva,Oak,No,3,3,Win,Lost 8,Win,Win,Lost 5,Lost 7,44,35
+Grace Riva,Owl,No,3,3,Win,Lost 8,Lost 9,Win,Lost 5,Win,37,37
+Grace Riva,Hare,Yes,6,6,Win,Win,Win,Win,Win,Win,54,42
+Grace Riva,Ram,No,5,5,Win,Win,Win,Win,Lost 5,Win,20,6
+Grace Riva,Mirror,No,4,4,Win,Win,Win,Win,Lost 5,Lost 7,30,28
+Grace Riva,Sun,No,6,6,Win,Win,Win,Win,Win,Win,42,36
+Grace Riva,Lantern,No,4,5,Win,Lost 8,Win,Win,Win,Win,30,34
+Grace Riva,Spring,No,5,5,Win,Win,Win,Win,Lost 5,Win,10,12
+Grace Riva,Anchor,No,3,3,Win,Lost 8,Win,Win,Lost 5,Lost 7,10,12
+Grace Riva,Wolf,No,5,5,Win,Win,Win,Win,Win,Lost 7,27,32
+Grace Riva,Moth,No,4,4,Win,Win,Win,Win,Lost 5,Lost 7,9,17
+Fluup,Comet,No,6,6,Win,Win,Win,Win,Win,Win,42,41
+Fluup,Oak,No,6,6,Win,Win,Win,Win,Win,Win,53,42
+Fluup,Owl,No,6,6,Win,Win,Win,Win,Win,Win,42,42
+Fluup,Hare,No,6,6,Win,Win,Win,Win,Win,Win,54,42
+Fluup,Ram,No,6,6,Win,Win,Win,Win,Win,Win,10,5
+Fluup,Mirror,Yes,5,5,Win,Win,Win,Win,Lost 8,Win,34,29
+Fluup,Sun,No,6,6,Win,Win,Win,Win,Win,Win,43,35
+Fluup,Lantern,No,5,5,Win,Win,Win,Win,Win,Lost 8,27,37
+Fluup,Spring,No,5,5,Win,Win,Win,Win,Lost 8,Win,14,16
+Fluup,Anchor,No,6,6,Win,Win,Win,Win,Win,Win,14,11
+Fluup,Wolf,No,5,5,Win,Win,Win,Win,Lost 8,Win,34,31
+Fluup,Moth,No,5,6,Win,Win,Win,Win,Win,Win,15,20
+Spai Si Meetboll,Comet,No,3,3,Lost 8,Win,Lost 6,Win,Lost 9,Win,38,37
+Spai Si Meetboll,Oak,No,4,4,Win,Lost 8,Win,Win,Lost 9,Win,41,37
+Spai Si Meetboll,Owl,No,6,6,Win,Win,Win,Win,Win,Win,42,42
+Spai Si Meetboll,Hare,No,3,3,Lost 8,Lost 6,Lost 6,Win,Win,Win,46,35
+Spai Si Meetboll,Ram,No,4,4,Win,Lost 8,Win,Win,Lost 9,Win,9,3
+Spai Si Meetboll,Mirror,No,4,4,Win,Lost 8,Win,Win,Lost 9,Win,30,29
+Spai Si Meetboll,Sun,No,4,4,Win,Lost 8,Win,Win,Lost 9,Win,41,31
+Spai Si Meetboll,Lantern,Yes,5,6,Win,Win,Win,Win,Win,Win,32,35
+Spai Si Meetboll,Spring,No,4,4,Win,Lost 8,Win,Win,Lost 9,Win,18,15
+Spai Si Meetboll,Anchor,No,5,5,Win,Win,Win,Win,Lost 9,Win,20,12
+Spai Si Meetboll,Wolf,No,4,4,Win,Lost 8,Win,Win,Lost 9,Win,31,25
+Spai Si Meetboll,Moth,No,4,4,Win,Lost 8,Win,Win,Lost 9,Win,14,14
+Leaf the Hidden,Comet,No,3,3,Lost 8,Win,Win,Win,Lost 9,Lost 9,41,41
+Leaf the Hidden,Oak,No,5,5,Win,Win,Win,Win,Win,Lost 9,51,40
+Leaf the Hidden,Owl,Yes,5,5,Win,Win,Win,Win,Lost 8,Win,41,41
+Leaf the Hidden,Hare,No,5,5,Win,Win,Win,Win,Lost 9,Win,54,41
+Leaf the Hidden,Ram,No,5,5,Win,Win,Win,Win,Win,Lost 9,12,9
+Leaf the Hidden,Mirror,No,5,5,Win,Win,Win,Win,Win,Lost 7,30,30
+Leaf the Hidden,Sun,No,5,5,Win,Win,Win,Win,Win,Lost 9,47,38
+Leaf the Hidden,Lantern,No,5,6,Win,Win,Win,Win,Win,Win,29,34
+Leaf the Hidden,Spring,No,6,6,Win,Win,Win,Win,Win,Win,11,10
+Leaf the Hidden,Anchor,No,5,5,Win,Win,Win,Win,Win,Lost 9,17,16
+Leaf the Hidden,Wolf,No,6,6,Win,Win,Win,Win,Win,Win,36,36
+Leaf the Hidden,Moth,No,5,5,Win,Win,Win,Win,Win,Lost 9,16,13
+Ha Rekt,Comet,No,5,5,Win,Win,Lost 4,Win,Win,Win,37,37
+Ha Rekt,Oak,No,4,4,Lost 4,Lost 7,Win,Win,Win,Win,44,31
+Ha Rekt,Owl,No,4,4,Lost 4,Lost 8,Win,Win,Win,Win,36,36
+Ha Rekt,Hare,No,5,5,Win,Win,Win,Win,Lost 5,Win,49,38
+Ha Rekt,Ram,No,4,4,Lost 4,Lost 7,Win,Win,Win,Win,12,3
+Ha Rekt,Mirror,No,5,5,Win,Lost 7,Win,Win,Win,Win,27,31
+Ha Rekt,Sun,No,4,4,Lost 4,Lost 7,Win,Win,Win,Win,44,28
+Ha Rekt,Lantern,Yes,4,4,Win,Lost 8,Win,Lost 8,Win,Win,23,31
+Ha Rekt,Spring,No,4,4,Lost 4,Lost 7,Win,Win,Win,Win,7,13
+Ha Rekt,Anchor,No,5,5,Win,Lost 7,Win,Win,Win,Win,11,13
+Ha Rekt,Wolf,No,5,5,Win,Lost 7,Win,Win,Win,Win,30,24
+Ha Rekt,Moth,No,5,5,Win,Lost 7,Win,Win,Win,Win,7,15
+Dr. Apex,Comet,No,6,6,Win,Win,Win,Win,Win,Win,42,42
+Dr. Apex,Oak,No,5,5,Win,Lost 8,Win,Win,Win,Win,52,40
+Dr. Apex,Owl,No,6,6,Win,Win,Win,Win,Win,Win,42,42
+Dr. Apex,Hare,No,5,5,Win,Lost 7,Win,Win,Win,Win,52,40
+Dr. Apex,Ram,No,5,6,Win,Win,Win,Win,Win,Win,16,6
+Dr. Apex,Mirror,No,5,5,Win,Win,Lost 9,Win,Win,Win,34,35
+Dr. Apex,Sun,Yes,6,6,Win,Win,Win,Win,Win,Win,45,34
+Dr. Apex,Lantern,No,4,5,Win,Lost 7,Win,Win,Win,Win,35,35
+Dr. Apex,Spring,No,6,6,Win,Win,Win,Win,Win,Win,8,13
+Dr. Apex,Anchor,No,5,5,Win,Lost 8,Win,Win,Win,Win,9,9
+Dr. Apex,Wolf,No,6,6,Win,Win,Win,Win,Win,Win,31,32
+Dr. Apex,Moth,No,5,6,Win,Win,Win,Win,Win,Win,20,20
+Haara,Comet,No,6,6,Win,Win,Win,Win,Win,Win,42,42
+Haara,Oak,No,4,4,Win,Lost 8,Win,Win,Win,Lost 7,51,38
+Haara,Owl,No,4,4,Win,Lost 6,Win,Lost 8,Win,Win,38,38
+Haara,Hare,Yes,5,5,Win,Lost 8,Win,Win,Win,Win,53,41
+Haara,Ram,No,3,3,Win,Lost 8,Win,Lost 8,Win,Lost 7,19,9
+Haara,Mirror,No,4,4,Win,Lost 9,Win,Win,Win,Lost 7,34,36
+Haara,Sun,No,4,4,Win,Lost 8,Win,Lost 8,Win,Win,40,33
+Haara,Lantern,No,3,5,Win,Lost 8,Win,Win,Win,Win,29,32
+Haara,Spring,No,3,3,Win,Lost 8,Win,Lost 8,Win,Lost 7,11,17
+Haara,Anchor,No,3,3,Win,Lost 8,Win,Lost 8,Win,Lost 7,8,15
+Haara,Wolf,No,3,3,Win,Lost 8,Win,Lost 8,Win,Lost 7,24,30
+Haara,Moth,No,3,3,Win,Lost 8,Win,Lost 8,Win,Lost 7,16,17
+Hesus Christo,Comet,No,5,5,Win,Win,Win,Win,Lost 9,Win,42,42
+Hesus Christo,Oak,No,6,6,Win,Win,Win,Win,Win,Win,50,41
+Hesus Christo,Owl,No,4,4,Win,Win,Lost 9,Win,Win,Lost 7,40,40
+Hesus Christo,Hare,No,5,5,Win,Win,Win,Win,Lost 6,Win,51,38
+Hesus Christo,Ram,No,4,4,Win,Win,Lost 9,Lost 8,Win,Win,14,7
+Hesus Christo,Mirror,No,4,4,Win,Win,Win,Lost 9,Win,Lost 7,30,34
+Hesus Christo,Sun,No,5,5,Win,Win,Win,Lost 8,Win,Win,42,38
+Hesus Christo,Lantern,No,6,6,Win,Win,Win,Win,Win,Win,34,35
+Hesus Christo,Spring,No,6,6,Win,Win,Win,Win,Win,Win,13,16
+Hesus Christo,Anchor,No,5,5,Win,Win,Win,Lost 8,Win,Win,15,10
+Hesus Christo,Wolf,No,5,5,Win,Win,Win,Lost 8,Win,Win,35,30
+Hesus Christo,Moth,Yes,5,5,Win,Win,Win,Lost 8,Win,Win,22,21
+Grimm Bow,Comet,No,5,5,Win,Win,Win,Win,Lost 9,Win,42,40
+Grimm Bow,Oak,No,4,4,Win,Win,Lost 9,Win,Win,Lost 7,49,39
+Grimm Bow,Owl,No,6,6,Win,Win,Win,Win,Win,Win,42,42
+Grimm Bow,Hare,No,6,6,Win,Win,Win,Win,Win,Win,53,41
+Grimm Bow,Ram,No,5,5,Win,Win,Win,Win,Win,Lost 7,17,5
+Grimm Bow,Mirror,No,5,5,Win,Win,Win,Win,Win,Lost 7,33,31
+Grimm Bow,Sun,No,5,5,Win,Win,Win,Win,Win,Lost 7,38,32
+Grimm Bow,Lantern,No,3,3,Win,Lost 8,Win,Lost 8,Win,Lost 7,33,28
+Grimm Bow,Spring,Yes,4,4,Win,Win,Lost 7,Win,Win,Lost 7,13,10
+Grimm Bow,Anchor,No,5,5,Win,Win,Win,Win,Win,Lost 7,13,13
+Grimm Bow,Wolf,No,4,5,Win,Win,Win,Win,Win,Lost 7,31,31
+Grimm Bow,Moth,No,4,4,Win,Win,Lost 7,Win,Win,Lost 7,15,19
+Biggy Bob,Comet,No,6,6,Win,Win,Win,Win,Win,Win,42,41
+Biggy Bob,Oak,No,5,5,Win,Lost 8,Win,Win,Win,Win,52,40
+Biggy Bob,Owl,No,5,5,Win,Lost 8,Win,Win,Win,Win,41,41
+Biggy Bob,Hare,No,6,6,Win,Win,Win,Win,Win,Win,54,42
+Biggy Bob,Ram,No,5,5,Win,Lost 8,Win,Win,Win,Win,8,10
+Biggy Bob,Mirror,No,5,5,Win,Lost 8,Win,Win,Win,Win,33,35
+Biggy Bob,Sun,Yes,5,5,Win,Lost 8,Win,Win,Win,Win,40,31
+Biggy Bob,Lantern,No,5,5,Win,Lost 8,Win,Win,Win,Win,28,32
+Biggy Bob,Spring,No,5,5,Win,Lost 8,Win,Win,Win,Win,12,13
+Biggy Bob,Anchor,No,5,5,Win,Lost 8,Win,Win,Win,Win,9,13
+Biggy Bob,Wolf,No,5,5,Win,Lost 8,Win,Win,Win,Win,31,26
+Biggy Bob,Moth,No,5,4,Lost 9,Lost 8,Win,Win,Win,Win,16,19
+Jan Wicked,Comet,No,3,3,Win,Lost 9,Win,Win,Lost 9,Lost 7,40,39
+Jan Wicked,Oak,No,2,2,Lost 5,Lost 9,Win,Lost 8,Win,Lost 3,42,28
+Jan Wicked,Owl,No,4,4,Win,Lost 9,Win,Win,Win,Lost 3,36,36
+Jan Wicked,Hare,No,5,5,Win,Win,Win,Win,Lost 4,Win,49,37
+Jan Wicked,Ram,No,3,3,Win,Lost 8,Win,Lost 8,Win,Lost 3,9,1
+Jan Wicked,Mirror,No,4,4,Win,Lost 9,Win,Win,Win,Lost 7,28,27
+Jan Wicked,Sun,No,3,3,Win,Lost 8,Win,Lost 8,Win,Lost 3,41,28
+Jan Wicked,Lantern,No,5,5,Win,Lost 9,Win,Win,Win,Win,26,33
+Jan Wicked,Spring,No,3,3,Win,Lost 9,Win,Lost 8,Win,Lost 3,13,14
+Jan Wicked,Anchor,No,5,5,Win,Win,Win,Lost 8,Win,Win,9,13
+Jan Wicked,Wolf,Yes,3,3,Win,Lost 8,Win,Lost 8,Win,Lost 3,22,23
+Jan Wicked,Moth,No,3,4,Win,Lost 8,Win,Lost 8,Win,Win,11,16
+Ba Djoh,Comet,No,5,5,Lost 8,Win,Win,Win,Win,Win,41,41
+Ba Djoh,Oak,No,2,2,Lost 9,Lost 8,Win,Win,Lost 4,Lost 9,47,36
+Ba Djoh,Owl,No,3,3,Lost 9,Win,Win,Win,Lost 8,Lost 9,41,41
+Ba Djoh,Hare,No,4,4,Lost 8,Win,Win,Win,Lost 8,Win,51,40
+Ba Djoh,Ram,Yes,4,4,Lost 9,Win,Win,Win,Win,Lost 9,13,5
+Ba Djoh,Mirror,No,1,1,Lost 9,Lost 7,Win,Lost 8,Lost 4,Lost 9,24,31
+Ba Djoh,Sun,No,4,4,Lost 9,Win,Win,Win,Win,Lost 9,43,35
+Ba Djoh,Lantern,No,3,3,Lost 8,Lost 8,Win,Win,Win,Lost 9,33,31
+Ba Djoh,Spring,No,5,5,Lost 9,Win,Win,Win,Win,Win,11,17
+Ba Djoh,Anchor,No,3,3,Lost 9,Win,Win,Win,Lost 7,Lost 9,8,17
+Ba Djoh,Wolf,No,5,5,Lost 9,Win,Win,Win,Win,Win,28,30
+Ba Djoh,Moth,No,4,3,Lost 9,Lost 7,Win,Win,Win,Lost 9,7,21
+Urzh,Comet,No,6,6,Win,Win,Win,Win,Win,Win,42,42
+Urzh,Oak,Yes,5,5,Win,Win,Win,Win,Win,Lost 7,52,39
+Urzh,Owl,No,5,5,Win,Win,Win,Win,Win,Lost 9,42,42
+Urzh,Hare,No,6,6,Win,Win,Win,Win,Win,Win,53,42
+Urzh,Ram,No,5,5,Win,Win,Win,Win,Win,Lost 7,5,2
+Urzh,Mirror,No,5,5,Win,Win,Win,Win,Win,Lost 7,28,25
+Urzh,Sun,No,5,5,Win,Win,Win,Win,Win,Lost 7,45,35
+Urzh,Lantern,No,5,5,Win,Win,Win,Win,Win,Lost 9,38,34
+Urzh,Spring,No,6,6,Win,Win,Win,Win,Win,Win,12,14
+Urzh,Anchor,No,5,5,Win,Win,Win,Win,Win,Lost 7,8,17
+Urzh,Wolf,No,5,5,Win,Win,Win,Win,Win,Lost 7,33,32
+Urzh,Moth,No,5,5,Win,Win,Win,Win,Win,Lost 7,14,18
+Don Doko Don,Comet,No,5,5,Win,Lost 9,Win,Win,Win,Win,42,42
+Don Doko Don,Oak,No,3,3,Win,Lost 8,Lost 8,Win,Win,Lost 7,49,31
+Don Doko Don,Owl,No,4,4,Win,Lost 9,Win,Win,Win,Lost 9,42,42
+Don Doko Don,Hare,No,4,4,Win,Lost 6,Win,Win,Win,Lost 7,49,37
+Don Doko Don,Ram,No,3,3,Win,Lost 9,Lost 8,Win,Win,Lost 7,11,9
+Don Doko Don,Mirror,No,4,4,Win,Win,Lost 8,Lost 8,Win,Win,29,35
+Don Doko Don,Sun,No,3,3,Win,Lost 9,Lost 8,Win,Win,Lost 7,38,33
+Don Doko Don,Lantern,No,3,5,Win,Lost 8,Win,Win,Win,Win,35,34
+Don Doko Don,Spring,No,5,5,Win,Win,Win,Win,Win,Lost 7,15,20
+Don Doko Don,Anchor,Yes,3,3,Win,Lost 9,Lost 8,Win,Win,Lost 7,13,17
+Don Doko Don,Wolf,No,5,5,Win,Win,Win,Win,Win,Lost 7,31,32
+Don Doko Don,Moth,No,3,2,Win,Lost 9,Lost 8,Lost 8,Win,Lost 7,14,17
+Djonah Thaan,Comet,No,6,6,Win,Win,Win,Win,Win,Win,42,42
+Djonah Thaan,Oak,No,6,6,Win,Win,Win,Win,Win,Win,54,40
+Djonah Thaan,Owl,No,6,6,Win,Win,Win,Win,Win,Win,42,42
+Djonah Thaan,Hare,No,4,4,Win,Lost 9,Win,Lost 9,Win,Win,54,42
+Djonah Thaan,Ram,No,5,5,Win,Win,Win,Win,Lost 4,Win,8,7
+Djonah Thaan,Mirror,No,6,6,Win,Win,Win,Win,Win,Win,30,34
+Djonah Thaan,Sun,No,4,4,Win,Win,Win,Lost 7,Lost 4,Win,43,27
+Djonah Thaan,Lantern,No,5,6,Win,Win,Win,Win,Win,Win,33,35
+Djonah Thaan,Spring,Yes,6,6,Win,Win,Win,Win,Win,Win,10,14
+Djonah Thaan,Anchor,No,4,4,Win,Win,Lost 3,Lost 7,Win,Win,10,12
+Djonah Thaan,Wolf,No,5,5,Win,Win,Win,Win,Lost 4,Win,24,27
+Djonah Thaan,Moth,No,4,4,Win,Win,Win,Lost 7,Lost 4,Win,11,19
+Luuh I Zeh,Comet,No,5,5,Win,Win,Win,Win,Lost 8,Win,41,41
+Luuh I Zeh,Oak,No,3,3,Lost 8,Win,Win,Win,Lost 9,Lost 7,49,36
+Luuh I Zeh,Owl,No,5,5,Lost 8,Win,Win,Win,Win,Win,41,41
+Luuh I Zeh,Hare,No,4,4,Win,Lost 6,Win,Win,Lost 9,Win,51,39
+Luuh I Zeh,Ram,No,3,3,Lost 8,Win,Win,Win,Lost 9,Lost 7,10,4
+Luuh I Zeh,Mirror,No,3,3,Lost 8,Win,Win,Win,Lost 7,Lost 7,30,25
+Luuh I Zeh,Sun,No,3,3,Lost 8,Win,Win,Win,Lost 9,Lost 7,42,34
+Luuh I Zeh,Lantern,No,4,4,Win,Win,Win,Lost 8,Win,Lost 7,23,32
+Luuh I Zeh,Spring,No,3,3,Lost 8,Win,Win,Win,Lost 9,Lost 7,15,15
+Luuh I Zeh,Anchor,No,4,4,Win,Win,Win,Win,Lost 7,Lost 7,9,5
+Luuh I Zeh,Wolf,No,5,5,Win,Win,Win,Win,Win,Lost 7,31,33
+Luuh I Zeh,Moth,Yes,3,3,Lost 8,Win,Win,Win,Lost 9,Lost 7,11,19
+Juul I Yaina,Comet,No,0,0,Lost 8,Lost 8,Lost 6,Lost 8,Lost 8,Lost 7,33,33
+Juul I Yaina,Oak,No,4,4,Win,Win,Win,Lost 7,Win,Lost 7,45,36
+Juul I Yaina,Owl,No,4,4,Win,Win,Win,Lost 7,Lost 5,Win,36,36
+Juul I Yaina,Hare,Yes,3,3,Lost 8,Win,Lost 6,Win,Win,Lost 7,47,36
+Juul I Yaina,Ram,No,3,3,Win,Win,Win,Lost 8,Lost 5,Lost 7,10,12
+Juul I Yaina,Mirror,No,5,5,Win,Win,Win,Lost 7,Win,Win,32,32
+Juul I Yaina,Sun,No,4,4,Win,Win,Win,Lost 8,Win,Lost 7,42,31
+Juul I Yaina,Lantern,No,3,4,Win,Lost 8,Win,Lost 8,Win,Win,29,33
+Juul I Yaina,Spring,No,5,5,Win,Win,Win,Win,Win,Lost 7,11,12
+Juul I Yaina,Anchor,No,4,4,Win,Win,Win,Lost 7,Win,Lost 7,14,14
+Juul I Yaina,Wolf,No,3,3,Win,Win,Win,Lost 8,Lost 5,Lost 7,25,21
+Juul I Yaina,Moth,No,4,4,Win,Win,Win,Lost 8,Win,Lost 7,11,15
+Faab I Yaina,Comet,No,4,4,Lost 9,Win,Lost 4,Win,Win,Win,37,37
+Faab I Yaina,Oak,No,5,5,Win,Win,Win,Win,Win,Lost 7,52,40
+Faab I Yaina,Owl,No,5,5,Win,Win,Win,Lost 8,Win,Win,41,41
+Faab I Yaina,Hare,No,6,6,Win,Win,Win,Win,Win,Win,54,42
+Faab I Yaina,Ram,No,5,5,Win,Win,Win,Win,Win,Lost 7,8,9
+Faab I Yaina,Mirror,No,5,5,Win,Win,Win,Win,Win,Lost 7,28,29
+Faab I Yaina,Sun,No,5,5,Win,Win,Win,Win,Win,Lost 7,49,31
+Faab I Yaina,Lantern,No,5,5,Win,Win,Win,Win,Win,Lost 7,26,32
+Faab I Yaina,Spring,No,4,4,Win,Win,Win,Lost 8,Win,Lost 7,11,12
+Faab I Yaina,Anchor,No,5,5,Win,Win,Win,Win,Win,Lost 7,11,15
+Faab I Yaina,Wolf,Yes,5,5,Win,Win,Win,Win,Win,Lost 7,27,32
+Faab I Yaina,Moth,No,5,5,Win,Win,Win,Win,Win,Lost 7,10,20
+Joh Haynes,Comet,No,6,6,Win,Win,Win,Win,Win,Win,42,42
+Joh Haynes,Oak,No,6,6,Win,Win,Win,Win,Win,Win,49,39
+Joh Haynes,Owl,No,4,4,Win,Lost 6,Win,Lost 8,Win,Win,38,38
+Joh Haynes,Hare,No,6,6,Win,Win,Win,Win,Win,Win,54,42
+Joh Haynes,Ram,No,5,5,Win,Lost 6,Win,Win,Win,Win,12,6
+Joh Haynes,Mirror,No,6,6,Win,Win,Win,Win,Win,Win,28,29
+Joh Haynes,Sun,No,5,5,Win,Lost 6,Win,Win,Win,Win,42,30
+Joh Haynes,Lantern,No,5,5,Win,Lost 8,Win,Win,Win,Win,36,34
+Joh Haynes,Spring,No,6,6,Win,Win,Win,Win,Win,Win,14,13
+Joh Haynes,Anchor,Yes,6,6,Win,Win,Win,Win,Win,Win,10,12
+Joh Haynes,Wolf,No,6,6,Win,Win,Win,Win,Win,Win,31,30
+Joh Haynes,Moth,No,5,5,Win,Lost 6,Win,Win,Win,Win,13,15
+H. Lenee,Comet,No,5,5,Lost 5,Win,Win,Win,Win,Win,38,38
+H. Lenee,Oak,No,2,2,Lost 9,Lost 8,Lost 6,Win,Win,Lost 7,42,34
+H. Lenee,Owl,No,5,5,Win,Win,Win,Win,Win,Lost 7,40,40
+H. Lenee,Hare,Yes,5,5,Win,Lost 8,Win,Win,Win,Win,53,41
+H. Lenee,Ram,No,2,2,Lost 9,Lost 8,Lost 6,Win,Win,Lost 7,14,9
+H. Lenee,Mirror,No,2,2,Lost 9,Lost 5,Win,Win,Lost 9,Lost 7,27,29
+H. Lenee,Sun,No,2,2,Lost 9,Lost 8,Lost 6,Win,Win,Lost 7,37,29
+H. Lenee,Lantern,No,3,3,Win,Win,Lost 9,Win,Lost 7,Lost 7,26,29
+H. Lenee,Spring,No,3,3,Lost 9,Win,Lost 6,Win,Win,Lost 7,17,13
+H. Lenee,Anchor,No,2,2,Win,Lost 8,Lost 6,Win,Lost 9,Lost 7,17,15
+H. Lenee,Wolf,No,2,2,Lost 9,Lost 8,Lost 6,Win,Win,Lost 7,21,28
+H. Lenee,Moth,No,2,1,Lost 9,Lost 8,Lost 6,Lost 8,Win,Lost 7,8,15
+Mifu,Comet,No,3,3,Win,Lost 8,Lost 6,Win,Lost 7,Win,36,36
+Mifu,Oak,No,4,4,Win,Lost 9,Lost 6,Win,Win,Win,49,36
+Mifu,Owl,No,4,4,Win,Lost 9,Win,Win,Lost 7,Win,40,40
+Mifu,Hare,No,5,5,Win,Win,Win,Win,Win,Lost 7,52,39
+Mifu,Ram,No,5,5,Win,Lost 8,Win,Win,Win,Win,12,10
+Mifu,Mirror,No,5,5,Win,Win,Lost 6,Win,Win,Win,31,28
+Mifu,Sun,No,3,3,Win,Lost 8,Lost 6,Lost 8,Win,Win,43,30
+Mifu,Lantern,No,4,5,Win,Lost 8,Win,Win,Win,Win,36,37
+Mifu,Spring,Yes,5,5,Win,Lost 8,Win,Win,Win,Win,10,12
+Mifu,Anchor,No,4,4,Win,Lost 8,Lost 6,Win,Win,Win,12,14
+Mifu,Wolf,No,4,4,Win,Lost 8,Lost 6,Win,Win,Win,22,31
+Mifu,Moth,No,4,4,Win,Lost 8,Lost 6,Win,Win,Win,12,19
+Sy Laas,Comet,No,2,2,Lost 8,Win,Win,Lost 9,Lost 8,Lost 7,38,37
+Sy Laas,Oak,No,4,4,Win,Win,Win,Win,Lost 4,Lost 7,44,34
+Sy Laas,Owl,Yes,5,5,Win,Win,Win,Win,Lost 8,Win,41,41
+Sy Laas,Hare,No,5,5,Lost 8,Win,Win,Win,Win,Win,52,41
+Sy Laas,Ram,No,4,4,Win,Win,Win,Win,Lost 4,Lost 7,11,3
+Sy Laas,Mirror,No,5,5,Win,Win,Win,Win,Win,Lost 7,24,26
+Sy Laas,Sun,No,5,5,Win,Win,Win,Win,Win,Lost 7,38,34
+Sy Laas,Lantern,No,5,5,Win,Lost 8,Win,Win,Win,Win,30,35
+Sy Laas,Spring,No,4,4,Win,Win,Win,Lost 8,Win,Lost 7,16,18
+Sy Laas,Anchor,No,4,4,Win,Lost 8,Win,Win,Win,Lost 7,18,11
+Sy Laas,Wolf,No,5,5,Win,Win,Win,Win,Win,Lost 7,37,32
+Sy Laas,Moth,No,4,3,Win,Lost 7,Win,Win,Lost 4,Lost 7,6,13
+Muun Sheyn,Comet,No,4,4,Win,Lost 9,Win,Win,Win,Lost 7,40,40
+Muun Sheyn,Oak,No,4,4,Win,Lost 8,Lost 6,Win,Win,Win,49,38
+Muun Sheyn,Owl,No,4,4,Win,Lost 9,Lost 6,Win,Win,Win,39,39
+Muun Sheyn,Hare,No,4,4,Win,Lost 8,Win,Win,Win,Lost 7,51,39
+Muun Sheyn,Ram,No,4,4,Win,Lost 9,Lost 6,Win,Win,Win,15,10
+Muun Sheyn,Mirror,Yes,3,3,Win,Lost 9,Lost 6,Lost 8,Win,Win,30,33
+Muun Sheyn,Sun,No,5,5,Win,Win,Lost 6,Win,Win,Win,37,31
+Muun Sheyn,Lantern,No,4,5,Win,Win,Lost 6,Win,Win,Win,26,33
+Muun Sheyn,Spring,No,5,5,Win,Win,Lost 6,Win,Win,Win,11,13
+Muun Sheyn,Anchor,No,5,5,Win,Win,Lost 6,Win,Win,Win,14,15
+Muun Sheyn,Wolf,No,5,5,Win,Win,Lost 6,Win,Win,Win,24,26
+Muun Sheyn,Moth,No,4,5,Win,Lost 9,Win,Win,Win,Win,14,16
+Crokeh Taas,Comet,No,6,6,Win,Win,Win,Win,Win,Win,42,42
+Crokeh Taas,Oak,No,6,6,Win,Win,Win,Win,Win,Win,54,42
+Crokeh Taas,Owl,No,5,5,Win,Win,Win,Win,Win,Lost 7,40,40
+Crokeh Taas,Hare,No,6,6,Win,Win,Win,Win,Win,Win,54,42
+Crokeh Taas,Ram,No,5,5,Win,Win,Win,Win,Win,Lost 9,16,8
+Crokeh Taas,Mirror,No,6,6,Win,Win,Win,Win,Win,Win,29,29
+Crokeh Taas,Sun,Yes,5,5,Win,Win,Win,Win,Win,Lost 9,38,37
+Crokeh Taas,Lantern,No,4,4,Win,Win,Win,Lost 8,Win,Lost 7,30,27
+Crokeh Taas,Spring,No,5,5,Win,Win,Win,Lost 8,Win,Win,10,14
+Crokeh Taas,Anchor,No,5,5,Win,Win,Win,Win,Win,Lost 9,15,14
+Crokeh Taas,Wolf,No,4,4,Win,Win,Win,Lost 8,Win,Lost 9,26,29
+Crokeh Taas,Moth,No,5,4,Win,Win,Win,Lost 8,Win,Lost 9,14,18
+Pah Ulusz,Comet,No,4,4,Win,Win,Lost 6,Win,Lost 4,Win,34,33
+Pah Ulusz,Oak,No,4,4,Win,Win,Lost 8,Win,Win,Lost 7,51,37
+Pah Ulusz,Owl,No,6,6,Win,Win,Win,Win,Win,Win,42,42
+Pah Ulusz,Hare,No,5,5,Win,Win,Lost 6,Win,Win,Win,50,39
+Pah Ulusz,Ram,No,4,4,Win,Win,Lost 8,Win,Win,Lost 7,7,4
+Pah Ulusz,Mirror,No,4,4,Win,Win,Lost 8,Win,Win,Lost 7,28,32
+Pah Ulusz,Sun,No,5,5,Win,Win,Lost 8,Win,Win,Win,46,34
+Pah Ulusz,Lantern,No,4,5,Win,Win,Win,Win,Lost 8,Win,31,33
+Pah Ulusz,Spring,No,5,5,Win,Win,Lost 8,Win,Win,Win,9,17
+Pah Ulusz,Anchor,No,5,5,Win,Win,Win,Win,Win,Lost 7,14,19
+Pah Ulusz,Wolf,Yes,4,4,Win,Win,Lost 8,Win,Win,Lost 7,23,29
+Pah Ulusz,Moth,No,4,4,Win,Win,Lost 8,Win,Win,Lost 7,11,18
+Kirtap Reburg,Comet,No,6,6,Win,Win,Win,Win,Win,Win,42,42
+Kirtap Reburg,Oak,No,5,5,Win,Win,Win,Win,Win,Lost 7,52,39
+Kirtap Reburg,Owl,No,5,5,Win,Win,Win,Win,Lost 9,Win,42,42
+Kirtap Reburg,Hare,No,4,4,Win,Win,Lost 6,Win,Lost 9,Win,50,39
+Kirtap Reburg,Ram,No,3,3,Win,Lost 8,Win,Win,Lost 7,Lost 7,16,5
+Kirtap Reburg,Mirror,No,5,5,Win,Win,Win,Win,Lost 7,Win,32,29
+Kirtap Reburg,Sun,No,5,5,Win,Lost 8,Win,Win,Win,Win,47,36
+Kirtap Reburg,Lantern,No,4,5,Win,Lost 8,Win,Win,Win,Win,30,34
+Kirtap Reburg,Spring,No,6,6,Win,Win,Win,Win,Win,Win,11,12
+Kirtap Reburg,Anchor,No,5,5,Win,Win,Win,Win,Win,Lost 7,10,14
+Kirtap Reburg,Wolf,No,4,4,Win,Win,Win,Win,Lost 7,Lost 7,30,26
+Kirtap Reburg,Moth,Yes,3,4,Win,Lost 8,Win,Win,Lost 7,Win,8,13
+Der Scheer,Comet,No,4,4,Win,Lost 6,Win,Lost 7,Win,Win,37,36
+Der Scheer,Oak,No,3,3,Win,Lost 9,Win,Win,Lost 7,Lost 7,43,36
+Der Scheer,Owl,No,5,5,Win,Lost 9,Win,Win,Win,Win,42,42
+Der Scheer,Hare,No,5,5,Win,Lost 8,Win,Win,Win,Win,52,41
+Der Scheer,Ram,No,3,3,Win,Lost 9,Win,Lost 7,Win,Lost 7,8,7
+Der Scheer,Mirror,No,4,4,Win,Lost 9,Win,Win,Win,Lost 7,29,26
+Der Scheer,Sun,No,3,3,Win,Lost 9,Win,Lost 8,Win,Lost 7,39,33
+Der Scheer,Lantern,Yes,4,6,Win,Win,Win,Win,Win,Win,30,36
+Der Scheer,Spring,No,4,4,Win,Lost 9,Win,Win,Win,Lost 7,18,17
+Der Scheer,Anchor,No,4,4,Win,Win,Win,Lost 7,Win,Lost 7,19,13
+Der Scheer,Wolf,No,4,4,Win,Lost 9,Win,Win,Win,Lost 7,37,30
+Der Scheer,Moth,No,4,4,Win,Lost 9,Win,Win,Win,Lost 7,6,19

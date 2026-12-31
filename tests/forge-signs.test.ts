@@ -40,6 +40,9 @@ test('Hare previews two extra movement steps at both AP prices and waits for a s
 test('Lantern expands the same targets used by validation, once, and failed launches preserve it',()=>{
  const b=scene('lantern',0,7),order=cast('jet',7);
  assert.ok(targets(b,order).some(t=>same(t,p(7))));
+ const short=turn(b,cast('jet',3));
+ assert.ok(!short.units[0].signUsed);
+ assert.ok(!issue(short,order));
  const hit=turn(b,order);
  assert.equal(hit.units[1].hp,9);
  assert.ok(issue(hit,order));
@@ -49,16 +52,16 @@ test('Lantern expands the same targets used by validation, once, and failed laun
  assert.ok(!failed.units[0].signUsed);
 });
 
-test('Ram waits through a fully guarded Strike, then adds a point of damage and a shove only once',()=>{
+test('Ram waits through a fully guarded Strike, then adds two points of damage and a shove only once',()=>{
  const b=scene('ram',0,1),strike:Order={unit:'me',action:'strike',aim:p(1)};
  const block=turn(b,strike,{unit:'rival',guard:true});
  assert.ok(!block.units[0].signUsed);
  const pushed=turn(block,strike);
- assert.equal(pushed.units[1].hp,9);
+ assert.equal(pushed.units[1].hp,8);
  assert.equal(pushed.units[1].q,2);
  const again=turn(pushed,{...strike,aim:p(2),move:p(1)});
  assert.equal(again.units[1].q,2);
- assert.equal(again.units[1].hp,7);
+ assert.equal(again.units[1].hp,6);
 });
 
 test('Mirror grants Ward and a second charge on one interception, independently of a stored echo',()=>{
@@ -120,6 +123,15 @@ test('Anchor ignores a net unguarded force once, even if a pull, and waits throu
 
 test('Wolf needs a previously wounded rival, heals only once per volley and follows dusk rules',()=>{
  const b=scene('wolf'),shot=cast('jet',2);
+ const full=scene('wolf');
+ full.units[1].hp--;
+ assert.ok(!turn(full,shot).units[0].signUsed);
+ const clash=turn(full,shot,cast('ember',-2,'rival'));
+ assert.ok(!clash.units[0].signUsed);
+ const adjacent=scene('wolf',0,1);adjacent.units[1].hp--;
+ const simultaneous=turn(adjacent,cast('jet',1),{unit:'rival',action:'strike',aim:p(0)});
+ assert.equal(simultaneous.units[0].hp,12);
+ assert.ok(simultaneous.units[0].signUsed);
  b.units[0].hp=6;
  assert.ok(!turn(b,shot).units[0].signUsed);
  b.units[1].hp=11;
@@ -136,6 +148,9 @@ test('Moth keeps a blended echo once, then spends it without generating a replac
  b.units[0].echo='fire';
  const blended=turn(b,shot);
  assert.equal(blended.units[0].echo,'fire');
+ assert.equal(blended.units[0].charge,2); // 1 for the hit and 1 from Moth
+ blended.units[0].charge=0;
+ assert.equal(turn(blended,shot).units[0].charge,1);
  assert.deepEqual(blended.tiles.find(t=>same(t,p(2)))?.field,['fire','water']);
  assert.equal(turn(blended,shot).units[0].echo,undefined);
 });

@@ -25,7 +25,7 @@ const actionRows:Row[]=[
  ['Strike · 1',terms.Strike],
  ['Guard · 1',terms.Guard],
  ['Bend · +1',terms.Bend],
- ['Scout · 1','From floor 3, click a rival to reveal their exact move and aim for everyone. Scouting is final.'],
+ ['Scout · 1','From floor 3, reveal a rival’s move and aim for everyone. Owl scouts once per fight for free. Scouting is final.'],
 ];
 const keys:Row[]=[
  ['Move / Guard','M / G'],['Strike / Bend','S / B'],['Element','Number keys 1–6'],['Next spell','Q'],
@@ -141,10 +141,12 @@ function Climb(){
   ['Invite','Choose With friends, then Create invite. Send your link to up to 7 friends.'],
   ['Join a fight','Choose the same path. Friends see your planned moves and shots. The turn starts once everyone is ready.'],
   ['Split up','Each extra path reveals a rival’s plan next floor. If one room falls, the climb ends for everyone.'],
-  ['Crossings',terms.Crossings+' Choose Free climb in the lobby to stay together.'],
-  ['Help','After a win, watch a friend’s fight. Your room can send one shield to block 2 damage this turn.'],
+  ['Crossings',terms.Crossings+' Suggested groups adapt to scouted rivals and friends’ choices.'],
+  ['Free climb','Choose any path. With 3+ players, wounds carry after floor 3. Rest a fighter, camp or reunite for full HP.'],
+  ['Extra hits','Only two direct hits count per target. In Free climb on floors 3–8, each extra attacker costs the room 2 HP on departure. Max 4 per floor. You keep at least 1 HP.'],
+  ['Help','A cleared room can send one shield to block 2 damage. Take all three paths and it also heals 2 HP.'],
   ['Trade','Before you both ready up, share a path or have cleared the last room together. Open Weapons to offer a gift or swap.'],
-  ['Regroup','Everyone advances after choosing prizes. Reunite for a free Bend on the first turn.'],
+  ['Regroup','Meet after taking different paths for a free opening Bend. From floor 3, start with a teammate’s weapon or first element as an echo.'],
   ['Missing friend','Open Party → Check connection. After a minute without a reply, cover their turn or save their prize. They can rejoin.'],
  ];
  const solo:Row[]=[
@@ -152,7 +154,7 @@ function Climb(){
   ['First fight','Start with one spell. Rival plans are visible for the first two floors.'],
   ['Floor 2','A second element and Bend become available. Recruit a companion after the fight. Swap leaders on the map.'],
   ['Floor 3 onward','Use your full spellbook. At 3 charge you can cast your signature. Scout in battle to see hidden plans.'],
-  ['Rewards','Learn a spell for the active champion or take a perk for both fighters. Each new battle starts at full health.'],
+  ['Rewards','A learned spell stays with its champion. Perks follow your active champion when you swap.'],
   ['Camp','Take a reward without a fight. On the next map, you can change your sign.'],
   ['Summit','Sentries fire at the sides on odd turns and the centre on even turns. Wet a vent or push a sentry off its post to silence it.'],
  ];

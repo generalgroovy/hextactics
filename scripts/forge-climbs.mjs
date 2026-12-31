@@ -25,7 +25,7 @@ const build=hero=>({hero,name:'',...(sign==='legacy'?{kit:heroes[hero].kit}:{sig
 function run(seed,size,style,id){
  const start=Date.now();
  let r=begin(seed,build(id),size>1);
- let signUses=0,reads=0,retargets=0;
+ let signUses=0,companionUses=0,reads=0,retargets=0;
  const act=(seat,m)=>r=step(r,seat,{...m,floor:r.floor});
  if(size>1){
   for(const hero of party.slice(0,size-1))r=enroll(r,build(hero));
@@ -51,6 +51,7 @@ function run(seed,size,style,id){
      if(!rival)break;
      act(reader.seat,{op:'read',unit:reader.id,target:rival.id,round:f.game.round});
      f=frontOf(r,0);reads++;
+     if(reader.id==='p0')signUses++;else if(reader.id==='a0')companionUses++;
     }
     for(const report of f.reports.filter(o=>o.move)){
      const value=os=>resolve(f.game,[...os,...f.reports]).battle.units.reduce((n,u)=>n+(u.hp+(u.hp?2:0))*(u.seat<0?-1:1),0);
@@ -69,7 +70,8 @@ function run(seed,size,style,id){
    }
    f=frontOf(r,0);assert.equal(f.game.round,n+1);
    const {orders,events,before}=f.replay;
-   signUses+=events.filter(e=>e.kind==='sign'&&e.actor===before.units[0].id).length;
+   signUses+=events.filter(e=>e.kind==='sign'&&e.actor==='p0').length;
+   companionUses+=events.filter(e=>e.kind==='sign'&&e.actor==='a0').length;
    totals.echoes+=events.filter(e=>e.kind==='echo').length;
    totals.infused+=orders.filter(o=>o.echo).length;
    totals.pickups+=events.filter(e=>e.kind==='pickup').length;
@@ -110,7 +112,7 @@ function run(seed,size,style,id){
   }
  }
  assert.ok(['won','lost'].includes(r.phase));
- console.log(JSON.stringify({seed,size,policy,style,sign,signUses,reads,retargets,chosenSign:build(id).sign,id,teammate:size>1?teammate:undefined,log,picks,clear:r.phase==='won',floor:r.floor,turns:r.rounds,...totals,ms:Date.now()-start}));
+ console.log(JSON.stringify({seed,size,policy,style,sign,signUses,companionUses,reads,retargets,chosenSign:build(id).sign,id,teammate:size>1?teammate:undefined,log,picks,clear:r.phase==='won',floor:r.floor,turns:r.rounds,...totals,ms:Date.now()-start}));
 }
 for(const seed of seeds.split(','))for(const size of sizes.split(',').map(Number))for(const style of styles.split(','))
  for(const hero of who==='*'?roster:who.split(','))run(seed,size,style,hero);
