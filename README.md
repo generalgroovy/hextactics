@@ -12,6 +12,8 @@
 
 **Choose a path → defeat the rivals → take one reward → repeat.** The whole party wins by clearing floor 9. Losing a fight in any room ends the climb.
 
+On character select, **Water + Fire → Steam** shows what happens when the two elements meet. Select **Steam** to read the effect. For a champion with three affinities, the top line shows the full mix. The three pairs sit below it. A teammate or an existing field can supply another element before you learn that spell.
+
 1. Open [the FIRE map](https://hex.iffyotp.chatgpt.site/tower?seed=FIRE). Pick **Oh Tipi** with **Comet**, then **Play solo**. On the map, use **Scout** for a clue or go straight to **Enter · Centre**.
 2. **Stay put.** Choose **Water Jet** and point at **Cinder**. The forecast shows **Steam** where the spells meet. Click Cinder to set the aim, then **End turn**. A preview alone leaves your order unchanged.
 3. You caught a **Fire echo**, a copy of the other spell’s element. Aim Water Jet at Cinder again. **Blend** adds the Fire for free. Compare both outcomes before committing.
@@ -181,6 +183,8 @@ A **field** is magic left on a hex. A **status** stays with a fighter who moves 
 | **Bend** through one element or a guarding ally | After the corner. A guarding ally takes priority over the ground. |
 | Land on an existing field or overlap a teammate’s splash | At impact, including native Water on water and ice or Light on a crystal. |
 | Trigger an **imprint**, a perk that supplies an element | At the destination of a spell that makes it through. An earlier interception prevents it. |
+
+**Read the overlap.** Aim at a pool or across a teammate’s target to see the mixed patch. Point at a different overlap to inspect it. Shots that collide in flight stop there. At impact, each hex shows the resulting mixture once, even when several allies hit it.
 
 **Ingredients fade separately.** An impact lasts three turns at the centre, two in the first ring and one in the second, counting the turn it lands. A glancing Earth hit on a Water centre can make Mud for one turn, then leave Flood. Reapplying an element keeps the longer duration.
 
@@ -409,4 +413,4 @@ Simulation measures the decisions of a particular automated player. Verify compr
 
 </details>
 
-[Battlefield and frame timing checks](docs/expedition-v97.md) · [Tower balance report](docs/expedition-v94.md) · [Results by party](docs/expedition-v94.csv) · [Previous sign comparison](docs/expedition-v93.md) · [Results by starter and sign](docs/expedition-signs.csv) · [Earlier Expedition measurements](docs/expedition-v92.md) · [Rebuild notes](docs/rebuild-v87.md) · [Operations](docs/handbook/DEVELOPMENT.md) · [Back to play](#first-climb)
+[Affinity, playback and eight-client checks](docs/expedition-v98.md) · [Battlefield and frame timing checks](docs/expedition-v97.md) · [Tower balance report](docs/expedition-v94.md) · [Results by party](docs/expedition-v94.csv) · [Previous sign comparison](docs/expedition-v93.md) · [Results by starter and sign](docs/expedition-signs.csv) · [Earlier Expedition measurements](docs/expedition-v92.md) · [Rebuild notes](docs/rebuild-v87.md) · [Operations](docs/handbook/DEVELOPMENT.md) · [Back to play](#first-climb)

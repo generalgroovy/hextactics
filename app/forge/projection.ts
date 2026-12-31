@@ -32,6 +32,18 @@ export function geometry(b:Battle){
  return {cells,points,place,bounds,hit};
 }
 export type Geometry=ReturnType<typeof geometry>;
+// A remote draft includes a fresh JSON copy of the same battle. Redrawing
+// a route should not discard a half-finished terrain fade or restart loaders.
+export function sameScene(a:Battle,b:Battle){
+ if(a.seed!==b.seed||a.title!==b.title||a.floor!==b.floor||a.theme!==b.theme||a.round!==b.round||
+    a.tiles.length!==b.tiles.length||a.units.length!==b.units.length)return false;
+ return a.units.every((u,i)=>u.hero===b.units[i].hero&&u.creature===b.units[i].creature)&&
+  a.tiles.every((t,i)=>{
+   const v=b.tiles[i];
+   return t===v||same(t,v)&&t.ground===v.ground&&t.height===v.height&&t.rune===v.rune&&
+    t.ttl===v.ttl&&t.field?.join()===v.field?.join();
+  });
+}
 export function frame(v:Viewport,bounds:ReturnType<typeof rectOf>,limit=1.6):Camera{
  const margin=Math.min(149,v.w*.15);
  return {x:bounds.x,y:bounds.y,scale:Math.min((v.w-2*margin)/bounds.w,v.h/bounds.h,limit)};
@@ -72,12 +84,15 @@ export const windup=330,flight=1040;
 export type Time={phase:Beat['phase'];offset:number;duration:number;flight:number};
 export function timeline(events:Beat[],ms:number):Time|undefined {
  const maxStep=Math.max(0,...events.filter(e=>e.phase==='move').map(e=>e.path?.length??1));
- const cast=events.some(e=>e.kind==='cast');
+ // Intercepted shots are over at their actual contact time. Do not
+ // freeze all the casters until an imaginary bolt reaches the far edge.
+ const shots=events.filter(e=>e.kind==='cast');
+ const last=shots.length?Math.max(.16,...shots.map(e=>e.time??1)):0;
  const durations:[Beat['phase'],number][]=[
-  ['move',maxStep?Math.min(980,360+maxStep*118):0],['cast',cast?windup+flight:420],
+  ['move',maxStep?Math.min(980,360+maxStep*118):0],['cast',last?windup+last*flight:420],
   ['impact',events.some(e=>e.kind==='defeat')?960:775],['field',events.some(e=>e.phase==='field'&&e.kind!=='field')?465:210]];
  for(const [phase,duration] of durations){
-  if(ms<duration)return {phase,offset:ms,duration,flight:phase==='cast'?clamp((ms-windup)/flight):phase==='move'?0:1};
+  if(ms<duration)return {phase,offset:ms,duration,flight:phase==='cast'?clamp((ms-windup)/flight):phase==='move'?0:phase==='impact'?last:1};
   ms-=duration;
  }
 }
@@ -90,15 +105,53 @@ export function focus(g:Geometry,v:Viewport,events:Beat[]){
  if(target.scale<=fit.scale)return fit;
  return target;
 }
-// Both legs use the same normalized clock as the resolver. A bolt stopped
-// before its corner cannot travel through the corner during playback.
-export function flightPoint(g:Geometry,e:Beat,t:number):Point{
- const at=Math.max(.001,e.time??1),p=clamp(t,0,at),from=g.place(e.from??e.to);
- const dest=g.place(e.to),via=e.via&&g.place(e.via);
- const dst=via&&at>.5?p<.5?lerp(from,via,p*2):lerp(via,dest,(p-.5)/(at-.5)):lerp(from,dest,p/at);
- // Fly clear of elevated tiles, even when the shooter starts down a ledge.
+// Both the wind-up and bolt use the same hand position. The original
+// path and resolver times still determine the turn and the meeting point.
+export function flightPath(g:Geometry,e:Beat,contact?:Point){
+ const at=Math.max(.001,e.time??1),from=g.place(e.from??e.to);
+ const dest=contact??g.place(e.to),via=e.via&&at>.5?g.place(e.via):undefined;
+ const aim=via??dest,dx=aim.x-from.x,dy=aim.y-from.y;
+ const span=Math.hypot(dx,dy),reach=Math.min(21,span*.24);
+ const hand={x:from.x+(span?dx/span*reach:0),y:from.y-10+(span?dy/span*reach*.51:0)};
  const rise=Math.min(36,dist(e.from??e.to,e.to)*7);
- return {x:dst.x,y:dst.y-7-Math.sin(Math.PI*p/at)*rise};
+ const start={x:hand.x,y:hand.y+7};
+ // Round the bend over a short window, retaining the exact relay point.
+ // The tangent is shared on both sides, including unequal leg lengths.
+ const width=via?Math.min(.075,(at-.5)*.4):0;
+ const incoming=via?{x:(via.x-start.x)*2,y:(via.y-start.y)*2}:undefined;
+ const outgoing=via?{x:(dest.x-via.x)/(at-.5),y:(dest.y-via.y)/(at-.5)}:undefined;
+ return (t:number)=>{
+  const p=clamp(t,0,at);
+  if(!p)return hand;
+  if(p>=at)return {x:dest.x,y:dest.y-7};
+  const dst=via?p<.5?lerp(start,via,p*2):lerp(via,dest,(p-.5)/(at-.5)):lerp(start,dest,p/at);
+  const d=Math.abs(p-.5);
+  if(incoming&&outgoing&&d<width){
+   const f=.5*d*(1-d/width)**2;
+   dst.x+=f*(incoming.x-outgoing.x);
+   dst.y+=f*(incoming.y-outgoing.y);
+  }
+  dst.y-=7+Math.sin(Math.PI*p/at)*rise;
+  return dst;
+ };
+}
+export function flightPoint(g:Geometry,e:Beat,t:number):Point{return flightPath(g,e)(t)}
+
+/** A collision between hex centres has two valid positions. The flashes meet
+ * in the air where the bolts cross, then settle on the affected tile. */
+export function meeting(g:Geometry,clash:Beat,events:Beat[]){
+ const a=events.find(e=>e.kind==='cast'&&e.actor===clash.actor);
+ const b=events.find(e=>e.kind==='cast'&&e.actor===clash.target);
+ if(!a||!b)return g.place(clash.to);
+ return world(lerpHex(a.to,b.to),g.cells.get(key(clash.to))?.height);
+}
+function lerpHex(a:Hex,b:Hex){return {q:(a.q+b.q)/2,r:(a.r+b.r)/2}}
+
+/** Breathing space for an actor's anticipation and recoil. A displacement
+ * of the pose never moves the feet marker, life bar or targeting point. */
+export function impulse(t:number,attack:number,settle:number){
+ if(t<=0||t>=settle)return 0;
+ return t<attack?ease(t/attack):1-ease((t-attack)/(settle-attack));
 }
 export function keyboardStep(points:Tile[],origin:Hex,dx:number,dy:number){
  const a=world(origin);

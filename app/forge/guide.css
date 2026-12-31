@@ -8,6 +8,33 @@
 .x-game span.x-key:is(:hover,:focus-visible) {text-decoration-color:currentColor}
 .x-game .x-identity .x-affinities {gap:.86em; font-size:1em; margin-bottom:.28em}
 .x-game .x-affinities>span {display:flex; align-items:center; gap:.3em; color:var(--accent); font-weight:640}
+.x-game .x-recipes {margin:0 auto;max-width:100%;min-width:0}
+.x-game .x-recipes .x-affinities,.x-game .x-pairs {display:flex;align-items:center;justify-content:center;gap:.45em;line-height:1.55;min-height:1.6em}
+.x-game .x-affinities>span+span::before {content:'+';font-weight:500;color:#b1cad6;margin-right:.08em}
+.x-game .x-affinities i {color:#b1cad6;font-style:normal}
+.x-game button.x-mix {display:inline-flex;align-items:center;gap:.24em;color:var(--gold);font-size:inherit;line-height:1.32;padding:0 .2em;background:transparent;border:0;border-bottom:1px dotted #ffd98394;border-radius:0;text-shadow:inherit;min-height:0}
+.x-game button.x-mix:is(:hover,:focus-visible) {color:white;background:#193145;border-color:white}
+.x-game button.x-mix span {display:flex}
+.x-game .x-pairs {font-size:clamp(13px,1.04vw,17px);color:#e2eef2;gap:.6em}
+.x-game .x-pairs .x-mix {color:#ecf4ee}
+.x-game .x-recipes .x-modal {width:min(700px,91vw)}
+.x-game .x-recipes .x-mixbook {text-align:left;text-shadow:none;width:100%}
+.x-game .x-recipes .x-mixrow {border-top:1px solid var(--edge);padding-top:.68em}
+.x-game .x-mixbook .x-mixrow .x-affinities {justify-content:start}
+.x-game .x-mixbook p {font-size:1em;margin-top:.24em}
+.x-game .x-mixbook b {color:var(--gold)}
+.x-game .x-mixbook .x-affinities {flex-wrap:wrap}
+@media (max-width:1080px) {
+ .x-game .x-pairs {gap:.22em}
+ .x-game .x-pairs button {padding:0}
+}
+@media (max-width:980px) {
+ .x-game .x-recipes {width:100%}
+ .x-game .x-recipes .x-affinities {font-size:14px;gap:.18em}
+ .x-game .x-recipes>.x-affinities>span {gap:.12em}
+ .x-game .x-recipes .x-pairs {height:2.6em;line-height:1.2}
+ .x-game .x-pairs button {flex-direction:column;gap:0;flex:0 1 auto;padding-inline:.15em}
+}
 .x-game .x-roster .x-filter {gap:4px}
 .x-game .x-filter button {padding:.37em .72em; font-size:.96em}
 .x-game .x-roster .x-all {grid-template-columns:repeat(var(--portraits),minmax(0,1fr))}

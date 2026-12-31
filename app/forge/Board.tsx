@@ -1,8 +1,8 @@
 'use client';
-import {useEffect,useRef} from 'react';
+import {useLayoutEffect,useRef} from 'react';
 import {beginPresentation} from './stage-art';
 import {key,same,type Battle,type Hex,type Order,type Outcome} from '../../lib/forge/model.ts';
-import {cameraAt,clamp,focus,frame,geometry,keyboardStep,panClamp,timeline,viewToWorld,zoomAt,type Camera,type Point,type Viewport} from './projection.ts';
+import {cameraAt,clamp,focus,frame,geometry,sameScene,keyboardStep,panClamp,timeline,viewToWorld,zoomAt,type Camera,type Point,type Viewport} from './projection.ts';
 import {paint,scene} from './painting.ts';
 import {battleSound} from './board-sound.ts';
 
@@ -19,8 +19,8 @@ export type BoardProps={
 export default function Board(props:BoardProps){
  const node=useRef<HTMLCanvasElement>(null),latest=useRef(props);
  const redraw=useRef(()=>{});
- useEffect(()=>{latest.current=props;redraw.current()});
- useEffect(()=>{
+ useLayoutEffect(()=>{latest.current=props;redraw.current()});
+ useLayoutEffect(()=>{
   if(!node.current)return;
   const canvas=node.current,c=canvas.getContext('2d',{alpha:false,willReadFrequently:true});
   if(!c)return;
@@ -136,8 +136,9 @@ export default function Board(props:BoardProps){
    if(ticking)ambient+=dt;
    if(p.battle!==battle){
     const fresh=p.battle.seed!==battle.seed||p.battle.floor!==battle.floor||p.battle.title!==battle.title;
+    const update=!sameScene(battle,p.battle);
     battle=p.battle;
-    if(fresh||view.points.length!==battle.tiles.length||view.points.some(({tile},i)=>battle.tiles[i]!==tile)){
+    if(update){
      view=geometry(battle);art=scene(battle,view,()=>dirty=true,after??art);
     }
     if(fresh){go(frame(v,view.bounds),0);playing='';phase='';after=undefined;ended=false;returnTo=cam}
@@ -190,7 +191,10 @@ export default function Board(props:BoardProps){
   canvas.addEventListener('pointerleave',leave);
   canvas.addEventListener('wheel',wheel,{passive:false});
   canvas.addEventListener('keydown',keys);
-  raf=requestAnimationFrame(render);
+  // Paint into the actual playfield before the browser presents this
+  // screen. Waiting for an effect and then another frame showed a blank
+  // board between the map and its first interactive frame.
+  render(performance.now());
   return ()=>{
    cancelAnimationFrame(raf);observer.disconnect();sound.close();
    window.removeEventListener('pointerdown',wake,true);window.removeEventListener('keydown',wake,true);

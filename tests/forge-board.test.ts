@@ -4,7 +4,7 @@ import {battle,doors} from '../lib/forge/world.ts';
 import {heroes} from '../lib/forge/content.ts';
 import {resolve} from '../lib/forge/engine.ts';
 import {key,type Beat,type Hex,type Tile} from '../lib/forge/model.ts';
-import {cameraAt,flightPoint,focus,frame,geometry,keyboardStep,panClamp,stride,timeline,viewToWorld,world,zoomAt} from '../app/forge/projection.ts';
+import {cameraAt,flightPath,flightPoint,impulse,meeting,windup,flight,focus,frame,geometry,keyboardStep,panClamp,stride,timeline,viewToWorld,world,zoomAt} from '../app/forge/projection.ts';
 
 const party=Object.values(heroes).slice(0,8).map((hero,seat)=>({seat,hero:hero.id,allies:[],kit:hero.kit,perks:[]}));
 const v={w:1366,h:572};
@@ -88,8 +88,14 @@ test('Animation clocks match a frontal Steam collision and retain the whole traj
   assert.ok(Math.abs(p.x-cam.x)*cam.scale<v.w/2-140);
  }
  assert.equal(timeline(events,0)?.phase,'cast');
- assert.equal(timeline(events,1370)?.phase,'impact');
- assert.equal(timeline(events,2150)?.phase,'field');
+ const touch=windup+t*flight;
+ assert.equal(timeline(events,touch-.1)?.phase,'cast');
+ assert.equal(timeline(events,touch)?.phase,'impact');
+ assert.equal(timeline(events,touch)?.flight,t);
+ assert.equal(timeline(events,touch+800)?.phase,'field');
+ const mixed=[...events,{...bolts[0],time:1}];
+ assert.equal(timeline(mixed,touch)?.phase,'cast');
+ assert.equal(timeline(mixed,windup+flight)?.phase,'impact');
  assert.equal(timeline(events,4000),undefined);
 });
 test('A bent bolt intercepted before its corner never travels to that corner',()=>{
@@ -98,6 +104,21 @@ test('A bent bolt intercepted before its corner never travels to that corner',()
  for(const t of [0,.1,.2,.26,.5,.75,1])assert.ok(flightPoint(g,e,t).x<=0);
  const full={...e,to:cell(0,1),time:1};
  assert.equal(flightPoint(g,full,.5).x,world(full.via!).x);
+});
+test('The release hand, smooth relay corner and fractional interception stay on one path',()=>{
+ const g=geometry(battle('FIRE',doors('FIRE',4)[1],party));
+ const shot:Beat={phase:'cast',kind:'cast',actor:'a',from:cell(-3,0),via:cell(0,0),to:cell(0,2)};
+ const path=flightPath(g,shot),start=g.place(shot.from!),h=path(0);
+ assert.ok(h.x>start.x&&h.y<start.y);
+ const a=path(.49999),b=path(.5),c=path(.50001);
+ assert.ok(Math.hypot(a.x+c.x-2*b.x,a.y+c.y-2*b.y)<.00001);
+ const first={...shot,to:cell(.17,.19),time:.61};
+ const other={...shot,actor:'b',from:cell(2,0),to:cell(.12,.22),time:.61,via:undefined};
+ const clash:Beat={phase:'impact',kind:'clash',actor:'a',target:'b',to:cell(0,0),time:.61};
+ const contact=meeting(g,clash,[first,other,clash]);
+ assert.deepEqual(flightPath(g,first,contact)(.61),flightPath(g,other,contact)(.61));
+ assert.deepEqual(flightPath(g,first,contact)(1),{x:contact.x,y:contact.y-7});
+ assert.deepEqual([-1,0,60,265,280].map(t=>impulse(t,60,265)),[0,0,1,0,0]);
 });
 test('Long paths animate before the spell launch, even with no casts',()=>{
  const e:Beat={phase:'move',kind:'move',from:cell(-2,0),to:cell(0,0),path:[cell(-1,0),cell(0,0)]};

@@ -11,6 +11,7 @@ import {begin,enroll,step} from '../lib/forge/run.ts';
 import {corners} from '../lib/forge/geometry.ts';
 import {same} from '../lib/forge/model.ts';
 import {Party} from '../app/forge/Party';
+import {reaction} from '../lib/forge/reactions.ts';
 import {heroes} from '../lib/forge/content.ts';
 import {weaponIds} from '../lib/forge/weapons.ts';
 import {geometry,frame} from '../app/forge/projection.ts';
@@ -123,6 +124,10 @@ async function run(){
  for(const card of first)if(card.scrollWidth>card.clientWidth+1||card.scrollHeight>card.clientHeight+1)throw Error('Clipped starter '+card.getAttribute('aria-label'));
  first[0].dispatchEvent(new KeyboardEvent('keydown',{key:'ArrowDown',bubbles:true}));
  await wait(()=>q('.x-identity h2').textContent==='Treevor the Mason');
+ await press(()=>q('.x-recipes button'));
+ await wait(()=>q('.x-mixbook'));
+ if(q('.x-mixbook').children.length!==5||!q('.x-mixbook').textContent.includes('Sandstorm'))throw Error('Missing triple mix');
+ await shot('mixes');await press(()=>q('.x-modal button'));
  await press(()=>q('.x-filter button:last-child'));await shot('all');
  const all=markers(),buttons=[...document.querySelectorAll('.x-all button')];
  if(all.length!==Object.keys(heroes).length)throw Error('Missing champion');
@@ -132,6 +137,11 @@ async function run(){
   await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
   if(q('.x-spot [data-affinities]')?.dataset.affinities!==h.elements.join(' ')||
     q('.x-model .pf-champion')?.dataset.character!==h.id)throw Error('Incorrect hero hex '+h.id);
+  const els=h.elements,pairs=els.flatMap((e,j)=>els.slice(j+1).map(f=>[e,f]));
+  const recipes=[...document.querySelectorAll('.x-recipes [data-mix]')];
+  if(els.length===3)pairs.push(els);
+  if(pairs.length!==recipes.length||pairs.some(es=>!recipes.some(r=>r.dataset.mix===es.join(' ')&&r.dataset.tip.includes(reaction(es).name))))throw Error('Wrong mixes for '+h.name);
+  if(q('.x-recipes').scrollWidth>q('.x-showcase').clientWidth+1)throw Error('Recipes overflow '+h.name);
   if(Math.abs(top()-galleryTop)>1||Math.abs(feet()-footLine)>1)drift.push([h.id,top()-galleryTop,feet()-footLine]);
  }
  record({checked:all.length,drift});

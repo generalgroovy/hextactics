@@ -14,7 +14,13 @@ export const ordered=(es:readonly Element[])=>elements.filter(e=>es.includes(e))
 const names:Record<string,string>={
  fire:'Fire',water:'Flood',earth:'Stone',air:'Wind',light:'Light',dark:'Dark',
  'fire water':'Steam','fire earth':'Magma','fire air':'Firestorm','fire light':'Flare','fire dark':'Hellfire',
- 'fire water earth':'Steam + Stone',
+ // Short names keep three-way reactions legible on a crowded hex.
+ 'fire water earth':'Geyser','fire water air':'Squall','fire water light':'Sunshower','fire water dark':'Black Steam',
+ 'fire earth air':'Ashstorm','fire earth light':'Sunforge','fire earth dark':'Brimstone',
+ 'fire air light':'Solar Wind','fire air dark':'Wildfire','fire light dark':'Black Sun',
+ 'water earth air':'Monsoon','water earth light':'Oasis','water earth dark':'Permafrost',
+ 'water air light':'Rainbow','water air dark':'Blizzard','water light dark':'Moonfrost',
+ 'earth air light':'Mirage','earth air dark':'Dust Devil','earth light dark':'Obsidian','air light dark':'Aurora',
  'water earth':'Mud','water air':'Current','water light':'Spring','water dark':'Black Ice',
  'earth air':'Sandstorm','earth light':'Crystal','earth dark':'Blight',
  'air light':'Refraction','air dark':'Vortex','light dark':'Eclipse'

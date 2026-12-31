@@ -57,11 +57,14 @@ function unpack(blob:Blob,entry:boolean){
  });
 }
 async function pixels(url:string,asset:Asset){
- if(firstPaint)await firstPaint;
+ // Start the download while the board mounts. Gate the expensive decode,
+ // never the network or tiny entrance stills, on those first frames.
+ const gate=firstPaint;
  if(typeof createImageBitmap==='function')try{
   const file=await fetch(url);
   if(!file.ok)throw Error('Missing sprite '+url);
   const blob=await file.blob();
+  if(gate&&url.startsWith('/pixel/turns/'))await gate;
   if(url===entrance||url.startsWith('/pixel/turns/')){
    asset.packed=await unpack(blob,url===entrance);
    if(asset.packed)return;

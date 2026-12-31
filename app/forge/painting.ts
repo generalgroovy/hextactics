@@ -1,6 +1,7 @@
 import {collect,ready,entrance,strip as atlas} from './stage-art.ts';
 import {border,facets,outer,shore} from './province-art.ts';
 import {emblem,spray,radiance,readySpell} from './spell-pixels.ts';
+import {arrivingFields,primaryMix,tint,waves} from './volley.ts';
 import {health,ribbon} from './field-hud.ts';
 import {actor} from './field-actors.ts';
 import {geometry} from './projection.ts';
@@ -8,7 +9,7 @@ import {drawWeaponIcon} from './weapon-paint.ts';
 import {weapons} from '../../lib/forge/weapons';
 import type {BoardProps} from './Board';
 import {type Battle,type Tile,type Hex,type Fighter,type Element,type Beat,type Order,key,same} from '../../lib/forge/model.ts';
-import {clamp,corners,ease,flight,flightPoint,lerp,lift,stride,windup,type Point,type Camera,type Geometry,type Time,type Viewport} from './projection.ts';
+import {clamp,corners,ease,flight,flightPath,impulse,meeting,lerp,lift,stride,windup,type Point,type Camera,type Geometry,type Time,type Viewport} from './projection.ts';
 import {turnRow,hexFacing,routePose} from '../../lib/turn-animation.ts';
 import {actorClock,routeGait} from '../../lib/actor-clock.ts';
 import {stature} from '../../lib/forge/appearance.ts';
@@ -17,7 +18,7 @@ import {runes} from '../../lib/forge/forms.ts';
 import {ventDamage} from '../../lib/forge/terrain.ts';
 import {heroes,spells} from '../../lib/forge/content.ts';
 import {carve} from './affinity-art.ts';
-import {reaction,fieldRules} from '../../lib/forge/reactions.ts';
+import {reaction,fieldRules,terrain} from '../../lib/forge/reactions.ts';
 
 type Brush=CanvasRenderingContext2D;
 type Dot=Point&{tile:Tile};
@@ -79,7 +80,8 @@ const lands=new Map<string,HTMLCanvasElement>();
 // No draft, order, AI decision or combat state is cached here.
 export function prepareRoom(b:Battle){
  const spellsToWarm=[...new Set(b.units.flatMap(u=>u.spells.map(k=>spells[k]?.element).filter(Boolean)))];
- const next=()=>{const el=spellsToWarm.pop();if(el){readySpell(el);window.setTimeout(next,16)}};
+ const work:Parameters<typeof readySpell>[0][]=['ice','mud','steam',...spellsToWarm];
+ const next=()=>{const el=work.pop();if(el){readySpell(el);window.setTimeout(next,16)}};
  window.setTimeout(next,0);
  return scene(b,geometry(b),()=>{}).loaded;
 }
@@ -507,7 +509,7 @@ function groundMark(c:Brush,p:Dot,occupied:boolean,now:number){
  sprite(c,q,'rune-'+kind+(cool?'cool':''),runeGlyph[kind],{'#':color,'+':'#fffbe7'},scale);
  if(!crowded)star(c,{x:q.x+12,y:q.y-10},color,3+1.6*Math.sin(now/380));
 }
-function fields(c:Brush,s:Scene,b:Battle,now:number){
+function fields(c:Brush,s:Scene,b:Battle,now:number,arrivals?:ReturnType<typeof arrivingFields>){
  const busy=new Set(b.units.filter(u=>u.hp>0).map(key));
  for(const p of s.g.points){
   const n=hash(key(p.tile))%107;
@@ -527,12 +529,25 @@ function fields(c:Brush,s:Scene,b:Battle,now:number){
    if(t<.2)star(c,{x:p.x+36*t-5,y:p.y-46*t+7},'#efffff',5*Math.sin(t*5*Math.PI));
   }
   if(p.tile.ground==='crystal')star(c,{x:p.x+6,y:p.y-14},'#c5fcff',4+3*Math.sin(now/500+n));
+  const fresh=arrivals?.get(key(p.tile));
+  if(fresh){
+   const hue=tint(fresh.mix,colours[fresh.mix[0]]),phase=ease(clamp((fresh.ms-305)/350));
+   c.globalAlpha=.6+.35*phase;plate(c,p,hue+'62',.97);c.globalAlpha=1;
+   if(phase){
+    c.globalAlpha=phase;
+    rim(c,p,hue,2.1,.9);
+    flecks(c,p,fresh.mix,now,n,busy.has(key(p.tile)));
+    c.globalAlpha=1;
+   }
+   if(p.tile.rune)groundMark(c,p,true,now);
+   continue;
+  }
   const es=p.tile.field;if(!es?.length){
    if(p.tile.rune)groundMark(c,p,busy.has(key(p.tile)),now);
    continue;
   }
   const f=fieldRules(es),turns=p.tile.ttl??1;
-  const color=f.harm?'#ff4829':f.steam?'#c3edf6':f.ice?'#aabaff':f.heal?colours.light:f.wet&&!f.mud?'#49bcff':colours[es[0]];
+  const color=tint(es,colours[es[0]]);
   const shade=f.steam?'#53869c':f.ice?'#303a7a':f.harm?'#ff341a':f.wet&&!f.mud?'#0054bd':color;
   plate(c,p,shade+(turns>=3?'a7':turns===2?'82':'5a'),.97);
   rim(c,p,ink+'b1',4,.903);
@@ -660,6 +675,22 @@ function planning(c:Brush,s:Scene,p:BoardProps,now:number){
   }
   c.restore();
  }
+ // Outline only the mixture under inspection, or the one the player's
+ // current cast would create. Other players' target rings stay quiet.
+ let preview:{distance:number;tiles:Hex[];at:Point;mix:Element[]}|undefined;
+ for(const w of waves(planEvents)){
+  if(w.mix.length<2)continue;
+  const h=primaryMix(w,p.selected,p.hover);
+  if(!h)continue;
+  const at=g.place(h),aim=selected?.aim&&g.place(selected.aim);
+  const distance=p.hover&&same(p.hover,h)?-1:aim?Math.hypot(aim.x-at.x,aim.y-at.y):0;
+  if(!preview||distance<preview.distance)preview={distance,tiles:w.tiles,at,mix:w.mix};
+ }
+ if(preview){
+  const {tiles,at,mix}=preview,tone=tint(mix,colours[mix[0]]);
+  edge(c,s,tiles,tone,3,tone+'30');
+  s.marks.push({t:reaction(mix).name,at:{x:at.x,y:at.y-28},fill:tone,priority:3});
+ }
  for(const e of planEvents.filter(e=>e.kind==='clash')){
   const at=g.place(e.to);
   if(e.area)edge(c,s,e.area,'#ecffff',2.2,'#b1e6ff2a');
@@ -675,7 +706,7 @@ function planning(c:Brush,s:Scene,p:BoardProps,now:number){
  }
 }
 
-type Body={unit:Fighter;pos:Point;action:FrameAction;elapsed:number;facing:number;alpha:number;guard:boolean;hp:number;delta:number;blocked:number;charge:number};
+type Body={unit:Fighter;pos:Point;offset?:Point;action:FrameAction;elapsed:number;facing:number;alpha:number;guard:boolean;hp:number;delta:number;blocked:number;charge:number};
 function perform(s:Scene,p:BoardProps,u:Fighter,now:number,time?:Time):Body{
  const g=s.g,orders=[...p.orders,...p.revealed];
  const order=orders.find(o=>o.unit===u.id);
@@ -706,6 +737,12 @@ function perform(s:Scene,p:BoardProps,u:Fighter,now:number,time?:Time):Body{
    body.facing=step.facing;body.action='walk';
    const cycles=Math.min(routeGait(id,path.length-1,time.duration).cycles,Math.max(1,Math.round(time.duration/320)));
    body.elapsed=step.travel/(path.length-1)*cycles;
+   // The ground contact is continuous through a turn. Lift just the
+   // painted body between footfalls and ease it back to planted feet.
+   if(now){
+    const lift=(u.creature?1.6:2.2)*Math.sin(TAU*body.elapsed)**2;
+    body.offset={x:0,y:-lift};
+   }
   }else if(events.some(e=>e.actor===u.id&&e.kind==='bounce')){
    const at=events.find(e=>e.actor===u.id&&e.kind==='bounce')!;
    body.pos=lerp(g.place(u),g.place(at.to),Math.sin(t*Math.PI)*.17);
@@ -719,6 +756,14 @@ function perform(s:Scene,p:BoardProps,u:Fighter,now:number,time?:Time):Body{
  if(time.phase==='cast'){
   if(cast){
    body.action='cast';body.elapsed=time.offset;
+   if(now&&cast.kind==='cast'){
+    const toward=g.place(cast.via??cast.to),origin=body.pos;
+    const dx=toward.x-origin.x,dy=toward.y-origin.y,len=Math.hypot(dx,dy)||1;
+    const brace=impulse(time.offset,windup*.68,windup);
+    const reach=impulse(time.offset-windup*.74,windup*.29,340);
+    const lean=5*reach-2.7*brace;
+    body.offset={x:lean*dx/len,y:lean*dy/len+1.6*brace-reach};
+   }
    if(cast.kind==='strike'){
     const k=clamp((time.offset-160)/245);
     body.pos=lerp(body.pos,g.place(cast.to),Math.sin(ease(k)*Math.PI)*(u.weapon==='bow'?.035:u.weapon==='trident'?.12:.26));
@@ -732,6 +777,15 @@ function perform(s:Scene,p:BoardProps,u:Fighter,now:number,time?:Time):Body{
  const firstLoss=reports.filter(e=>e.phase==='impact').reduce((n,e)=>n+(e.kind==='heal'?1:e.kind==='hit'?-1:0)*(e.amount??0),0);
  const left=clamp(u.hp+firstLoss,0,u.maxHp);
  const offset=time.offset;
+ if(now&&time.phase==='impact'&&left<u.hp&&!push){
+  const source=reports.find(e=>e.kind==='hit'&&e.actor)?.actor;
+  const from=events.find(e=>e.actor===source&&(e.kind==='cast'||e.kind==='strike'))?.from;
+  if(from){
+   const q=g.place(from),dx=body.pos.x-q.x,dy=body.pos.y-q.y;
+   const shift=impulse(offset,60,265)*5/(Math.hypot(dx,dy)||1);
+   body.offset={x:dx*shift,y:dy*shift};
+  }
+ }
  if(push&&time.phase==='impact'){
   const points=[push.from??release,...(push.path??[push.to])],n=points.length-1;
   if(n){
@@ -783,12 +837,15 @@ function drawBody(c:Brush,s:Scene,p:BoardProps,b:Body,now:number,time?:Time){
  const model=stature(id);
  const size=(u.creature?89:model.cell)*(p.battle.units.length>6?1:1.04),base=u.creature?29:model.shadow;
  const place={x:pos.x,y:pos.y+20};
+ const pose=b.offset?{x:place.x+b.offset.x,y:place.y+b.offset.y}:place;
  const frameKey=id+'|'+b.action;
  let clock=s.timers.get(frameKey);
  if(!clock){
   clock=actorClock(id,b.action,windup);s.timers.set(frameKey,clock);
  }
- const ms=b.action==='walk'?clock.duration*(b.elapsed%1):clock.loop?b.elapsed%clock.duration:b.elapsed;
+ const recovered=(b.action==='cast'||b.action==='hit')&&b.elapsed>=clock.duration;
+ const action=recovered?'idle':b.action;
+ const ms=recovered?0:b.action==='walk'?clock.duration*(b.elapsed%1):clock.loop?b.elapsed%clock.duration:b.elapsed;
  const i=clock.frames.findIndex(f=>f.at>ms),frame=i<0?15:Math.max(0,i-1);
  const img=s.art.get(atlas(id))?.packed??ready(s.art,atlas(id));
  if(b.alpha<=0)return;
@@ -808,7 +865,7 @@ function drawBody(c:Brush,s:Scene,p:BoardProps,b:Body,now:number,time?:Time){
   c.beginPath();c.ellipse(pos.x,place.y-(u.creature?24:model.height*size*.0045),base+5,u.creature?31:model.height*size*.0053,0,0,TAU);c.fillStyle='#ddfffd1c';c.fill();
   c.strokeStyle='#e2feffb5';c.lineWidth=2;c.stroke();
  }
- if(!actor(c,img,s.art.get(entrance)?.packed??ready(s.art,entrance),u,turnRow(b.action,b.facing),frame,col,place,size)){
+ if(!actor(c,img,s.art.get(entrance)?.packed??ready(s.art,entrance),u,turnRow(action,b.facing),frame,col,pose,size)){
   dot(c,{x:pos.x,y:pos.y-5},17,col,ink);
   star(c,{x:pos.x,y:pos.y-5},'#fff8d4',9);
  }
@@ -880,11 +937,11 @@ function burst(c:Brush,s:Scene,a:Point,element:Element,progress:number,size:numb
   c.drawImage(sheet,k*32,row.indexOf(element)*32,32,32,a.x-size/2,a.y-size*.57,size,size);
  }
 }
-function bolt(c:Brush,g:Geometry,e:Beat,now:number,element:Element,echo?:Element){
- const head=flightPoint(g,e,now),color=colours[element],v=now*TAU*1.6;
- const borrowed=echo??(now>.5?e.elements?.find(a=>a!==element):undefined);
- const count=14,step=Math.min(.01,(e.time??1)*.025);
- const trail=Array.from({length:count+1},(_,i)=>flightPoint(g,e,Math.max(0,now-i*step)));
+function bolt(c:Brush,path:ReturnType<typeof flightPath>,e:Beat,now:number,element:Element,echo?:Element,relay?:Element){
+ const head=path(now),color=colours[element],v=now*TAU*1.6;
+ const borrowed=now>.5&&relay?relay:echo;
+ const count=12,step=Math.min(.012,(e.time??1)*.025);
+ const trail=Array.from({length:count+1},(_,i)=>path(Math.max(0,now-i*step)));
  c.save();c.lineCap='round';c.lineJoin='round';
  if(now>.008){
   // Two tapers and a thin suspended filament. Trail samples follow the
@@ -893,7 +950,8 @@ function bolt(c:Brush,g:Geometry,e:Beat,now:number,element:Element,echo?:Element
   for(let i=count;i>0;i--){
    const a=trail[i],b=trail[i-1],s=1-(i-1)/count;
    c.globalAlpha=s;
-   const tint=borrowed&&i%3===0?colours[borrowed]:color;
+   const extra=now-i*step>.5&&relay?relay:echo;
+   const tint=extra&&i%3===0?colours[extra]:color;
    polyline(c,[a,b],tint,3+s*13);
    polyline(c,[a,b],radiance(element),1+s*6);
    if(i%2===0){
@@ -904,20 +962,26 @@ function bolt(c:Brush,g:Geometry,e:Beat,now:number,element:Element,echo?:Element
   c.globalAlpha=1;
   polyline(c,trail.slice(0,10),'#ffffefdc',2);
  }
- const size=clamp(now/.066,.18,1);
+ const size=.76+.24*ease(clamp(now/.075));
+ if(relay&&now>.5&&now<.76){
+  const k=(now-.5)/.26;
+  c.globalAlpha=1-k;ring(c,path(.5),colours[relay],14+24*ease(k));c.globalAlpha=1;
+ }
  glow(c,head,40*size,color,'c5');
  if(borrowed)ring(c,head,colours[borrowed],19*size);
- emblem(c,head,element,now*1.9,42*size);
+ emblem(c,head,element,.66+now*1.9,42*size);
  c.restore();
 }
-function contact(c:Brush,s:Scene,e:Beat,elapsed:number){
+function contact(c:Brush,s:Scene,e:Beat,elapsed:number,events:Beat[],label=true){
  if(elapsed<0||elapsed>780)return;
- const t=elapsed/780,els=e.elements??[],p=s.g.place(e.to);
- if(e.area){
-  c.globalAlpha=1-t;edge(c,s,e.area,'#ecffff',2.4,'#b1e6ff3d');c.globalAlpha=1;
+ const t=elapsed/780,els=e.elements??[],target=s.g.place(e.to);
+ const p=e.kind==='clash'?lerp(meeting(s.g,e,events),target,ease(clamp(t/.28))):target;
+ const tone=tint(els,colours[els[0]]??gold);
+ if(e.area&&e.kind==='clash'){
+  c.globalAlpha=1-t;edge(c,s,e.area,tone,2.4,tone+'36');c.globalAlpha=1;
  }
- c.globalAlpha=1-ease(t);glow(c,p,80+24*t,'#d7faff','8d');c.globalAlpha=1;
- const steam=els.includes('water')&&els.includes('fire');
+ c.globalAlpha=1-ease(t);glow(c,p,80+24*t,tone,'8d');c.globalAlpha=1;
+ const {steam,ice,mud,vortex,heal,burn}=fieldRules(els);
  const scale=steam?1.15:1;
  // Two colours spiral into one result. Preserve their order from the shot.
  for(const [i,el] of els.entries()){
@@ -936,10 +1000,31 @@ function contact(c:Brush,s:Scene,e:Beat,elapsed:number){
    emblem(c,q,'steam',t+i*.38,(66-Math.abs(h)*9)*k);
   }
   c.globalAlpha=1;
+ }else if(ice||mud){
+  // Crystals race outward. Mud settles in broad low splashes.
+  const k=1-(1-t)**3;
+  c.globalAlpha=1-ease(clamp((t-.58)/.42));
+  for(let i=0;i<6;i++){
+   const a=i/6*TAU;
+   const q={x:p.x+Math.cos(a)*38*k,y:p.y+Math.sin(a)*22*k-(ice?14:3)*k};
+   emblem(c,q,ice?'ice':'mud',t+i*.18,(ice?31:24)*k);
+  }
+  c.globalAlpha=1;
  }else if(els.length){
-  burst(c,s,p,els[0],t*1.32,88);
+  flecks(c,p,els,elapsed,0,false);
+  // One readable gesture for the landing. The materials above still
+  // show the ingredients when a third element modifies the field.
+  for(let i=0;i<3;i++){
+   const u=clamp((t-i*.075)/.76);
+   if(u<=0||u>=1)continue;
+   const r=10+40*(vortex?1-ease(u):1-(1-u)**3),a=i*TAU/3+(vortex?-1:1)*u*3.6;
+   c.globalAlpha=Math.sin(u*Math.PI);
+   c.beginPath();c.ellipse(p.x,p.y-(heal||burn?27*u:0),r,r*.61,-.18,a,a+1.6);
+   c.strokeStyle=i===1?'#fff5ce':tone;c.lineWidth=3.5-2*u;c.stroke();
+  }
+  c.globalAlpha=1;
  }
- if(t>.18){
+ if(t>.18&&e.kind==='clash'){
   const area=e.area??[e.to];
   for(const h of area){
    const q=s.g.place(h),d=Math.hypot(q.x-p.x,q.y-p.y);
@@ -956,28 +1041,44 @@ function contact(c:Brush,s:Scene,e:Beat,elapsed:number){
   c.globalAlpha=1-t;star(c,{x:p.x+Math.sin(a)*d,y:p.y+Math.cos(a)*d},colours[els[i%els.length]]??'#ffeab1',5);
  }
  c.globalAlpha=1;
- s.marks.push({t:reaction(els).name,at:{x:p.x,y:p.y-(steam?64:43)},priority:4,fill:'#fff6d2'});
+ if(label&&t<.95)s.marks.push({t:reaction(els).name,at:{x:target.x,y:target.y-(steam?64:43)},priority:4,fill:tone});
 }
 function playEffects(c:Brush,s:Scene,p:BoardProps,time:Time){
  const events=p.playback!.events,g=s.g;
  if(time.phase==='move'){
   for(const e of events)if(e.kind==='move'&&e.from){
    const u=p.battle.units.find(a=>a.id===e.actor);
-   if(u)ray(c,[e.from,...(e.path??[e.to])].map(g.place),team(u,p),2.5,0,true);
+   if(!u)continue;
+   const cells=[e.from,...(e.path?.length?e.path:[e.to])],points=cells.map(g.place);
+   const t=time.offset/time.duration,step=routePose(cells,t);
+   const at=stride(points,step.edge,step.fraction);
+   const remaining=[at,...points.slice(step.edge+1)];
+   c.save();c.globalAlpha=(u.id===p.selected ? .9 : .6)*(1-ease(clamp((t-.72)/.28)));
+   ray(c,remaining,team(u,p),2.5,0,true);c.restore();
+   if(u.id===p.selected&&t<.84)landing(c,points.at(-1)!,team(u,p));
   }
  }
  if(time.phase==='cast'){
   for(const e of events){
    if(e.kind==='cast'){
-    const spell=p.orders.find(o=>o.unit===e.actor)?.spell??p.revealed.find(o=>o.unit===e.actor)?.spell;
-    const element=spells[spell??'']?.element??e.elements?.[0]??'light';
+    const order=p.orders.find(o=>o.unit===e.actor)??p.revealed.find(o=>o.unit===e.actor);
+    const caster=p.battle.units.find(u=>u.id===e.actor);
+    const element=spells[order?.spell??'']?.element??e.elements?.find(a=>a!==caster?.echo)??e.elements?.[0]??'light';
+    const clash=!e.area?.length?events.find(a=>a.kind==='clash'&&a.time===e.time&&(a.target===e.actor||a.actor===e.actor)):undefined;
+    const path=flightPath(g,e,clash?meeting(g,clash,events):undefined);
     if(time.offset<windup&&e.from){
      const a=g.place(e.from),r=time.offset/windup;
-     glow(c,a,40,colours[element]);
-     const sign={x:a.x+(a.x>g.place(e.to).x?-21:21),y:a.y-12};
-     emblem(c,sign,element,r*.66,8+23*ease(r));
-     for(let j=0;j<4;j++)star(c,{x:a.x+Math.cos(r+j*1.57)*(1-r)*39,y:a.y-8+Math.sin(r+j*1.57)*(1-r)*30},colours[element],4);
-    }else if(time.flight<=(e.time??1))bolt(c,g,e,time.flight,element,p.orders.find(o=>o.unit===e.actor)?.echo?p.battle.units.find(u=>u.id===e.actor)?.echo:undefined);
+     const sign=lerp({x:a.x,y:a.y-6},path(0),ease(r));
+     glow(c,sign,24+r*14,colours[element]);
+     emblem(c,sign,element,r*.66,8+24*ease(r));
+     for(let j=0;j<4;j++)star(c,{x:sign.x+Math.cos(r+j*1.57)*(1-r)*32,y:sign.y+Math.sin(r+j*1.57)*(1-r)*25},colours[element],4*(1-r));
+    }else if(time.flight<=(e.time??1)){
+     const tile=e.via&&g.cells.get(key(e.via));
+     const ground=tile&&terrain(tile);
+     const relay=events.find(r=>r.kind==='relay'&&r.actor===e.actor)?.elements?.[0]??
+      (ground?.length===1&&e.elements?.includes(ground[0])?ground[0]:undefined);
+     bolt(c,path,e,time.flight,element,order?.echo?caster?.echo:undefined,relay);
+    }
    }
    if(e.kind==='strike'&&time.offset>210&&time.offset<480){
     const t=(time.offset-210)/270,at=g.place(e.to);
@@ -996,44 +1097,59 @@ function playEffects(c:Brush,s:Scene,p:BoardProps,time:Time){
     }
    }
   }
-  for(const e of events)if(e.kind==='clash')contact(c,s,e,time.offset-windup-flight*(e.time??1));
+  for(const e of events)if(e.kind==='clash')contact(c,s,e,time.offset-windup-flight*(e.time??1),events);
  }
  if(time.phase==='impact'){
-  // Overlapping casts share one ripple per hex. Keep each distinct centre
-  // and the resolver's collision effect, even when the footprints coincide.
-  const painted=new Set(events.filter(e=>e.kind==='cast').map(e=>key(e.to)));
-  for(const e of events){
-   if(e.kind==='clash')contact(c,s,e,time.offset+flight*(1-(e.time??1)));
-   if(e.kind==='cast'&&e.area?.length){
-    const el=e.elements?.[0]??'light',a=g.place(e.to),k=time.offset/510;
-    if(k>1.52)continue;
-    const color=colours[el];
-    c.globalAlpha=1-ease(clamp(k));edge(c,s,e.area,color,2.4,color+'44');
-    glow(c,a,60+20*k,color);c.globalAlpha=1;
-    const arts=e.elements?.length?e.elements:[el];
-    for(const [i,material] of arts.entries()){
-     const center={x:a.x+19*(i-(arts.length-1)/2),y:a.y-6};
-     burst(c,s,center,material,k,98);
-     spray(c,a,material,k*.83,73,arts.length<3);
+  for(const e of events)if(e.kind==='clash')contact(c,s,e,time.offset+flight*(time.flight-(e.time??1)),events);
+  const k=time.offset/510;
+  if(k>=1.53)return;
+  // Each affected hex belongs to exactly one resolved field, including
+  // where several teammates stacked casts or struck a pool.
+  let labelled=0;
+  const groups=waves(events);
+  const ownMix=groups.find(w=>w.mix.length>1&&w.casts.some(e=>e.actor===p.selected));
+  for(const w of groups){
+   const el=w.mix[0],tone=tint(w.mix,colours[el]);
+   if(k<1){
+    c.globalAlpha=1-ease(k);edge(c,s,w.tiles,tone,2.6,tone+'43');c.globalAlpha=1;
+   }
+   if(w.mix.length>1){
+    const to=primaryMix(w,p.selected)??w.centres[0]??w.tiles[0];
+    const label=w===ownMix||labelled<(ownMix?1:2);
+    if(label)labelled++;
+    contact(c,s,{...w.event,to},time.offset,events,label);
+   }
+   for(const h of w.tiles){
+    const centre=w.centres.some(t=>same(t,h));
+    const q=g.place(h);
+    if(centre){
+     if(w.mix.length===1){
+      if(k<1){c.globalAlpha=1-ease(k);glow(c,q,60+20*k,tone);c.globalAlpha=1}
+      burst(c,s,q,el,k,98);spray(c,q,el,k*.83,73,w.centres.length<3);
+     }
+     continue;
     }
-    for(const h of e.area){
-     const id=key(h);if(painted.has(id))continue;
-     const q=g.place(h),progress=k-Math.hypot(a.x-q.x,a.y-q.y)/864;
-     if(progress<=0||progress>=1)continue;
-     painted.add(id);
-     c.globalAlpha=.72*(1-ease(clamp((progress-.65)/.35)));burst(c,s,q,el,progress,50);c.globalAlpha=1;
-    }
+    const distance=Math.min(...w.casts.map(e=>{
+     const a=g.place(e.to);return Math.hypot(a.x-q.x,a.y-q.y);
+    }));
+    const progress=k-distance/864;
+    if(progress<=0||progress>=1)continue;
+    c.globalAlpha=.76*(1-ease(clamp((progress-.65)/.35)));
+    if(w.mix.length>1)flecks(c,q,w.mix,time.offset,hash(key(h))%143,false);
+    else burst(c,s,q,el,progress,50);
+    c.globalAlpha=1;
    }
   }
  }
 }
 function frameGlow(c:Brush,v:Viewport,now:number,s:Scene){
- const grad=c.createLinearGradient(0,0,v.w,0);
- for(const side of [0,1]){
-  grad.addColorStop(side,'#04131e7a');
-  grad.addColorStop(side===0?.12:.88,'#04131e00');
+ // Only shade the two visible margins. Leave the playfield untouched.
+ const w=v.w*.12;
+ for(const x of [0,v.w]){
+  const dir=x?-1:1,grad=c.createLinearGradient(x,0,x+dir*w,0);
+  grad.addColorStop(0,'#04131e7a');grad.addColorStop(1,'#04131e00');
+  c.fillStyle=grad;c.fillRect(x,0,dir*w,v.h);
  }
- c.fillStyle=grad;c.fillRect(0,0,v.w,v.h);
  if(!now)return;
  // Sparse motes stay at the edge, never in the firing lanes.
  c.fillStyle=s.pal.glow;
@@ -1044,6 +1160,35 @@ function frameGlow(c:Brush,v:Viewport,now:number,s:Scene){
   c.globalAlpha=Math.sin(t*Math.PI)*.74;c.fillRect(x,y,size,size);
  }
  c.globalAlpha=1;
+}
+
+// A settled camera samples precisely the same ground pixels every frame.
+ // Retain one native-size projection per live landscape, never a game state
+ // or an overlay. A moving camera always samples the full-resolution source.
+type Projection=Camera & {ratio:number;w:number;h:number;layer?:HTMLCanvasElement;baked?:boolean};
+const projections=new WeakMap<HTMLCanvasElement,Projection>();
+function drawTerrain(c:Brush,s:Scene,ratio:number,cam:Camera,v:Viewport){
+ const b=s.g.bounds,land=landscape(s);
+ const x=b.left-pad,y=b.top-pad,w=b.w+pad*2,h=b.h+pad*2;
+ if(s.under||s.stamp!==2||c.canvas.width*c.canvas.height>4200000){
+  c.drawImage(land,x,y,w,h);return;
+ }
+ const saved=projections.get(land);
+ if(!saved||saved.w!==v.w||saved.h!==v.h||saved.ratio!==ratio||saved.scale!==cam.scale||saved.x!==cam.x||saved.y!==cam.y){
+  projections.set(land,{...cam,ratio,...v,layer:saved?.layer});
+  c.drawImage(land,x,y,w,h);return;
+ }
+ const layer=saved.layer??=document.createElement('canvas');
+ if(!saved.baked){
+  if(layer.width!==c.canvas.width)layer.width=c.canvas.width;
+  if(layer.height!==c.canvas.height)layer.height=c.canvas.height;
+  const z=layer.getContext('2d',{alpha:false,willReadFrequently:true})!;
+  z.resetTransform();z.fillStyle='#081824';z.fillRect(0,0,layer.width,layer.height);
+  z.setTransform(c.getTransform());z.drawImage(land,x,y,w,h);saved.baked=true;
+ }
+ const scale=ratio*cam.scale;
+ c.imageSmoothingEnabled=false;
+ c.drawImage(layer,cam.x-v.w/(2*cam.scale),cam.y-v.h/(2*cam.scale),layer.width/scale,layer.height/scale);
 }
 
 export function paint(c:Brush,ratio:number,v:Viewport,cam:Camera,s:Scene,p:BoardProps,now:number,time?:Time){
@@ -1064,11 +1209,12 @@ export function paint(c:Brush,ratio:number,v:Viewport,cam:Camera,s:Scene,p:Board
    c.globalAlpha=alpha;
   }else s.under=undefined;
  }
- c.drawImage(landscape(s),b.left-pad,b.top-pad,b.w+pad*2,b.h+pad*2);
+ drawTerrain(c,s,ratio,cam,v);
  c.globalAlpha=1;
  c.imageSmoothingEnabled=false;
  c.lineJoin='round';s.marks.length=0;
- fields(c,s,time?.phase==='field'&&p.playback?p.playback.battle:p.battle,now);
+ const fresh=time&&p.playback&&(time.phase==='cast'||time.phase==='impact')?arrivingFields(p.playback.events,time):undefined;
+ fields(c,s,time?.phase==='field'&&p.playback?p.playback.battle:p.battle,now,fresh);
  if(!time)planning(c,s,p,now);
  const find=p.battle.find;
  if(find&&time?.phase!=='field'&&!p.battle.units.some(u=>u.hp>0&&same(u,find))){

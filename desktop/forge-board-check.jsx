@@ -6,6 +6,7 @@ import Forge from '../app/forge/Forge.tsx';
 import {Trail} from '../app/forge/Trail.tsx';
 import {begin,enroll,step} from '../lib/forge/run.ts';
 import Board from '../app/forge/Board.tsx';
+import {waves} from '../app/forge/volley.ts';
 import {frame,geometry,timeline} from '../app/forge/projection.ts';
 import {paint,scene,prepareRoom} from '../app/forge/painting.ts';
 import {battle,doors} from '../lib/forge/world.ts';
@@ -70,6 +71,33 @@ async function run(){
  }
  clock();await delay(850);trace('shell');
  const cold=process.env.HEX_COLD==='1';
+ if(process.env.HEX_OPENING==='1'){
+  history.replaceState(null,'','/tower?seed=FIRE');
+  const get=async s=>{
+   for(let i=0;i<200;i++){
+    const button=document.querySelector(s);
+    if(button&&!button.disabled)return button;
+    await delay(22);
+   }
+   throw Error('Missing opening step '+s);
+  };
+  root.render(<Forge/>);const solo=await get('[data-hex-solo]');await delay(850);
+  trace('roster');solo.click();const enter=await get('[data-hex-enter]');
+  if(!cold)await delay(1250);
+  trace('path');
+  const draws=[],draw=CanvasRenderingContext2D.prototype.drawImage;
+  CanvasRenderingContext2D.prototype.drawImage=function(src,...args){
+   if(this.canvas.classList.contains('forge-field')&&src instanceof HTMLCanvasElement&&src.width>=400)draws.push(performance.now()-start);
+   return draw.call(this,src,...args);
+  };
+  const start=performance.now();
+  enter.click();await get('.forge-field');await delay(1600);
+  CanvasRenderingContext2D.prototype.drawImage=draw;
+  trace(cold?'immediate solo':'entry solo');cancelAnimationFrame(id);
+  expect(draws.length>10,'No first fight');
+  record({draws:draws.length,first:+draws[0].toFixed(1),worstDraw:+Math.max(...draws.slice(1).map((t,i)=>t-draws[i])).toFixed(1)});
+  data.cameraFrame='complete';return;
+ }
  if(!cold){
   root.render(<Forge/>);await delay(2900);trace('title');
   const build=s=>({hero:s.hero,sign:'comet',name:''});
@@ -81,8 +109,20 @@ async function run(){
   await delay(1900);
   trace('full table at fork');
  }
+ const mount=performance.now();
+ const watchFrames=[];
+ const drawFrame=CanvasRenderingContext2D.prototype.drawImage;
+ CanvasRenderingContext2D.prototype.drawImage=function(src,...args){
+  if(this.canvas.isConnected&&src.width>600)watchFrames.push(performance.now()-mount);
+  return drawFrame.call(this,src,...args);
+ };
  render(p);await delay(1650);
+ CanvasRenderingContext2D.prototype.drawImage=drawFrame;
+ record({draws:watchFrames.length,first:+watchFrames[0]?.toFixed(1),worstDraw:+Math.max(...watchFrames.slice(1).map((t,i)=>t-watchFrames[i])).toFixed(1)});
  trace(cold?'cold eight':'eight from map');cancelAnimationFrame(id);
+ if(process.env.HEX_STARTUP==='1'){
+  expect(watchFrames.length>10,'No playfield');data.cameraFrame='complete';return;
+ }
  await snapshot('eight-tide');
  const assets=await load(crowded);record({packed:[...assets.art.values()].filter(a=>a.packed).length});
  const el=document.querySelector('canvas'),r=el.getBoundingClientRect();
@@ -178,10 +218,20 @@ async function run(){
  await delay(350);sample('repeat');ctx.drawImage=draw;
  root.render(<div style={box}><canvas width={r.width} height={r.height}/></div>);await delay(160);
  const c=document.querySelector('canvas').getContext('2d');
- for(const [ms,id] of [[585,'jet-and-ember'],[1100,'steam']]){
+ for(const [ms,id] of [[305,'windup'],[335,'launch'],[585,'jet-and-ember'],[1100,'steam']]){
   paint(c,1,v,frame(v,art.g.bounds),art,{...plans,playback:out},1700,timeline(out.events,ms));
   await snapshot(id);
  }
+ // A pair of allied orders can paint the same tile without a mid-air clash.
+ const pair=structuredClone(b);
+ Object.assign(pair.units[1],{id:'p1',seat:1});
+ const incoming=[{...orders[0],aim:{q:0,r:0}},{...orders[1],unit:'p1',aim:{q:0,r:0}}];
+ const blend=resolve(pair,incoming);
+ expect(!blend.events.some(e=>e.kind==='clash')&&waves(blend.events).some(w=>w.event.text==='Steam'&&w.casts.length===2),'Missing friendly Steam');
+ const proposed={...plans,battle:pair,orders:incoming,revealed:[],forecast:blend};
+ paint(c,1,v,frame(v,art.g.bounds),art,proposed,1700);await snapshot('team-steam-preview');
+ paint(c,1,v,frame(v,art.g.bounds),art,{...proposed,playback:blend},1700,timeline(blend.events,1660));
+ await snapshot('team-steam');
  const fields=await load(out.battle);
  paint(c,1,v,frame(v,fields.g.bounds),fields,base(out.battle),2000);
  await snapshot('lingering');

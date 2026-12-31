@@ -42,9 +42,10 @@ internal sealed class HexWindow : Form {
         game.Dock = DockStyle.Fill;
         game.DefaultBackgroundColor = BackColor;
         game.CreationProperties = new CoreWebView2CreationProperties {
-            // These are tiny pixel layers. Avoid compiling GPU tile shaders
-            // on a fresh profile, but keep hardware compositing for motion.
-            AdditionalBrowserArguments = "--disable-gpu-rasterization",
+            // Fresh profiles otherwise compile the compositor pipeline on the
+            // first board blit, missing several hundred ms of input and frames.
+            // Keep the software path local to this WebView and cache the terrain.
+            AdditionalBrowserArguments = "--disable-gpu",
             UserDataFolder = check == null ? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"HexTacticsProfile") : scratch
         };
         Controls.Add(game);

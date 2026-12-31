@@ -1,3 +1,4 @@
+import {prepareOpening} from './intent-preview';
 import {prepareRoom} from './painting';
 import {prepareActors,preparePortraits} from './stage-art';
 import {useEffect,useMemo,useState} from 'react';
@@ -56,7 +57,15 @@ export function Trail({session}:{session:Session}){
   prepareActors(teammates.flatMap(s=>teammates.length===1?[s.hero,...s.allies]:[s.hero]));
   const door=now.find(d=>d.lane===choice);
   if(!door||door.kind==='camp'||!me.paths.includes(choice))return;
-  const timer=window.setTimeout(()=>prepareRoom(battle(r.seed,door,teammates)),85);
+  // A single rapid confirm on the first floor can beat the hover debounce.
+  // Begin preparation immediately on that floor, without gating entry on it.
+  if(r.floor===1){
+   const b=battle(r.seed,door,teammates);
+   void prepareRoom(b);
+   const idle=window.setTimeout(()=>prepareOpening(b),120);
+   return ()=>clearTimeout(idle);
+  }
+  const timer=window.setTimeout(()=>prepareRoom(battle(r.seed,door,teammates)),65);
   return ()=>clearTimeout(timer);
  },[r.seed,r.floor,choice,teamKey,r.rules]);
  const {completed,extra}=chart(r);

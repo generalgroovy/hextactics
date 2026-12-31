@@ -1,0 +1,102 @@
+// Run from the repo with an isolated --party-check bundle and PartyCheck.exe.
+// node desktop/party-check.mjs <check-directory> <local-origin|--live> <seed> <late|free>
+import {spawn} from 'node:child_process';
+import {createServer} from 'node:http';
+import {readFile} from 'node:fs/promises';
+import {randomUUID} from 'node:crypto';
+import path from 'node:path';
+import assert from 'node:assert/strict';
+const [base,to,seed,route]=process.argv.slice(2);
+const destination=new URL(to==='--live'?'https://hex.iffyotp.chatgpt.site':to);
+assert(to==='--live'||destination.hostname==='127.0.0.1'&&destination.protocol==='http:');
+assert(/^[A-Z0-9-]{1,14}$/.test(seed)&&['late','free'].includes(route));
+const assets=path.resolve(base,'game'),id=randomUUID(),prefix='/'+id+'/';
+const members=new Set(),results=new Map(),progress=Array(8).fill(0);
+let code='',finished=false,client,origin,version=0,last=0;
+const start=Date.now();
+let reads=0,writes=0,overlap=0,current=0;
+function end(reason){
+ if(finished)return;
+ finished=true;
+ if(reason){console.error(reason);process.exitCode=1}
+ clearTimeout(deadline);
+ if(client&&!client.killed)client.kill();
+ server.close();server.closeAllConnections();
+}
+const deadline=setTimeout(()=>end('Timeout at floors '+progress+' revision '+version),570000);
+const server=createServer(async(req,res)=>{
+ const json=(status,body)=>{res.writeHead(status,{'content-type':'application/json','cache-control':'no-store'});res.end(JSON.stringify(body))};
+ try{
+  if(req.headers.host!==new URL(origin).host||req.headers.origin&&req.headers.origin!==origin)return json(403,{});
+  const uri=new URL(req.url,origin),key=uri.pathname;
+  const list=[];
+  for await(const ch of req)list.push(ch);
+  const bytes=Buffer.concat(list);
+  if(key==='/api/forge'){
+   const write=req.method==='POST';
+   if(write)writes++;else reads++;
+   if(write)overlap=Math.max(overlap,++current);
+   let reply;
+   try{
+    reply=await fetch(destination.origin+key+uri.search,{method:req.method,
+     headers:{origin:destination.origin,authorization:req.headers.authorization,'content-type':'application/json'},
+     body:write?bytes:undefined,signal:AbortSignal.timeout(17000),redirect:'error'});
+   }finally{if(write)current--}
+   const data=Buffer.from(await reply.arrayBuffer());
+   if(reply.status===200)version=Math.max(version,JSON.parse(data).version);
+   res.writeHead(reply.status,{'content-type':'application/json','cache-control':'no-store'});
+   res.end(data);return;
+  }
+  if(key.startsWith(prefix)&&req.method==='POST'){
+   const {idx,...input}=JSON.parse(bytes);
+   assert(Number.isInteger(idx)&&idx>=0&&idx<8);
+   const op=key.slice(prefix.length);
+   if(op==='invitation')return json(200,idx===members.size?{ready:true,code,seed,route}:{ready:false});
+   if(op==='joined'){
+    if(idx===0)code=input.code;
+    assert(input.code===code&&idx===input.seat&&idx===members.size);
+    members.add(idx);
+    if(members.size===8)console.log('Eight separate profiles joined');
+   }else if(op==='floor'){
+    assert(input.floor===progress[idx]+1,'Skipped a floor');
+    progress[idx]=input.floor;
+    if(Math.min(...progress)>last){
+     last++;console.log(JSON.stringify({floor:last,all:members.size,version,reads,writes,seconds:Math.round((Date.now()-start)/1000)}));
+    }
+   }else if(op==='finish'){
+    results.set(idx,input);
+    if(results.size===8){
+     const seats=Array.from({length:8},(_,i)=>results.get(i).summary);
+     const final=seats[0];
+     console.log(JSON.stringify({seed,route,phase:final.phase,version:final.version,floor:final.floor,turns:final.turns,reads,writes,overlap,seconds:Math.round((Date.now()-start)/1000),seats}));
+     assert(new Set([...results.values()].map(s=>s.digest)).size===1,'Divergent end states');
+     assert(seats.every(s=>s.version===final.version&&s.floor===9&&s.phase==='won'&&s.picks===8&&s.shared&&s.boards&&s.seen.length===9),'Incomplete climb');
+     assert(seats[7].rejoined&&overlap>1);
+     if(route==='late')assert(seats.some(s=>s.otherRooms>0));
+     console.log('Eight matching final states, all seats won.');
+     setTimeout(()=>end(),300);
+    }
+   }else if(op==='fail'){end('Seat '+idx+', floors '+progress+', revision '+version+' — '+input.error.replaceAll(code||'-------','[invite]'));return}
+   return json(200,{ok:true});
+  }
+  if(req.method!=='GET')return json(404,{});
+  const asset=key.startsWith(prefix)&&/^[0-7]$/.test(key.slice(prefix.length))?'/index.html':key;
+  const file=path.resolve(assets,'.'+asset);
+  if(!file.startsWith(assets+path.sep))return json(404,{});
+  const type={'.html':'text/html','.css':'text/css','.js':'text/javascript','.png':'image/png','.webp':'image/webp','.ttf':'font/ttf','.woff2':'font/woff2','.svg':'image/svg+xml'}[path.extname(file)];
+  if(!type)return json(404,{});
+  const data=await readFile(file);
+  res.writeHead(200,{'content-type':type,'cache-control':'private, max-age=3600'});res.end(data);
+ }catch(e){
+  if(e.code==='ENOENT')return json(404,{});
+  if(!finished)end('Test failed: '+e.message.slice(0,125).replaceAll(code||'-------','[invite]'));
+ }
+});
+server.listen(0,'127.0.0.1',()=>{
+ origin='http://127.0.0.1:'+server.address().port;
+ const folder=path.resolve(base,'profiles-'+id);
+ console.log('Starting',seed,route,'on',destination.origin);
+ client=spawn(path.resolve(base,'PartyCheck.exe'),[origin+prefix,folder],{windowsHide:true});
+ client.once('exit',code=>{if(!finished)end('WebViews stopped unexpectedly ('+code+')')});
+ client.once('error',()=>end('Build PartyCheck.exe first'));
+});

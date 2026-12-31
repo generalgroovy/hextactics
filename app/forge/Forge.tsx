@@ -26,7 +26,7 @@ export default function Forge(){
   {session.error&&<button className="x-error" role="alert" onClick={()=>session.setError('')}>{session.error} ×</button>}
  </main>
 }
-function Expedition({session,guide}:{session:Session;guide:()=>void}){
+export function Expedition({session,guide}:{session:Session;guide:()=>void}){
  const {run:r,seat,code}=session.view!,me=r.seats[seat];
  const [watch,tune]=useState(seat),[menu,pause]=useState(false),[muted,mute]=useState(false),[speed,rate]=useState(1);
  const [ledger,review]=useState(false);

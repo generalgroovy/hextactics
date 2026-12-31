@@ -5,7 +5,9 @@ import {preparePortraits} from './stage-art';
 import {useCallback,useEffect,useState,useSyncExternalStore} from 'react';
 import {heroes,spells} from '../../lib/forge/content';
 import {liveSeats} from '../../lib/forge/run';
-import type {Sign} from '../../lib/forge/model';
+import {reaction} from '../../lib/forge/reactions';
+import {fieldCue,fieldDetail} from './terms';
+import type {Sign,Element} from '../../lib/forge/model';
 import {heritage} from '../../lib/forge/heritage';
 import {defaultSign,isSign,repertoire,signs} from '../../lib/forge/schools';
 import {ChosenSign,StarChoice,ProfileBook} from './Traditions';
@@ -80,12 +82,46 @@ function Gallery({id,pick}:{id:string;pick:(id:string)=>void}){
     next.focus();next.click();
    }} style={{'--portraits':Math.ceil(roster.length/3)} as React.CSSProperties}>
    {visible.map(h=><button key={h.id} style={tone(h.elements[0])} tabIndex={focus===h.id?0:-1}
-     aria-label={h.name} aria-description={h.elements.map(cap).join(', ')} data-tip={id===h.id?undefined:h.name+' · '+h.race+' · '+h.hp+' HP\n'+h.elements.map(cap).join(' · ')+'\n'+h.passive} aria-pressed={id===h.id} onClick={()=>pick(h.id)}>
+     aria-label={h.name} aria-description={h.elements.map(cap).join(', ')} data-tip={id===h.id?undefined:h.name+' · '+h.race+' · '+h.hp+' HP\n'+h.elements.map(cap).join(' + ')+' → '+reaction(h.elements).name+'\n'+h.passive} aria-pressed={id===h.id} onClick={()=>pick(h.id)}>
      <Miniature id={h.id}/>
      {!all&&starters[h.id]&&<span><b>{h.id==='treevor_mason'?'Treevor':h.name}</b><small>{starters[h.id]}</small></span>}
     </button>)}
   </div>
  </>;
+}
+
+function Affinities({elements}:{elements:Element[]}){
+ const [open,explain]=useState(false);
+ const pairs=elements.flatMap((e,i)=>elements.slice(i+1).map(f=>[e,f]));
+ const mixes=elements.length>2?[...pairs,elements]:pairs;
+ const trio=elements.length>2;
+ const formula=(es:Element[])=>es.map(cap).join(' + ');
+ function result(es:Element[],full=false){
+  const mix=reaction(es),label=formula(es)+' → '+mix.name;
+  return <button type="button" className="x-mix" key={es.join()} data-mix={es.join(' ')}
+    aria-label={label} data-tip={label+'\n'+fieldDetail(mix.detail)} onClick={()=>explain(true)}>
+    {!full&&<span aria-hidden="true">{es.map(e=><Glyph key={e} e={e} size={16}/>)}</span>}
+    {mix.name}
+   </button>;
+ }
+ return <div className="x-recipes" role="group" aria-label="Affinity combinations">
+  <div className="x-line x-affinities">
+   {elements.map(e=><span key={e} style={tone(e)} tabIndex={0} data-tip={wordTip(e)}><Glyph e={e} size={20}/>{cap(e)}</span>)}
+   <i aria-hidden="true">→</i>{result(elements,true)}
+  </div>
+  <div className="x-pairs">{trio?pairs.map(es=>result(es)):<span>{fieldCue(elements)}</span>}</div>
+  {open&&<Modal label="Affinity combinations" close={()=>explain(false)}>
+   <div className="x-stack x-mixbook">
+    <p>Overlap spells or cast onto an existing field. Allies and enemies can add to the mix.</p>
+    {mixes.map(es=>{
+     const m=reaction(es);
+     return <div key={es.join()} className="x-mixrow"><div className="x-line x-affinities">
+      {es.map(e=><span key={e} style={tone(e)}><Glyph e={e} size={19}/>{cap(e)}</span>)} → <b>{m.name}</b></div>
+      <p><Keywords text={fieldDetail(m.detail)}/></p></div>;
+    })}
+   </div>
+  </Modal>}
+ </div>;
 }
 
 export function Home({session,guide}:{session:Session;guide:()=>void}){
@@ -132,7 +168,7 @@ export function Home({session,guide}:{session:Session;guide:()=>void}){
      <div className="x-line"><span data-tip={identity(id)+' · Every champion occupies one hex.'} tabIndex={0}>{hero.race}</span>
       <strong><Keywords text={hero.hp+' HP'}/></strong></div>
      <h2>{hero.name}</h2>
-     <div className="x-line x-affinities">{hero.elements.map(e=><span key={e} style={tone(e)} tabIndex={0} data-tip={wordTip(e)}><Glyph e={e} size={20}/>{cap(e)}</span>)}</div>
+     <Affinities key={id} elements={hero.elements}/>
      <p><Keywords text={hero.passive}/></p>
      <div className="x-heritage" data-tip={hero.race+' · '+race.name}><Keywords text={race.detail}/></div>
     </div>

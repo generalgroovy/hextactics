@@ -1,9 +1,22 @@
 import {elements,type Element,type Spell} from '../../lib/forge/model.ts';
-import {reaction,statusTips} from '../../lib/forge/reactions.ts';
+import {fieldRules,reaction,statusTips} from '../../lib/forge/reactions.ts';
 import {runes} from '../../lib/forge/forms.ts';
 
 export const cap=(s:string)=>s.charAt(0).toUpperCase()+s.slice(1);
 export const colors={fire:'#ff9468',water:'#79d5ff',earth:'#eab16d',air:'#b5ed83',light:'#ffdf77',dark:'#dfabff'};
+// Short outcome line for a pair. The longer inspector retains all timing,
+ // exceptions and conditional effects from reaction().
+export function fieldCue(es:Element[]){
+ const f=fieldRules(es);
+ return [
+  f.cover&&'Block 1 spell damage',f.steam&&'Put out Burn',
+  f.heal&&'Heal '+f.heal+' HP',f.harm&&'Lose '+f.harm+' HP',
+  f.cleanse&&'Clear Burn, Blind and Root',f.burn&&!f.cleanse&&'Burn '+f.burn+' turn'+(f.burn===1?'':'s'),
+  f.mud&&'+2 effort to enter',f.ice&&'Slide to the edge',f.vortex&&'Pull inward',
+  f.haste&&'+1 move',f.lift&&'Move here for 1 HP',f.ward&&'Gain Ward',
+  f.blind&&!f.cleanse&&'Blind 1 turn',f.prism&&'+1 spell reach',f.drain&&'Lose '+f.drain+' charge',
+ ].filter(Boolean).join(' · ');
+}
 export const fieldDetail=(detail:string)=>detail.replace('Quench Burn.','Put out Burn.');
 
 export const terms:Record<string,string>={

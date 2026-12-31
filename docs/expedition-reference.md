@@ -311,26 +311,26 @@ A new centre lasts three turns including impact. The first ring lasts two turns 
 
 | Ingredients | Field | Effect |
 | --- | --- | --- |
-| Fire + Water + Earth | Steam + Stone | Steam blocks 1 spell damage. Put out Burn. |
-| Fire + Water + Air | Fire + Flood + Wind | Steam blocks 1 spell damage. Put out Burn. Gain Haste (+1 move). Move here for 1 HP. |
-| Fire + Earth + Air | Fire + Stone + Wind | Lose 2 HP at turn end. Burn for 1 turn. Gain Haste (+1 move). Blind for 1 turn. |
-| Water + Earth + Air | Flood + Stone + Wind | Put out Burn. +2 effort to enter. Gain Haste (+1 move). Move here for 1 HP. Blind for 1 turn. |
-| Fire + Water + Light | Fire + Flood + Light | Steam blocks 1 spell damage. Restore 2 HP at turn end. Clear Burn, Blind and Root. |
-| Fire + Earth + Light | Fire + Stone + Light | Lose 2 HP at turn end. Restore 1 HP at turn end. Clear Burn, Blind and Root. Gain Ward. |
-| Water + Earth + Light | Flood + Stone + Light | Cover blocks 1 spell damage. Restore 2 HP at turn end. Put out Burn. +2 effort to enter. Gain Ward. |
-| Fire + Air + Light | Fire + Wind + Light | Lose 1 HP at turn end. Restore 1 HP at turn end. Gain Haste (+1 move). +1 spell reach. Clear Burn, Blind and Root. |
-| Water + Air + Light | Flood + Wind + Light | Restore 2 HP at turn end. Put out Burn. +1 effort to enter. Gain Haste (+1 move). Move here for 1 HP. +1 spell reach. |
-| Earth + Air + Light | Stone + Wind + Light | Restore 1 HP at turn end. Gain Haste (+1 move). +1 spell reach. Gain Ward. Blind for 1 turn. |
-| Fire + Water + Dark | Fire + Flood + Dark | Steam blocks 1 spell damage. Put out Burn. Slide to the ice edge. Lose 1 charge. |
-| Fire + Earth + Dark | Fire + Stone + Dark | Lose 2 HP at turn end. Burn for 2 turns. Lose 1 charge. |
-| Water + Earth + Dark | Flood + Stone + Dark | Lose 1 HP at turn end. Put out Burn. Slide to the ice edge. Lose 1 charge. |
-| Fire + Air + Dark | Fire + Wind + Dark | Lose 1 HP at turn end. Burn for 2 turns. Gain Haste (+1 move). Lose 1 charge. Pull toward the impact. |
-| Water + Air + Dark | Flood + Wind + Dark | Put out Burn. Slide to the ice edge. Gain Haste (+1 move). Move here for 1 HP. Lose 1 charge. Pull toward the impact. |
-| Earth + Air + Dark | Stone + Wind + Dark | Lose 1 HP at turn end. Gain Haste (+1 move). Lose 1 charge. Blind for 1 turn. Pull toward the impact. |
-| Fire + Light + Dark | Fire + Light + Dark | Lose 1 HP at turn end. Lose 2 charge. Clear Burn, Blind and Root. |
-| Water + Light + Dark | Flood + Light + Dark | Put out Burn. Slide to the ice edge. Lose 2 charge. |
-| Earth + Light + Dark | Stone + Light + Dark | Lose 1 HP at turn end. Lose 2 charge. Gain Ward. |
-| Air + Light + Dark | Wind + Light + Dark | Gain Haste (+1 move). +1 spell reach. Lose 2 charge. Pull toward the impact. |
+| Fire + Water + Earth | Geyser | Steam blocks 1 spell damage. Put out Burn. |
+| Fire + Water + Air | Squall | Steam blocks 1 spell damage. Put out Burn. Gain Haste (+1 move). Move here for 1 HP. |
+| Fire + Earth + Air | Ashstorm | Lose 2 HP at turn end. Burn for 1 turn. Gain Haste (+1 move). Blind for 1 turn. |
+| Water + Earth + Air | Monsoon | Put out Burn. +2 effort to enter. Gain Haste (+1 move). Move here for 1 HP. Blind for 1 turn. |
+| Fire + Water + Light | Sunshower | Steam blocks 1 spell damage. Restore 2 HP at turn end. Clear Burn, Blind and Root. |
+| Fire + Earth + Light | Sunforge | Lose 2 HP at turn end. Restore 1 HP at turn end. Clear Burn, Blind and Root. Gain Ward. |
+| Water + Earth + Light | Oasis | Cover blocks 1 spell damage. Restore 2 HP at turn end. Put out Burn. +2 effort to enter. Gain Ward. |
+| Fire + Air + Light | Solar Wind | Lose 1 HP at turn end. Restore 1 HP at turn end. Gain Haste (+1 move). +1 spell reach. Clear Burn, Blind and Root. |
+| Water + Air + Light | Rainbow | Restore 2 HP at turn end. Put out Burn. +1 effort to enter. Gain Haste (+1 move). Move here for 1 HP. +1 spell reach. |
+| Earth + Air + Light | Mirage | Restore 1 HP at turn end. Gain Haste (+1 move). +1 spell reach. Gain Ward. Blind for 1 turn. |
+| Fire + Water + Dark | Black Steam | Steam blocks 1 spell damage. Put out Burn. Slide to the ice edge. Lose 1 charge. |
+| Fire + Earth + Dark | Brimstone | Lose 2 HP at turn end. Burn for 2 turns. Lose 1 charge. |
+| Water + Earth + Dark | Permafrost | Lose 1 HP at turn end. Put out Burn. Slide to the ice edge. Lose 1 charge. |
+| Fire + Air + Dark | Wildfire | Lose 1 HP at turn end. Burn for 2 turns. Gain Haste (+1 move). Lose 1 charge. Pull toward the impact. |
+| Water + Air + Dark | Blizzard | Put out Burn. Slide to the ice edge. Gain Haste (+1 move). Move here for 1 HP. Lose 1 charge. Pull toward the impact. |
+| Earth + Air + Dark | Dust Devil | Lose 1 HP at turn end. Gain Haste (+1 move). Lose 1 charge. Blind for 1 turn. Pull toward the impact. |
+| Fire + Light + Dark | Black Sun | Lose 1 HP at turn end. Lose 2 charge. Clear Burn, Blind and Root. |
+| Water + Light + Dark | Moonfrost | Put out Burn. Slide to the ice edge. Lose 2 charge. |
+| Earth + Light + Dark | Obsidian | Lose 1 HP at turn end. Lose 2 charge. Gain Ward. |
+| Air + Light + Dark | Aurora | Gain Haste (+1 move). +1 spell reach. Lose 2 charge. Pull toward the impact. |
 
 </details>
 
