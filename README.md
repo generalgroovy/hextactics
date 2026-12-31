@@ -292,6 +292,8 @@ Point at a keyword or focus it with **Tab** for its meaning. Open **Field guide*
 
 | Task | Mouse or key |
 | --- | --- |
+| Find a teammate | Teal is you, blue is your party, and red is the opposition. With three or more allies, match the small number beside a health bar to a portrait on the left. Point at either end to follow that fighter’s plan. |
+| Read a volley | Dashes mark movement. Solid trails show shots. A named burst marks a collision. Small bars on a field count down its remaining turns. |
 | Browse champions | Select a portrait, then use the arrow keys. Click the large champion to preview a cast. |
 | Preview a hex, then pick it | Point and click, or focus the battlefield and use arrows and **Enter** |
 | Move · Guard · Strike · Bend | **M** · **G** · **S** · **B** |
@@ -367,6 +369,7 @@ Start with the [source walkthrough](LEARNING.md). For a small first change, trac
 | Rules and UI copy | [Content](lib/forge/content.ts), [schools](lib/forge/schools.ts), [heritage](lib/forge/heritage.ts), [weapons](lib/forge/weapons.ts), [terrain](lib/forge/terrain.ts) and [reactions](lib/forge/reactions.ts) feed the game and reference. Check [keywords](app/forge/terms.ts) and the [Field guide](app/forge/FieldGuide.tsx) together. |
 | Remote co-op | [Session](app/forge/session.ts) sends choices to the [room API](app/api/forge/route.ts). [Rooms](lib/forge/rooms.ts) checks seat and version before writing. [Recovery](lib/forge/recovery.ts) limits cover to the pending decision. |
 | Actor art | [Appearance](lib/forge/appearance.ts) sets size and ground alignment. [Actors](scripts/forge-actors.mjs) and [weapon grips](scripts/weapon-grips.mjs) align the two newer characters and equipment with the [original portraits](scripts/showcase.mjs) and [directional frames](scripts/turns.mjs). |
+| Battlefield art | After editing the directional sheets, run `node scripts/field-cells.mjs` to rebuild [portraits, opening poses](public/pixel/field) and [foot alignment](app/forge/cells.ts). The [loader](app/forge/stage-art.ts) prepares each fighter’s remaining poses off the main thread where supported. |
 
 ### Checks
 
@@ -406,4 +409,4 @@ Simulation measures the decisions of a particular automated player. Verify compr
 
 </details>
 
-[Current test report](docs/expedition-v94.md) · [Results by party](docs/expedition-v94.csv) · [Previous sign comparison](docs/expedition-v93.md) · [Results by starter and sign](docs/expedition-signs.csv) · [Earlier Expedition measurements](docs/expedition-v92.md) · [Rebuild notes](docs/rebuild-v87.md) · [Operations](docs/handbook/DEVELOPMENT.md) · [Back to play](#first-climb)
+[Battlefield and frame timing checks](docs/expedition-v97.md) · [Tower balance report](docs/expedition-v94.md) · [Results by party](docs/expedition-v94.csv) · [Previous sign comparison](docs/expedition-v93.md) · [Results by starter and sign](docs/expedition-signs.csv) · [Earlier Expedition measurements](docs/expedition-v92.md) · [Rebuild notes](docs/rebuild-v87.md) · [Operations](docs/handbook/DEVELOPMENT.md) · [Back to play](#first-climb)

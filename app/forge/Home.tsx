@@ -1,7 +1,8 @@
 import {identity} from '../../lib/forge/appearance';
 import {Miniature,Showcase} from './AffinityHex';
 import {crossingGoal} from '../../lib/forge/crossing';
-import {useCallback,useState,useSyncExternalStore} from 'react';
+import {preparePortraits} from './stage-art';
+import {useCallback,useEffect,useState,useSyncExternalStore} from 'react';
 import {heroes,spells} from '../../lib/forge/content';
 import {liveSeats} from '../../lib/forge/run';
 import type {Sign} from '../../lib/forge/model';
@@ -92,6 +93,10 @@ export function Home({session,guide}:{session:Session;guide:()=>void}){
  const [browser]=useState(readSetup);
  const initial=useSyncExternalStore(listen,()=>browser,()=>serverSetup);
  const [id,who]=useState('oh_tipi'),[custom,setCustom]=useChoice(initial.custom);
+ useEffect(()=>{
+  const timer=window.setTimeout(preparePortraits,160);
+  return ()=>clearTimeout(timer);
+ },[]);
  const suggested=defaultSign(id),sign=custom[id]??suggested;
  function choose(value:Sign){
   const next={...custom};

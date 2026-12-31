@@ -1,10 +1,12 @@
-import {useMemo,useState} from 'react';
+import {prepareRoom} from './painting';
+import {prepareActors,preparePortraits} from './stage-art';
+import {useEffect,useMemo,useState} from 'react';
 import {heroes,spells,perks,supportPerk} from '../../lib/forge/content';
 import {stature} from '../../lib/forge/appearance';
 import {Pack,Pending,Found} from './Pack';
 import {WeaponIcon,ArmedPreview} from './Weapon';
 import {weaponTip,weapons,keepsake,wielder} from '../../lib/forge/weapons';
-import {doors,cache} from '../../lib/forge/world';
+import {battle,doors,cache} from '../../lib/forge/world';
 import {forms,runes} from '../../lib/forge/forms';
 import {reunionGift,entryHealth,foughtApart} from '../../lib/forge/journey';
 import {canLock,crossing,rendezvous,suggestions,packedTogether,splitBonus,routeOutlook} from '../../lib/forge/crossing';
@@ -45,6 +47,18 @@ export function Trail({session}:{session:Session}){
  const equipped=me.hands?.[me.hero],deal=r.deals?.find(d=>d.to===seat||d.from===seat);
  const bond=keepsake(me.hero),upgrade=me.sign&&me.weapons?.includes(bond.weapon)&&!wielder(me,bond.weapon)&&!me.kit.includes(bond.spell);
  const path=Array.from({length:9},(_,i)=>doors(r.seed,i+1,r.rules)),now=path[r.floor-1],choice=me.lane??(friends&&r.floor<9?-1:1);
+ const teammates=active.filter(s=>s===me||choice>=0&&s.lane===choice);
+ const teamKey=teammates.map(s=>s.hero+'/'+s.allies.join(',')).join('|');
+ // A party can spend time deciding at a fork. Keep the roster hot, then
+ // queue only their chosen island. Scrubbing across rooms cancels the job.
+ useEffect(()=>{
+  preparePortraits();
+  prepareActors(teammates.flatMap(s=>teammates.length===1?[s.hero,...s.allies]:[s.hero]));
+  const door=now.find(d=>d.lane===choice);
+  if(!door||door.kind==='camp'||!me.paths.includes(choice))return;
+  const timer=window.setTimeout(()=>prepareRoom(battle(r.seed,door,teammates)),85);
+  return ()=>clearTimeout(timer);
+ },[r.seed,r.floor,choice,teamKey,r.rules]);
  const {completed,extra}=chart(r);
  const leg=crossing(r);
  const open=me.paths.filter(l=>canLock(r,seat,l));

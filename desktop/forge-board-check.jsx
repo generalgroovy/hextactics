@@ -2,11 +2,15 @@
  * then HEX Tactics.exe --check camera. This never touches player profiles. */
 import '../app/globals.css';
 import {createRoot} from 'react-dom/client';
+import Forge from '../app/forge/Forge.tsx';
+import {Trail} from '../app/forge/Trail.tsx';
+import {begin,enroll,step} from '../lib/forge/run.ts';
 import Board from '../app/forge/Board.tsx';
 import {frame,geometry,timeline} from '../app/forge/projection.ts';
-import {paint,scene} from '../app/forge/painting.ts';
+import {paint,scene,prepareRoom} from '../app/forge/painting.ts';
 import {battle,doors} from '../lib/forge/world.ts';
 import {heroes} from '../lib/forge/content.ts';
+import {choose} from '../lib/forge/ai.ts';
 import {moves,resolve} from '../lib/forge/engine.ts';
 const roster=Object.values(heroes).slice(0,8).map((h,i)=>({hero:h.id,seat:i,kit:h.kit,allies:[],perks:[]}));
 const create=(count,f=4,lane=1)=>battle('FIRE',doors('FIRE',f)[lane],roster.slice(0,count));
@@ -43,15 +47,44 @@ const box={position:'fixed',inset:'46px 0 124px'};
 const render=p=>root.render(<div style={box}><Board {...p}/></div>);
 async function load(b){
  const s=scene(b,geometry(b),()=>{});
- await Promise.all([...s.art].map(async([url,img])=>{try{await img.decode()}catch{throw Error('Missing art '+url)}}));
+ await s.loaded;
+ for(const [url,img] of s.art)expect(img.img?.width||img.packed?.pixels.length,'Missing art '+url);
  return s;
 }
 async function run(){
  const crowded=create(8,5,0);
  const p=base(crowded);
  expect(crowded.units.filter(u=>u.seat>=0).length===8,'Missing party members');
- await load(crowded);render(p);await delay(750);
+ // Time a real cold mount without hiding network and image preparation
+ // inside a fixture. Keep screenshot capture out of the measured intervals.
+ const observer=new PerformanceObserver(list=>{for(const t of list.getEntries())record(['task',Math.round(t.startTime),Math.round(t.duration)])});
+ observer.observe({entryTypes:['longtask']});
+ const frames=[];
+ let id;
+ const clock=()=>{frames.push(performance.now());id=requestAnimationFrame(clock)};
+ function trace(label){
+  if(label.includes('eight'))record({start:Math.round(frames[0]),gaps:frames.flatMap((f,i)=>i&&f-frames[i-1]>42?[[Math.round(f),Math.round(f-frames[i-1])]]:[])});
+  const gaps=frames.slice(1).map((ms,i)=>ms-frames[i]).sort((a,b)=>a-b);
+  record({label,count:gaps.length,median:+gaps[Math.floor(gaps.length/2)]?.toFixed(1),worst:+gaps.at(-1)?.toFixed(1),over50:gaps.filter(d=>d>=50).map(Math.round)});
+  frames.length=0;
+ }
+ clock();await delay(850);trace('shell');
+ const cold=process.env.HEX_COLD==='1';
+ if(!cold){
+  root.render(<Forge/>);await delay(2900);trace('title');
+  const build=s=>({hero:s.hero,sign:'comet',name:''});
+  let run=begin('FIRE',build(roster[0]),true);
+  for(const s of roster.slice(1))run=enroll(run,build(s));
+  run.floor=5;run=step(run,0,{op:'start',floor:5});
+  for(const s of run.seats){s.lane=0;s.paths=[0,1,2]}
+  root.render(<main className="x-game"><div className="x-stage"><header className="x-top">Floor 5</header><Trail session={{view:{run,seat:0},send(){}}}/></div></main>);
+  await delay(1900);
+  trace('full table at fork');
+ }
+ render(p);await delay(1650);
+ trace(cold?'cold eight':'eight from map');cancelAnimationFrame(id);
  await snapshot('eight-tide');
+ const assets=await load(crowded);record({packed:[...assets.art.values()].filter(a=>a.packed).length});
  const el=document.querySelector('canvas'),r=el.getBoundingClientRect();
  const ctx=el.getContext('2d');
  const draw=ctx.drawImage,samples=[];
@@ -90,23 +123,38 @@ async function run(){
  el.dispatchEvent(new PointerEvent('pointermove',point));
  expect(hover?.q===u.q&&hover?.r===u.r,'Home did not reset the view');
  record('Pointer, wheel & keyboard');
+ sample('capture & home');
+ const party=choose(crowded,'party'),foes=choose(crowded,'foes');
+ expect(party.length===8,'Missing party plans');
+ const volley=resolve(crowded,[...party,...foes]);
+ const combined={...p,orders:party,revealed:foes,options:[],forecast:volley,mode:'cast'};
+ record({orders:party.length+foes.length,casts:volley.events.filter(e=>e.kind==='cast').length});
+ render(combined);await delay(200);sample('team orders');
+ render({...combined,playback:volley,speed:1});
+ for(let i=0;i<70&&!ended;i++)await delay(100);
+ expect(ended===1&&phases.join(',')==='move,cast,impact,field','Eight-player playback '+phases);
+ sample('eight-player volley');phases.length=0;ended=0;
  const floor=create(1,1,0);const first=base(floor);
- await load(floor);render(first);await delay(600);await snapshot('first');sample('floor load');
- const step=first.options.find(h=>h.cost>0);
- expect(step,'No legal first move');
- const walk=[{unit:first.selected,move:step,action:'guard'}];
+ clock();render(first);await delay(1000);trace('cold solo');cancelAnimationFrame(id);
+ sample('floor load');await snapshot('first');sample('capture');
+ const walkTo=first.options.find(h=>h.cost>0);
+ expect(walkTo,'No legal first move');
+ const walk=[{unit:first.selected,move:walkTo,action:'guard'}];
  const moved=resolve(floor,walk);
  render({...first,orders:walk,speed:2,playback:moved});
  for(let i=0;i<50&&!ended;i++)await delay(100);
  expect(ended===1&&phases.join(',')==='move,cast,impact,field','Walk playback '+phases);
  record({walking:[...phases],ended});sample('walk');phases.length=0;ended=0;
  const boss=create(8,9,0);
- await load(boss);render(base(boss));await delay(500);await snapshot('crown');
+ clock();await prepareRoom(boss);trace('at fork');
+ render(base(boss));await delay(700);trace('entry from map');cancelAnimationFrame(id);
+ await snapshot('crown');
  const {b,orders,out}=duel();
  const art=await load(b);
  expect(out.events.some(e=>e.kind==='clash'&&e.text==='Steam'),'Missing Steam');
  const plans={...base(b),mode:'cast',orders:orders.slice(0,1),options:[],revealed:orders.slice(1),forecast:out};
  render(plans);await delay(400);await snapshot('forecast');
+ await delay(120);
  sample('setup');
  render({...plans,speed:1.75,playback:out,onEnd:()=>{
   ended++;
@@ -137,6 +185,11 @@ async function run(){
  const fields=await load(out.battle);
  paint(c,1,v,frame(v,fields.g.bounds),fields,base(out.battle),2000);
  await snapshot('lingering');
+ paint(c,1,v,cam,assets,combined,1500);await snapshot('team-plan');
+ for(const [phase,offset] of [['cast',590],['impact',180]]){
+  paint(c,1,v,cam,assets,{...combined,playback:volley},2100,{phase,offset,flight:phase==='cast'?.38:1,duration:phase==='cast'?1370:775});
+  await snapshot('team-'+phase);
+ }
  data.cameraFrame='complete';
 }
 run().catch(fail);

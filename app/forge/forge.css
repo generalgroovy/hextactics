@@ -38,7 +38,7 @@
 .x-game .x-line,.x-game .x-spread,.x-top,.x-start,.x-input,.x-sign,.x-game .x-tech,.x-badges,.x-tabs,.x-kitrow,.x-powers,.x-modal header,.x-people,.x-flags,.x-finish{display:flex;align-items:center;gap:.68em;min-width:0}
 .x-game .x-spread,.x-top,.x-modal header{justify-content:space-between}
 .x-game .x-stage,.x-game .x-home{position:relative;isolation:isolate;height:100%;min-height:570px;min-width:760px;display:grid;grid-template-rows:auto minmax(0,1fr)}
-.x-game .x-stage{min-width:982px}
+.x-game .x-stage:not(:has(.x-arena)){min-width:982px}
 .x-top{padding:7px 1.3vw;height:clamp(48px,6.6vh,64px);background:#081723;border-bottom:1px solid #203641;z-index:3}
 .x-home .x-top{background:none;border:none;height:clamp(62px,10vh,100px);padding-inline:3.8vw}
 .x-game .x-wordmark{font:700 clamp(28px,2.4vw,47px)/1 Bits,monospace;letter-spacing:.025em;color:#ffdc95;text-shadow:0 3px #573831}
@@ -369,6 +369,86 @@
 .x-game .x-help>span{line-height:1.22}
 .x-trigger {outline:1px solid var(--gold);outline-offset:2px;border-radius:4px;box-shadow:0 0 8px #f4c7784d}
 .x-game .x-rail .x-combatant small[aria-label]{white-space:normal;overflow-wrap:anywhere;line-height:1.13}
+.x-game .x-arena .x-sequence{height:var(--last-dock,115px)}
+.x-game .x-combatant[data-side=ally]{--accent:#94c5ff}
+.x-game .x-combatant[data-side=own]{--accent:#70f5e1}
+.x-game .x-rail .x-combatant{
+ gap:6px;border-radius:6px;padding:5px 5px 5px 3px;
+ background:linear-gradient(105deg,color-mix(in srgb,var(--accent) 12%,#081925),#081723f7 73%);
+}
+.x-game .x-combatant:is([aria-pressed=true],[data-inspect],:hover){border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
+.x-game .x-combatant[aria-pressed=true]{background:linear-gradient(110deg,#26565e,#143042)}
+.x-portrait{
+ display:inline-block;position:relative;flex:none;width:clamp(34px,3.05vw,49px);aspect-ratio:1;
+ background-size:1600% 800%;border-radius:5px;
+ background-color:#061724;box-shadow:0 0 0 1px #ffffff18;
+}
+.x-game .x-portrait>i{
+ position:absolute;bottom:-3px;left:-2px;line-height:14px;min-width:14px;
+ font-size:11px;text-align:center;background:var(--accent,#8ec6ff);color:#071524;
+ border-radius:3px;box-shadow:0 0 0 1px #091725;font-weight:800;
+}
+.x-game .x-combatant strong{display:flex;align-items:center;font-size:.95em;line-height:1.19;gap:1px;color:#fff}
+.x-game .x-combatant strong small{flex:none}
+.x-life{width:3.1em;min-width:6px;background:#04101f;height:5px;margin-left:4px;box-shadow:0 0 0 1px #5d758855}
+.x-life>span{display:block;height:100%;background:var(--accent)}
+.x-game .x-combatant em{flex:none;margin-left:2px;font-style:normal}
+.x-game .x-combatant small[aria-label] canvas{vertical-align:middle}
+.x-game .x-cast-list .x-portrait{width:29px;margin-right:3px}
+.x-game .x-rail:has(>button:nth-child(6)) .x-combatant :is(b,small[aria-label]){display:block;white-space:nowrap;line-height:1.16}
+.x-game .x-rail:has(>button:nth-child(6)) .x-combatant{min-height:0;gap:5px}
+.x-condition{display:none}
+/* A duel has space for faces. Keep the compact rows on both sides when
+   either team needs a third row. The same buttons retain the same actions. */
+@media(min-height:660px){
+ .x-game .x-field:not(:has(.x-combatant:nth-child(3))) .x-combatant{
+  flex-direction:column;text-align:center;padding:8px 4px;gap:6px;border-left-width:1px
+ }
+ .x-game .x-field:not(:has(.x-combatant:nth-child(3))) .x-combatant .x-portrait{
+  width:clamp(64px,5.6vw,88px);image-rendering:pixelated;
+  background-color:color-mix(in srgb,var(--accent) 10%,#061724);box-shadow:none
+ }
+ .x-game .x-field:not(:has(.x-combatant:nth-child(3))) .x-combatant>span:last-child{width:100%}
+ .x-game .x-field:not(:has(.x-combatant:nth-child(3))) .x-combatant b{font-size:clamp(14px,1.14vw,17px)}
+ .x-game .x-field:not(:has(.x-combatant:nth-child(3))) .x-combatant strong{justify-content:center;margin:3px 0}
+ .x-game .x-field:not(:has(.x-combatant:nth-child(3))) .x-combatant small[aria-label]{font-size:clamp(12px,1vw,15px);white-space:normal}
+}
+.x-game .x-rail:has(>button:nth-child(6)) .x-combatant small:not([aria-label]):not(strong small){display:none}
+.x-game .x-rail:has(>button:nth-child(6)) .x-condition{
+ display:flex;position:absolute;right:-2px;top:-2px;gap:2px;flex-direction:column;flex-wrap:wrap-reverse;max-height:100%
+}
+.x-condition i{width:7px;height:7px;border-radius:2px;box-shadow:0 0 0 1.5px #06141c}
+@media(max-height:700px),(max-width:1170px) {
+ .x-game .x-rail .x-combatant{padding:3px 4px 3px 2px;gap:4px}
+ .x-portrait{width:30px}
+ .x-game .x-rail .x-combatant b{display:block;white-space:nowrap}
+ .x-game .x-combatant strong{font-size:13px}
+}
+@media(max-width:981px){
+ .x-game .x-rail{width:100px;left:4px}
+ .x-game .x-rail.foes{left:auto;right:4px}
+ .x-game .x-rail .x-portrait{width:27px}
+ .x-game .x-field:has(.x-combatant:nth-child(3)) :is(.x-order-name,.x-in-hand){display:none}
+ .x-game .x-field:has(.x-combatant:nth-child(3)) [data-brief]::after{content:attr(data-brief)}
+ .x-game .x-rail .x-combatant strong{font-size:12px}
+ .x-game .x-combatant .x-life{margin-left:2px;min-width:4px}
+ .x-game .x-combatant em{font-size:11px;margin-left:1px}
+ .x-game .x-stage:has(.x-arena) .x-top button{padding:.44em .39em;font-size:13px}
+ .x-game .x-stage:has(.x-arena) .x-top{gap:4px;font-size:13px;padding:4px 6px}
+ .x-game .x-commands .x-minis{grid-template-columns:repeat(2,minmax(60px,1fr))}
+ .x-game .x-minis button,.x-game .x-commands button{font-size:13px;padding:.26em}
+ .x-game .x-commands .x-schools button span{display:none}
+ .x-game .x-commands .x-schools button{min-width:30px;justify-content:center}
+ .x-game .x-commands .x-book button.x-ability{padding:3px}
+ .x-game .x-commands .x-book button.x-ability>span{gap:2px}
+ .x-game .x-commands .x-ability small{font-size:12px;line-height:1.15}
+ .x-game .x-help{font-size:13px}
+ .x-game .x-help .x-line>small{display:none}
+ .x-game .x-commands button.x-ready{min-width:75px}
+ .x-game .x-book .x-lesson{font-size:13px;padding:0 5px}
+ .x-game .x-cast-list{column-gap:8px;font-size:12px}
+ .x-game .x-top select{max-width:11vw}
+}
 @media (max-height:740px) {
  .x-game .x-rail .x-combatant small[aria-label]{white-space:nowrap}
  .x-game .x-rail{gap:3px}

@@ -1,5 +1,6 @@
 'use client';
 import {useEffect,useRef} from 'react';
+import {beginPresentation} from './stage-art';
 import {key,same,type Battle,type Hex,type Order,type Outcome} from '../../lib/forge/model.ts';
 import {cameraAt,clamp,focus,frame,geometry,keyboardStep,panClamp,timeline,viewToWorld,zoomAt,type Camera,type Point,type Viewport} from './projection.ts';
 import {paint,scene} from './painting.ts';
@@ -8,7 +9,7 @@ import {battleSound} from './board-sound.ts';
 export type BoardProps={
  battle:Battle;seat:number;selected:string;orders:Order[];revealed:Order[];options:Hex[];
  mode:'move'|'cast'|'via'|'strike'|'scout'|'idle';
- corner?:Hex;hover?:Hex;onHover:(h?:Hex,client?:Point)=>void;onPick:(h:Hex)=>void;
+ inspect?:string;corner?:Hex;hover?:Hex;onHover:(h?:Hex,client?:Point)=>void;onPick:(h:Hex)=>void;
  uncertain?:boolean;paused?:boolean;forecast?:Outcome;playback?:Outcome;onEnd:()=>void;onPhase:(phase:string)=>void;
  muted:boolean;speed:number;reset:number;threats?:Hex[];marks?:Hex[];
 };
@@ -21,11 +22,12 @@ export default function Board(props:BoardProps){
  useEffect(()=>{latest.current=props;redraw.current()});
  useEffect(()=>{
   if(!node.current)return;
-  const canvas=node.current,c=canvas.getContext('2d',{alpha:false});
+  const canvas=node.current,c=canvas.getContext('2d',{alpha:false,willReadFrequently:true});
   if(!c)return;
   let v:Viewport={w:1,h:1},ratio=1,dirty=true;
   const sound=battleSound(),reduced=window.matchMedia('(prefers-reduced-motion: reduce)');
   let battle=latest.current.battle,view=geometry(battle);
+  beginPresentation();
   let art=scene(battle,view,()=>dirty=true),after:typeof art|undefined;
   let cam=frame(v,view.bounds);
   let raf=0,previous=0,elapsed=0,ambient=0,measure=true;
@@ -138,7 +140,7 @@ export default function Board(props:BoardProps){
     if(fresh||view.points.length!==battle.tiles.length||view.points.some(({tile},i)=>battle.tiles[i]!==tile)){
      view=geometry(battle);art=scene(battle,view,()=>dirty=true,after??art);
     }
-    if(fresh){go(frame(v,view.bounds),0);playing='';returnTo=cam}
+    if(fresh){go(frame(v,view.bounds),0);playing='';phase='';after=undefined;ended=false;returnTo=cam}
    }
    if(trigger!==p.reset){trigger=p.reset;fit()}
    const outcome=p.playback;
@@ -176,8 +178,8 @@ export default function Board(props:BoardProps){
     if(cam===travel.to)travel=undefined;
    }
    if(p.muted||p.paused)sound.silence();
-   if(time?.phase==='field'&&outcome&&!after)after=scene(outcome.battle,geometry(outcome.battle),()=>dirty=true,art);
-   paint(c!,ratio,v,cam,after??art,p,reduced.matches?0:ambient,time);
+   if(outcome&&!after)after=scene(outcome.battle,geometry(outcome.battle),()=>dirty=true,art);
+   paint(c!,ratio,v,cam,time?.phase==='field'&&after?after:art,p,reduced.matches?0:ambient,time);
   }
   window.addEventListener('pointerdown',wake,true);window.addEventListener('keydown',wake,true);
   canvas.addEventListener('pointerdown',held);

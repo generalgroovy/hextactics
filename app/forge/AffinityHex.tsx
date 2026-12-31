@@ -13,11 +13,11 @@ export const AffinityHex=memo(function AffinityHex({id,small=false,casting=false
  const stone=useRef<HTMLCanvasElement>(null),fx=useRef<HTMLCanvasElement>(null);
  const elements=heroes[id].elements;
  usePaint(()=>{
-  const c=stone.current?.getContext('2d');
+  const c=stone.current?.getContext('2d',{willReadFrequently:true});
   if(c)carve(c,elements,small);
  },[elements,small]);
  usePaint(()=>{
-  const c=fx.current?.getContext('2d');
+  const c=fx.current?.getContext('2d',{willReadFrequently:true});
   if(!c)return;
   const reduced=matchMedia('(prefers-reduced-motion: reduce)');
   const start=performance.now();

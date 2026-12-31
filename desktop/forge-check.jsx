@@ -27,6 +27,34 @@ async function wait(get){
 }
 async function press(get){const b=await wait(get);if(b.disabled)throw Error('disabled '+get);b.click();await delay(165)}
 const stored=()=>JSON.parse(localStorage.getItem('hex.expedition.1'));
+async function narrowParty(run){
+ const host=document.createElement('iframe');
+ host.style.cssText='position:fixed;inset:0 auto auto 0;width:886px;height:720px;border:none;z-index:5000;background:#081926';
+ document.body.append(host);
+ const doc=host.contentDocument;
+ for(const rule of document.querySelectorAll('style,link[rel="stylesheet"]'))doc.head.append(rule.cloneNode(true));
+ const container=doc.createElement('div');
+ doc.body.style.margin=0;doc.body.append(container);
+ const test=createRoot(container);
+ test.render(<main className="x-game"><div className="x-stage"><header className="x-top">Floor 8</header><Arena session={{view:{run,seat:0},send(){}}} f={run.fronts[0]} muted speed={1} playing={false} end={()=>{}} onPhase={()=>{}}/></div></main>);
+ await wait(()=>doc.querySelector('.x-commands'));await doc.fonts.ready;
+ await shot('narrow-party');
+ const shell=doc.querySelector('.x-game');
+ const overflow=[...doc.querySelectorAll('.x-commands,.x-commands button,.x-rail')].filter(n=>n.scrollWidth>n.clientWidth+3).map(n=>n.className+' '+n.textContent.slice(0,14));
+ const buttons=Array.from(doc.querySelectorAll('.friends .x-combatant'));
+ const portraits=buttons.length;
+ const positions=()=>buttons.map(b=>b.getBoundingClientRect().y);
+ const before=positions();
+ const focus=buttons[3];focus.focus();
+ await delay(110);
+ if(!focus.matches('[data-inspect]')||positions().some((y,i)=>Math.abs(y-before[i])>1))throw Error('Focus moved a player card');
+ focus.blur();
+ const last=doc.querySelector('.friends .x-combatant:last-child').getBoundingClientRect();
+ const top=doc.querySelector('.x-commands').getBoundingClientRect().top;
+ record({width:shell.scrollWidth,height:shell.scrollHeight,overflow,portraits});
+ if(shell.scrollWidth>888||shell.scrollHeight>722||last.bottom>top||portraits!==8||overflow.length)throw Error('Crowded split window '+JSON.stringify(overflow));
+ test.unmount();host.remove();
+}
 async function shot(name){
  await delay(350);record([name,el.innerText.slice(0,68)]);
  const sc=q('.x-game');
@@ -269,6 +297,7 @@ async function run(){
  if(!q('[data-hex-spell="ember"]'))throw Error('Wrong school');
  await press(()=>q('button[data-element="water"]'));
  await press(()=>q('[data-hex-spell="current"]'));await shot('form');
+ await narrowParty(run);
  await press(()=>q('[data-hex-spell="jet"]'));await shot('relay');
  if(!btn('Bend')?.textContent.includes('Free'))throw Error('Reunion did not waive Bend cost');
  await press(()=>q('.x-bend button+button'));await shot('corner');

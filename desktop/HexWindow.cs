@@ -42,6 +42,9 @@ internal sealed class HexWindow : Form {
         game.Dock = DockStyle.Fill;
         game.DefaultBackgroundColor = BackColor;
         game.CreationProperties = new CoreWebView2CreationProperties {
+            // These are tiny pixel layers. Avoid compiling GPU tile shaders
+            // on a fresh profile, but keep hardware compositing for motion.
+            AdditionalBrowserArguments = "--disable-gpu-rasterization",
             UserDataFolder = check == null ? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"HexTacticsProfile") : scratch
         };
         Controls.Add(game);

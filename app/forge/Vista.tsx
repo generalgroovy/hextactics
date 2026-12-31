@@ -5,8 +5,8 @@ import {useEffect,useRef} from 'react';
 export default function Vista({dusk=false}:{dusk?:boolean}){
  const ref=useRef<HTMLCanvasElement>(null);
  useEffect(()=>{
-  const canvas=ref.current!,ctx=canvas.getContext('2d')!;
-  const layer=document.createElement('canvas'),g=layer.getContext('2d')!;
+  const canvas=ref.current!,ctx=canvas.getContext('2d',{alpha:false,willReadFrequently:true})!;
+  const layer=document.createElement('canvas'),g=layer.getContext('2d',{alpha:false,willReadFrequently:true})!;
   let embers:number[][]=[],W=0,H=0,horizon=0,moon=0;
   let seed=812;
   const rand=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);

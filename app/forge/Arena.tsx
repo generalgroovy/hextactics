@@ -1,4 +1,4 @@
-import {useEffect,useMemo,useState} from 'react';
+import {useEffect,useLayoutEffect,useMemo,useRef,useState} from 'react';
 import {preview,compareEcho,relayCredit} from '../../lib/forge/planning';
 import {healingAid} from '../../lib/forge/run';
 import {departureStrain,maxStrain} from '../../lib/forge/journey';
@@ -20,6 +20,19 @@ import type {Session} from './session';
 import {Face,Glyph,nameOf,Keywords,description,spellTip,tone,cap} from './Pieces';
 import Board,{type BoardProps} from './Board';
 
+import {portraits} from './stage-art';
+import {cells} from './cells';
+
+const fieldNames:Record<string,string>={'The Red Baron':'Red Baron','Treevor the Mason':'Treevor','Spai Si Meetboll':'Spai Si','Leaf the Hidden':'Leaf','Kirtap Reburg':'Kirtap','Waka Aren Si':'Waka','Hesus Christo':'Hesus','Don Doko Don':'Don Doko','Djonah Thaan':'Djonah','Juul I Yaina':'Juul','Faab I Yaina':'Faab'};
+const statusHues:Record<string,string>={burn:'#ff7249',wet:'#5ccfff',root:'#dbab67',blind:'#df9dff',ward:'#ffe481',haste:'#c0ea7e',shield:'#a3f7ea'};
+function Portrait({id,number,effects}:{id:string;number?:number;effects?:string[]}){
+ const at=cells.indexOf(id);
+ if(at<0)return <Face id={id} size={38} still/>;
+ return <span className="x-portrait" aria-hidden="true" style={{
+  backgroundImage:'url('+portraits+')',
+  backgroundPosition:(at%16)*100/15+'% '+Math.floor(at/16)*100/(Math.ceil(cells.length/16)-1)+'%'
+ }}>{number&&<i>{number}</i>}{!!effects?.length&&<span className="x-condition">{effects.map(k=><i key={k} style={{background:statusHues[k]??'#fff'}}/>)}</span>}</span>;
+}
 type Mode=BoardProps['mode'];
 type Props={session:Session;f:Front;muted:boolean;speed:number;playing:boolean;end:()=>void;onPhase:(name:string)=>void};
 const contains=(a:Hex[],v:Hex)=>a.some(t=>same(t,v));
@@ -28,6 +41,17 @@ const caption=(o?:Order)=>!o?'':[(o.move?'Move':''),(o.spell?spells[o.spell]?.na
 export default function Arena({session,f,muted,speed,playing,end,onPhase}:Props){
  const {run,seat}=session.view!;
  const b=f.game!,stage=playing?f.replay!.before:b;
+ // Freeze only the height of the previous control bar for playback.
+ // Nothing underneath the pointer should jump when orders resolve.
+ const root=useRef<HTMLDivElement>(null);
+ useLayoutEffect(()=>{
+  const arena=root.current,bar=arena?.querySelector<HTMLElement>('.x-dock,.x-aid');
+  if(playing||!bar||!arena)return;
+  const sync=()=>arena.style.setProperty('--last-dock',bar.offsetHeight+'px');
+  sync();
+  const watch=new ResizeObserver(sync);watch.observe(bar);
+  return ()=>watch.disconnect();
+ },[playing,seat]);
  const mine=alive(b,seat),owned=(o:Order)=>mine.some(u=>u.id===o.unit);
  const [round,change]=useState(b.round),[draft,set]=useState(()=>f.draft.filter(owned)),[undo,stack]=useState<Order[][]>([]);
  const [select,pick]=useState(''),[mode,tool]=useState<Mode>('move'),[spell,arm]=useState(''),[via,bend]=useState<Hex>();
@@ -201,6 +225,7 @@ export default function Arena({session,f,muted,speed,playing,end,onPhase}:Props)
   window.addEventListener('keydown',key);return ()=>window.removeEventListener('keydown',key);
  });
  const units=stage.units.filter(u=>u.hp>0);
+ const numbered=stage.units.filter(u=>u.seat>=0).length>2;
  const orders=playing?f.replay!.orders.filter(o=>units.some(u=>u.id===o.unit&&u.seat>=0)):party;
  const revealed=playing?f.replay!.orders.filter(o=>!orders.includes(o)):exact;
  function rail(u:Fighter){
@@ -208,6 +233,7 @@ export default function Arena({session,f,muted,speed,playing,end,onPhase}:Props)
   const o=(ally?orders:revealed).find(a=>a.unit===u.id),hint=hints.find(h=>h.unit===u.id);
   const known=o?.spell?spells[o.spell].element:hint?.element;
   const action=o?(!playing&&ally&&u.seat===seat&&o.guard&&!o.action&&!draft.find(v=>v.unit===u.id)?.guard&&!locked?(o.move?'Move + ':'')+'Auto Guard':caption(o)):ally?owner.retired?'Auto':f.ready.includes(u.seat)?'Ready':'Planning':hint?.element?cap(hint.element):hint?.action==='strike'?'Strike':hint?.move?'Move':'Guard';
+  const brief=action.replace(/^Move \+ /,'› ').replace('Auto Guard','Guard');
   const after=forecast?.battle.units.find(a=>a.id===u.id),diff=after?after.hp-u.hp:0;
   const effects=Object.keys(u.status);
   const shield=stage.aid?.find(a=>a.unit===u.id);
@@ -219,11 +245,11 @@ export default function Arena({session,f,muted,speed,playing,end,onPhase}:Props)
    u.echo?(o?.echo?'Blending ':'')+cap(u.echo)+' echo':'',
    u.weapon?weaponTip(u.weapon):'',...effects.map(k=>cap(k)+' · '+statusTips[k as keyof typeof statusTips]),...u.perks.map(k=>perks[k]?.detail),
    shield?'Shield from '+run.seats[shield.from].name+' · blocks 2 this turn'+(shield.heal?' and heals 2 HP':''):'',canRead?'Click to scout · '+report.price:''].filter(Boolean).join('\n');
-  return <button key={u.id} data-tip={text} className="x-combatant" aria-pressed={id===u.id||peek===u.id}
+  return <button key={u.id} data-tip={text} className="x-combatant" data-side={!ally?'foe':u.seat===seat?'own':'ally'} data-inspect={hovered?.id===u.id||undefined} aria-pressed={id===u.id}
     onFocus={()=>inspect(u.id)} onBlur={()=>inspect('')} onPointerEnter={()=>inspect(u.id)} onPointerLeave={()=>inspect('')} onClick={()=>ally?selectUnit(u):canRead?scout(u):undefined}>
-   {u.weapon?<ArmedPreview size={Math.round(stature(u.hero).cell*.45)} still id={u.hero} weapon={u.weapon} facing={1}/>:<Face id={nameOf(u)} size={40} still/>}<span><b>{ally&&owner.name!==heroes[owner.hero]?.name?owner.name:u.name}</b>
-    <strong>{u.hp}<small>/{u.maxHp}</small>{!!diff&&<em className={diff>0?'plus':'minus'}>{uncertain?'~':''}{diff>0?'+':''}{diff}</em>}</strong>
-    <small aria-label={action}>{known&&<Glyph e={known} size={15}/>} {o?.echo&&u.echo&&<Glyph e={u.echo} size={15}/>}{ally&&f.ready.includes(u.seat)&&'✓ '}{action.replace('Move + ','Move · ')}</small>
+   <Portrait id={nameOf(u)} number={numbered&&ally?u.seat+1:undefined} effects={shield?['shield',...effects]:effects}/><span><b>{ally&&owner.name!==heroes[owner.hero]?.name?owner.name:fieldNames[u.name]??u.name}</b>
+    <strong>{u.hp}<small>/{u.maxHp}</small><span className="x-life" aria-hidden="true"><span style={{width:100*u.hp/u.maxHp+'%'}}/></span>{!!diff&&<em className={diff>0?'plus':'minus'}>{uncertain?'~':''}{diff>0?'+':''}{diff}</em>}</strong>
+    <small aria-label={action} data-brief={brief}>{u.weapon&&<span className="x-in-hand"><WeaponIcon weapon={u.weapon} size={14}/></span>}{known&&<Glyph e={known} size={15}/>} {o?.echo&&u.echo&&<Glyph e={u.echo} size={15}/>}{ally&&f.ready.includes(u.seat)&&'✓ '}<span className="x-order-name">{action.replace('Move + ','Move · ')}</span></small>
     {shield&&<small className="plus">Shield +2{shield.heal?' · heal':''}</small>}{!!effects.length&&<small>{effects.map(cap).join(' · ')}</small>}</span>
   </button>
  }
@@ -257,9 +283,9 @@ export default function Arena({session,f,muted,speed,playing,end,onPhase}:Props)
  const landingChanged=!!trial?.move&&plan.action&&!trial.action;
  const caution=warn?.text||(threat?unit.name+(uncertain?' may fall':' will fall')+' · change the plan':landingChanged?'Moving here clears your attack':undefined);
  const hazard=uncertain?(unread.length?'Unscouted rivals may move or attack':'Allies are still planning'):'All plans known';
- return <div className="x-arena" data-hex-arena="">
+ return <div ref={root} className="x-arena" data-hex-arena="">
   <div className="x-field">
-   <Board battle={stage} seat={seat} selected={id} orders={orders} revealed={revealed}
+   <Board battle={stage} inspect={hovered?.id} seat={seat} selected={id} orders={orders} revealed={revealed}
     corner={ready&&via&&!trial?via:undefined} options={options} mode={ready?mode:'idle'} hover={hover} onHover={h=>{look(h);if(h)say('')}} onPick={tap}
     forecast={forecast} uncertain={uncertain} playback={playback} onEnd={end} onPhase={onPhase} muted={muted} speed={speed} paused={paused} reset={reset} threats={threats} marks={marks}/>
    <aside className="x-rail friends">{units.filter(u=>u.seat>=0).map(rail)}</aside>
@@ -285,7 +311,7 @@ export default function Arena({session,f,muted,speed,playing,end,onPhase}:Props)
     if(!o?.action&&!o?.guard&&!o?.move&&!fired?.trigger)return null;
     const label=o?.action||o?.guard||o?.move?caption(o):fired?.id==='owl'?'Scout':'Wait';
     const action=orders.length<=4?label:o?.spell?spells[o.spell].name:o?.action==='strike'?'Strike':o?.guard||o?.action==='guard'?'Guard':o?.move?'Move':label;
-    return <span key={actor.id} tabIndex={0} data-tip={actor.name+' · '+label+(fired?.trigger?'\n'+fired.trigger:'')}><Face id={nameOf(actor)} size={35} still/>{o?.spell&&<Glyph e={spells[o.spell].element} size={19}/>}{action}{fired?.trigger&&<SignIcon id={fired.id} size={20}/>}</span>
+    return <span key={actor.id} tabIndex={0} data-tip={actor.name+' · '+label+(fired?.trigger?'\n'+fired.trigger:'')}><Portrait id={nameOf(actor)} number={numbered?actor.seat+1:undefined}/>{o?.spell&&<Glyph e={spells[o.spell].element} size={19}/>}{action}{fired?.trigger&&<SignIcon id={fired.id} size={20}/>}</span>
    })}</div>
    {credits.length>0&&<b data-tip={credits.join('\n')}>{credits.slice(0,2).join('   ·   ')}{credits.length>2?'  +'+(credits.length-2):''}</b>}</div>
    </div>:!unit||watch?<div className="x-play x-aid">
