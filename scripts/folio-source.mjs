@@ -1,3 +1,4 @@
+import assert from 'node:assert/strict';
 // The supplied drawing is a sprite source, never a texture over the board.
 // Coordinates here are in source pixels. The masks exclude adjacent labels and spell marks.
 import sharp from 'sharp';
@@ -50,7 +51,7 @@ export function cut({data,w},mark,list){
 // Pah has a dedicated six-view plate. Keep his poses in hex bearing order
 // without changing cell indices in the original 8 by 4 champion plates.
 export async function hunterViews(){
- const src=await sheet('turns/pah_ulusz');
+ const src=await sheet('unarmed/pah');
  const {mark,all}=parts(src.data,src.w,src.h,138);
  const views=Array(6).fill(null);
  for(const p of all.filter(p=>p.n>=1800)){
@@ -109,4 +110,20 @@ export function inkEdge(mask,i,width=100){
  if(l&&r&&t&&b)return true;
  if((l&&(r||mask[i+2]))||(r&&mask[i-2])||(t&&(b||mask[i+width*2]))||(b&&mask[i-width*2]))return false;
  return true;
+}
+
+// Independent front, side and rear paintings. Actor indices are stable save IDs.
+export const actors='oh_tipi s_wayne red_baron grace_reava wa_bidi steezo treevor_mason oll_i fluup nico_lai spai_si leaf_hidden ha_rekt dr_apex haara hesus_christo grimm_bow biggy_bob jan_wicked ba_djoh urzh donnok djonah_thaan luuh_i_zeh juul_i_yaina faab_i_yaina joh_haynes h_le_ne fimu_yashiha sai_laas anh_kaah crokeh_taas'.split(' ');
+export async function cells(name,cols,rows){
+ const src=await sheet(name);
+ const {all,mark}=parts(src.data,src.w,src.h,138);
+ const islands=all.filter(p=>p.n>=1800);
+ assert.equal(islands.length,cols*rows,name);
+ const result=[];
+ for(const p of islands){
+  const index=Math.floor(p.y*rows/src.h)*cols+Math.floor(p.x*cols/src.w);
+  assert(!result[index],name+' duplicate '+index);
+  result[index]=cut(src,mark,[p]);
+ }
+ return result;
 }

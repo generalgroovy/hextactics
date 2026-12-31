@@ -3,7 +3,7 @@ import {type Battle,type Tile,type Hex,type Fighter,type Element,type Beat,key,s
 import {clamp,corners,flight,flightPoint,lerp,lift,windup,type Point,type Camera,type Geometry,type Time,type Viewport} from './projection.ts';
 import {turnRow,hexFacing,routePose} from '../../lib/turn-animation.ts';
 import {actorClock,routeGait} from '../../lib/actor-clock.ts';
-import {characterMotion} from '../../lib/character-motion.ts';
+import {stature} from '../../lib/forge/appearance.ts';
 import type {FrameAction} from '../../lib/character-animation.ts';
 import {runes} from '../../lib/forge/forms.ts';
 import {ventDamage} from '../../lib/forge/terrain.ts';
@@ -31,7 +31,7 @@ const row:Element[]=['fire','water','air','earth','light','dark'];
 const TAU=Math.PI*2;
 const texture='/pixel/environment/wellspring-surfaces-pixel-v17.webp',props='/pixel/environment/wellspring-props.png';
 const impact='/art/hex-impact.png';
-const atlas=(id:string)=>'/pixel/turns/'+id+'.webp?v=six2';
+const atlas=(id:string)=>'/pixel/turns/'+id+'.webp?v='+(id.startsWith('creature-')?'six2':'bare1');
 const groundArt=(p:Palette,i:number)=>'/pixel/lands/'+(p.land*3+i)+'.webp';
 function hash(s:string){
  let h=2166136261;
@@ -622,8 +622,8 @@ function perform(s:Scene,p:BoardProps,u:Fighter,now:number,time?:Time):Body{
 function drawBody(c:Brush,s:Scene,p:BoardProps,b:Body,now:number,time?:Time){
  const u=b.unit,id=u.creature??u.hero,pos=b.pos,col=team(u,p);
  const active=!time&&u.id===p.selected;
- const mass=characterMotion(id).mass;
- const size=u.creature?86:mass==='heavy'?101:mass==='light'?90:96;
+ const model=stature(id);
+ const size=u.creature?86:model.cell,base=u.creature?29:model.shadow;
  const place={x:pos.x,y:pos.y+20};
  const frameKey=id+'|'+b.action;
  let clock=s.timers.get(frameKey);
@@ -635,13 +635,13 @@ function drawBody(c:Brush,s:Scene,p:BoardProps,b:Body,now:number,time?:Time){
  const img=ready(s.art,atlas(id))??ready(s.art,atlas(u.hero));
  if(b.alpha<=0)return;
  c.save();c.globalAlpha=b.alpha;
- shadow(c,place,size*.39,11,'#0816228e');
- shadow(c,place,size*.31,8,'#02151ccd');
+ shadow(c,place,base+3,11,'#0816228e');
+ shadow(c,place,base-3,8,'#02151ccd');
  if(active)glow(c,place,43,col,'ae');
- c.beginPath();c.ellipse(place.x,place.y,33,10,0,0,TAU);c.strokeStyle=ink;c.lineWidth=5;c.stroke();
+ c.beginPath();c.ellipse(place.x,place.y,base,10,0,0,TAU);c.strokeStyle=ink;c.lineWidth=5;c.stroke();
  c.lineWidth=active?3:2;c.strokeStyle=col;c.stroke();
  if(b.guard||u.status.ward){
-  c.beginPath();c.ellipse(pos.x,pos.y-7,37,35,0,0,TAU);c.fillStyle='#ddfffd1c';c.fill();
+  c.beginPath();c.ellipse(pos.x,place.y-(u.creature?24:model.height*size*.0045),base+5,u.creature?31:model.height*size*.0053,0,0,TAU);c.fillStyle='#ddfffd1c';c.fill();
   c.strokeStyle='#e2feffb5';c.lineWidth=2;c.stroke();
  }
  if(img){
@@ -693,9 +693,18 @@ function life(c:Brush,s:Scene,p:BoardProps,b:Body,cam:Camera,time?:Time){
  c.fillStyle='#ffffff';c.font='bold 12px system-ui';c.textAlign='center';c.textBaseline='middle';
  c.fillText(String(hp),0,-.8);c.restore();
 }
-function labels(c:Brush,s:Scene,v:Viewport,cam:Camera){
+function labels(c:Brush,s:Scene,v:Viewport,cam:Camera,bodies:Body[]){
  type Box={x:number;y:number;w:number;h:number};
  const drawn:Box[]=[];
+ // Protect faces and health bars before reserving space for floating text.
+ const avoid:Box[]=[];
+ for(const b of bodies){
+  if(!b.hp||b.alpha<=0)continue;
+  const cfg=stature(b.unit.hero),height=b.unit.creature?55:cfg.cell*cfg.height/100;
+  const x=(b.pos.x-cam.x)*cam.scale,y=(b.pos.y-cam.y)*cam.scale;
+  avoid.push({x,y:y+(20-height*.71)*cam.scale,w:height*.64*cam.scale,h:height*.56*cam.scale});
+  avoid.push({x:x-5,y:y+31*cam.scale,w:70,h:17});
+ }
  c.save();c.translate(cam.x,cam.y);c.scale(1/cam.scale,1/cam.scale);
  const margin=v.w<730?3:Math.min(136,v.w*.13);
  for(const mark of s.marks.sort((a,b)=>b.priority-a.priority)){
@@ -703,11 +712,15 @@ function labels(c:Brush,s:Scene,v:Viewport,cam:Camera){
   const wLimit=Math.max(42,v.w/3);
   c.font=mark.priority>=3?'800 16px system-ui':'700 14px system-ui';
   const w=Math.min(wLimit,c.measureText(mark.t).width+14),h=mark.priority>=3?25:22;
-  const x=clamp((mark.at.x-cam.x)*cam.scale,-v.w/2+w/2+margin,v.w/2-w/2-margin);
-  const preferred=clamp((mark.at.y-cam.y)*cam.scale,-v.h/2+h/2,v.h/2-h/2);
-  const y=[preferred,preferred-h-2,preferred+h+2].find(test=>Math.abs(test)<=(v.h-h)/2&&
-   !drawn.some(r=>Math.abs(r.x-x)<(r.w+w)/2+1&&Math.abs(r.y-test)<(r.h+h)/2+1));
-  if(y===undefined)continue;
+  const px=clamp((mark.at.x-cam.x)*cam.scale,-v.w/2+w/2+margin,v.w/2-w/2-margin);
+  const py=clamp((mark.at.y-cam.y)*cam.scale,-v.h/2+h/2,v.h/2-h/2);
+  const offsets=[[0,0],[22,0],[0,-h-2],[0,h+2],[-22,0],[22,-h-2],[22,h+2],[-22,-h-2],[-22,h+2]];
+  const spots=offsets.map(([dx,dy])=>({x:px+dx,y:py+dy})).filter(({x,y})=>
+   Math.abs(x)<=(v.w-w)/2-margin&&Math.abs(y)<=(v.h-h)/2&&
+   !drawn.some(r=>Math.abs(r.x-x)<(r.w+w)/2+1&&Math.abs(r.y-y)<(r.h+h)/2+1));
+  const spot=spots.find(({x,y})=>!avoid.some(r=>Math.abs(r.x-x)<(r.w+w)/2&&Math.abs(r.y-y)<(r.h+h)/2))??spots[0];
+  if(!spot)continue;
+  const {x,y}=spot;
   drawn.push({x,y,w,h});
   c.fillStyle=ink;c.strokeStyle=mark.fill;c.lineWidth=1.3;
   c.beginPath();c.roundRect(x-w/2,y-h/2,w,h,4);c.fill();c.stroke();
@@ -872,7 +885,7 @@ export function paint(c:Brush,ratio:number,v:Viewport,cam:Camera,s:Scene,p:Board
  for(const body of bodies)drawBody(c,s,p,body,now,time);
  if(time&&time.phase!=='move')playEffects(c,s,p,time);
  for(const body of bodies)life(c,s,p,body,cam,time);
- labels(c,s,v,cam);
+ labels(c,s,v,cam,bodies);
  c.setTransform(ratio,0,0,ratio,0,0);
  frameGlow(c,v,now,s);
 }

@@ -1,25 +1,26 @@
 // Sprite assembly for the illustrated edition. Rig values are fractions of the
 // trimmed sprite, not page coordinates. Each row has its own stance and gesture.
 import sharp from 'sharp';
-import {sheet,heroCut,split,inkEdge,hunterViews} from './folio-source.mjs';
+import {actors,cells,sheet,split,inkEdge,hunterViews} from './folio-source.mjs';
+import {stature} from '../lib/forge/appearance.ts';
 import {motion} from './performances.mjs';
 import {cast} from './champion-art.mjs';
 
 export const companions='fox salamander bird tortoise bison stag otter toad serpent heron cat garden moth'.split(' ');
 const newIds='grace_reava wa_bidi oll_i spai_si hesus_christo ba_djoh urzh donnok djonah_thaan luuh_i_zeh juul_i_yaina faab_i_yaina joh_haynes h_le_ne fimu_yashiha sai_laas anh_kaah crokeh_taas'.split(' ');
-// Body centre, hand separation, height, weapon side and accent. This locates
-// the moving joints on uneven stances and asymmetrical weapons.
+// Body centre, hand separation, height, leading side and accent. This locates
+// the moving joints on uneven stances and asymmetrical poses.
 export const body={
  oh_tipi:[.52,.34,73,-1,'water'],s_wayne:[.53,.39,63,-1,'dark'],red_baron:[.51,.34,76,1,'fire'],
  grace_reava:[.52,.34,72,-1,'light'],wa_bidi:[.5,.36,63,-1,'air'],steezo:[.57,.35,63,-1,'fire'],
  treevor_mason:[.55,.33,77,-1,'earth'],oll_i:[.6,.33,75,-1,'fire'],fluup:[.51,.36,73,-1,'water'],
- nico_lai:[.49,.31,66,-1,'water'],spai_si:[.44,.32,71,-1,'air'],leaf_hidden:[.54,.34,69,-1,'air'],
+ nico_lai:[.49,.31,66,-1,'water'],spai_si:[.50,.34,66,-1,'air'],leaf_hidden:[.54,.34,69,-1,'air'],
  ha_rekt:[.49,.29,75,1,'fire'],dr_apex:[.51,.35,76,-1,'water'],haara:[.52,.33,72,-1,'light'],
  hesus_christo:[.55,.36,74,-1,'earth'],grimm_bow:[.52,.35,73,-1,'dark'],biggy_bob:[.57,.36,66,-1,'earth'],
  jan_wicked:[.5,.33,75,1,'dark'],ba_djoh:[.56,.36,77,-1,'fire'],urzh:[.57,.34,76,-1,'air'],
  donnok:[.53,.37,64,1,'fire'],djonah_thaan:[.47,.38,75,-1,'dark'],luuh_i_zeh:[.50,.27,73,1,'dark'],
  juul_i_yaina:[.54,.36,70,-1,'fire'],faab_i_yaina:[.51,.28,75,-1,'light'],joh_haynes:[.54,.33,74,1,'earth'],
- h_le_ne:[.54,.33,72,-1,'dark'],fimu_yashiha:[.52,.32,77,-1,'fire'],sai_laas:[.54,.31,72,-1,'water'],
+ h_le_ne:[.54,.33,72,-1,'dark'],fimu_yashiha:[.5,.32,59,-1,'water'],sai_laas:[.50,.32,59,-1,'air'],
  anh_kaah:[.51,.33,75,-1,'water'],crokeh_taas:[.5,.36,61,-1,'fire'],
  pah_ulusz:[.52,.35,76,-1,'dark']
 };
@@ -51,11 +52,12 @@ export async function roster(scale=1){
  if(scale!==1&&scale!==2)throw new Error('Unsupported actor resolution');
  const size=100*scale;
  const stepEdges=[-size-1,-size,-size+1,-1,1,size-1,size,size+1];
- const master=await sheet('reference'),extra=split(await sheet('heroes'),20),pets=split(await sheet('pets'),15);
+ const front=await cells('unarmed/front',8,4),pets=split(await sheet('pets'),15);
  return async(id,pet)=>{
   const kind=pet?pet.family:cast[id].split(' ')[0],fly=['moth','bird','heron'].includes(kind);
-  const [hip,spread,height,lead,aura]=pet?[.5,.34,pet.strengthClass==='lesser'?61:pet.strengthClass==='greater'?76:70,1,pet.elements[0]]:body[id];
-  const img=pet?pets[companions.indexOf(kind)].clone():id==='pah_ulusz'?(await hunterViews())[0]:heroCut(master,id)||extra[newIds.indexOf(id)].clone();
+  const [hip,spread,petHeight,lead,aura]=pet?[.5,.34,pet.strengthClass==='lesser'?61:pet.strengthClass==='greater'?76:70,1,pet.elements[0]]:body[id];
+  const img=pet?pets[companions.indexOf(kind)].clone():id==='pah_ulusz'?(await hunterViews())[0]:front[actors.indexOf(id)].clone();
+  const height=pet?petHeight:stature(id).height;
   const maxWidth=pet?(pet.strengthClass==='lesser'?77:pet.strengthClass==='greater'?90:85):87;
   const {data,info}=await img.resize(maxWidth*scale,height*scale,{fit:'inside',kernel:'lanczos3'}).sharpen(.46).ensureAlpha().raw().toBuffer({resolveWithObject:true});
   // Joint and contact positions use the same world units at both resolutions.
@@ -94,7 +96,7 @@ export async function roster(scale=1){
    const fore=clamp(z.lift*.54+push*1.6,-5,7),rear=clamp(z.off*.56,-4,7);
    const turn=casting?z.turn*.008:walk?s*.073:Math.sin(a+step)*.022;
    const output=new Uint32Array(size*size);
-   // Each leg has its own plant and passing pose. The shoulders and weapon
+   // Each leg has its own plant and passing pose. The shoulders and fist
    // use their own pivots, so a planted boot stays below a raised hammer.
    for(let py=2*scale;py<95*scale;py++){
     const y=py/scale;

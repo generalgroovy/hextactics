@@ -33,6 +33,13 @@ async function run(){
  history.replaceState(null,'','/tower?seed=FIRE');
  root.render(<><Forge/><GameHints/></>);
  await wait(()=>q('[data-hex-solo]'));await delay(570);await shot('roster');
+ for(const [name,scale,label] of [['Sy Laas','Small','sy'],['Spai Si Meetboll','Medium','spai'],['Mifu','Small','mifu']]){
+  await press(()=>q('.x-gallery button[aria-label="'+name+'"]'));
+  await wait(()=>q('.x-model .pf-champion[data-animation-ready="true"]'));
+  if(q('.x-identity h2').textContent!==name||q('.x-model').dataset.scale!==scale)throw Error('Incorrect champion '+name);
+  await shot(label);
+ }
+ await press(()=>q('.x-gallery button[aria-label="Oh Tipi"]'));
  await press(()=>btn('Edit spells'));await shot('book');await press(()=>btn('Done'));
  await press(()=>q('[data-hex-solo]'));await press(()=>btn('Scout'));await shot('map');
  await press(()=>q('[data-hex-enter]'));await wait(()=>q('.forge-field'));await shot('planning');
@@ -51,7 +58,7 @@ async function run(){
  await press(()=>btn('Resume'));await wait(()=>btn('Replay'));record('Resume OK');
  const build=h=>({hero:h.id,kit:h.kit,name:''});
  let run=begin('FIRE',build(heroes.oh_tipi),true);
- for(const h of Object.values(heroes).slice(1,8))run=enroll(run,build(h));
+ for(const id of ['s_wayne','red_baron','fimu_yashiha','sai_laas','spai_si','treevor_mason','pah_ulusz'])run=enroll(run,build(heroes[id]));
  let scout=step(run,0,{op:'start',floor:1});
  scout.floor=4;
  for(const s of scout.seats){

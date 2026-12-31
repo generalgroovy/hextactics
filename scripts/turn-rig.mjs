@@ -1,19 +1,18 @@
 // Six independent source paintings per figure. All directions share a floor pivot,
-// but the equipment, arm in front, parts obscured by the cloak and lighting differ.
+// but the arm in front, parts obscured by the cloak and lighting differ.
 import sharp from 'sharp';
-import {sheet,parts,cut,inkEdge,hunterViews} from './folio-source.mjs';
+import {actors,cells,inkEdge,hunterViews} from './folio-source.mjs';
 import {body,companions,dye} from './folio-rig.mjs';
 import {cast} from './champion-art.mjs';
 import {motion} from './performances.mjs';
-import assert from 'node:assert/strict';
+import {stature} from '../lib/forge/appearance.ts';
 
 export const angles=['se','e','ne','nw','w','sw'];
-const actors='oh_tipi s_wayne red_baron grace_reava wa_bidi steezo treevor_mason oll_i fluup nico_lai spai_si leaf_hidden ha_rekt dr_apex haara hesus_christo grimm_bow biggy_bob jan_wicked ba_djoh urzh donnok djonah_thaan luuh_i_zeh juul_i_yaina faab_i_yaina joh_haynes h_le_ne fimu_yashiha sai_laas anh_kaah crokeh_taas'.split(' ');
 const clamp=(v,lo,hi)=>Math.max(lo,Math.min(v,hi));
 const tau=2*Math.PI;
 const color={fire:0xff327fff,water:0xffffcd4e,earth:0xff629fe8,light:0xff58eaff,air:0xff90f1a6,dark:0xffff89d8};
-// Spine, weapon boundary, shin height, trailing edge and pitch. Fractions of
-// the drawn silhouette. A shield, long weapon, swept wing or flame changes the grip.
+// Spine, leading fist, shin height, trailing edge and pitch. Fractions of
+// the drawn silhouette. The front shoulder drives a bare-handed cast.
 const joints=[
  [.52,.24,.21,.23,1.3],[.53,.28,.16,.23,.7],[.49,.25,.19,.3,.85],[.53,.22,.21,.26,1.2],
  [.49,.25,.24,.25,1.2],[.54,.26,.23,.22,.92],[.50,.24,.18,.27,1.1],[.5,.25,.23,.22,1.2],
@@ -25,9 +24,8 @@ const joints=[
  [.49,.21,.19,.23,.91],[.48,.24,.14,.27,.67],[.52,.23,.17,.25,.92],[.54,.21,.21,.27,1.32],
  [.54,.23,.225,.31,.98]
 ];
-// Gauntlet pivots on the six original drawings, relative to their trimmed bounds.
-// In profile the stone claw crosses the chest, while the scarf trails behind.
-const claw=[[.31,.565],[.56,.59],[.91,.56],[.91,.54],[.53,.61],[.765,.56]];
+// Track Pah's bare paw in all six paintings, including the near-profile reach.
+const claw=[[.31,.61],[.565,.62],[.88,.595],[.91,.59],[.52,.62],[.74,.61]];
 // Family gait, knee clearance, pitch, beat amplitude and casting performance.
 const anatomy={
  fox:[8,5,.9,1.1,'wolf'], salamander:[5,3,.8,.93,'drake'],bird:[4,3,.66,1.31,'sylph'],
@@ -36,24 +34,11 @@ const anatomy={
  heron:[8,6,.94,.98,'angel'],cat:[9,5,.98,1.18,'duelist'],garden:[4,2,.78,.62,'elder'],
  moth:[1,1,.8,1.53,'moon']
 };
-async function cells(name,cols,rows){
- const src=await sheet(name);
- const {all,mark}=parts(src.data,src.w,src.h,138);
- const islands=all.filter(p=>p.n>=1800);
- assert.equal(islands.length,cols*rows,name);
- const result=[];
- for(const p of islands){
-  const index=Math.floor(p.y*rows/src.h)*cols+Math.floor(p.x*cols/src.w);
-  assert(!result[index],name+' duplicate '+index);
-  result[index]=cut(src,mark,[p]);
- }
- return result;
-}
 export async function paintedSources(){
  const plates=[],critters=[];
  const hunter=await hunterViews();
  for(const a of angles){
-  plates.push([...(await cells('turns/'+a,8,4)),hunter[plates.length]]);
+  plates.push([...(await cells('unarmed/'+a,8,4)),hunter[plates.length]]);
   critters.push(await cells(a==='e'?'pets':'turns/pets-'+a,5,3));
  }
  return async(item,d)=>{
@@ -63,7 +48,7 @@ export async function paintedSources(){
   const hero=pet?null:body[item.id];
   const rank=pet?['lesser','standard','greater'].indexOf(pet.strengthClass):1;
   const img=(pet?critters:plates)[d][ix].clone();
-  const {data,info}=await img.resize(pet?[70,76,81][rank]:81,pet?[58,65,71][rank]:Math.min(73,hero[2]),{fit:'inside',kernel:'lanczos3'}).sharpen(.5).ensureAlpha().raw().toBuffer({resolveWithObject:true});
+  const {data,info}=await img.resize(pet?[70,76,81][rank]:81,pet?[58,65,71][rank]:stature(item.id).height,{fit:'inside',kernel:'lanczos3'}).sharpen(.5).ensureAlpha().raw().toBuffer({resolveWithObject:true});
   const w=info.width,h=info.height;
   const buffer=Buffer.alloc(40000);
   const top=82-h,left=Math.round(50-w/2);
@@ -95,10 +80,8 @@ function skeleton(source,w,h,index,d,pet,kind,aura,rank){
  const variation=pet?.92+(seed%17)*.011:1;
  const top=82-h,hip=50+sign*w*(spine-.5),knee=82-h*boot,neck=top+h*(pet?.48:.35);
  const shoulder=top+h*.48;
- // View-dependent depth order. Separate projected forward gear from the
- // trailing hem. A staff behind the head stays behind the shoulder.
- const staff=!pet&&[0,1,3,6,9,10,11,13,14,15,16,18,22,25,26,27,28,30].includes(index);
- const hand=staff&&depth?-depth:sign;
+ // Front and back views expose opposite arms. In profile, lead the stride.
+ const hand=pet||depth===0?sign:depth>0?-sign:sign;
  const stalker=kind==='stalker';
  const xgrip=stalker?50+(claw[d][0]-.5)*w:hip+w*.24*hand;
  const centre=50;
@@ -118,9 +101,9 @@ function skeleton(source,w,h,index,d,pet,kind,aura,rank){
   if(stalker){
    // Follow each paw independently. The tail has its own pivot above the
    // hind ankle and the mane stays attached to the head during the rake.
-   const gauntlet=Math.hypot((x-xgrip)/(.165*w),(dy-h*claw[d][1])/(.225*h));
-   if(gauntlet<1.12)add(5,x,y,ink);
-   if(gauntlet<.63)continue;
+   const paw=Math.hypot((x-xgrip)/(.165*w),(dy-h*claw[d][1])/(.225*h));
+   if(paw<1.12)add(5,x,y,ink);
+   if(paw<.63)continue;
    if(trail>=-3&&dy>.37*h&&dy<.91*h)add(2,x,y,ink);
    if(trail>2&&dy>.47*h&&dy<.91*h)continue;
    if(foot>=-5)add(far?0:1,x,y,ink);
@@ -196,17 +179,17 @@ function skeleton(source,w,h,index,d,pet,kind,aura,rank){
   const lag=Math.sin((wings&&walk?2:1)*a+phase-.6);
   const trailTurn=(wings?.157:pet?.114:.066)*(walk?1.32:1)*lag*(pet?anatomy[kind][3]:1);
   const trailing=()=>paint(parts,2,hip-hand*w*tail,shoulder,armDX,armDY+lag*(wings?2:1),tilt-hand*(trailTurn+lunge*.12));
-  const bladeAngle=(casting?pose.turn*.009*pitch:walk?-.096*passing*pitch:idle?.037*pulse:0);
+  const wristTurn=(casting?pose.turn*.009*pitch:walk?-.096*passing*pitch:idle?.037*pulse:0);
   const gripDX=armDX+forward*(casting?clamp(pose.lead*.29,-3,3):walk?passing*1.2:0);
   const gripDY=armDY-(casting?clamp(pose.lift*.38,-4,5):walk?cycle*1.3:idle?Math.cos(a+phase)*1.14:0)+lunge*depth*1.6;
-  const tool=()=>paint(parts,5,xgrip,shoulder,gripDX,gripDY,tilt+hand*bladeAngle);
+  const fist=()=>paint(parts,5,xgrip,shoulder,gripDX,gripDY,tilt+hand*wristTurn);
   if(!rear)trailing();
-  if(rear)tool();
+  if(rear)fist();
   paint(parts,3,hip,hingeY,shift,baseY,tilt);
   const neckDX=shift+Math.sin(tilt)*(hingeY-neck);
   const neckDY=baseY+(1-Math.cos(tilt))*(hingeY-neck);
   paint(parts,4,hip,neck,neckDX,neckDY,tilt+sign*(walk?.029*cycle:idle?.019*pulse:casting?-.061*lunge:-.06*stagger+fall*.15));
-  if(!rear)tool();
+  if(!rear)fist();
   if(rear)trailing();
   // A cape edge may cross the heel split. Keep the connected silhouette
   // before laying in separate spell particles and accents.

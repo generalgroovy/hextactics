@@ -1,6 +1,7 @@
 import {useEffect,useMemo,useState} from 'react';
 import {spells,heroes,perks} from '../../lib/forge/content';
 import {moves,targets,danger,cost,area,corners,issue,resolve,reaction,statusTips,dusk,bendPrice} from '../../lib/forge/engine';
+import {identity} from '../../lib/forge/appearance';
 import {runes,forms} from '../../lib/forge/forms';
 import {frontOf,canClaim,alive,knownOrders,intents,type Front} from '../../lib/forge/run';
 import {same,at,type Fighter,type Hex,type Order} from '../../lib/forge/model';
@@ -164,7 +165,7 @@ export default function Arena({session,f,muted,speed,playing,end,onPhase}:Props)
   const effects=Object.keys(u.status);
   const shield=stage.aid?.find(a=>a.unit===u.id);
   const canRead=!ally&&ready&&!o&&free>0&&b.floor>2;
-  const text=[u.name+' · '+u.hp+' / '+u.maxHp+' HP',ally&&owner.name!==u.name?'Player · '+owner.name:'',heroes[u.hero]?.passive&&!u.creature?heroes[u.hero].passive:'',action,
+  const text=[u.name+' · '+u.hp+' / '+u.maxHp+' HP',u.creature?'':identity(u.hero)+' · '+heroes[u.hero].race,ally&&owner.name!==u.name?'Player · '+owner.name:'',heroes[u.hero]?.passive&&!u.creature?heroes[u.hero].passive:'',action,
    ...effects.map(k=>cap(k)+' · '+statusTips[k as keyof typeof statusTips]),...u.perks.map(k=>perks[k]?.detail),
    shield?'Shield from '+run.seats[shield.from].name+' · blocks 2 this turn':'',canRead?'Click to scout · 1 AP':''].filter(Boolean).join('\n');
   return <button key={u.id} data-tip={text} className="x-combatant" aria-pressed={id===u.id||peek===u.id}

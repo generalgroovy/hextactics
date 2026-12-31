@@ -21,7 +21,7 @@ const ENCOUNTER_DETAILS:Record<string,[string,string,string,string]>={
   oll_i:['biggy_bob','urzh','No Room to Retreat',"Oll’ I keeps one desperate recovery in reserve. His later healing suffers, so pressure him again after the leap."],
   fluup:['wa_bidi','oh_tipi','The Patient Watch','Fluup saves his strength for the next exchange. A quiet round can leave his company both protected and quick.'],
   nico_lai:['steezo','faab_i_yaina','The Quiet Circuit','Waka Aren Si feeds Flux back into the company. Separate the support from the fighters before their reserves recover.'],
-  spai_si:['grace_reava','dr_apex','A Step Too Far','Spai Si only needs one open hex behind you. Guard a well before his feint pushes you off it.'],
+  spai_si:['grace_reava','dr_apex','A Step Too Far','Spai Si Meetboll only needs one open hex behind you. Guard a well before his feint pushes you off it.'],
   leaf_hidden:['oh_tipi','treevor_mason','Under the Boughs','Leaf waits out hostile marks beneath the canopy. Her cleansing cannot undo a well already lost.'],
   ha_rekt:['fluup','juul_i_yaina','The Empty Centre','Ha Rekt pulls a ring inward, leaving its centre untouched. Read the empty hex as carefully as the threatened ones.'],
   dr_apex:['treevor_mason','h_le_ne','A Matter of Weight','Dr. Apex pulls one rival out of position and leaves their next spell more expensive. Keep a spare route and spare Flux.'],
@@ -40,7 +40,7 @@ const ENCOUNTER_DETAILS:Record<string,[string,string,string,string]>={
   joh_haynes:['dr_apex','ba_djoh','Hold the Circle','Joh Haynes clears the six surrounding hexes and stays anchored. Challenge from range or take the space after the pulse.'],
   h_le_ne:['donnok','s_wayne','The Quiet Facet','H. Le Ne cuts through wards and forest cover. Deny a clean target instead of relying on another layer of protection.'],
   fimu_yashiha:['grace_reava','haara','Dew Before Dawn','Fimu Yashiha sends a whole company forward with fresh reserves. Watch the next round’s reach, not only this round’s damage.'],
-  sai_laas:['wa_bidi','spai_si','A Bright Rush','Sai Laas pays health for a fast, forceful attack. Leave room to recover, then answer while the cost still matters.'],
+  sai_laas:['wa_bidi','spai_si','A Bright Rush','Sy Laas pays health for a fast, forceful attack. Leave room to recover, then answer while the cost still matters.'],
 };
 
 export const STORY_ENCOUNTERS:StoryEncounter[]=CHAMPIONS.map(champion=>{

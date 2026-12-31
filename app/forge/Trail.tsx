@@ -1,5 +1,6 @@
 import {useState} from 'react';
 import {heroes,spells,perks,supportPerk} from '../../lib/forge/content';
+import {stature} from '../../lib/forge/appearance';
 import {doors} from '../../lib/forge/world';
 import {forms,runes} from '../../lib/forge/forms';
 import {canLock,crossing,rendezvous} from '../../lib/forge/crossing';
@@ -106,7 +107,7 @@ export function Payout({session,watch}:{session:Session;watch:(seat:number)=>voi
    return <button disabled={session.busy} key={a.id} onClick={()=>spell?choose(a.id):session.send({op:'prize',id:a.id})}>
     {hero?<><Face id={hero.id} size={128}/><Badges list={hero.elements}/></>:spell?<Glyph e={spell.element} size={58}/>:<span className={'x-gem gem-'+picks.indexOf(a)}/>}
     <small>{a.kind}</small><h3>{a.name}</h3>
-    {hero?<><p>{hero.hp} HP · {hero.passive}</p><KitRow ids={hero.kit}/><p>{perks[supportPerk(hero.id)].detail}</p></>:spell?<><p>{description(spell)} · {spell.ap} AP</p><p>{spell.description}</p><b>Replace a spell</b></>:<p>{a.detail}</p>}
+    {hero?<><p>{stature(hero.id).label} {hero.race} · {hero.hp} HP<br/>{hero.passive}</p><KitRow ids={hero.kit}/><p>{perks[supportPerk(hero.id)].detail}</p></>:spell?<><p>{description(spell)} · {spell.ap} AP</p><p>{spell.description}</p><b>Replace a spell</b></>:<p>{a.detail}</p>}
    </button>
   })}</div>
   <PowerList list={s.perks}/>{helpline}

@@ -1,3 +1,4 @@
+import {stature,identity} from '../../lib/forge/appearance';
 import {crossingGoal} from '../../lib/forge/crossing';
 import {useEffect,useState} from 'react';
 import {heroes,spells,options} from '../../lib/forge/content';
@@ -43,16 +44,16 @@ export function Home({session,guide}:{session:Session;guide:()=>void}){
    <section className="x-showcase" style={tone(hero.elements[0])}>
     <button className="x-spot" key={id} onClick={()=>{cast(true);window.setTimeout(()=>cast(false),960)}} aria-label={hero.name+' cast animation'}>
      <span className="x-stone"/><span className="x-runes"/><span className="x-halo"/>
-     <span className="x-model"><Portrait id={hero.id} casting={press}/></span>
+     <span className="x-model" data-scale={stature(hero.id).label}><Portrait id={hero.id} casting={press}/></span>
     </button>
-    <div className="x-identity"><div className="x-line"><Badges list={hero.elements}/><span>{hero.race} · {hero.role}</span></div>
+    <div className="x-identity"><div className="x-line"><Badges list={hero.elements}/><span data-tip={identity(id)+' · All champions occupy one hex.'}>{stature(id).label} {hero.race} · {hero.role}</span></div>
      <h2>{hero.name}</h2><p><strong>{hero.hp} HP</strong> · {hero.passive}</p>
     </div>
    </section>
    <section className="x-roster">
     <div className="x-spread"><h2>Choose your champion</h2><span className="x-faint">{r.indexOf(hero)+1} / {r.length}</span></div>
     <div className="x-gallery">{r.map(h=><button key={h.id} style={tone(h.elements[0])}
-     aria-label={h.name} data-tip={h.name+' · '+h.race+'\n'+h.passive} aria-pressed={id===h.id} onClick={()=>{who(h.id);edit(h.kit);cast(false)}}>
+     aria-label={h.name} data-tip={h.name+' · '+h.race+'\n'+identity(h.id)+'\n'+h.passive} aria-pressed={id===h.id} onClick={()=>{who(h.id);edit(h.kit);cast(false)}}>
      <Face id={h.id} size={64} still/></button>)}</div>
     <div className="x-spread x-brief"><h3>Spellbook</h3><button className="x-text" onClick={()=>{choose(0);set('tune')}}>Edit spells</button></div>
     <div className="x-grid-two">{kit.map((k,i)=>{

@@ -45,7 +45,9 @@
 .x-homewrap,.x-route{display:grid;grid-template-columns:45fr 55fr;align-items:center;height:100%;padding:0 4.8vw 4vh 3vw;gap:2vw;position:relative}
 .x-showcase{height:100%;display:flex;align-items:center;justify-content:flex-end;flex-direction:column;position:relative;padding-bottom:5vh}
 .x-game button.x-spot,.x-game button.x-spot:hover:not(:disabled){display:grid;place-items:center;position:absolute;bottom:25%;left:50%;transform:translateX(-50%);height:clamp(210px,39vh,380px);width:100%;padding:0;border:0;background:none;isolation:isolate}
-.x-model{display:block;position:absolute;bottom:0;filter:drop-shadow(0 6px 1px #0f18268a);transform-origin:center 90%;transform:scale(clamp(.74,calc(100vh / 775px),1.29));image-rendering:pixelated}
+.x-model{display:block;position:absolute;bottom:calc(50px - 10%);filter:drop-shadow(0 6px 1px #0f18268a);transform-origin:center 90%;transform:scale(clamp(.74,calc(100vh / 775px),1.29));image-rendering:pixelated}
+.x-model[data-scale=Small] .pf-champion{transform:scale(.88);transform-origin:center 82%}
+.x-model[data-scale=Medium] .pf-champion{transform:scale(.95);transform-origin:center 82%}
 .x-spot .x-halo{position:absolute;inset:3% 6%;background:radial-gradient(closest-side,color-mix(in srgb,var(--accent) 23%,transparent),transparent);z-index:-1}
 .x-stone,.x-runes{position:absolute;bottom:0;height:20%;width:min(27vw,46vh);border-radius:50%;background:radial-gradient(ellipse,#344753 40%,#203541 62%,#53727c 64%,#192e39 66%);box-shadow:0 5px #142633,0 13px #091a28,0 19px 24px #040e1d;z-index:-1}
 .x-runes{height:16%;bottom:2%;width:min(23vw,39vh);background:none;border:2px dashed var(--accent);box-shadow:0 0 16px color-mix(in srgb,var(--accent) 40%,transparent),inset 0 0 12px #fff3;opacity:.72}
@@ -143,6 +145,9 @@
 .x-combatant>span:last-child{flex:1;min-width:0}
 .x-game .x-combatant b,.x-game .x-combatant small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%;font-size:clamp(12px,.99vw,15px);line-height:1.12}
 .x-game .x-combatant b{color:var(--accent)}
+@media(min-height:735px){
+ .x-game .x-combatant b{white-space:normal;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2}
+}
 .x-game .x-combatant small{font-weight:500;line-height:1.25;color:#cad7da;font-size:clamp(11px,.88vw,14px)}
 .x-game .x-combatant strong small{display:inline}
 .x-combatant em{font-size:.94em;margin-left:.3em}

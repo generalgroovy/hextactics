@@ -71,7 +71,7 @@ hero('fluup','Fluup','Orc',['air','fire','water'],'Harrier',11,
   'Pull or push a burning rival 1 farther.',['gust','ember','vacuum','jet'],['Patient Reserve',5,2,4,'ward',-2,1]);
 hero('nico_lai','Waka Aren Si','Gnome',['fire','light'],'Conductor',10,
   'Cast 1 farther from a crystal.',['ember','bolt','flash','aegis'],['Quiet Circuit',6,2,3,'ward cleanse',0,2]);
-hero('spai_si','Spai Si','Demon',['air','earth','light'],'Outrider',10,
+hero('spai_si','Spai Si Meetboll','Demon',['air','earth','light'],'Outrider',10,
   'Push or pull a nearby rival 1 farther.',['gust','stone','gale','bolt'],['Rising Feint',5,2,4,'pierce',2]);
 hero('leaf_hidden','Leaf the Hidden','Treefolk',['water','earth','light'],'Shelterer',11,
   'Cast 1 farther from grass.',['jet','bolt','roots','tide'],['Sheltered Sap',5,2,3,'cleanse ward',0,3]);
@@ -109,7 +109,7 @@ hero('h_le_ne','H. Lenee','Stoneborn',['earth','air','fire'],'Shard caster',11,
   'Piercing shots deal 1 more.',['stone','gust','lance','rampart'],['Quiet Facet',6,1,5,'pierce',1]);
 hero('fimu_yashiha','Mifu','Treefolk',['water','air','light'],'Rainkeeper',11,
   'Guard blocks 1 more while Wet.',['jet','gust','tide','bolt'],['Landing Dew',5,2,3,'haste cleanse',0,3]);
-hero('sai_laas','Sai Laas','Nymph',['air','fire'],'Skirmisher',10,
+hero('sai_laas','Sy Laas','Nymph',['air','fire'],'Skirmisher',10,
   'Cast 1 farther from an Air field.',['gust','ember','gale','ash'],['Bright Rush',5,2,4,'burn haste',2]);
 hero('anh_kaah','Muun Sheyn','Sylph',['earth','light','air'],'Moon keeper',10,
   'Move 1 farther while shielded.',['stone','bolt','gust','rampart'],['Moonveil',5,2,4,'ward',2,1]);

@@ -148,7 +148,7 @@ export const CHAMPIONS:Champion[] = [
   },
   {
     "id": "spai_si",
-    "name": "Spai Si",
+    "name": "Spai Si Meetboll",
     "race": "demon",
     "body": "middle",
     "affinities": {
@@ -424,7 +424,7 @@ export const CHAMPIONS:Champion[] = [
   },
   {
     "id": "sai_laas",
-    "name": "Sai Laas",
+    "name": "Sy Laas",
     "race": "nymph",
     "body": "small",
     "affinities": {
