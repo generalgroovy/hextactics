@@ -4,7 +4,11 @@
 
 HEX Tactics is a simultaneous-turn game about predicting where people and spells will meet. An order describes an **intention**. A preview is the consequence of the information currently available. A replay explains what actually happened. Keep those three things separate when extending the game.
 
-## Expedition · v87
+## Expedition · v88
+
+Read [Crossings](docs/crossings-v88.md) for the co-op changes. The seed fixes the encounter. Party size changes only the route goal. Trace `canLock` in [crossing.ts](lib/forge/crossing.ts), then `launch` and `aid` in [run.ts](lib/forge/run.ts). Compare an eight-seat and a solo deployment in [the invariant tests](tests/forge-cooperation.test.ts). For a landmark, follow its description and coordinates in [forms.ts](lib/forge/forms.ts), effect in [terrain.ts](lib/forge/terrain.ts), AI valuation and glyph in [painting.ts](app/forge/painting.ts).
+
+**Exercise.** On floor four, put seven players on two paths. Prove a lock cannot strand their party. Retire the only member who could take a missing exit. The survivors should retain their choices and be able to finish the crossing. Then run `node --experimental-strip-types scripts/forge-parties.mjs FIRE 7 early,late` and trace the first difference in each run.
 
 Use [the five-stage rebuild](docs/rebuild-v87.md) as the design record. Open [FIRE](https://hex.iffyotp.chatgpt.site/tower?seed=FIRE) with Oh Tipi. Aim Water Jet at Cinder before moving. Follow this one interaction from pointer to saved turn.
 

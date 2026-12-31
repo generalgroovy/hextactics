@@ -42,12 +42,49 @@ The in-game **Field guide** explains the six schools, pairs, spells and statuses
 [Host a party](https://hex.iffyotp.chatgpt.site/tower?play=friends) and share **Copy invite link** privately. Two to eight people can join in separate profiles. A seed reproduces the map. Only an invite joins the same room. Reopen the same profile to rejoin. Rooms expire after seven days without a successful write.
 
 - **Travel together** to fight on one board. Each player commands one champion. A recruited companion lends a perk. Choose the same path or click the path with your friends’ portraits. Unready players can revise their plans. Everyone moves when all active players confirm.
-- **Split up** to chart more paths. Doors, rivals and prizes stay fixed for a given seed, floor and route. An isolated player fields their companion. After the opening lessons, every extra path cleared reveals another enemy order for free at the start of the next floor. **Watch** follows the other rooms. A defeat ends the climb for everyone.
-- **Regroup** when everyone has taken their prize. Trade perks with someone on the same path or someone who just cleared the same room. Select **Swap** to lead with your recruit. All paths converge at the summit.
+- **Swap** to lead with your recruit. Share doors or split between rooms. All paths converge at the summit.
+
+### Crossings
+
+Three or more players start with a shared route goal. The host can pick **Free climb** in the lobby to keep the party together throughout. In either mode, one room has the same terrain, enemies and prize rules for any number of visitors.
+
+| Party | Floors 2–3 | Floors 4–5 | Floors 6–7 |
+| --- | --- | --- | --- |
+| 3–4 | 3 rooms | 3 rooms | 3 rooms |
+| 5–6 | 4 rooms | 4 rooms | 4 rooms |
+| 7–8 | 4 rooms | 5 rooms | 4 rooms |
+
+Count each occupied door once per floor. Camps count too. With four rooms to clear, try **2 then 2** for smaller fights on both floors or **3 then 1** for a big reunion. West and East each connect to Centre, never straight across to each other. Watch the numbers on the paths as friends choose. **Undo ready** reopens a choice. Everyone advances together.
+
+![Eight players planning a crossing after sharing scouting clues](docs/expedition/crossing.png)
+
+### Try this with a friend
+
+1. **Scout separate doors** to see where to send a third fighter. Each extra path cleared reveals another opening enemy order next floor, after the first two lessons. A lone player can field their recruited companion.
+2. **Finish first** and choose **Watch**. Send a shield to a friend before their turn resolves. It absorbs up to two points this turn. Each cleared room can send one shield, even after its players take their prizes. Losing any fight ends the climb.
+3. **Reunite** by joining friends who came from another room. Each teammate can Bend a shot for free on the opening turn. Trade perks before readying with someone on the same path or from your last room.
+4. **Guard, then Relay.** One player guards. Another selects a damaging spell and uses Relay to bend through them. The caster borrows the guard’s first element and the guard gains Ward next turn. Try Water Jet through a Fire guard to lay Steam. Check the preview for interceptions.
+5. **Spread your attacks.** Only the two strongest direct hits per target deal damage each turn, on both teams. Additional shots can still push rivals into vents, inflict conditions, or change the ground.
+
+![A free opening Bend through a guarding teammate](docs/expedition/relay.png)
+
+### Read the ground
+
+Hover a marked hex for its effect. Finish your turn on it to trigger it. A push can put you there after casting.
+
+| Scouted shape | Opportunity |
+| --- | --- |
+| Split river | Race to a bridge for Haste, or slow the pursuit in the water. |
+| Twin peaks | Take the high ground for extra reach and build signature charge at the beacon. |
+| Furnace | Push a rival onto a vent for 2 damage. Water cools it. |
+| Sunken pools | Hold a spring to recover 2 HP, or pull a rival off it before recovery. |
+| Shield gate | Defend a plate for Ward, then advance through the opening. |
+| Ice run | Ride the ice to a marked end for Haste. Check the landing first. |
+| Sky throne | Control the central beacon and avoid the vents on the flanks. |
 
 The teal shield is yours. Blue squares mark friends and red hexagons mark enemies. Hover a rival to inspect danger. A forecast assumes unscouted rivals wait. Wheel to zoom, drag to pan, **Home** to fit. On a focused map use arrows and **Enter**. Keys **1–5** select spells, **M** moves, **G** guards, **S** strikes, **B** bends, **Ctrl Z** undoes an order, **Esc** cancels targeting and **Space** confirms.
 
-[Design and verification](docs/rebuild-v87.md) · [Code walkthrough](LEARNING.md) · [Classic Tower](https://hex.iffyotp.chatgpt.site/tower?classic=1) · [Classic co-op](https://hex.iffyotp.chatgpt.site/tower?classic=1&play=friends) · [Reference source](https://github.com/generalgroovy/hextactics/tree/reference-v86)
+[Co-op design and tests](docs/crossings-v88.md) · [Expedition rebuild](docs/rebuild-v87.md) · [Code walkthrough](LEARNING.md) · [Classic Tower](https://hex.iffyotp.chatgpt.site/tower?classic=1) · [Classic co-op](https://hex.iffyotp.chatgpt.site/tower?classic=1&play=friends) · [Reference source](https://github.com/generalgroovy/hextactics/tree/reference-v86)
 
 ---
 
