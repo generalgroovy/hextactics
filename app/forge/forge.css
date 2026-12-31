@@ -44,14 +44,14 @@
 .x-wordmark span{font-weight:500;color:#fff2cd}
 .x-homewrap,.x-route{display:grid;grid-template-columns:45fr 55fr;align-items:center;height:100%;padding:0 4.8vw 4vh 3vw;gap:2vw;position:relative}
 .x-showcase{height:100%;display:flex;align-items:center;justify-content:flex-end;flex-direction:column;position:relative;padding-bottom:5vh}
-.x-game button.x-spot,.x-game button.x-spot:hover:not(:disabled){display:grid;place-items:center;position:absolute;bottom:25%;left:50%;transform:translateX(-50%);height:clamp(210px,39vh,380px);width:100%;padding:0;border:0;background:none;isolation:isolate}
-.x-model{display:block;position:absolute;bottom:calc(50px - 10%);filter:drop-shadow(0 6px 1px #0f18268a);transform-origin:center 90%;transform:scale(clamp(.74,calc(100vh / 775px),1.29));image-rendering:pixelated}
+.x-game button.x-spot,.x-game button.x-spot:hover:not(:disabled){display:grid;place-items:center;position:relative;flex:0 1 clamp(185px,39vh,380px);min-height:0;margin-bottom:clamp(26px,4.6vh,60px);height:clamp(185px,39vh,380px);width:100%;padding:0;border:0;background:none;isolation:isolate}
+.x-model{display:block;position:absolute;bottom:calc(10% - 50px);filter:drop-shadow(0 6px 1px #0f18268a);transform-origin:center 90%;transform:scale(clamp(.74,calc(100vh / 775px),1.29));image-rendering:pixelated}
 .x-model[data-scale=Small] .pf-champion{transform:scale(.88);transform-origin:center 82%}
 .x-model[data-scale=Medium] .pf-champion{transform:scale(.95);transform-origin:center 82%}
 .x-spot .x-halo{position:absolute;inset:3% 6%;background:radial-gradient(closest-side,color-mix(in srgb,var(--accent) 23%,transparent),transparent);z-index:-1}
 .x-stone,.x-runes{position:absolute;bottom:0;height:20%;width:min(27vw,46vh);border-radius:50%;background:radial-gradient(ellipse,#344753 40%,#203541 62%,#53727c 64%,#192e39 66%);box-shadow:0 5px #142633,0 13px #091a28,0 19px 24px #040e1d;z-index:-1}
 .x-runes{height:16%;bottom:2%;width:min(23vw,39vh);background:none;border:2px dashed var(--accent);box-shadow:0 0 16px color-mix(in srgb,var(--accent) 40%,transparent),inset 0 0 12px #fff3;opacity:.72}
-.x-identity{display:grid;text-align:center;justify-items:center;max-width:470px;gap:7px;text-shadow:0 2px 6px #030e1f}
+.x-identity{position:relative;display:grid;flex-shrink:0;text-align:center;justify-items:center;max-width:470px;gap:7px;text-shadow:0 2px 6px #030e1f}
 .x-identity .x-line{font-size:1.08em;color:#deebe7}
 .x-identity p{font-size:1.12em;color:#e3e7df}
 .x-identity strong{color:var(--mint)}
@@ -296,4 +296,53 @@
  .x-game .x-armory{gap:.85em}
  .x-game .x-book:has(button:nth-child(6)) .x-ability small{font-size:12px}
  .x-game .x-grip{font-size:13px}
+}
+
+/* The portrait names the champion. One row picks the rule for the climb. */
+.x-game .x-heritage {color:#dae2df;line-height:1.28}
+.x-game .x-heritage b,.x-game .x-bio b {color:var(--mint)}
+.x-game button.x-keepsake,.x-game button.x-retune {display:flex;align-items:center;gap:.45em;color:var(--gold);padding:.26em .45em}
+.x-game .x-signs {display:grid;gap:.55em}
+.x-game .x-signs [role=group] {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.5em}
+.x-game .x-signs [data-star] {display:flex;align-items:center;justify-content:center;gap:.6em;min-width:0;padding:.48em .2em;color:var(--accent);background:#0b1c2a}
+.x-game .x-signs [data-star=comet] {--accent:#ffd777}
+.x-game .x-signs [data-star=owl] {--accent:#d2afef}
+.x-game .x-signs [data-star=oak] {--accent:#86e2b4}
+.x-game .x-signs [aria-pressed=true] {background:color-mix(in srgb,var(--accent) 10%,#102334)}
+.x-game .x-signs [aria-live] {color:#d0dfeb;line-height:1.22}
+.x-game .x-bio-link {display:grid;text-align:left;gap:3px}
+.x-game .x-party .x-bio-link {margin-right:auto;min-width:0}
+.x-game .x-modal .x-stack.x-bio {width:100%;max-width:none;align-items:stretch}
+.x-game .x-bio .x-tech {width:100%}
+.x-game .x-bio .x-tech b {color:var(--accent)}
+.x-game .x-bio>div>b {margin-right:.45em}
+.x-game .x-signs svg {max-height:4.7vh}
+.x-game .x-opener .x-tech small {font-size:clamp(14px,1vw,17px)}
+.x-used {opacity:.55}
+/* Only the current element opens its forms. Everything keeps a stable place. */
+.x-game .x-schools {display:grid;grid-template-rows:1fr 1fr;grid-auto-flow:column;gap:4px;flex-shrink:0}
+.x-game .x-schools button,.x-game .x-weave>span {display:flex;align-items:center;justify-content:center;gap:.35em;color:var(--accent)}
+.x-game .x-schools button {padding:2px .5em;background:#0a1a28;min-width:5.7em;font-size:clamp(14px,1vw,17px)}
+.x-game .x-schools button[aria-pressed=true],.x-game button.x-weave[aria-pressed=true]{background:color-mix(in srgb,var(--accent) 16%,#10222f)}
+.x-game .x-schools button[data-element] {justify-content:start}
+.x-game .x-book button.x-finale{max-width:15vw}
+.x-game .x-book .x-charge {display:flex;align-items:center;gap:4px}
+.x-game .x-charge span{display:inline-block;width:8px;height:8px;border:1px solid var(--accent);transform:rotate(45deg);margin-right:1px}
+.x-charge span.full {background:var(--accent)}
+.x-game .x-book .x-finale:disabled {opacity:.73}
+.x-game button.x-weave {display:grid;place-content:center;gap:.2em;padding:.35em .62em;background:#0e202e;border-color:var(--accent)}
+.x-game .x-weave b {font-weight:550;font-size:clamp(14px,1vw,17px)}
+.x-game .x-book sup {font-size:.77em}
+.x-game .x-book:has(.x-ability:nth-of-type(4)) button.x-ability {padding:.31em}
+.x-book .x-ability>span>b {overflow-wrap:anywhere}
+.x-game .x-book .x-lesson {min-width:0}
+@media(max-width:1220px),(max-height:710px) {
+ .x-game .x-signs [data-star] {padding:.28em}
+ .x-game .x-commands .x-schools button{gap:4px;padding:.2em .25em;min-width:4.7em}
+ .x-game .x-help {font-size:14px}
+ .x-game .x-commands .x-book .x-charge {font-size:0}
+ .x-game .x-book:has(.x-ability:nth-of-type(4)) .x-schools button span{display:none}
+ .x-game .x-book:has(.x-ability:nth-of-type(4)) .x-schools button{min-width:32px;justify-content:center}
+ .x-game .x-book:has(.x-ability:nth-of-type(4)) .x-ability>span{gap:2px}
+ .x-game .x-identity .x-heritage {font-size:14px}
 }

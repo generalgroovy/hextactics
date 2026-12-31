@@ -518,6 +518,11 @@ function planning(c:Brush,s:Scene,p:BoardProps,now:number){
    const corner=o.via&&(cast?.time??1)>.5?g.place(o.via):undefined;
    const shot=[dest,...(corner?[corner]:[]),g.place(end)];
    ray(c,shot,u.seat<0?foe:flightColor?colours[flightColor]:gold,size,now);
+   if(o.echo&&u.echo){
+    const mid=shot.at(-1)!;
+    ring(c,mid,colours[u.echo],14+pulse);
+    star(c,{x:mid.x+11,y:mid.y-10},colours[u.echo],5);
+   }
    const loan=planEvents.find(e=>e.kind==='relay'&&e.actor===o.unit);
    if(loan&&corner&&isMine){
     ring(c,corner,colours[loan.elements![0]],16+pulse);
@@ -623,7 +628,7 @@ function perform(s:Scene,p:BoardProps,u:Fighter,now:number,time?:Time):Body{
  }else if(body.delta<0){
   body.action='hit';body.elapsed=offset;
  }else if(!body.delta&&time.phase==='field'){
-  const tag=reports.find(e=>e.kind==='relay'||e.kind==='aid'||e.kind==='rune'||e.kind==='status'||e.kind==='steal')?.text;
+  const tag=reports.find(e=>e.kind==='relay'||e.kind==='aid'||e.kind==='rune'||e.kind==='echo'||e.kind==='sign'||e.kind==='status'||e.kind==='steal')?.text;
   if(tag)s.marks.push({at:{x:body.pos.x,y:body.pos.y-31},fill:'#ffeab1',t:tag,priority:1});
  }
  return body;
@@ -745,9 +750,9 @@ function burst(c:Brush,s:Scene,a:Point,element:Element,progress:number,size:numb
   c.drawImage(sheet,k*32,row.indexOf(element)*32,32,32,a.x-size/2,a.y-size*.57,size,size);
  }
 }
-function bolt(c:Brush,g:Geometry,e:Beat,now:number,element:Element){
+function bolt(c:Brush,g:Geometry,e:Beat,now:number,element:Element,echo?:Element){
  const head=flightPoint(g,e,now),color=colours[element],v=now*TAU*1.6;
- const borrowed=now>.5?e.elements?.find(a=>a!==element):undefined;
+ const borrowed=echo??(now>.5?e.elements?.find(a=>a!==element):undefined);
  for(let i=12;i>0;i--){
   const at=flightPoint(g,e,Math.max(0,now-i*.009));
   const tail=borrowed&&i%2===0?colours[borrowed]:color;
@@ -830,7 +835,7 @@ function playEffects(c:Brush,s:Scene,p:BoardProps,time:Time){
      const a=g.place(e.from),r=time.offset/windup;
      glow(c,a,40,colours[element]);
      for(let j=0;j<4;j++)star(c,{x:a.x+Math.cos(r+j*1.57)*(1-r)*39,y:a.y-8+Math.sin(r+j*1.57)*(1-r)*30},colours[element],4);
-    }else if(time.flight<=(e.time??1))bolt(c,g,e,time.flight,element);
+    }else if(time.flight<=(e.time??1))bolt(c,g,e,time.flight,element,p.orders.find(o=>o.unit===e.actor)?.echo?p.battle.units.find(u=>u.id===e.actor)?.echo:undefined);
    }
    if(e.kind==='strike'&&time.offset>210&&time.offset<480){
     const t=(time.offset-210)/270,at=g.place(e.to);

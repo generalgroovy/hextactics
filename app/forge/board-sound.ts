@@ -39,6 +39,8 @@ export function battleSound(){
    sweep(290,110,.13,.43);sweep(730,170,.15,.48,.155*rate,true);
   }else if(phase==='field'&&events.some(e=>e.kind==='pickup')){
    sweep(1280,3480,.13,.31,0,true);sweep(620,1140,.2,.3,.04);
+  }else if(phase==='field'&&events.some(e=>e.kind==='echo')){
+   sweep(320,1480,.19,.19,0,true);sweep(500,1340,.21,.17,.025);
   }else if(phase==='cast'){
    const strike=events.find(e=>e.kind==='strike'&&e.elements?.length);
    if(strike){

@@ -1,8 +1,13 @@
 import {stature,identity} from '../../lib/forge/appearance';
 import {crossingGoal} from '../../lib/forge/crossing';
 import {useEffect,useState} from 'react';
-import {heroes,spells,options} from '../../lib/forge/content';
-import {playableKit,liveSeats} from '../../lib/forge/run';
+import {heroes,spells} from '../../lib/forge/content';
+import {liveSeats} from '../../lib/forge/run';
+import type {Sign} from '../../lib/forge/model';
+import {heritage} from '../../lib/forge/heritage';
+import {keepsake,weapons} from '../../lib/forge/weapons';
+import {WeaponIcon} from './Weapon';
+import {StarChoice,ProfileBook} from './Traditions';
 import type {Session} from './session';
 import {Face,Glyph,Badges,Modal,description,spellTip,tone} from './Pieces';
 import Vista from './Vista';
@@ -10,10 +15,10 @@ type Panel='solo'|'host'|'join'|'tune'|'replace';
 export const randomSeed=()=>Math.random().toString(36).slice(2,8).toUpperCase();
 export function Home({session,guide}:{session:Session;guide:()=>void}){
  const {start,local,busy,resume}=session;
- const [id,who]=useState('oh_tipi'),[kit,edit]=useState(heroes.oh_tipi.kit);
+ const [id,who]=useState('oh_tipi'),[sign,choose]=useState<Sign>('comet');
  const [seed,change]=useState('FIRE'),[nickname,name]=useState(''),[invite,join]=useState('');
- const [panel,set]=useState<Panel>('solo'),[slot,choose]=useState(0),[press,cast]=useState(false);
- const hero=heroes[id],sig=spells[hero.signature];
+ const [panel,set]=useState<Panel>('solo'),[press,cast]=useState(false);
+ const hero=heroes[id],sig=spells[hero.signature],opener=spells[hero.kit[0]],bond=keepsake(id),race=heritage(id);
  const solo=local.view?.run;
  const from=(v:string)=>v.trim().toUpperCase().replace(/[^A-Z0-9-]/g,'').slice(0,14);
  useEffect(()=>{
@@ -26,7 +31,7 @@ export function Home({session,guide}:{session:Session;guide:()=>void}){
  },[]);
  function launch(mode:'solo'|'host'|'join'|'resume',code=''){
   try{localStorage.setItem('hex.call',nickname)}catch{}
-  void start({hero:id,name:nickname,kit},seed||'FIRE',mode,code);
+  void start({hero:id,name:nickname,sign},seed||'FIRE',mode,code);
  }
  const world=()=> <label className="x-input">Seed <input maxLength={14} onChange={e=>change(from(e.target.value))} value={seed} placeholder="FIRE"/><button onClick={()=>change(randomSeed())} aria-label="Roll a new seed" data-tip="Same seed, same map">↻</button></label>;
  const r=Object.values(heroes);
@@ -48,19 +53,19 @@ export function Home({session,guide}:{session:Session;guide:()=>void}){
     </button>
     <div className="x-identity"><div className="x-line"><Badges list={hero.elements}/><span data-tip={identity(id)+' · All champions occupy one hex.'}>{stature(id).label} {hero.race} · {hero.role}</span></div>
      <h2>{hero.name}</h2><p><strong>{hero.hp} HP</strong> · {hero.passive}</p>
+     <div className="x-heritage" tabIndex={0} data-tip={hero.race+' · '+race.name}><b>{race.name}</b> · {race.detail}</div>
+     <button className="x-keepsake x-quiet" onClick={()=>set('tune')} data-tip={weapons[bond.weapon].name+' lends '+spells[bond.spell].name+' to '+hero.name+'\n'+spellTip(spells[bond.spell])}><WeaponIcon weapon={bond.weapon} size={30}/>{weapons[bond.weapon].name} · {spells[bond.spell].name}</button>
     </div>
    </section>
    <section className="x-roster">
     <div className="x-spread"><h2>Choose your champion</h2><span className="x-faint">{r.indexOf(hero)+1} / {r.length}</span></div>
     <div className="x-gallery">{r.map(h=><button key={h.id} style={tone(h.elements[0])}
-     aria-label={h.name} data-tip={h.name+' · '+h.race+'\n'+identity(h.id)+'\n'+h.passive} aria-pressed={id===h.id} onClick={()=>{who(h.id);edit(h.kit);cast(false)}}>
+     aria-label={h.name} data-tip={h.name+' · '+h.race+'\n'+identity(h.id)+'\n'+h.passive} aria-pressed={id===h.id} onClick={()=>{who(h.id);cast(false)}}>
      <Face id={h.id} size={64} still/></button>)}</div>
-    <div className="x-spread x-brief"><h3>Spellbook</h3><button className="x-text" onClick={()=>{choose(0);set('tune')}}>Edit spells</button></div>
-    <div className="x-grid-two">{kit.map((k,i)=>{
-     const s=spells[k];return <button key={k} className="x-tech" style={tone(s.element)} onClick={()=>{choose(i);set('tune')}} data-tip={spellTip(s)}>
-     <Glyph e={s.element} size={30}/><span><b>{s.name}</b><small>{description(s)}</small></span><i>{s.ap} AP</i></button>
-    })}</div>
-    <div className="x-sign" style={tone(sig.element)} data-tip={spellTip(sig)+'\nEarn three charge to release.'} tabIndex={0}><Glyph e={sig.element}/><b>{sig.name}</b><span>{description(sig)}</span><small>Signature</small></div>
+    <div className="x-spread x-brief"><h3>Choose a sign</h3><button className="x-text" onClick={()=>set('tune')}>Spellbook</button></div>
+    <StarChoice value={sign} onChange={choose}/>
+    <div className="x-grid-two x-opener">{[opener,sig].map(s=><button key={s.id} className="x-tech" style={tone(s.element)} onClick={()=>set('tune')} data-tip={spellTip(s)}>
+     <Glyph e={s.element} size={27}/><span><b>{s.name}</b><small>{s.signature?'Signature':'First cast'} · {description(s)}</small></span></button>)}</div>
     <div className="x-start"><div className="x-spread">{world()}<button className="x-text" onClick={()=>set('join')}>Enter invite</button></div>
      <div className="x-grid-two"><button className="x-primary" disabled={busy} data-hex-solo="" onClick={()=>solo?set('replace'):launch('solo')}>Play solo</button>
      <button className="x-coop" onClick={()=>set('host')}>With friends <small>2–8</small></button></div>
@@ -75,13 +80,7 @@ export function Home({session,guide}:{session:Session;guide:()=>void}){
     {session.error&&<p role="alert">{session.error}</p>}
     <button className="x-primary" disabled={busy||panel==='join'&&invite.length!==7} onClick={()=>launch(panel,panel==='join'?invite:'')}>{busy?'Connecting…':panel==='join'?'Join party':'Create invite'}</button>
     <button className="x-text" onClick={()=>set(panel==='host'?'join':'host')}>{panel==='host'?'I have an invite':'Host a new party'}</button></div></Modal>}
-  {panel==='tune'&&<Modal label={hero.name+' · Spellbook'} close={()=>set('solo')}>
-   <div className="x-tabs">{kit.map((k,i)=><button key={k} aria-pressed={slot===i} onClick={()=>choose(i)}>{i+1} · {spells[k].name}</button>)}</div>
-   <p>{slot===0?'Your opening attack.':slot===1?'Available from floor two.':'Available from floor three.'} Pick a spell to equip or swap.</p>
-   <div className="x-grid-two">{options(id).map(k=>{
-    const a=kit.slice(),old=kit.indexOf(k),sp=spells[k];if(old>=0)a[old]=a[slot];a[slot]=k;
-    return <button key={k} style={tone(sp.element)} className="x-tech" disabled={!playableKit(id,a)} aria-pressed={k===kit[slot]} data-tip={spellTip(sp)} onClick={()=>edit(a)}><Glyph e={sp.element}/><span><b>{sp.name}</b><small>{description(sp)} · {sp.ap} AP</small></span></button>
-   })}</div><div className="x-spread"><button className="x-text" onClick={()=>edit(hero.kit)}>Restore defaults</button><button className="x-primary" onClick={()=>set('solo')}>Done</button></div></Modal>}
+  {panel==='tune'&&<ProfileBook hero={id} close={()=>set('solo')}/>}
  </div>
 }
 import ChampionFrames from '../components/ChampionFrames';

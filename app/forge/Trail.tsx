@@ -8,7 +8,11 @@ import {doors,cache} from '../../lib/forge/world';
 import {forms,runes} from '../../lib/forge/forms';
 import {canLock,crossing,rendezvous} from '../../lib/forge/crossing';
 import type {Door} from '../../lib/forge/model';
-import {frontOf,chart,facts,rewards,liveSeats,type Seat} from '../../lib/forge/run';
+import {StarChoice,ProfileBook} from './Traditions';
+import {SignIcon} from './SignIcon';
+import {signs,learned,repertoire,chapters} from '../../lib/forge/schools';
+import {heritage} from '../../lib/forge/heritage';
+import {canRetune,frontOf,chart,facts,rewards,liveSeats,type Seat} from '../../lib/forge/run';
 import {Face,PowerList,KitRow,Badges,Glyph,Modal,description,spellTip,tone} from './Pieces';
 import type {Session} from './session';
 
@@ -26,7 +30,8 @@ function Banners({members}:{members:Seat[]}){
 }
 export function Trail({session}:{session:Session}){
  const {run:r,seat}=session.view!,me=r.seats[seat],active=liveSeats(r),friends=active.length>1;
- const [give,pick]=useState(false),[pack,toggle]=useState(false);
+ const [give,pick]=useState(false),[pack,toggle]=useState(false),[bio,read]=useState(false),[stars,see]=useState(false);
+ const camp=canRetune(r,me);
  const equipped=me.hands?.[me.hero],deal=r.deals?.find(d=>d.to===seat||d.from===seat);
  const path=Array.from({length:9},(_,i)=>doors(r.seed,i+1)),now=path[r.floor-1],choice=me.lane??(friends&&r.floor<9?-1:1);
  const {completed,extra}=chart(r);
@@ -84,12 +89,19 @@ export function Trail({session}:{session:Session}){
      {allowed&&scouts.length<3&&me.clues>0&&<button className="x-scout" disabled={busy} onClick={()=>session.send({op:'scout',lane:d.lane})} data-tip="Reveal one clue for everyone · one use per champion each floor">Scout · {me.clues}</button>}
     </div>
    })}</div>
-   <div className="x-line x-party">{equipped?<ArmedPreview id={me.hero} weapon={equipped} size={62} facing={1}/>:<Face id={me.hero} size={54}/>} <div><b>{heroes[me.hero].name}</b><KitRow ids={r.floor<3?me.kit.slice(0,r.floor):me.kit}/></div>
+   <div className="x-line x-party">{equipped?<ArmedPreview id={me.hero} weapon={equipped} size={62} facing={1}/>:<Face id={me.hero} size={54}/>} {me.sign?<><button className="x-text x-bio-link" onClick={()=>read(true)} data-tip="Spells, traits and keepsake">
+     <b>{heroes[me.hero].name}</b><Badges list={chapters(learned(me.kit,r.floor)).map(g=>g.element)}/></button>
+     {camp?<button className="x-retune" disabled={busy} onClick={()=>see(true)} data-tip="You rested at camp. Choose a new sign before entering."><SignIcon id={me.sign} size={24}/>Change sign</button>:<span tabIndex={0} data-tip={signs[me.sign].name+' · '+signs[me.sign].detail}><SignIcon id={me.sign} size={28}/></span>}
+    </>:<div><b>{heroes[me.hero].name}</b><KitRow ids={r.floor<3?me.kit.slice(0,r.floor):me.kit}/></div>}
     {!!me.weapons?.length&&<button className="x-open-pack" disabled={busy} onClick={()=>toggle(true)} data-tip={equipped?weaponTip(equipped)+'\nEquip or trade before ready.':'Equip or trade before ready.'}>
      {equipped&&<WeaponIcon weapon={equipped} size={24}/>}Weapons · {me.weapons.length}{equipped&&me.weapons.length>=3&&<small className="plus">+2 HP</small>}</button>}
     {reserve&&<button className="x-swap" disabled={busy} data-tip={'Swap with '+heroes[reserve].name+'\nFights beside you when alone. In a group, lends '+support.name+' · '+support.detail} onClick={()=>session.send({op:'switch'})}><Face id={reserve} size={40}/>Swap</button>}</div>
    <PowerList list={me.perks}/>
    {deal&&<Pending session={session} deal={deal}/>}
+   {bio&&<ProfileBook hero={me.hero} list={me.kit} close={()=>read(false)}/>}
+   {camp&&stars&&me.sign&&<Modal label="Camp · choose a sign" close={()=>see(false)}>
+    <StarChoice value={me.sign} onChange={sign=>{session.send({op:'sign',sign});see(false)}}/>
+   </Modal>}
    {pack&&<Pack session={session} close={()=>toggle(false)}/>}
    {r.offers.filter(o=>o.to===seat||o.from===seat).slice(0,1).map(o=><div key={o.from} className="x-line"><button disabled={busy} onClick={()=>session.send(o.from===seat?{op:'cancel'}:{op:'take',from:o.from,perk:o.perk})} data-tip={perks[o.perk].detail}>{o.from===seat?'Cancel gift':'Accept from '+r.seats[o.from].name} · {perks[o.perk].name}</button>{o.from!==seat&&<button disabled={busy} onClick={()=>session.send({op:'decline',from:o.from,perk:o.perk})}>Decline</button>}</div>)}
    <div className="x-line">{friends&&!!me.perks.length&&<button disabled={busy||!others.length} data-tip="Give a perk to someone on your route before you both lock in" onClick={()=>pick(true)}>Give perk</button>}
@@ -114,10 +126,10 @@ export function Payout({session,watch}:{session:Session;watch:(seat:number)=>voi
   {r.floor===2&&<p>Fights beside you when alone. Lends a perk in a group.</p>}
   <div className="x-cards">{picks.map(a=>{
    const hero=a.kind==='hero'&&heroes[a.value],spell=a.kind==='spell'&&spells[a.value];
-   return <button disabled={session.busy} key={a.id} onClick={()=>spell?choose(a.id):session.send({op:'prize',id:a.id})}>
+   return <button disabled={session.busy} key={a.id} onClick={()=>spell&&!s.sign?choose(a.id):session.send({op:'prize',id:a.id})} data-tip={spell?spellTip(spell):hero?heritage(hero.id).detail:undefined}>
     {hero?<><Face id={hero.id} size={128}/><Badges list={hero.elements}/></>:spell?<Glyph e={spell.element} size={58}/>:<span className={'x-gem gem-'+picks.indexOf(a)}/>}
-    <small>{a.kind}</small><h3>{a.name}</h3>
-    {hero?<><p>{stature(hero.id).label} {hero.race} · {hero.hp} HP<br/>{hero.passive}</p><KitRow ids={hero.kit}/><p>{perks[supportPerk(hero.id)].detail}</p></>:spell?<><p>{description(spell)} · {spell.ap} AP</p><p>{spell.description}</p><b>Replace a spell</b></>:<p>{a.detail}</p>}
+    <small>{spell&&s.sign?spell.element+' · form':a.kind}</small><h3>{a.name}</h3>
+    {hero?<><p>{stature(hero.id).label} {hero.race} · {hero.hp} HP<br/>{hero.passive}</p><KitRow ids={s.sign?repertoire(hero.id):hero.kit}/><p>{perks[supportPerk(hero.id)].detail}</p></>:spell?<><p>{description(spell)} · {spell.ap} AP</p><p>{spell.description}</p><b>{s.sign?'Learn for '+heroes[s.hero].name:'Replace a spell'}</b></>:<p>{a.detail}</p>}
    </button>
   })}</div>
   <PowerList list={s.perks}/>{helpline}

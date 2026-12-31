@@ -1,6 +1,8 @@
 import type {CSSProperties,ReactNode} from 'react';
 import {useEffect,useRef,useState} from 'react';
 import {weapons,weaponIds} from '../../lib/forge/weapons';
+import {signs,signIds} from '../../lib/forge/schools';
+import {SignIcon} from './SignIcon';
 import {WeaponIcon} from './Weapon';
 import ElementIcon from '../components/ElementIcon';
 import ChampionFrames from '../components/ChampionFrames';
@@ -42,7 +44,7 @@ export function Modal({close,children,label}:{close:()=>void;children:ReactNode;
 export function Guide({close}:{close:()=>void}){
  const [page,set]=useState(0),[school,pick]=useState<Element>('fire');
  return <Modal close={close} label="Field guide">
-  <div className="x-tabs">{['Turns','Elements','Spells','Effects','Weapons'].map((p,i)=><button key={p} aria-pressed={i===page} onClick={()=>set(i)}>{p}</button>)}</div>
+  <div className="x-tabs">{['Turns','Elements','Spells','Effects','Weapons','Builds'].map((p,i)=><button key={p} aria-pressed={i===page} onClick={()=>set(i)}>{p}</button>)}</div>
   {page===0&&<div className="x-rules">
    {[
     ['Defeat every rival','Choose a move and a spell or Strike for each fighter. End turn when ready. Everyone moves first, then all shots launch together.'],
@@ -56,7 +58,7 @@ export function Guide({close}:{close:()=>void}){
     ['Split & regroup','In Crossings, clear the paths shown over two floors. Camps count. Extra routes reveal enemy plans next floor. Reuniting makes Bend free on your first turn.'],
     ['Send a shield','Clear your room, then watch a friend. Your group can shield one ally for 2 damage this turn.'],
     ['Marked ground','Finish on a spring for 2 HP, a beacon for charge, a slipway for Haste or a bulwark for Ward. Vents deal 2 unless cooled with water.'],
-    ['Controls','1–6 spells · M move · G guard · B bend · Esc cancel · Ctrl Z undo · Space ready · wheel zoom · drag pan.']
+    ['Controls','1–4 elements · Q cycle forms · E blend · R signature · M move · G guard · B bend · S strike · Esc cancel · Ctrl Z undo · Space ready.']
    ].map(([n,t])=><article key={n}><strong>{n}</strong><p>{t}</p></article>)}
   </div>}
   {page===4&&<>
@@ -68,7 +70,14 @@ export function Guide({close}:{close:()=>void}){
    })}</div>
    <p>Three different weapons give each equipped champion +2 starting HP. Use Weapons on the map to equip either champion. Trade with a friend who shared your last room or picked the same next path.</p>
   </>}
-  {page!==0&&page!==3&&page!==4&&<div className="x-tabs">{elements.map(e=><button key={e} onClick={()=>pick(e)} aria-pressed={e===school}><Glyph e={e} size={19}/>{cap(e)}</button>)}</div>}
+  {page===5&&<div className="x-table">
+   <div><strong>Forms</strong><p>Choose an element, then a spell. New forms stay with the champion who learned them.</p></div>
+   <div><strong>Echo</strong><p>Intercept a different element to catch it. Blend it into a later cast for free. You can hold one until the fight ends.</p></div>
+   <div><strong>Keepsake</strong><p>Each champion has a favourite weapon. Equipping it lends a special form. Check the spellbook on the roster or map.</p></div>
+   <div><strong>Signs</strong><p>Choose one for your party before a climb. You can change it on the map after resting at camp.</p></div>
+   {signIds.map(id=><div key={id}><strong><SignIcon id={id} size={26}/>{signs[id].name}</strong><p>{signs[id].detail}</p></div>)}
+  </div>}
+  {(page===1||page===2)&&<div className="x-tabs">{elements.map(e=><button key={e} onClick={()=>pick(e)} aria-pressed={e===school}><Glyph e={e} size={19}/>{cap(e)}</button>)}</div>}
   {page===1&&<div className="x-table">{[school,...elements.filter(e=>e!==school)].map(e=>{
    const field=reaction(e===school?[e]:[school,e]);
    return <div key={e}><strong><Glyph e={e}/>{field.name}</strong><p>{field.detail}</p></div>

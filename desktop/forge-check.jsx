@@ -41,7 +41,10 @@ async function run(){
   await shot(label);
  }
  await press(()=>q('.x-gallery button[aria-label="Oh Tipi"]'));
- await press(()=>btn('Edit spells'));await shot('book');await press(()=>btn('Done'));
+ await press(()=>q('[data-star="oak"]'));await shot('oak');
+ await press(()=>q('[data-star="owl"]'));await shot('owl');
+ await press(()=>q('[data-star="comet"]'));
+ await press(()=>btn('Spellbook'));await shot('book');await press(()=>btn('Close'));
  await press(()=>q('[data-hex-solo]'));await press(()=>btn('Scout'));await shot('map');
  await press(()=>q('[data-hex-enter]'));await wait(()=>q('.forge-field'));await shot('planning');
  await press(()=>q('[data-hex-spell]'));
@@ -54,10 +57,13 @@ async function run(){
  if(!stored().run.fronts[0].draft[0]?.spell)throw Error('missing committed aim '+el.innerText);
  await press(()=>q('[data-hex-ready]'));await shot('casting');
  await wait(()=>!q('.x-play'));await shot('aftermath');
+ if(!stored().run.fronts[0].game.units[0].echo)throw Error('No echo on Fire contact');
+ await press(()=>q('[data-hex-blend]'));await shot('blend');
+ if(q('[data-hex-blend]').getAttribute('aria-pressed')!=='true')throw Error('Blend not armed');
  await press(()=>btn('Replay'));await wait(()=>btn('Skip'));await press(()=>btn('Skip'));
  await press(()=>btn('Menu'));await press(()=>btn('Save &'));
  await press(()=>btn('Resume'));await wait(()=>btn('Replay'));record('Resume OK');
- const build=h=>({hero:h.id,kit:h.kit,name:''});
+ const build=h=>({hero:h.id,sign:'comet',name:''});
  let run=begin('FIRE',build(heroes.oh_tipi),true);
  for(const id of ['s_wayne','red_baron','fimu_yashiha','sai_laas','spai_si','treevor_mason','pah_ulusz'])run=enroll(run,build(heroes[id]));
  let scout=step(run,0,{op:'start',floor:1});
@@ -131,9 +137,13 @@ async function run(){
  run=step(run,1,{op:'plan',floor:8,round:1,orders:[{unit:'p1',guard:true}]});
  root.render(<main className="x-game"><div className="x-stage"><header className="x-top">Floor 8</header><Arena session={{view:{run,seat:0},send(){}}} f={run.fronts[0]} muted speed={1} playing={false} end={()=>{}} onPhase={()=>{}}/></div></main>);
  await delay(630);await shot('coop');
- if(q('.x-ability b').textContent.endsWith('0')||document.querySelectorAll('.x-ability').length!==6)throw Error('Incorrect affinity display');
+ if(q('.x-ability b').textContent.endsWith('0')||document.querySelectorAll('button[data-element]').length<3||document.querySelectorAll('.x-ability').length!==3)throw Error('Incorrect affinity display');
  if([...document.querySelectorAll('.x-commands button')].some(b=>b.scrollWidth>b.clientWidth+2))throw Error('Dock overflow');
- await press(()=>q('[data-hex-spell]'));await shot('relay');
+ await press(()=>q('button[data-element="fire"]'));
+ if(!q('[data-hex-spell="ember"]'))throw Error('Wrong school');
+ await press(()=>q('button[data-element="water"]'));
+ await press(()=>q('[data-hex-spell="current"]'));await shot('form');
+ await press(()=>q('[data-hex-spell="jet"]'));await shot('relay');
  if(!btn('Bend')?.textContent.includes('Free'))throw Error('Reunion did not waive Bend cost');
  await press(()=>q('.x-bend button+button'));await shot('corner');
  data.cameraFrame='complete'
