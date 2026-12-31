@@ -1,5 +1,7 @@
 import {dist,at,key,same,type Battle,type Fighter,type Hex,type Order,type Tile,type Spell} from './model.ts';
-import {spells,heroes} from './content.ts';
+import {nearestPatient,relaySchool} from './weapons.ts';
+import {canStrike} from './geometry.ts';
+import {spells} from './content.ts';
 import {walks,tileMap,alive,canCast,active,issue,sight,solid,direction,add,guarding,bendPrice} from './geometry.ts';
 import {dusk,fieldRules,terrain} from './reactions.ts';
 import {attackBonus,pushBonus,guardBonus} from './traits.ts';
@@ -75,7 +77,8 @@ export function choose(b:Battle,side:'party'|'foes',style:Style='mixed'):Order[]
    const lane=approach===0?0:Math.min(1,Math.abs(tile.r-home.r)*.6)*.37;
    const gap=hunter?1:sniper?4:3;
    const commit=enemy&&formation!==0&&(!hunter||range===1)&&!fieldRules(terrain(home)).harm;
-   const utility=ground+tile.height*.16+lane-cost*(commit?1.9:.13)-Math.max(0,range-gap)*(hunter ? .43 : .2)-Math.max(0,gap-range)*.09;
+   const pickup=!enemy&&b.find&&!u.weapon&&!b.find.ineligible.includes(u.seat)&&same(b.find,tile)?1.05:0;
+   const utility=pickup+ground+tile.height*.16+lane-cost*(commit?1.9:.13)-Math.max(0,range-gap)*(hunter ? .43 : .2)-Math.max(0,gap-range)*.09;
    return {tile,cost,utility,range};
   });
   const shortlist=positions.sort((a,c)=>c.utility-a.utility).slice(0,7);
@@ -111,11 +114,16 @@ export function choose(b:Battle,side:'party'|'foes',style:Style='mixed'):Order[]
     }
    };
    accept(guard+Number(!!u.brain&&u.brain==='support'&&range<3)*.2,{...order,action:'guard'},1);
-   for(const v of enemies)if(dist(start,v)===1&&Math.abs(start.height-cell(v).height)<=1){
+   for(const v of enemies)if(canStrike(tiles,u,start,cell(v))){
     const direct=2+attackBonus({...u,...at(start)},v,b,undefined);
     const worth=(pressureCount.get(v.id)??0)>=2 ? .05 : (focus.get(v.id)??0)>=v.hp ? .15 : 1;
     const urgency=v.hp<=direct?2:fieldRules(terrain(cell(v))).cover?1.1:0;
-    accept((direct+(hunter?1.8:0)+urgency+.46)*worth,{...order,action:'strike',aim:at(v)},1);
+    const patient=u.weapon==='staff'?nearestPatient(friends,{...u,...at(start)}):undefined;
+    const bonus=patient?Math.min(2,patient.maxHp-patient.hp)*(night ? .5 : 1):
+     u.weapon==='saber'&&!v.status.burn&&!v.status.wet?1.3:
+     u.weapon==='sickle'?Number(v.charge>0)+Number(!!v.status.ward):
+     u.weapon==='maul'?1.1:u.weapon==='trident'&&dist(start,v)===2 ? .35 : 0;
+    accept((direct+bonus+(hunter?1.8:0)+urgency+.46)*worth,{...order,action:'strike',aim:at(v)},1);
    }
    const viaTiles=bends&&available>=2+turnCost?b.tiles.filter(z=>!solid(z)&&!same(start,z)&&dist(start,z)<=3&&sight(tiles,start,z)).sort((a,c)=>{
     const prior=(z:Tile)=>Number(escort.has(key(z)))*8+Number(!!z.field)*4+Number(z.r!==start.r);
@@ -145,7 +153,7 @@ export function choose(b:Battle,side:'party'|'foes',style:Style='mixed'):Order[]
      for(const via of viaTiles){
       if(!canCast(tiles,u,spell,start,aim,via))continue;
       const relay=escort.get(key(via));
-      const borrowed=relay?heroes[relay.hero]?.elements[0]:terrain(via).length===1?terrain(via)[0]:undefined;
+      const borrowed=relay?relaySchool(relay):terrain(via).length===1?terrain(via)[0]:undefined;
       const changed=borrowed&&borrowed!==spell.element;
       const detour=dist(start,via)+dist(via,aim)>dist(start,aim);
       if(straight&&!changed&&!(detour&&approach===1)&&(u.trait!=='steezo'&&!u.perks.some(p=>['lens','morrow','coal'].includes(p))))continue;
@@ -164,7 +172,7 @@ export function choose(b:Battle,side:'party'|'foes',style:Style='mixed'):Order[]
      const assigned=focus.get(v.id)??0;
      const relay=via&&escort.get(key(via));
      const fresh=via&&terrain(via);
-     const loan=relay?heroes[relay.hero]?.elements[0]:fresh?.length===1?fresh[0]:undefined;
+     const loan=relay?relaySchool(relay):fresh?.length===1?fresh[0]:undefined;
      const f=fieldRules([...terrain(cell(v)),spell.element,...(loan?[loan]:[])]);
      const power=Math.max(1,spell.damage-ring)+attackBonus(source,v,b,spell,via);
      const capped=(pressureCount.get(v.id)??0)>=2;
@@ -184,7 +192,9 @@ export function choose(b:Battle,side:'party'|'foes',style:Style='mixed'):Order[]
      }
      const effect=Number(!!spell.effect?.match(/root|blind|burn/))*.55+f.burn*.6+Number(f.blind)*.3+f.drain*.15+Number(!!spell.effect?.includes('drain')&&u.hp<u.maxHp)*.5;
      const pressure=(v.hp-assigned<=harm&&v.hp>assigned?1.3:0)+Number(v.hp<v.maxHp)*.25;
-     value+=(Math.max(.15,harm)+pressure+control*(push+effect))*(v.hp<=assigned ? .1 : 1);
+     // Never spend a third hit purely for damage. An important push
+     // can still justify giving the target a defensive response.
+     value+=capped?control*(push+effect)-1.5:(Math.max(.15,harm)+pressure+control*(push+effect))*(v.hp<=assigned ? .1 : 1);
     }
     if(spell.heal)for(const v of friends){
      const r=dist(v.id===u.id?start:v,aim);

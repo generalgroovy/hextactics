@@ -2,6 +2,7 @@ import {at,key,same,dirs,dist,type Battle,type Fighter,type Hex,type Order,type 
 import {spells} from './content.ts';
 import {terrain} from './reactions.ts';
 import {stepBonus,reachBonus} from './traits.ts';
+import {affinity,strikeReach} from './weapons.ts';
 
 export const hostile=(a:Fighter,b:Fighter)=>(a.seat<0)!==(b.seat<0);
 export const alive=(u:Fighter)=>u.hp>0;
@@ -97,7 +98,11 @@ export function cost(b:Battle,o:Order):number{
 }
 export function reach(u:Fighter,s:Spell,a:Tile,z:Tile):number{
  if(!s.range)return 0;
- return Math.max(1,s.range+reachBonus(u,a)+Number(!!a.field?.includes('air')&&terrain(a).includes('light'))+Number(a.height>z.height)-Number(a.height<z.height)-2*Number(!!u.status.blind));
+ return Math.max(1,s.range+affinity(u,s.element)+reachBonus(u,a)+Number(!!a.field?.includes('air')&&terrain(a).includes('light'))+Number(a.height>z.height)-Number(a.height<z.height)-2*Number(!!u.status.blind));
+}
+export function canStrike(tiles:Map<string,Tile>,u:Fighter,a:Tile,z:Tile){
+ const distance=dist(a,z);
+ return distance>=1&&distance<=strikeReach(u)&&Math.abs(a.height-z.height)<=1&&(distance===1||sight(tiles,a,z));
 }
 export function canCast(tiles:Map<string,Tile>,u:Fighter,s:Spell,a:Tile,z:Tile,via?:Hex):boolean{
  if(s.effect?.split(' ').includes('wall')&&(solid(z)||same(a,z)))return false;
@@ -116,7 +121,7 @@ export function targets(b:Battle,o:Order):Hex[]{
 function eligibleTargets(b:Battle,o:Order,u:Fighter,only?:Hex):Hex[]{
  const tiles=tileMap(b),start=tiles.get(key(o.move??u));
  if(!start)return [];
- if(o.action==='strike')return b.units.filter(v=>alive(v)&&hostile(u,v)&&dist(v,start)===1&&Math.abs(start.height-tiles.get(key(v))!.height)<=1).map(at);
+ if(o.action==='strike')return b.units.filter(v=>alive(v)&&hostile(u,v)&&canStrike(tiles,u,start,tiles.get(key(v))!)).map(at);
  const s=active(u).find(s=>s.id===o.spell);
  if(!s)return [];
  const aim=only&&tiles.get(key(only));
@@ -158,7 +163,7 @@ export function issue(b:Battle,o:Order,spent=0):string|undefined{
  if(!Number.isFinite(total))return 'Cannot reach that hex';
  if(total>4)return 'Not enough AP';
  if(o.action==='cast'||o.action==='strike'){
-  if(!o.aim||!point(o.aim)||!eligibleTargets(b,o,u,o.aim).some(t=>same(t,o.aim!)))return o.action==='strike'?'Strike an adjacent rival':'Check range and clear sight';
+  if(!o.aim||!point(o.aim)||!eligibleTargets(b,o,u,o.aim).some(t=>same(t,o.aim!)))return o.action==='strike'?(strikeReach(u)>1?'Check Strike reach and sight':'Strike an adjacent rival'):'Check range and clear sight';
  }else if(o.aim!==undefined)return 'Choose an action first';
 }
 /** Threat is a union of possible endpoints and splashes. A 3 AP attack
@@ -177,7 +182,7 @@ export function danger(b:Battle,id:string):Hex[]{
    ?b.tiles.filter(t=>!solid(t)&&!same(a,t)&&dist(a,t)<=3&&sight(tiles,a,t)):[];
   for(const z of b.tiles){
    const d=dist(a,z);
-   if(d===1&&Math.abs(a.height-z.height)<=1)out.add(z);
+   if(canStrike(tiles,u,a,z))out.add(z);
    for(const s of affordable){
     if((hits.get(z)??-1)>=s.radius)break;
     const range=reach(u,s,a,z);

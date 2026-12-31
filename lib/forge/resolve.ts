@@ -1,4 +1,6 @@
-import {heroes,spells} from './content.ts';
+import {spells} from './content.ts';
+import {arm,nearestPatient,relaySchool,weapons,type WeaponId} from './weapons.ts';
+import {canStrike} from './geometry.ts';
 import {at,key,same,dist,type Battle,type Beat,type Element,type Fighter,type Hex,type Order,type Outcome} from './model.ts';
 import {alive,canCast,guarding,hostile,issue,path,tileMap} from './geometry.ts';
 import {contacts,ingredients,flying,type Shot} from './flight.ts';
@@ -6,7 +8,7 @@ import {dusk,fieldRules,terrain,ordered,reaction} from './reactions.ts';
 import {ground,paint,tickFields,shove,displace,mark,cleanse,type Force,type Imprint} from './terrain.ts';
 import {attackBonus,guardBonus,pushBonus,arrivalElement} from './traits.ts';
 
-type Blow={actor:string;amount:number;pierce?:boolean;elements?:Element[]};
+type Blow={actor:string;amount:number;pierce?:boolean;elements?:Element[];weapon?:WeaponId};
 type RecordOfHits={blows:Blow[];heals:Blow[];marks:string[]};
 function stable(a:Fighter,b:Fighter){return a.id<b.id?-1:a.id>b.id?1:0}
 
@@ -51,12 +53,13 @@ export function resolve(b:Battle,orders:Order[]):Outcome{
   }
   if(o.action==='strike'){
    const target=actors.find(x=>hostile(x,u)&&same(original(x),o.aim!));
-   if(!target||dist(u,target)!==1||Math.abs(cell(u).height-cell(target).height)>1){
+   if(!target||!canStrike(tiles,u,cell(u),cell(target))){
     misses(u,'Out of reach');continue;
    }
    held.add(u.id);
-   events.push({phase:'cast',kind:'strike',actor:u.id,target:target.id,from:at(u),to:at(target),text:'Strike'});
-   book(target).blows.push({actor:u.id,amount:2+attackBonus(u,target,battle,undefined)});
+   const w=u.weapon&&weapons[u.weapon];
+   events.push({phase:'cast',kind:'strike',actor:u.id,target:target.id,from:at(u),to:at(target),text:w?w.name:'Strike',...(w?{elements:[w.element]}:{})});
+   book(target).blows.push({actor:u.id,amount:2+attackBonus(u,target,battle,undefined),weapon:u.weapon,pierce:u.weapon==='sickle'});
   }
   if(o.action!=='cast')continue;
   const spell=spells[o.spell!],aim=at(o.aim!);
@@ -70,7 +73,7 @@ export function resolve(b:Battle,orders:Order[]):Outcome{
    const relay=actors.find(v=>same(v,via)&&!hostile(u,v)&&guards.has(v.id));
    const ground=terrain(cell(via));
    if(relay)lenders.set(u.id,relay);
-   borrowed=relay?(heroes[relay.hero]?.elements[0]??spells[relay.spells[0]]?.element):
+   borrowed=relay?relaySchool(relay):
     ground.length===1?ground[0]:undefined;
   }
   shots.push({source:u,spell,aim,via,borrowed});
@@ -140,26 +143,21 @@ export function resolve(b:Battle,orders:Order[]):Outcome{
  }
  delete battle.aid;
  const pulls=paint(battle,paints,fields);
+ const losses=new Map<string,number>(),chargeDelta=new Map<string,number>(),drained=new Map<string,number>();
+ const change=(u:Fighter,n:number)=>chargeDelta.set(u.id,(chargeDelta.get(u.id)??0)+n);
  for(const u of actors){
   const pull=pulls.get(key(u));
   if(pull)shove(force,u,pull,-1);
   const h=book(u),f=fieldRules(terrain(cell(u)));
-  const purge=h.marks.includes('cleanse')||f.cleanse;
-  const burn=u.status.burn&&!u.status.wet&&!f.wet&&!purge&&!h.marks.includes('wet');
-  const previous=u.status;
-  u.status={};
-  for(const [id,n] of Object.entries(previous))if(n>1)u.status[id]=n-1;
-  for(const k of h.marks)if(k!=='cleanse')mark(u,k);
-  if(purge)cleanse(u);
-  if(u.status.wet)delete u.status.burn;
   let sharedBlock=cover.get(u.id)!,spellBlock=f.cover;
   let blocked=0,harm=0;
   // Two direct hits per target on either side. Other attacks still
   // paint, push, apply marks and intercept. Prefer piercing blows
   // on a tie, then the stable actor order.
+  if(h.blows.length>2){h.marks.push('ward');change(u,1)}
   const ranked=h.blows.length<=2?h.blows:[...h.blows].sort((a,b)=>b.amount-a.amount||Number(!!b.pierce)-Number(!!a.pierce));
   for(const blow of ranked.slice(2)){
-   impacts.push({phase:'impact',kind:'excess',actor:blow.actor,target:u.id,to:at(u),elements:blow.elements,text:'Hit limit'});
+   impacts.push({phase:'impact',kind:'excess',actor:blow.actor,target:u.id,to:at(u),elements:blow.elements,text:'Hit limit · Ward + charge'});
   }
   for(const blow of ranked.slice(0,2)){
    let amount=blow.amount;
@@ -172,10 +170,40 @@ export function resolve(b:Battle,orders:Order[]):Outcome{
    }
    if(amount){
     harm+=amount;
-    impacts.push({phase:'impact',kind:'hit',actor:blow.actor,target:u.id,to:at(u),elements:blow.elements,amount,text:'−'+amount});
+    const w=blow.weapon,source=w&&actors.find(a=>a.id===blow.actor);
+    impacts.push({phase:'impact',kind:'hit',actor:blow.actor,target:u.id,to:at(u),elements:w?[weapons[w].element]:blow.elements,amount,text:'−'+amount});
+    // Effects require a connecting hit. Stage them before applying any
+    // health or charge change, even if the patient acts earlier in the list.
+    if(source&&w){
+     if(w==='saber')h.marks.push('ignite');
+     if(w==='trident'){
+      h.marks.push('wet');
+      if(dist(source,u)===2)shove(force,u,source,-1,source.id);
+     }
+     if(w==='maul')shove(force,u,source,2,source.id);
+     if(w==='staff')book(nearestPatient(actors,source)).heals.push({actor:source.id,amount:2,elements:['light']});
+     if(w==='sickle'&&!spent.has(u.id)&&u.charge>(drained.get(u.id)??0)&&source.charge<3){
+      drained.set(u.id,(drained.get(u.id)??0)+1);
+      change(u,-1);change(source,1);
+      impacts.push({phase:'impact',kind:'steal',actor:source.id,target:u.id,to:at(u),text:'Charge −1',elements:['dark']});
+     }
+    }
    }
   }
   if(blocked)impacts.push({phase:'impact',kind:'blocked',target:u.id,to:at(u),amount:blocked,text:'Blocked '+blocked});
+  losses.set(u.id,harm);
+ }
+ for(const u of actors){
+  const h=book(u),f=fieldRules(terrain(cell(u)));
+  let harm=losses.get(u.id)!;
+  const purge=h.marks.includes('cleanse')||f.cleanse;
+  const burn=u.status.burn&&!u.status.wet&&!f.wet&&!purge&&!h.marks.includes('wet');
+  const previous=u.status;
+  u.status={};
+  for(const [id,n] of Object.entries(previous))if(n>1)u.status[id]=n-1;
+  for(const k of h.marks)if(k==='ignite')mark(u,'burn',2);else if(k!=='cleanse')mark(u,k);
+  if(purge)cleanse(u);
+  if(u.status.wet)delete u.status.burn;
   if(burn){
    harm++;
    impacts.push({phase:'impact',kind:'hit',target:u.id,to:at(u),elements:['fire'],amount:1,text:'Burn −1'});
@@ -191,7 +219,7 @@ export function resolve(b:Battle,orders:Order[]):Outcome{
    impacts.push({phase:'impact',kind:'heal',actor:offer.actor,target:u.id,to:at(u),elements:offer.elements,amount,text:'+'+amount});
    healing-=amount;
   }
-  u.charge=spent.has(u.id)?0:Math.min(3,u.charge+Number(held.has(u.id)));
+  u.charge=spent.has(u.id)?Number(h.blows.length>2):Math.min(3,u.charge+Number(held.has(u.id))+(chargeDelta.get(u.id)??0));
  }
  displace(battle,force,guards,impacts);
  for(const u of actors){
@@ -201,6 +229,19 @@ export function resolve(b:Battle,orders:Order[]):Outcome{
    u.status={};
   }else for(const id of Object.keys(u.status))if(!original(u).status[id]){
    fields.push({phase:'field',kind:'status',target:u.id,to:at(u),text:id});
+  }
+ }
+ // Collect once after movement, knockback and ground damage. A pickup
+ // cannot change the cost or range of the order that collected it.
+ const find=battle.find;
+ if(find){
+  const taker=actors.find(a=>a.hp>0&&a.seat>=0&&same(a,find)&&!find.ineligible.includes(a.seat));
+  if(taker){
+   const w=find.weapon,packed=!!taker.weapon;
+   if(!packed)arm(taker,w);
+   fields.push({phase:'field',kind:'pickup',actor:taker.id,target:taker.id,to:at(taker),elements:[weapons[w].element],
+    text:weapons[w].name+(packed?' · packed':' · equipped')});
+   delete battle.find;
   }
  }
  tickFields(battle);

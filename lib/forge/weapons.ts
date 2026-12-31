@@ -1,0 +1,63 @@
+import {heroes,spells} from './content.ts';
+import type {Element,Fighter,Hex,Squad,Tile} from './model.ts';
+import {dist,same} from './model.ts';
+
+type Arm={name:string;element:Element;spell:string;reach:number;detail:string};
+export const weapons={
+ saber:{name:'Cinder Sabre',element:'fire',spell:'ember',reach:1,detail:'Strike burns for 2 turns. Water puts it out.'},
+ trident:{name:'Tidefork',element:'water',spell:'jet',reach:2,detail:'Strike wets the target and pulls it from two hexes away.'},
+ maul:{name:'Fault Maul',element:'earth',spell:'stone',reach:1,detail:'Strike pushes 2 hexes. Crush rivals against walls.'},
+ bow:{name:'Gale Bow',element:'air',spell:'gust',reach:3,detail:'Strike up to 3 hexes away across clear ground.'},
+ staff:{name:'Sunwood Staff',element:'light',spell:'bolt',reach:1,detail:'Strike restores 2 HP to the most injured ally within 2 hexes, including you.'},
+ sickle:{name:'Dusk Sickle',element:'dark',spell:'shade',reach:1,detail:'Strike pierces Guard and steals 1 signature charge if available.'},
+} as const satisfies Record<string,Arm>;
+export type WeaponId=keyof typeof weapons;
+export const weaponIds=Object.keys(weapons) as WeaponId[];
+export const bySchool=(e:Element)=>weaponIds.find(k=>weapons[k].element===e)!;
+export const stockBonus=(s:Squad)=>Number((s.weapons?.length??0)>=3)*2;
+export const isWeapon=(w:unknown):w is WeaponId=>typeof w==='string'&&Object.hasOwn(weapons,w);
+export const carrying=(s:Squad,w:WeaponId)=>!!s.weapons?.includes(w);
+export const wielder=(s:Squad,w:WeaponId)=>Object.keys(s.hands??{}).find(id=>s.hands![id]===w);
+export const affinity=(u:Pick<Fighter,'weapon'>,element:Element)=>Number(!!u.weapon&&weapons[u.weapon].element===element);
+export function relaySchool(u:Fighter):Element{
+ return u.weapon?weapons[u.weapon].element:heroes[u.hero]?.elements[0]??spells[u.spells[0]]?.element;
+}
+export function strikeReach(u:Fighter){
+ return u.weapon?Math.max(1,weapons[u.weapon].reach-(u.status.blind?2:0)):1;
+}
+export function weaponTip(w:WeaponId){
+ const {name,element,spell,reach,detail}=weapons[w],school=element[0].toUpperCase()+element.slice(1);
+ return name+' · +1 '+school+' affinity\n'+detail+'\nStrike · 1 AP · reach '+reach+'\n'+school+' spells reach 1 farther. Guard lends '+school+'.\nGrants '+spells[spell].name+' if your kit lacks '+school+'.';
+}
+export function arm(u:Fighter,w:WeaponId){
+ u.weapon=w;
+ const {element,spell}=weapons[w];
+ if(!u.spells.some(k=>!spells[k].signature&&spells[k].element===element)){
+  const i=u.spells.findIndex(k=>spells[k].signature);
+  u.spells.splice(i<0?u.spells.length:i,0,spell);
+ }
+}
+// Each type fits once in a player's pack. Equipment is bound to the
+// champion rather than the portrait's current place in the party.
+export function storeWeapon(s:Squad,w:WeaponId,recipient?:string){
+ if(carrying(s,w))return;
+ (s.weapons??=[]).push(w);
+ if(recipient&&!s.hands?.[recipient])(s.hands??={})[recipient]=w;
+}
+export function disarm(s:Squad,w:WeaponId){
+ const id=wielder(s,w);
+ if(id)delete s.hands![id];
+}
+export function nearestPatient(allies:Fighter[],u:Fighter){
+ return allies.filter(a=>a.hp>0&&(u.seat>=0)===(a.seat>=0)&&dist(u,a)<=2&&a.hp<a.maxHp)
+  .sort((a,b)=>(b.maxHp-b.hp)-(a.maxHp-a.hp)||dist(u,a)-dist(u,b)||(a.id<b.id?-1:1))[0]??u;
+}
+// The same eight starting posts are reserved even when only one person
+// enters. Avoid landmarks, wall faces and slippery through-tiles.
+export function dropSpot(tiles:Tile[],posts:Hex[],home:Hex,roll:number){
+ const choices=tiles.filter(t=>!t.rune&&t.ground!=='wall'&&t.ground!=='tree'&&t.ground!=='ice'&&
+  !t.field?.length&&!posts.some(p=>same(p,t))&&t.q>home.q&&dist(t,home)<=3);
+ const close=choices.filter(t=>dist(t,home)<=2&&t.ground!=='water'&&t.height===0);
+ const pool=close.length?close:choices;
+ return pool[Math.floor(roll*pool.length)];
+}

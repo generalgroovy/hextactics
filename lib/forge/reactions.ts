@@ -4,7 +4,7 @@ export const statusTips:Record<string,string>={
  burn:'Lose 1 HP after casting. Wet or Cleanse ends it.',
  wet:'Quenches Burn.',
  root:'No voluntary movement. You may still cast.',
- blind:'Lose 2 spell reach. Adjacent targets stay in reach.',
+ blind:'Lose 2 reach on spells and weapon strikes. Adjacent targets stay in reach.',
  ward:'Block 1 damage from the next volley each turn.',
  haste:'One extra hex of movement effort.',
 };

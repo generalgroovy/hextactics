@@ -1,5 +1,6 @@
 import {heroes,spells,perks,bonds,supportPerk,imprints} from './content.ts';
 import {opening} from './traits.ts';
+import {arm,weaponIds,dropSpot,bySchool,stockBonus,type WeaponId} from './weapons.ts';
 import {formFor,forms} from './forms.ts';
 import {mapFor,shore,enemyPosts} from './landscape.ts';
 import {at,type Hex,type Element,type Squad,type Door,type Prize,type Battle,type Fighter} from './model.ts';
@@ -23,6 +24,14 @@ function draw<T>(values:readonly T[],random:()=>number){
     [deck[i],deck[j]]=[deck[j],deck[i]];
   }
   return deck;
+}
+
+// Each lane cycles through the complete armoury. Adjacent doors always
+// offer different tools. One find per door regardless of attendance.
+export function cache(seed:string,door:Door):WeaponId|undefined{
+ if(door.floor<2)return;
+ const deck=draw(weaponIds,stream(seed+'/armoury'));
+ return deck[(door.floor-2+2*door.lane)%deck.length];
 }
 
 type Region={school:Element;heroes:string[];places:string[]};
@@ -128,6 +137,15 @@ function rival(door:Door,id:string,index:number,p:Hex):Fighter{
     // hearts. Focusing that wing is a viable alternative to holding both.
     const apprentice=door.floor<5||door.floor===7&&door.kind==='battle'&&index===1;
     f.hp=f.maxHp=c.hp-(apprentice?2:0);
+    // Visible equipment belongs to the door. A party entering late, alone
+    // or together meets exactly the same armed guard.
+    if(door.kind==='elite'&&(index===0||door.floor>=5)||door.floor===9&&index===1){
+      arm(f,bySchool(c.elements[0]));
+      if(door.kind==='elite'&&door.floor>=5&&index===0){
+        f.status.ward=2;f.charge=1;
+        if(!f.spells.includes(c.signature))f.spells.push(c.signature);
+      }
+    }
     return f;
   }
   const school=face(id).elements[0],slug=id.split('-')[2];
@@ -151,15 +169,27 @@ export function battle(seed:string,door:Door,squads:TravellingSquad[]):Battle{
     const reserve=squad.allies.find(other=>other!==id);
     const book=door.floor<3?squad.kit.slice(0,door.floor):[...squad.kit,c.signature];
     const powers=seats.length>1&&reserve?[...squad.perks,supportPerk(reserve)]:squad.perks;
-    party.push(champion(id,squad.seat,'p'+squad.seat,posts[i],book,powers));
+    const deploy=(fighter:Fighter)=>{
+      const weapon=squad.hands?.[fighter.hero];
+      if(weapon&&squad.weapons?.includes(weapon)){
+        arm(fighter,weapon);
+        fighter.maxHp+=stockBonus(squad);fighter.hp=fighter.maxHp;
+      }
+      party.push(fighter);
+    };
+    deploy(champion(id,squad.seat,'p'+squad.seat,posts[i],book,powers));
     if(seats.length===1&&reserve){
       const saved=squad.reserves?.[reserve]??heroes[reserve].kit;
-      party.push(champion(reserve,squad.seat,'a'+squad.seat,posts[1],[...saved,heroes[reserve].signature],[]));
+      deploy(champion(reserve,squad.seat,'a'+squad.seat,posts[1],[...saved,heroes[reserve].signature],[]));
     }
   }
   const sentries=enemyPosts(seed,door);
   const foes=door.enemies.map((id,i)=>rival(door,id,i,sentries[i]));
-  return {seed,floor:door.floor,round:1,theme:door.theme,title:door.title,...(door.form?{form:door.form}:{}),tiles:mapFor(seed,door,stream(seed+'/'+door.id+'/map')),units:[...party,...foes]};
+  const tiles=mapFor(seed,door,stream(seed+'/'+door.id+'/map'));
+  const weapon=cache(seed,door);
+  const spot=weapon&&dropSpot(tiles,[...posts,...sentries],posts[0],stream(seed+'/'+door.id+'/drop')());
+  const find=weapon&&spot?{...at(spot),weapon,ineligible:seats.filter(s=>s.weapons?.includes(weapon)).map(s=>s.seat)}:undefined;
+  return {seed,floor:door.floor,round:1,theme:door.theme,title:door.title,...(door.form?{form:door.form}:{}),tiles,units:[...party,...foes],...(find&&find.ineligible.length<seats.length?{find}:{})};
 }
 
 function companionChoices(seed:string,squad:Squad):Prize[]{

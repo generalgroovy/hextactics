@@ -4,7 +4,7 @@
 // Example: ... FIRE 2 mixed fixed haara 111111111 s_wayne
 import {begin,enroll,step,frontOf,rewards,alive} from '../lib/forge/run.ts';
 import {choose} from '../lib/forge/ai.ts';
-import {heroes} from '../lib/forge/content.ts';
+import {heroes,spells} from '../lib/forge/content.ts';
 import assert from 'node:assert/strict';
 
 const [seeds='FIRE,MOSS',sizes='1,2',styles='mixed',policy='draft',who='*',route='111111111',teammate='steezo']=process.argv.slice(2);
@@ -28,7 +28,7 @@ function run(seed,size,style,id){
   // This paired comparator deliberately holds everyone on one route.
   act(0,{op:'mode',linked:false});act(0,{op:'start'});
  }
- const log=[],picks=[],totals={casts:0,guard:0,bend:0,strike:0,clash:0,burst:0,ko:0};
+ const log=[],picks=[],totals={pickups:0,armedStrikes:0,borrowed:0,casts:0,guard:0,bend:0,strike:0,clash:0,burst:0,ko:0};
  for(let i=1;i<=9;i++){
   assert.equal(r.floor,i);assert.equal(r.phase,'map');
   for(const s of r.seats)act(s.seat,{op:'lock',lane:Number(route[i-1])});
@@ -46,6 +46,9 @@ function run(seed,size,style,id){
    }
    f=frontOf(r,0);assert.equal(f.game.round,n+1);
    const {orders,events,before}=f.replay;
+   totals.pickups+=events.filter(e=>e.kind==='pickup').length;
+   totals.armedStrikes+=events.filter(e=>e.kind==='strike'&&e.elements?.length&&before.units.find(u=>u.id===e.actor)?.seat>=0).length;
+   totals.borrowed+=orders.filter(o=>o.spell&&before.units.some(u=>u.seat>=0&&u.id===o.unit&&u.weapon&&!heroes[u.hero]?.elements.includes(spells[o.spell].element))).length;
    for(const o of orders.filter(o=>alive(before,0).some(u=>u.id===o.unit))){
     if(o.guard||o.action==='guard')totals.guard++;
     if(o.action==='strike')totals.strike++;

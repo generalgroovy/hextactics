@@ -30,7 +30,7 @@ function expedition(seed,size,route,id){
  const act=(seat,m)=>r=step(r,seat,{...m,floor:r.floor});
  if(route==='free')act(0,{op:'mode',linked:false});
  act(0,{op:'start'});
- const stats={seed,size,id,route,relay:0,aid:0,lateHits:0,freeBends:0,rallies:0,ko:0,reported:0,rounds:0,peak:0,log:[]};
+ const stats={seed,size,id,route,pickups:0,armedStrikes:0,relay:0,aid:0,lateHits:0,freeBends:0,rallies:0,ko:0,reported:0,rounds:0,peak:0,log:[]};
  for(let floor=1;floor<=9;floor++){
   assert.equal(r.floor,floor);assert.equal(r.phase,'map');
   for(let i=0;i<size;i++)act(i,{op:'lock',lane:laneFor(size,route,floor,i)});
@@ -66,6 +66,8 @@ function expedition(seed,size,route,id){
     assert.equal(result.game.round,b.round+1);e.turns++;
     stats.peak=Math.max(stats.peak,e.turns);
     for(const beat of result.replay.events){
+     if(beat.kind==='pickup')stats.pickups++;
+     if(beat.kind==='strike'&&beat.elements?.length&&b.units.find(u=>u.id===beat.actor)?.seat>=0)stats.armedStrikes++;
      if(beat.kind==='relay'&&b.units.find(u=>u.id===beat.actor)?.seat>=0)stats.relay++;
      if(beat.kind==='excess')stats.lateHits++;
      if(beat.kind==='defeat'&&b.units.find(u=>u.id===beat.target)?.seat>=0)stats.ko++;

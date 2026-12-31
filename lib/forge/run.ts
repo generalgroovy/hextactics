@@ -1,6 +1,7 @@
 import type {Battle,Beat,Door,Hex,Order,Squad,Prize} from './model.ts';
 import {heroes,spells,options} from './content.ts';
-import {battle,doors,prizes,face} from './world.ts';
+import {battle,doors,prizes,face,cache} from './world.ts';
+import {carrying,disarm,isWeapon,storeWeapon,wielder,type WeaponId} from './weapons.ts';
 import {issue,resolve} from './engine.ts';
 import {choose} from './ai.ts';
 import {canLock,rendezvous} from './crossing.ts';
@@ -13,21 +14,26 @@ export type Replay={before:Battle;events:Beat[];orders:Order[]};
 export type Front={
  door:Door; seats:number[]; game?:Battle; replay?:Replay; draft:Order[];
  ready:number[]; spent:Record<string,number>; reports:Order[];sent?:{by:number;to:string};
+ found?:{seat:number;weapon:WeaponId;hero?:string;field:boolean};
 };
 type Trade={from:number;to:number;perk:string};
+export type Deal={from:number;to:number;weapon:WeaponId;want?:WeaponId};
 export type Run={
  format:'forge-1';seed:string;floor:number;phase:'lobby'|'map'|'rooms'|'won'|'lost';
  host?:number;linked?:boolean;
- seats:Seat[];fronts:Front[];scouts:Record<number,number[]>;rounds:number;offers:Trade[];
+ seats:Seat[];fronts:Front[];scouts:Record<number,number[]>;rounds:number;offers:Trade[];deals?:Deal[];
 };
 export type Build={name:string;hero:string;kit:string[]};
 export type Move=
  | {op:'mode';linked:boolean}
  | {op:'aid';door:string;target:string;round:number}
- | {op:'start'|'switch'|'leave'|'cancel'}
+ | {op:'start'|'switch'|'leave'|'cancel'|'withdraw'}
  | {op:'unlock';round?:number}
  | {op:'pick'|'scout';lane:number}
  | {op:'offer';perk:string;to:number}
+ | {op:'equip';hero:string;weapon:WeaponId|null}
+ | {op:'deal';to:number;weapon:WeaponId;want?:WeaponId}
+ | {op:'accept'|'pass';from:number;weapon:WeaponId;want?:WeaponId}
  | {op:'take'|'decline';from:number;perk:string}
  | {op:'lock';lane:number}
  | {op:'read';unit:string;target:string;round:number}
@@ -91,7 +97,7 @@ function inspect(r:Run,s:Seat,lane:number){
 function launch(r:Run){
  const active=liveSeats(r);
  if(!active.length||!active.every(s=>s.locked))return;
- r.phase='rooms';r.offers=[];
+ r.phase='rooms';r.offers=[];delete r.deals;
  r.fronts=doors(r.seed,r.floor).flatMap(door=>{
   const team=active.filter(s=>s.lane===door.lane);
   if(!team.length)return [];
@@ -103,11 +109,29 @@ function launch(r:Run){
   const reports=game&&r.floor>2&&extra>0?choose(game,'foes').slice(0,extra):[];
   return [{door,seats:team.map(s=>s.seat),game,ready:[],draft:[],reports,spent:{}}];
  });
+ for(const f of r.fronts)if(!f.game)salvage(r,f);
+}
+// A single loose weapon is shared by this room. Walking to it wins first
+// choice and immediate use. Otherwise it goes to the least-equipped seat
+// after victory. No race between ready clicks or prize claims.
+function salvage(r:Run,f:Front){
+ if(f.found||r.floor>=9)return;
+ const w=cache(r.seed,f.door);if(!w)return;
+ const order=(x:number)=>(x+r.floor)%r.seats.length;
+ const candidates=f.seats.map(i=>r.seats[i]).filter(s=>!s.retired&&!carrying(s,w))
+  .sort((a,b)=>(a.weapons?.length??0)-(b.weapons?.length??0)||order(a.seat)-order(b.seat));
+ const s=candidates[0];if(!s)return;
+ const recipient=[s.hero,...s.allies].find(id=>!s.hands?.[id]);
+ storeWeapon(s,w,recipient);
+ f.found={seat:s.seat,weapon:w,field:false,...(recipient?{hero:recipient}:{})};
+ if(f.game)delete f.game.find;
 }
 function claim(s:Seat,p:Prize,slot?:number){
  if(p.kind==='hero'){
   check(has(heroes,p.value)&&s.hero!==p.value);
   s.allies=[p.value];s.reserves={[p.value]:[...heroes[p.value].kit]};
+  const spare=s.weapons?.find(w=>!wielder(s,w));
+  if(spare)(s.hands??={})[p.value]=spare;
  }else if(p.kind==='spell'){
   check(slot!==undefined&&Number.isInteger(slot)&&slot>=0&&slot<4,'Choose a spell to replace.');
   check(!s.kit.includes(p.value)&&has(spells,p.value),'Choose a different spell.');
@@ -161,15 +185,54 @@ function advanceTurn(r:Run,f:Front){
  const all=[...f.draft,...allies,...choose(b,'foes')];
  const {battle:next,events}=resolve(b,all);
  f.replay={before:b,events,orders:all};f.game=next;f.ready=[];f.spent={};f.draft=[];f.reports=[];r.rounds++;
+ const pickup=events.find(e=>e.kind==='pickup');
+ if(pickup&&b.find){
+  const actor=next.units.find(a=>a.id===pickup.actor)!;
+  const s=r.seats[actor.seat],weapon=b.find.weapon;
+  storeWeapon(s,weapon,actor.hero);
+  f.found={seat:s.seat,weapon,field:true,...(actor.weapon===weapon?{hero:actor.hero}:{})};
+ }
+ if(next.winner==='party')salvage(r,f);
  if(next.winner==='foes')r.phase='lost';
  if(r.floor===9&&r.fronts.every(canClaim))r.phase='won';
  // Retired players hand their champion to the AI. If the last human in
  // this fight fell, nobody can send another ready. Dusk bounds the tail.
  if(!next.winner&&!f.seats.some(x=>!r.seats[x].retired&&alive(next,x).length))advanceTurn(r,f);
 }
+export function together(s:Seat,t:Seat){
+ return !s.retired&&!t.retired&&!s.locked&&!t.locked&&s.seat!==t.seat&&
+  (s.lane!==undefined&&s.lane===t.lane||!!s.routes.length&&s.routes.at(-1)===t.routes.at(-1));
+}
+function exchange(r:Run,s:Seat,m:Extract<Move,{op:'deal'|'accept'|'pass'}>){
+ const {weapon,want}=m;
+ const from=m.op==='deal'?s:r.seats[m.from],to=m.op==='deal'?r.seats[m.to]:s;
+ check(Number.isInteger(m.op==='deal'?m.to:m.from)&&from&&to&&together(from,to),'Join the same route first.');
+ check(isWeapon(weapon)&&(want===undefined||isWeapon(want)),'Unknown weapon.');
+ const deals=r.deals??=[];
+ const offer=deals.find(d=>d.to===to.seat&&d.from===from.seat&&d.weapon===weapon&&d.want===want);
+ if(m.op==='pass'){check(offer);r.deals=deals.filter(d=>d!==offer);return}
+ check(carrying(from,weapon)&&!carrying(to,weapon)&&(!want||carrying(to,want)&&!carrying(from,want)),'That equipment has changed.');
+ if(m.op==='deal'){
+  check(!deals.some(d=>[from.seat,to.seat].some(i=>d.from===i||d.to===i)),'Finish the pending trade first.');
+  deals.push({from:from.seat,to:to.seat,weapon,...(want?{want}:{})});return;
+ }
+ check(m.op==='accept'&&offer,'That offer is no longer available.');
+ const remove=(x:Seat,w:WeaponId)=>{
+  const held=wielder(x,w);disarm(x,w);x.weapons=x.weapons!.filter(k=>k!==w);return held;
+ };
+ const a=remove(from,weapon),b=want?remove(to,want):undefined;
+ storeWeapon(to,weapon,b??[to.hero,...to.allies].find(id=>!to.hands?.[id]));
+ if(want)storeWeapon(from,want,a??[from.hero,...from.allies].find(id=>!from.hands?.[id]));
+ r.deals=deals.filter(d=>d!==offer);
+}
 function trade(r:Run,s:Seat,m:Move){
  const active=(x:number)=>r.seats[x]&&!r.seats[x].retired&&!r.seats[x].locked;
  if(m.op==='cancel'){r.offers=r.offers.filter(o=>o.from!==s.seat);return}
+ if(m.op==='withdraw'){
+  const deals=r.deals;
+  check(deals&&deals.some(o=>o.from===s.seat),'This offer is closed.');
+  r.deals=deals.filter(o=>o.from!==s.seat);return
+ }
  if(m.op==='offer'){
   check(Number.isInteger(m.to)&&active(m.to)&&m.to!==s.seat&&s.perks.includes(m.perk));
   const other=r.seats[m.to];
@@ -196,6 +259,7 @@ export function step(previous:Run,seat:number,m:Command):Run{
  if(m.op==='leave'){
   check(liveSeats(r).length>1,'You are the last player.');
   s.retired=true;r.offers=r.offers.filter(o=>o.to!==seat&&o.from!==seat);
+  if(r.deals)r.deals=r.deals.filter(o=>o.to!==seat&&o.from!==seat);
   if(r.phase==='lobby'&&(r.host??0)===seat)r.host=liveSeats(r)[0].seat;
   if(r.phase==='map'){
    // The departing seat might have been the last one able to cover a
@@ -223,6 +287,18 @@ export function step(previous:Run,seat:number,m:Command):Run{
  if(r.phase==='map'){
   if(m.op==='unlock'){check(m.round===undefined&&s.locked);s.locked=false;return r}
   check(!s.locked,'Undo ready before changing the route.');
+  if(m.op==='deal'||m.op==='accept'||m.op==='pass'){exchange(r,s,m);return r}
+  if(m.op==='equip'){
+   check([s.hero,...s.allies].includes(m.hero),'Choose your champion.');
+   const hands=s.hands??={},old=hands[m.hero];
+   if(m.weapon===null){delete hands[m.hero];return r}
+   check(isWeapon(m.weapon)&&carrying(s,m.weapon),'That weapon is not in your pack.');
+   const other=wielder(s,m.weapon);
+   if(other&&other!==m.hero){
+    if(old)hands[other]=old;else delete hands[other];
+   }
+   hands[m.hero]=m.weapon;return r;
+  }
   if(m.op==='scout'){inspect(r,s,m.lane);return r}
   if(m.op==='switch'){
    const next=s.allies[0];check(next&&s.reserves[next]);
@@ -233,9 +309,10 @@ export function step(previous:Run,seat:number,m:Command):Run{
    check(possible(r,s,m.lane),'Choose a connected path.');
    if(m.op==='lock'){
     check(canLock(r,seat,m.lane),'Cover another path or undo ready to regroup.');
-    check(!r.offers.some(o=>o.from===seat||o.to===seat),'Accept or cancel pending gifts first.');
+    check(!r.offers.some(o=>o.from===seat||o.to===seat)&&!r.deals?.some(o=>o.from===seat||o.to===seat),'Accept or cancel pending trades first.');
    }
    if(m.lane!==s.lane)r.offers=r.offers.filter(o=>o.from!==seat&&o.to!==seat);
+   if(m.lane!==s.lane&&r.deals)r.deals=r.deals.filter(o=>o.from!==seat&&o.to!==seat);
    s.lane=m.lane;
    if(m.op==='lock'){s.locked=true;launch(r)}
   }else trade(r,s,m);

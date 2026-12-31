@@ -24,7 +24,7 @@ const seats=Array.from({length:players},(_,i)=>i);
 const roster=['oh_tipi','steezo','s_wayne','treevor_mason','red_baron','oll_i','wa_bidi','ha_rekt'];
 const builds=seats.map(i=>({name:'Tester '+(i+1),hero:roster[i],kit:heroes[roster[i]].kit}));
 const tokens=seats.map(()=>randomBytes(32).toString('hex'));
-const checks={orders:0,views:0,scouts:0,plans:0,concurrent:0,reads:0,observed:0,locks:0,claims:0,trades:0,shields:0,reunions:0};
+const checks={orders:0,views:0,scouts:0,plans:0,concurrent:0,reads:0,observed:0,locks:0,claims:0,trades:0,shields:0,reunions:0,equips:0,weaponGifts:0,weaponSwaps:0};
 const log=[],started=Date.now(),writes=[];
 let code,version=0,run;
 
@@ -92,6 +92,51 @@ if(!split)await act(0,{op:'mode',linked:false});
 const start=await act(0,{op:'start'});
 accept(await request(0,start),run,0); // Retry the same nonce without a second transition.
 
+// Exercise the real authenticated reducer. Restore starting ownership and
+// equipment so comparison battles still use the same strategy.
+async function exercisePack(lanes){
+ const owner=run.seats.find(s=>s.weapons?.length);
+ if(!owner)return;
+ if(!checks.equips){
+  const [weapon]=owner.weapons,hero=Object.keys(owner.hands).find(h=>owner.hands[h]===weapon);
+  if(hero){
+   await act(owner.seat,{op:'equip',weapon:null,hero});
+   assert.ok(!(await watch((owner.seat+1)%players)).seats[owner.seat].hands[hero]);
+   await act(owner.seat,{op:'equip',weapon,hero});checks.equips++;
+  }
+ }
+ async function deal(from,to,weapon,want){
+  const message={from,weapon,...(want?{want}:{})};
+  await act(from,{op:'deal',to,weapon,...(want?{want}:{})});
+  assert.ok((await watch(to)).deals.some(d=>d.to===to&&d.from===from&&d.weapon===weapon&&d.want===want));
+  await request(from,command({op:'accept',...message}),409);
+  if(want)await request(to,command({op:'accept',from,weapon}),409);
+  await act(to,{op:'accept',...message});
+  await request(to,command({op:'accept',...message}),409);
+  assert.ok((await watch(from)).seats[to].weapons.includes(weapon)&&!run.seats[from].weapons.includes(weapon));
+  if(want)checks.weaponSwaps++;else checks.weaponGifts++;
+ }
+ if(!checks.weaponGifts&&run.floor===3){
+  const other=run.seats.find(s=>s.seat!==owner.seat&&!s.weapons?.length);
+  if(other){
+   const w=owner.weapons[0];
+   await deal(owner.seat,other.seat,w);await deal(other.seat,owner.seat,w);
+  }
+ }
+ if(!checks.weaponSwaps&&run.floor>=4){
+  for(const a of run.seats)for(const b of run.seats){
+   const give=a.weapons?.find(w=>!b.weapons?.includes(w)),want=b.weapons?.find(w=>!a.weapons?.includes(w));
+   if(!give||!want||a.seat===b.seat||lanes[a.seat]!==lanes[b.seat]&&a.routes.at(-1)!==b.routes.at(-1))continue;
+   for(const s of [a,b])await act(s.seat,{op:'pick',lane:lanes[s.seat]});
+   await deal(a.seat,b.seat,give,want);
+   await deal(b.seat,a.seat,give,want);
+   for(const s of [a,b])for(const h of [s.hero,...s.allies]){
+    if(run.seats[s.seat].hands?.[h]!==s.hands?.[h])await act(s.seat,{op:'equip',hero:h,weapon:s.hands?.[h]??null});
+   }
+   return;
+  }
+ }
+}
 async function travel(floor){
  assert.equal(run.phase,'map');assert.equal(run.floor,floor);
  // Separate training fights, meet for recruitment, then let one group
@@ -111,6 +156,7 @@ async function travel(floor){
   return 1;
  });
  assert.deepEqual(run.scouts,{});
+ if(floor>=3)await exercisePack(lanes);
  await act(0,{op:'scout',lane:lanes[0]});
  const seen=await watch(1);
  assert.equal(seen.scouts[lanes[0]].length,1);assert.equal(seen.seats[1].clues,1+seen.seats[1].allies.length);
@@ -255,6 +301,7 @@ for(const seat of seats)await watch(seat);
 if(run.phase!=='lost'){
  assert.equal(run.phase,smoke?'map':'won');
  assert.ok(checks.locks&&checks.plans&&checks.scouts&&checks.claims&&checks.concurrent);
+ assert.ok(checks.equips&&checks.weaponGifts);
  if(split)assert.ok(checks.observed&&checks.shields&&checks.reunions);
 }
 console.log(JSON.stringify({players,seed,split,smoke,outcome:run.phase==='map'?'smoke':run.phase,
