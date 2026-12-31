@@ -76,7 +76,7 @@ test('Full parties keep separate health ribbons across every starting layout and
  for(const seed of ['FIRE','TIDE','BASALT'])for(let floor=1;floor<=9;floor++)for(const d of doors(seed,floor,2)){
   if(d.kind==='camp')continue;
   const b=battle(seed,d,seats),g=geometry(b),bodies=b.units.map(g.place);
-  for(const [w,h] of [[886,590],[1024,490],[1366,573],[1920,865]]){
+  for(const [w,h] of [[547,370],[746,420],[886,590],[1024,490],[1366,573],[1920,865]]){
    const cam=frame({w,h},g.bounds);
    const tags=bodies.map(p=>ribbon(p,bodies,cam.scale));
    for(const [i,t] of tags.entries()){

@@ -47,7 +47,7 @@ function hash(s:string){
  return h>>>0;
 }
 type Mark={t:string;at:Point;fill:string;priority:number};
-type Scene={loaded:Promise<void>;g:Geometry;pal:Palette;art:Book;ground?:HTMLCanvasElement;bits:number;stamp:number;timers:Map<string,ReturnType<typeof actorClock>>;marks:Mark[];surfaces:string};
+type Scene={loaded:Promise<void>;g:Geometry;pal:Palette;art:Book;ground?:HTMLCanvasElement;under?:HTMLCanvasElement;fade?:number;bits:number;stamp:number;timers:Map<string,ReturnType<typeof actorClock>>;marks:Mark[];surfaces:string};
 export function scene(b:Battle,g:Geometry,refresh:()=>void,previous?:Scene):Scene{
  const pal=province[b.theme]??province.grove;
  const staticUrls=[texture,props,...[0,1,2].map(n=>groundArt(pal,n))];
@@ -67,7 +67,9 @@ export function scene(b:Battle,g:Geometry,refresh:()=>void,previous?:Scene):Scen
    working.set(surfaces,bake);
    void bake.then(()=>working.delete(surfaces),()=>working.delete(surfaces));
   }
-  s.ground=await bake;s.stamp=2;refresh();
+  const finished=await bake;
+  s.under=s.ground;
+  s.ground=finished;s.stamp=2;refresh();
  });
  s.loaded=Promise.all([prepared,actors]).then(()=>{});
  return s;
@@ -257,7 +259,7 @@ function landscape(s:Scene){
  canvas.width=Math.ceil((b.w+2*pad)*.5);canvas.height=Math.ceil((b.h+2*pad)*.5);
  const c=canvas.getContext('2d',{alpha:false,willReadFrequently:true})!;
  c.scale(.5,.5);
- c.fillStyle=s.pal.deep;c.fillRect(0,0,canvas.width*2,canvas.height*2);
+ c.fillStyle='#081824';c.fillRect(0,0,canvas.width*2,canvas.height*2);
  c.translate(pad-b.left,pad-b.top);
  for(const p of s.g.points){
   plate(c,p,surfaceColor(p.tile,s.pal),.99);
@@ -848,7 +850,7 @@ function labels(c:Brush,s:Scene,v:Viewport,cam:Camera,bodies:Body[]){
   avoid.push({x:x-5,y:y+31*cam.scale,w:70,h:17});
  }
  c.save();c.translate(cam.x,cam.y);c.scale(1/cam.scale,1/cam.scale);
- const margin=v.w<730?3:Math.min(136,v.w*.13);
+ const margin=Math.min(146,v.w*.15);
  for(const mark of s.marks.sort((a,b)=>b.priority-a.priority)){
   if(Math.abs(mark.at.x-cam.x)*cam.scale>v.w/2||Math.abs(mark.at.y-cam.y)*cam.scale>v.h/2+12)continue;
   const wLimit=Math.max(42,v.w/3);
@@ -1052,7 +1054,18 @@ export function paint(c:Brush,ratio:number,v:Viewport,cam:Camera,s:Scene,p:Board
  // tiny details flash on and off as the camera passes fractional pixels.
  c.imageSmoothingEnabled=true;
  const b=s.g.bounds;
+ if(s.under){
+  // A direct resume may have shown the playable low-detail map first.
+  // Keep the hexes still while the painted ground comes into focus.
+  s.fade??=now;
+  const alpha=!now||time?1:ease(clamp((now-s.fade)/150));
+  if(alpha<1){
+   c.drawImage(s.under,b.left-pad,b.top-pad,b.w+pad*2,b.h+pad*2);
+   c.globalAlpha=alpha;
+  }else s.under=undefined;
+ }
  c.drawImage(landscape(s),b.left-pad,b.top-pad,b.w+pad*2,b.h+pad*2);
+ c.globalAlpha=1;
  c.imageSmoothingEnabled=false;
  c.lineJoin='round';s.marks.length=0;
  fields(c,s,time?.phase==='field'&&p.playback?p.playback.battle:p.battle,now);

@@ -283,7 +283,7 @@ export default function Arena({session,f,muted,speed,playing,end,onPhase}:Props)
  const landingChanged=!!trial?.move&&plan.action&&!trial.action;
  const caution=warn?.text||(threat?unit.name+(uncertain?' may fall':' will fall')+' · change the plan':landingChanged?'Moving here clears your attack':undefined);
  const hazard=uncertain?(unread.length?'Unscouted rivals may move or attack':'Allies are still planning'):'All plans known';
- return <div ref={root} className="x-arena" data-hex-arena="">
+ return <div ref={root} className="x-arena" data-hex-arena="" data-early={b.floor<3&&f.seats.length===1||undefined}>
   <div className="x-field">
    <Board battle={stage} inspect={hovered?.id} seat={seat} selected={id} orders={orders} revealed={revealed}
     corner={ready&&via&&!trial?via:undefined} options={options} mode={ready?mode:'idle'} hover={hover} onHover={h=>{look(h);if(h)say('')}} onPick={tap}

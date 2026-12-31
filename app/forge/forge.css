@@ -39,6 +39,30 @@
 .x-game .x-spread,.x-top,.x-modal header{justify-content:space-between}
 .x-game .x-stage,.x-game .x-home{position:relative;isolation:isolate;height:100%;min-height:570px;min-width:760px;display:grid;grid-template-rows:auto minmax(0,1fr)}
 .x-game .x-stage:not(:has(.x-arena)){min-width:982px}
+/* A side-by-side desktop window can be shorter than the control dock and
+   roster together. Keep the whole play surface in view. The camera and
+   pointer both use the resulting physical canvas rectangle. */
+@media(max-width:981px),(max-height:569px){
+ .x-game .x-home,.x-game .x-stage{
+  --basis:762px;
+  zoom:min(1,calc(100vw / var(--basis)),calc(100vh / 572px))
+ }
+ .x-game .x-stage:not(:has(.x-arena)){min-width:826px;--basis:828px}
+ .x-game .x-stage:has(.x-arena[data-early]){min-width:650px;--basis:652px}
+ .x-game .x-route{grid-template-columns:37fr 63fr}
+}
+@media(max-width:759px),(max-height:569px){
+ .x-game .x-stage .x-top .x-line{gap:5px}
+ .x-game .x-stage .x-top:has(.x-watch) .x-place{display:none}
+ .x-game .x-stage .x-commands .x-book .x-lesson{max-width:39%;font-size:13px}
+ .x-game .x-stage .x-commands .x-ability{font-size:14px}
+ .x-game .x-stage .x-commands .x-ability b{white-space:normal}
+ .x-game .x-stage .x-book .x-finale{max-width:120px}
+ .x-game .x-stage .x-commands button.x-ready{min-width:84px}
+ .x-game .x-home button.x-spot,.x-game .x-home button.x-spot:hover:not(:disabled){--tile:min(41vw,55vh)}
+ .x-game .x-arena[data-early] .x-rail .x-combatant small[aria-label]{white-space:normal}
+ .x-game .x-miniature{--base:min(8vw,11vh)}
+}
 .x-top{padding:7px 1.3vw;height:clamp(48px,6.6vh,64px);background:#081723;border-bottom:1px solid #203641;z-index:3}
 .x-home .x-top{background:none;border:none;height:clamp(62px,10vh,100px);padding-inline:3.8vw}
 .x-game .x-wordmark{font:700 clamp(28px,2.4vw,47px)/1 Bits,monospace;letter-spacing:.025em;color:#ffdc95;text-shadow:0 3px #573831}

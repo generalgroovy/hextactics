@@ -33,7 +33,7 @@ export function geometry(b:Battle){
 }
 export type Geometry=ReturnType<typeof geometry>;
 export function frame(v:Viewport,bounds:ReturnType<typeof rectOf>,limit=1.6):Camera{
- const margin=v.w<730?0:Math.min(149,v.w*.15);
+ const margin=Math.min(149,v.w*.15);
  return {x:bounds.x,y:bounds.y,scale:Math.min((v.w-2*margin)/bounds.w,v.h/bounds.h,limit)};
 }
 export function panClamp(cam:Camera,g:Geometry,v:Viewport){

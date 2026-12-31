@@ -38,7 +38,9 @@ async function narrowParty(run){
  const test=createRoot(container);
  test.render(<main className="x-game"><div className="x-stage"><header className="x-top">Floor 8</header><Arena session={{view:{run,seat:0},send(){}}} f={run.fronts[0]} muted speed={1} playing={false} end={()=>{}} onPhase={()=>{}}/></div></main>);
  await wait(()=>doc.querySelector('.x-commands'));await doc.fonts.ready;
- await shot('narrow-party');
+ for(const [w,h,label] of [[886,720,'narrow-party'],[547,492,'pane-party']]){
+  host.style.width=w+'px';host.style.height=h+'px';
+  await shot(label);
  const shell=doc.querySelector('.x-game');
  const overflow=[...doc.querySelectorAll('.x-commands,.x-commands button,.x-rail')].filter(n=>n.scrollWidth>n.clientWidth+3).map(n=>n.className+' '+n.textContent.slice(0,14));
  const buttons=Array.from(doc.querySelectorAll('.friends .x-combatant'));
@@ -52,7 +54,8 @@ async function narrowParty(run){
  const last=doc.querySelector('.friends .x-combatant:last-child').getBoundingClientRect();
  const top=doc.querySelector('.x-commands').getBoundingClientRect().top;
  record({width:shell.scrollWidth,height:shell.scrollHeight,overflow,portraits});
- if(shell.scrollWidth>888||shell.scrollHeight>722||last.bottom>top||portraits!==8||overflow.length)throw Error('Crowded split window '+JSON.stringify(overflow));
+ if(shell.scrollWidth>w+2||shell.scrollHeight>h+2||last.bottom>top||portraits!==8||overflow.length)throw Error('Crowded split window '+JSON.stringify(overflow));
+ }
  test.unmount();host.remove();
 }
 async function shot(name){

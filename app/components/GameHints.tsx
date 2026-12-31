@@ -64,7 +64,11 @@ export default function GameHints(){
   }
   function over(e:PointerEvent){if(e.pointerType==='mouse')show(e.target,'mouse')}
   function out(e:PointerEvent){if(source==='mouse'&&!(e.relatedTarget instanceof Node&&owner?.contains(e.relatedTarget)))close()}
-  function focus(e:FocusEvent){show(e.target,'focus')}
+  function focus(e:FocusEvent){
+   // Pointer-down already dismissed the hover hint. Only a keyboard
+   // focus should reopen it and keep it visible when aiming elsewhere.
+   if(e.target instanceof Element&&e.target.matches(':focus-visible'))show(e.target,'focus')
+  }
   function blur(){if(source==='focus')close()}
   function escape(e:KeyboardEvent){if(e.key==='Escape')close()}
   const observe=new MutationObserver(()=>{if(owner&&(!owner.isConnected||tip.isConnected&&tip.textContent!==owner.getAttribute('data-tip')))close()});
