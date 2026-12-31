@@ -1,9 +1,11 @@
 // Usage: node --experimental-strip-types scripts/forge-parties.mjs FIRE,MOSS 3,4,5,6,7,8 early,late,rotate,pairs,free
+// Matched late split: ... FIRE,MOSS,INK,TIDE 7 reinforce,flank
 // The same pilot, founders, seats and prize policy for every route.
 import assert from 'node:assert/strict';
 import {begin,enroll,step,frontOf,alive,rewards,canClaim} from '../lib/forge/run.ts';
 import {heroes} from '../lib/forge/content.ts';
 import {choose} from '../lib/forge/ai.ts';
+import {doors} from '../lib/forge/world.ts';
 
 const [seeds='FIRE,MOSS',sizes='3,4,5,6,7,8',styles='early,late,rotate,pairs,free',leads='oh_tipi,steezo,wa_bidi,s_wayne,haara']=process.argv.slice(2);
 const roster=['steezo','s_wayne','treevor_mason','red_baron','oll_i','wa_bidi','ha_rekt'];
@@ -25,6 +27,8 @@ function laneFor(size,route,floor,i){
  return [1,0,2][(i+Number(rotate))%(size>=5?3:2)];
 }
 function expedition(seed,size,route,id){
+ const scoutWing=route==='reinforce'||route==='flank';
+ if(scoutWing)assert.equal(size,7,'The two assignment trials use seven seats.');
  let r=begin(seed,build(id),true);
  for(const h of roster.slice(0,size-1))r=enroll(r,build(h));
  const act=(seat,m)=>r=step(r,seat,{...m,floor:r.floor});
@@ -33,7 +37,23 @@ function expedition(seed,size,route,id){
  const stats={seed,size,id,route,pickups:0,armedStrikes:0,relay:0,aid:0,lateHits:0,freeBends:0,rallies:0,ko:0,reported:0,rounds:0,peak:0,log:[]};
  for(let floor=1;floor<=9;floor++){
   assert.equal(r.floor,floor);assert.equal(r.phase,'map');
-  for(let i=0;i<size;i++)act(i,{op:'lock',lane:laneFor(size,route,floor,i)});
+  // Both variants follow the late split and spend real scouts. Only
+  // reassign the seventh player after the elite has been revealed.
+  let elite;
+  if(scoutWing&&(floor===5||floor===7)){
+   for(const lane of [0,2])for(let n=0;n<3;n++){
+    const scout=r.seats.find(s=>s.clues&&s.paths.includes(lane));
+    act(scout.seat,{op:'scout',lane});
+   }
+   assert.ok([0,2].every(lane=>r.scouts[lane].includes(1)));
+   elite=doors(seed,floor).find(d=>d.kind==='elite').lane;
+  }
+  for(let i=0;i<size;i++){
+   // Swap Steezo and Treevor between West and Centre on floor seven.
+   const post=route==='flank'&&floor===7?(i===1?3:i===3?1:i):i;
+   const lane=i===6&&elite!==undefined?elite:laneFor(size,route,floor,post);
+   act(i,{op:'lock',lane});
+  }
   const entries=r.fronts.map(f=>({door:f.door.id,kind:f.door.kind,form:f.door.form,turns:0,team:f.seats.length}));
   stats.log.push(entries);stats.reported+=r.fronts.reduce((a,f)=>a+f.reports.length,0);
   let tick=0;

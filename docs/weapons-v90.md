@@ -30,6 +30,8 @@ The strongest two direct hits count on either team. A third gives the target War
 
 ## Implementation and checks
 
+![Each weapon tracked through all six facings with two examples per body size](expedition/armoury.png)
+
 The server and offline game use the same [commands](../lib/forge/run.ts). A trade checks player identity, route, readiness, inventory and the exact offer at acceptance. Only then does the next saved revision contain the transfer. Optional fields let previous Expedition saves load unarmed. Classic saves and balance rules are separate.
 
 [Weapon art](../lib/forge/weapon-ink.ts) uses six original pixel silhouettes. [Pose data](../lib/forge/weapon-grips.ts) tracks the gloved hand across six facings, five actions and sixteen frames per action. [The rig](../lib/forge/weapon-rig.ts) scales for small, medium and large bodies, masks faces and changes depth for rear views. The [art test](../tests/forge-weapon-art.test.ts) checks hand contact, cell bounds and visibility on 33 × 6 × 6 × 5 × 16 = **95,040 combinations**. This measures geometry. Inspect motion separately using Rotate in the pack and a battle replay.
@@ -57,7 +59,16 @@ Each row uses all 33 founders on FIRE and MOSS. The camp variant changes only th
 
 Each cell is wins out of ten on FIRE and MOSS with five different founders. Crossings cleared **186/240**. Free climb cleared **60/60** when everyone stayed together. For a challenge, use Crossings. A separate set on INK and TIDE with Oh Tipi, Sy Laas, Spai Si Meetboll and Mifu cleared **75/96** late and paired climbs. All eight seven-player late attempts there won. Both the founders and seeds changed. Seven-player late routes remain sensitive to party assignment. Scout the elite and reinforce that wing.
 
-Across the **660** final runs, the longest individual fight lasted 12 turns. These comparisons do not establish equal difficulty across routes or prove human balance.
+### Seven-player follow-up
+
+Both variants keep the late split and use actual scouting actions on each side on floors five and seven. The seventh player reinforces the revealed elite. In the second variant, Treevor takes Steezo’s west assignment on floor seven and Steezo takes Treevor’s central spot. The other five assignments stay fixed. Each column has five founders.
+
+| Assignment | FIRE | MOSS | INK | TIDE | Clears |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Reinforce the elite | 0 | 5 | 5 | 4 | 14/20 |
+| Also exchange west and centre | 5 | 5 | 5 | 4 | 19/20 |
+
+On FIRE, the regular west fight can still cost the party the run even after the elite goes down. When choosing teams, check the two smaller groups as carefully as the one facing the elite. This is an exploratory follow-up to the original 660 trials. The 40 additional runs bring the total to **700**. The longest single fight lasted 12 turns.
 
 ### Reproduce
 
@@ -70,5 +81,6 @@ node --experimental-strip-types scripts/forge-climbs.mjs FIRE,MOSS 1,2 mixed dra
 node --experimental-strip-types scripts/forge-climbs.mjs FIRE,MOSS 1,2 mixed draft '*' 111111101
 node --experimental-strip-types scripts/forge-parties.mjs FIRE,MOSS 3,4,5,6,7,8 early,late,rotate,pairs,free
 node --experimental-strip-types scripts/forge-parties.mjs INK,TIDE 3,4,5,6,7,8 late,pairs oh_tipi,sai_laas,spai_si,fimu_yashiha
+node --experimental-strip-types scripts/forge-parties.mjs FIRE,MOSS,INK,TIDE 7 reinforce,flank
 node --experimental-strip-types scripts/forge-http.mjs http://127.0.0.1:5173 8 FIRE --split
 ```

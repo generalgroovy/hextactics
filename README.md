@@ -43,7 +43,9 @@ From floor two, look for a glowing weapon. **Finish a turn on its hex and surviv
 
 Each weapon adds **+1 affinity**. Matching ranged spells reach one hex farther. If your active kit lacks a regular spell of that element, the weapon lends you one. Your four chosen spells stay intact. Guard lends the weapon’s element to a teammate’s Relay.
 
-| Weapon | Affinity | A connecting Strike costs 1 AP and can… |
+![Six champions demonstrating the six elemental Strikes](docs/expedition/strikes.png)
+
+| Weapon | Affinity | Effect on a successful Strike |
 | --- | --- | --- |
 | Cinder Sabre | Fire | Burn for two turns. Wet puts it out. |
 | Tidefork | Water | Apply Wet and pull a rival from two hexes away. |
