@@ -1,4 +1,5 @@
 import type {Run,Seat} from './run.ts';
+import {heroes} from './content.ts';
 import {doors} from './world.ts';
 
 const count=(n:number)=>(n&1)+((n>>1)&1)+((n>>2)&1);
@@ -47,12 +48,69 @@ export function rendezvous(members:Seat[]){
  return new Set(members.flatMap(s=>s.routes.length?[s.routes.at(-1)!]:[])).size>1;
 }
 
+// Only the route taken matters here. Free climb has separate endurance rules.
+export function packedTogether(r:Run){
+ if(!r.guided||!r.linked||r.floor<3||r.floor>7)return false;
+ const team=r.seats.filter(s=>!s.retired);
+ return team.length>=3&&!rendezvous(team);
+}
+export function splitBonus(r:Run){
+ return packedTogether(r)&&new Set(r.seats.flatMap(s=>s.retired||s.lane===undefined?[]:[s.lane])).size===3?2:0;
+}
+export function routeOutlook(r:Run){
+ const leg=crossing(r);
+ if(!r.guided||!leg)return;
+ if(leg.next&&leg.goal>=4&&leg.planned>0&&leg.goal-leg.planned>=3){
+  return leg.goal===4?'Stay together now → all 3 paths next floor.':'Cover 2 paths now → all 3 next floor.';
+ }
+ if(!leg.next&&leg.goal-leg.earned===3){
+  return packedTogether(r)?'All 3 paths · +2 HP each. Scout both sides before choosing.':'All 3 paths · scout both sides before choosing.';
+ }
+}
+
+// A voluntary split should pair two known fights. Never send the last
+// traveller to an unseen door, or override anyone who is already ready.
+function freePlan(r:Run,team:Seat[]){
+ if(!r.guided||!r.endurance||r.floor<3||team.length<2)return;
+ const plan:number[]=[];
+ const canGo=(s:Seat,l:number)=>s.locked?s.lane===l:s.paths.includes(l);
+ const visible=doors(r.seed,r.floor,r.rules).filter(d=>r.scouts[d.lane]?.includes(1));
+ if(rendezvous(team)){
+  const meet=[1,0,2].filter(l=>team.every(s=>canGo(s,l)))
+   .sort((a,b)=>team.filter(s=>s.lane===b).length-team.filter(s=>s.lane===a).length)[0];
+  if(meet!==undefined){
+   for(const s of team)plan[s.seat]=meet;
+   return plan;
+  }
+ }
+ if(!r.fatigue||team.length<4||r.floor===9||!team.some(s=>s.fatigue?.[s.hero]))return;
+ const fights=visible.filter(d=>d.kind!=='camp');
+ const centre=fights.find(d=>d.lane===1);
+ if(!centre)return;
+ // Keep at least three fighters on both fronts when possible. Spread
+ // fatigue across the groups before giving any spare seat to an elite.
+ for(const side of fights.filter(d=>d!==centre).sort((a,b)=>a.enemies.length-b.enemies.length)){
+  const lanes=[side.lane,1],wings=[[] as Seat[],[] as Seat[]],options=(s:Seat)=>lanes.filter(l=>canGo(s,l)).length;
+  if(team.some(s=>!options(s)))continue;
+  const goal=Math.ceil(team.length/2)+Number(side.kind==='elite'&&team.length===8);
+  const target=[goal,team.length-goal];
+  for(const s of team.slice().sort((a,b)=>options(a)-options(b)||(b.fatigue?.[b.hero]??0)-(a.fatigue?.[a.hero]??0)||a.seat-b.seat)){
+   const score=(i:number)=>!canGo(s,lanes[i])?Infinity:wings[i].length/target[i]+(wings[i].length>=target[i]?2:0)-(s.lane===lanes[i]?0.5:0);
+   wings[score(0)<=score(1)?0:1].push(s);
+  }
+  if(wings.some(w=>w.length<2))continue;
+  wings.forEach((members,i)=>members.forEach(s=>plan[s.seat]=lanes[i]));
+  return plan;
+ }
+}
+
 // Advisory only. The same planner can run in every browser. It sees map
 // connections, the party's picks and revealed rosters, never a hidden enemy.
 export function suggestions(r:Run):number[]|undefined{
  const leg=crossing(r);
- if(!leg||r.phase!=='map')return;
+ if(r.phase!=='map')return;
  const members=r.seats.filter(s=>!s.retired);
+ if(!leg)return freePlan(r,members);
  const rooms=doors(r.seed,r.floor,r.rules);
  const kinds=rooms.map(d=>r.scouts[d.lane]?.includes(1)?d.kind:undefined);
  const need=leg.next?Math.ceil(leg.goal/2):Math.max(1,leg.goal-leg.earned);
@@ -83,7 +141,7 @@ export function suggestions(r:Run):number[]|undefined{
     const previous=origins[lane];
     occupied[lane]++;assignment[s.seat]=lane;
     if(origin!==undefined)origins[lane]|=1<<origin;
-    fill(index+1,cost+(s.lane!==undefined&&lane!==s.lane?2000:0));
+    fill(index+1,cost+(s.lane!==undefined&&lane!==s.lane?(r.guided?20:2000):0));
     occupied[lane]--;origins[lane]=previous;
    }
    return;
@@ -99,7 +157,19 @@ export function suggestions(r:Run):number[]|undefined{
    // shield straight away. Otherwise prefer pairs and reunite across routes.
    if(elite)cost+=25+Math.max(0,3-n)*65;
    if(camp)cost+=Math.max(0,n-1)*23;
-   if(!camp&&n===1&&r.floor>2)cost+=30;
+   if(!camp&&n===1&&r.floor>2){
+    cost+=30;
+    // In a late five-player split the player sent alone fields both
+    // champions. Prefer pairs that can absorb a volley, then armed pairs.
+    // Only public party data is needed, even before a room is surveyed.
+    if(r.guided&&members.length===5&&total===3){
+     const s=members.find(s=>assignment[s.seat]===lane)!;
+     const ally=s.allies[0];
+     const pair=ally?heroes[s.hero].hp+heroes[ally].hp+Number(!!s.hands?.[s.hero])+Number(!!s.hands?.[ally]):0;
+     // A tie-break only. An established choice or elite assignment comes first.
+     cost+=Math.max(0,30-pair)/10;
+    }
+   }
    cost+=n*n*4+(lane===1?0:4)+(camp?0:10)+(count(origins[lane])>1&&!camp?0:3);
   }
   if(cost<best){best=cost;plan=assignment.slice()}

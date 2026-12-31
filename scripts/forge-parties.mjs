@@ -1,9 +1,11 @@
 // Usage: node --experimental-strip-types scripts/forge-parties.mjs FIRE,MOSS 3,4,5,6,7,8 early,late,rotate,pairs,free
+// lateScout keeps everyone together on 2, 4 and 6. Only the assignments on
+// the mandatory three-way splits change. relay uses the optional Free climb advice.
 // Matched late split: ... FIRE,MOSS,INK,TIDE 7 reinforce,flank
 // The same pilot, founders, seats and prize policy for every route.
 import assert from 'node:assert/strict';
 import {begin,enroll,step,frontOf,alive,rewards,canClaim} from '../lib/forge/run.ts';
-import {suggestions} from '../lib/forge/crossing.ts';
+import {suggestions,splitBonus} from '../lib/forge/crossing.ts';
 import {defaultSign} from '../lib/forge/schools.ts';
 import {heroes} from '../lib/forge/content.ts';
 import {choose} from '../lib/forge/ai.ts';
@@ -38,9 +40,9 @@ function expedition(seed,size,route,id){
  let r=begin(seed,build(id),true);
  for(const h of roster.slice(0,size-1))r=enroll(r,build(h));
  const act=(seat,m)=>r=step(r,seat,{...m,floor:r.floor});
- if(['free','tour','rest'].includes(route))act(0,{op:'mode',linked:false});
+ if(['free','tour','rest','relay'].includes(route))act(0,{op:'mode',linked:false});
  act(0,{op:'start'});
- const stats={seed,size,id,route,sign,gifts:0,strain:0,rested:0,healingShields:0,echoes:0,infused:0,pickups:0,armedStrikes:0,relay:0,aid:0,lateHits:0,freeBends:0,rallies:0,ko:0,reported:0,rounds:0,peak:0,log:[]};
+ const stats={seed,size,id,route,sign,gifts:0,strain:0,rested:0,healingShields:0,echoes:0,infused:0,pickups:0,armedStrikes:0,relay:0,aid:0,lateHits:0,freeBends:0,rallies:0,scouts:0,protected:0,restored:0,ko:0,reported:0,rounds:0,peak:0,log:[]};
  for(let floor=1;floor<=9;floor++){
   assert.equal(r.floor,floor);assert.equal(r.phase,'map');
   // Both variants follow the late split and spend real scouts. Only
@@ -67,7 +69,7 @@ function expedition(seed,size,route,id){
    }
    assert.notEqual(inn,undefined);
   }
-  if(route==='scouted'&&floor>=2&&floor<=7){
+  if(route==='scouted'&&floor>=2&&floor<=7||route==='lateScout'&&[3,5,7].includes(floor)){
    // Buy only public clues, using the same seats and costs as the game.
    for(const lane of [0,2])for(let n=0;n<3&&!r.scouts[lane]?.includes(1);n++){
     const scout=r.seats.find(s=>s.clues&&s.paths.includes(lane));
@@ -77,17 +79,28 @@ function expedition(seed,size,route,id){
    advice=suggestions(r);
    assert.ok(advice);
   }
+  if(route==='relay'&&floor>=3&&floor<9){
+   for(const lane of [1,0,2]){
+    const scout=r.seats.find(s=>s.clues&&s.paths.includes(lane));
+    if(scout)act(scout.seat,{op:'scout',lane});
+   }
+   advice=suggestions(r);
+  }
+  stats.scouts+=r.seats.reduce((n,s)=>n+1+s.allies.length-s.clues,0);
+  const oldWear=r.seats.map(s=>s.fatigue?.[s.hero]??0);
   for(let i=0;i<size;i++){
    // Swap Steezo and Treevor between West and Centre on floor seven.
    const post=route==='flank'&&floor===7?(i===1?3:i===3?1:i):i;
-   const lane=route==='rest'?(i===size-1&&inn!==undefined?inn:1):advice?.[i]??(i===6&&elite!==undefined?elite:laneFor(size,route,floor,post));
+   const lane=route==='lateScout'||route==='relay'?advice?.[i]??1:route==='rest'?(i===size-1&&inn!==undefined?inn:1):advice?.[i]??(i===6&&elite!==undefined?elite:laneFor(size,route,floor,post));
    act(i,{op:'lock',lane});
   }
-  const entries=r.fronts.map(f=>({door:f.door.id,kind:f.door.kind,form:f.door.form,turns:0,team:f.seats.length}));
+  const entries=r.fronts.map(f=>({door:f.door.id,kind:f.door.kind,form:f.door.form,turns:0,team:f.seats.length,fallen:0,seats:f.seats}));
   for(const f of r.fronts)if(f.game?.reunion){
    stats.gifts+=f.game.units.filter(u=>u.echo).length;
    stats.rested+=f.seats.reduce((n,i)=>n+(r.seats[i].wounds?.[r.seats[i].hero]??0),0);
   }
+  stats.restored+=r.seats.reduce((n,s)=>n+Number(oldWear[s.seat]>0&&!s.fatigue?.[s.hero]),0);
+  stats.protected+=Number(splitBonus(r)>0);
   stats.log.push(entries);stats.reported+=r.fronts.reduce((a,f)=>a+f.reports.length,0);
   let tick=0;
   while(r.phase==='rooms'&&r.floor===floor){
@@ -117,7 +130,7 @@ function expedition(seed,size,route,id){
      if(friends.length)act(seat,{op:'ready',round:b.round,orders:plans.filter(o=>friends.some(u=>u.id===o.unit))});
     }
     const result=frontOf(r,f.seats[0]);
-    assert.equal(result.game.round,b.round+1);e.turns++;
+    assert.equal(result.game.round,b.round+1);e.turns++;e.winner=result.game.winner;
     stats.strain+=(result.strain??0)-(f.strain??0);
     stats.peak=Math.max(stats.peak,e.turns);
     stats.infused+=result.replay.orders.filter(o=>o.echo).length;
@@ -127,7 +140,7 @@ function expedition(seed,size,route,id){
      if(beat.kind==='strike'&&beat.elements?.length&&b.units.find(u=>u.id===beat.actor)?.seat>=0)stats.armedStrikes++;
      if(beat.kind==='relay'&&b.units.find(u=>u.id===beat.actor)?.seat>=0)stats.relay++;
      if(beat.kind==='excess')stats.lateHits++;
-     if(beat.kind==='defeat'&&b.units.find(u=>u.id===beat.target)?.seat>=0)stats.ko++;
+     if(beat.kind==='defeat'&&b.units.find(u=>u.id===beat.target)?.seat>=0){stats.ko++;e.fallen++}
     }
     if(r.phase==='won'||r.phase==='lost')break;
    }

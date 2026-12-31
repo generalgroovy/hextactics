@@ -11,24 +11,28 @@ import {choose} from '../lib/forge/ai.ts';
 import {issue} from '../lib/forge/engine.ts';
 import {heroes} from '../lib/forge/content.ts';
 import {doors} from '../lib/forge/world.ts';
-import {suggestions} from '../lib/forge/crossing.ts';
+import {suggestions,splitBonus} from '../lib/forge/crossing.ts';
 
 const [base='http://127.0.0.1:8787',count='2',seed='FIRE',...flags]=process.argv.slice(2);
 const players=Number(count),url=new URL('/api/forge',base);
 const early=flags.includes('--early')||flags.includes('early');
 const guided=flags.includes('--guided')||flags.includes('guided');
-const split=guided||early||flags.includes('--split')||flags.includes('split');
+const late=flags.includes('--late');
+const relay=flags.includes('--relay');
+if(late)assert.equal(players,5);
+if(relay)assert.ok(players>=6);
+const split=late||guided||early||flags.includes('--split')||flags.includes('split');
 const smoke=flags.includes('--smoke')||flags.includes('smoke');
 assert.ok(Number.isInteger(players)&&players>=2&&players<=8,'Use 2 to 8 seats.');
 assert.ok(/^[A-Z0-9-]{1,14}$/.test(seed),'Use a seed of 1–14 capital letters, digits or hyphens.');
-assert.ok(flags.every(f=>/^(--)?(early|split|guided|smoke|full|together|originals|recover)$/.test(f)),'Expected --early, --split, --together or --smoke.');
+assert.ok(flags.every(f=>/^(--)?(early|split|guided|late|relay|smoke|full|together|originals|recover)$/.test(f)),'Expected --early, --split, --together or --smoke.');
 assert.ok(['http:','https:'].includes(url.protocol)&&!url.username&&!url.password);
 const seats=Array.from({length:players},(_,i)=>i);
 const roster=['oh_tipi','steezo','s_wayne','treevor_mason','red_baron','oll_i','wa_bidi','ha_rekt'];
 if(flags.includes('--originals'))roster.splice(0,2,'der_scheer','kirtap_reburg');
 const builds=seats.map(i=>({name:'Tester '+(i+1),hero:roster[i],sign:flags.includes('--originals')?['lantern','moth','owl'][i%3]:['comet','oak','owl'][i%3]}));
 const tokens=seats.map(()=>randomBytes(32).toString('hex'));
-const checks={forms:0,echoes:0,blends:0,orders:0,views:0,scouts:0,plans:0,concurrent:0,reads:0,observed:0,locks:0,claims:0,trades:0,shields:0,reunions:0,equips:0,weaponGifts:0,weaponSwaps:0};
+const checks={surveys:0,shared:0,bonus:0,restored:0,forms:0,echoes:0,blends:0,orders:0,views:0,scouts:0,plans:0,concurrent:0,reads:0,observed:0,locks:0,claims:0,trades:0,shields:0,reunions:0,equips:0,weaponGifts:0,weaponSwaps:0};
 const log=[],started=Date.now(),writes=[];
 let code,version=0,run;
 
@@ -214,21 +218,38 @@ async function travel(floor){
  });
  assert.deepEqual(run.scouts,{});
 
- await act(0,{op:'scout',lane:lanes[0]});
+ await act(0,{op:'scout',lane:lanes[0],seen:0});
  const seen=await watch(1);
  assert.equal(seen.scouts[lanes[0]].length,1);assert.equal(seen.seats[1].clues,1+seen.seats[1].allies.length);
  checks.scouts++;
- if(guided&&floor>=3&&floor<=7){
-  for(const lane of [0,2])while(!run.scouts[lane]?.includes(1)){
-   const scouter=run.seats.find(s=>s.clues&&s.paths.includes(lane));
-   if(!scouter)break;
-   await act(scouter.seat,{op:'scout',lane});checks.scouts++;
+ if((relay||late||guided)&&floor>=3){
+  const first=lanes[0],known=doors(seed,floor,run.rules);
+  assert.deepEqual(run.scouts[first],[1]);
+  if(floor===3){
+   // A stale click must not spend another player's second scout.
+   await request(1,command({op:'scout',lane:first,seen:0}),409);
+   assert.equal((await watch(1)).seats[1].clues,2);
   }
-  const plan=suggestions(run);
-  assert.ok(plan);
-  assert.deepEqual(suggestions(await watch(1)),plan);
-  lanes.splice(0,lanes.length,...plan);
+  if(floor<=8)for(const lane of [0,2]){
+   if(run.scouts[lane]?.includes(1))continue;
+   const scouter=run.seats.find(s=>s.clues&&s.paths.includes(lane));
+   if(!scouter)continue;
+   await act(scouter.seat,{op:'scout',lane,seen:0});checks.scouts++;
+  }
+  if(guided&&floor<=7||late&&[3,5,7].includes(floor)||relay&&floor<9){
+   const plan=suggestions(run);
+   if(!relay)assert.ok(plan);
+   assert.deepEqual(suggestions(await watch(1)),plan);
+   if(plan)lanes.splice(0,lanes.length,...plan);
+  }
+  const seenFight=known.find(d=>run.scouts[d.lane]?.includes(1)&&lanes.includes(d.lane)&&d.kind!=='camp');
+  const scout=seenFight&&run.seats.find(s=>s.clues&&s.paths.includes(seenFight.lane));
+  if(scout){
+   await act(scout.seat,{op:'scout',lane:seenFight.lane,seen:1});checks.surveys++;
+   assert.deepEqual((await watch((scout.seat+1)%players)).scouts[seenFight.lane],[1,0,2]);checks.shared++;
+  }
  }
+ const wear=run.seats.map(s=>s.fatigue?.[s.hero]??0);
  if(floor>=3)await exercisePack(lanes);
  if(floor<=2){
   for(const seat of seats)await act(seat,{op:'pick',lane:lanes[seat]});
@@ -252,6 +273,10 @@ async function travel(floor){
  }
  assert.equal(run.phase,'rooms');
  assert.equal(run.fronts.length,new Set(lanes).size);
+ if(late&&[3,5,7].includes(floor)){
+  assert.equal(splitBonus(run),2);checks.bonus++;
+ }
+ if(relay)checks.restored+=run.seats.filter(s=>wear[s.seat]&&!s.fatigue?.[s.hero]).length;
  for(const seat of seats)assert.equal(frontOf(run,seat).door.lane,lanes[seat]);
 }
 async function round(lane){
@@ -379,6 +404,7 @@ if(run.phase!=='lost'){
  assert.ok(checks.locks&&checks.plans&&checks.scouts&&checks.claims&&checks.concurrent);
  assert.ok(checks.equips&&checks.weaponGifts);
  if(split)assert.ok(checks.observed&&checks.shields&&checks.reunions);
+ if(relay||guided||late)assert.ok(checks.surveys&&checks.surveys===checks.shared);
 }
 console.log(JSON.stringify({players,seed,split,smoke,outcome:run.phase==='map'?'smoke':run.phase,
  floor:run.floor,rounds:run.rounds,version,checks,log,ms:Date.now()-started}));

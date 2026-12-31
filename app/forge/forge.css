@@ -380,3 +380,24 @@
  .x-game .x-routepanel .x-party .x-swap {padding-inline:.38em}
  .x-game .x-routepanel .x-route-goal {gap:.22em .55em}
 }
+
+/* Reuse the same colour and silhouette on the map and its route row. */
+.x-game .seen {--route-ink:#91ccf2}
+.x-game .seen.camp {--route-ink:#76e3bf}
+.x-game .seen.elite,.x-game .seen.boss {--route-ink:#ffa075}
+.x-game .x-signal {width:27px;height:27px;color:var(--route-ink);flex:none}
+.x-game .x-node .x-signal {position:static;width:55%;height:auto}
+.x-game button.x-node.now.seen:not([aria-pressed=true]) {border-color:var(--route-ink);background:#102632}
+.x-game .x-risk {color:var(--route-ink);font-weight:600}
+.x-game .x-clues {color:var(--mint);white-space:nowrap}
+.x-game .x-door.advised {border-color:#57bdb0;box-shadow:inset 3px 0 #57bdb0}
+.x-game .x-door.chosen .x-door-info b {color:var(--gold)}
+.x-game .x-scout small {display:block;font-size:.81em}
+.x-game .x-door .x-cluster small {max-width:100%;text-overflow:ellipsis;overflow:hidden;white-space:nowrap}
+.x-game .x-fatigue {font:inherit;color:#ffad83}
+.x-game .x-route-goal>p {line-height:1.25}
+@media (max-height:760px),(max-width:1300px) {
+ .x-game .x-door .x-cluster {max-width:38%}
+ .x-game .x-routepanel .x-door .x-signal {width:21px;height:21px}
+ .x-game .x-routepanel .x-clues {font-size:13px}
+}

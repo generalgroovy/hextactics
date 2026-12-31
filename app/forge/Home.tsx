@@ -191,7 +191,7 @@ export function Lobby({session}:{session:Session}){
   {fallback&&<input aria-label="Invite link" readOnly value={href} onFocus={e=>e.target.select()}/>}
   {active.length>=3&&<div className="x-route-mode">
    <div className="x-tabs">{[true,false].map(on=><button key={String(on)} disabled={!host||session.busy} aria-pressed={!!run.linked===on} onClick={()=>session.send({op:'mode',linked:on})}>{on?'Crossings':'Free climb'}</button>)}</div>
-   <p>{run.linked?'Clear '+[2,4,6].map(f=>crossingGoal(active.length,f,run.trail)).join(' / ')+' rooms across floor pairs 2–3, 4–5 and 6–7. Camps count.':run.trail?'Any route. After floor 3, wounds carry over. Camp, rest a fighter or regroup to heal.':'Stay together or split up. Everyone advances together.'}</p>
+   <p>{run.linked?'Clear '+[2,4,6].map(f=>crossingGoal(active.length,f,run.trail)).join(' / ')+' rooms across floor pairs 2–3, 4–5 and 6–7. Camps count.':run.guided&&active.length>=6?'Any route. Wounds carry after floor 3. Extra hits cost 2 max HP. Swap, camp or regroup after separate fights.':run.trail?'Any route. After floor 3, wounds carry over. Camp, rest a fighter or regroup to heal.':'Stay together or split up. Everyone advances together.'}</p>
   </div>}
   {host?<button className="x-primary" disabled={active.length<2||session.busy} onClick={()=>session.send({op:'start'})}>{active.length<2?'Waiting for a friend':'Start with '+active.length+' players'}</button>:<p>Waiting for {run.seats[run.host??0]?.name} to start</p>}
  </div></section>

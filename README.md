@@ -59,6 +59,18 @@ A blended element travels from launch. The guard’s element joins **after** the
 
 </details>
 
+### Scout together
+
+From **floor 3** in a new party, you get one scout per champion each floor. Everyone sees the same discoveries immediately. You can scout a reachable path without choosing it.
+
+| Choose | What your friends learn |
+| --- | --- |
+| **Scout** | See who is there. A blue sword means rivals, orange crossed swords mean an elite fight and a green tent means camp. |
+| **Survey** | See the terrain and weapon. **+1 plan** means the party also sees one more opponent’s opening move. If every plan is already visible, the button says **Layout**. |
+| **Pick** → **Ready** | Pick the suggested door to show your intention. You can still change it. Ready commits your choice. |
+
+A second friend trying to reveal the same clue keeps their scout. A camp needs only one visit from a scout. Combat scouting uses [action points](#combat) separately.
+
 ### Crossings
 
 When you start with **three or more players**, the host chooses a rule in the lobby. **Crossings** asks you to divide the party some of the time. **Free climb** lets you stay together, but you carry injuries. Each room keeps the same terrain, rivals and reward rules regardless of how many players enter.
@@ -74,6 +86,8 @@ In Crossings, count each occupied door once per floor. Camps count too. For a fo
 
 ![Eight players choose among West, Centre and East. Portraits show where friends plan to go and the pips measure the shared room goal.](docs/expedition/crossing.png)
 
+**Five friends, one choice** · If you stayed together on floor 4, you need all three paths on floor 5. Scout West and East. Try three people against the elite and one in each other room. Both lone players bring their recruits into battle. On floors 3–7, going straight from one room to all three gives every fighter **+2 HP** for that fight. The map warns you a floor ahead.
+
 - **Split up** to find more weapons and see more opening plans. Each extra path cleared reveals another enemy order next floor once the first two lessons are over.
 - **Use a three-way split** for stronger rescue shields. The first team through can shield and heal a fighter in a tougher room. Try sending a single champion to a scouted camp so they can help straight away.
 - **Fight separately** at your own pace. The whole party moves on once every room is clear and everyone has chosen a reward.
@@ -84,10 +98,17 @@ In Crossings, count each occupied door once per floor. Camps count too. For a fo
 Solo, two-player and Crossings parties start each fight at full health. With **three or more in Free climb**, you can take any route. Watch the party’s health on floors 3–8. For a **Clean climb**, finish with no friendly knockouts, including companions. This optional challenge never ends a run early.
 
 - **Wounds** carry into the next fight. Everyone starts with at least 1 HP.
-- **Strain** comes from direct attacks beyond the two-hit limit. Each such attack costs every friendly fighter in the room 2 HP on departure, up to 4 HP per floor. A wide spell counts only once even if it exceeds the limit on several targets. No strain at the summit.
-- **Recovery** comes from a camp, joining friends from a different room or giving an injured champion a battle in reserve. Camp restores your two champions. A reunion restores the fighters entering together. Resting in reserve restores that champion.
+- **Spread your attacks.** A third direct hit on one rival costs the room health on departure. Healing, guarding and shooting a different rival are safe. Area attacks can hit several rivals.
+- **Rest** by swapping a tired fighter into reserve for one room. Camp restores both of your champions.
 
-For example, if you finish at 8/11 HP and your team landed one excess hit, expect to start at **6/11**. Rejoin a friend from the other wing and you start at **11/11** with a free Bend and an echo.
+| Party at launch | What an excess hit costs on floors 3–8 | How to recover |
+| --- | --- | --- |
+| 3–5 | 2 HP per extra attacker per turn, up to 4 HP per floor | Rejoin friends from another path, camp or rest. |
+| 6–8 | 2 **max HP** once per floor. The limit carries across fights and never drops below 2. | Camp, rest or **win two separate fights and reunite**. A friend returning from camp can heal you up to your current limit. |
+
+If you finish at 8/11 HP and land a third hit, a party of five starts the next room at **6/11**. A party of six starts at **6/9**. The orange number beside your health shows how much capacity you can recover. In a large party, try [scouting a second fight](docs/expedition/survey.png), splitting evenly, then meeting at Centre to restore health and combine elements.
+
+These route and recovery rules apply to new parties. A climb already in progress keeps its previous rules.
 
 If a friend disconnects, open **Party → Check connection**. See [recovery](#saves-and-recovery) for the next steps.
 
@@ -209,7 +230,7 @@ The [sign table](docs/expedition-reference.md#signs) gives exact triggers and su
 
 ## Rewards
 
-**On the map**, each champion gives you one free clue per floor. Scout a reachable door to uncover its name, its occupants or a hint about the room and its weapon. The choice is random, never repeats a revealed clue and appears immediately for friends. Combat scouting uses AP separately.
+**On the map**, each champion gives you one scout per floor. Solo and the first two floors use random, non-repeating clues. From floor 3 in co-op, [scout for rivals, then survey for an opening plan](#scout-together).
 
 | Floor | What changes | Your decision |
 | --- | --- | --- |
@@ -366,8 +387,8 @@ node --experimental-strip-types scripts/forge-matrix.mjs FIRE,MOSS 2
 node --experimental-strip-types scripts/forge-parties.mjs FIRE,MOSS 3,4,5,6,7,8 early,late,free oh_tipi default
 
 node --experimental-strip-types scripts/forge-http.mjs http://127.0.0.1:5173 2 FIRE --split --originals
-node --experimental-strip-types scripts/forge-http.mjs http://127.0.0.1:5173 4 FIRE --guided
-node --experimental-strip-types scripts/forge-http.mjs http://127.0.0.1:5173 8 FIRE --together
+node --experimental-strip-types scripts/forge-http.mjs http://127.0.0.1:5173 5 INK --late
+node --experimental-strip-types scripts/forge-http.mjs http://127.0.0.1:5173 8 FIRE --relay
 node --experimental-strip-types scripts/forge-http.mjs http://127.0.0.1:5173 2 FIRE --recover
 ```
 
@@ -380,4 +401,4 @@ Simulation measures the decisions of a particular automated player. Verify compr
 
 </details>
 
-[Current test report](docs/expedition-v93.md) · [Results by party](docs/expedition-parties.csv) · [Results by starter and sign](docs/expedition-signs.csv) · [Earlier Expedition measurements](docs/expedition-v92.md) · [Rebuild notes](docs/rebuild-v87.md) · [Operations](docs/handbook/DEVELOPMENT.md) · [Back to play](#first-climb)
+[Current test report](docs/expedition-v94.md) · [Results by party](docs/expedition-v94.csv) · [Previous sign comparison](docs/expedition-v93.md) · [Results by starter and sign](docs/expedition-signs.csv) · [Earlier Expedition measurements](docs/expedition-v92.md) · [Rebuild notes](docs/rebuild-v87.md) · [Operations](docs/handbook/DEVELOPMENT.md) · [Back to play](#first-climb)

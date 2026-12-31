@@ -1,7 +1,7 @@
 import {useEffect,useMemo,useState} from 'react';
 import {preview,compareEcho,relayCredit} from '../../lib/forge/planning';
 import {healingAid} from '../../lib/forge/run';
-import {strainAfter,maxStrain} from '../../lib/forge/journey';
+import {departureStrain,maxStrain} from '../../lib/forge/journey';
 import {nextField} from '../../lib/forge/terrain';
 import {terrain} from '../../lib/forge/reactions';
 import {spells,heroes,perks} from '../../lib/forge/content';
@@ -234,7 +234,7 @@ export default function Arena({session,f,muted,speed,playing,end,onPhase}:Props)
  const rune=tile?.rune?runes[tile.rune]:undefined;
  const relay=forecast?.events.find(e=>e.kind==='relay'&&e.actor===id);
  const extra=forecast?.events.find(e=>e.kind==='excess'&&e.actor===id)??forecast?.events.find(e=>e.kind==='excess'&&orders.some(o=>o.unit===e.actor));
- const penalty=run.endurance&&forecast?strainAfter(f.strain??0,b,forecast.events)-(f.strain??0):0;
+ const penalty=run.endurance&&forecast?departureStrain(run,f.strain??0,b,forecast.events)-(f.strain??0):0;
  const collected=forecast?.events.find(e=>e.kind==='pickup');
  const guidance=watch?'Watching '+run.seats[f.seats[0]].name:!unit?'Your team is still fighting':locked?'Waiting for allies':note||
   (trial?.aim?'Click to set '+(shown.spell?spells[shown.spell].name:'Strike'):
@@ -267,7 +267,7 @@ export default function Arena({session,f,muted,speed,playing,end,onPhase}:Props)
     {!playing&&<button className="x-fit" onClick={()=>fit(reset+1)} data-tip="Wheel to zoom · drag to pan · Home to reset">Fit map</button>}</aside>
    {!playing&&<div className="x-float" aria-live="polite">
     {dusk(b.round)>0&&<b className="minus">Dusk · −{dusk(b.round)} HP · half healing</b>}
-    {caution?<span className="minus">{caution}</span>:extra?<span tabIndex={0} data-tip={'Only two direct hits count. Other shots still push and change the ground.'+(run.endurance?' Extra hits cost your room 2 HP on departure, up to '+maxStrain+' per floor.':'')}>{replayNames(extra.actor!)} · {penalty?<b className="minus">−{penalty} HP on departure · </b>:null}{replayNames(extra.target!)} gains Ward + charge. {enemy.some(v=>v.id!==extra.target)?'Switch targets':'Try Guard'}</span>:
+    {caution?<span className="minus">{caution}</span>:extra?<span tabIndex={0} data-tip={'Only two direct hits count. Other shots still push and change the ground.'+(run.fatigue?' Extra hits lower max HP by 2 once per floor. Rest, camp or reunite after separate fights.':run.endurance?' Extra hits cost your room 2 HP on departure, up to '+maxStrain+' per floor.':'')}>{replayNames(extra.actor!)} · {penalty?<b className="minus">−{penalty} {run.fatigue?'max ':''}HP on departure · </b>:null}{replayNames(extra.target!)} gains Ward + charge. {enemy.some(v=>v.id!==extra.target)?'Switch targets':'Try Guard'}</span>:
      compare?<span tabIndex={0} data-tip={compare.detail} data-echo-compare=""><b>{compare.target}</b> Plain {compare.plain} · <strong className={compare.score<0?'minus':compare.score>0?'plus':''}>Blend {compare.blend}</strong></span>:
      drop&&find?<span data-tip={weaponTip(drop.weapon)}><WeaponIcon weapon={drop.weapon}/><b>{find.name} · +1 {cap(find.element)}</b> {drop.ineligible.includes(seat)?'Already owned':unit?.weapon?'Finish here to pack':'Finish here to equip'} · {find.detail}</span>:
      clash?<span tabIndex={0} data-tip={reaction(clash.elements!).detail}>{clash.elements!.map(e=><Glyph key={e} e={e}/>)}<b>Shots stop here</b></span>:

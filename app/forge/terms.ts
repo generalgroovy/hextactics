@@ -15,6 +15,7 @@ export const terms:Record<string,string>={
  Radius:'How many rings around the aim are affected. Damage and healing drop by 1 per ring, to a minimum of 1.',
  Guard:'Spend 1 AP to block 2 damage and resist pushes and pulls. Adjacent allies without Guard block 1.',
  Strike:'Spend 1 AP to hit a nearby rival for 2. If they move out of reach, the hit misses.',
+ Survey:'Scout a fight again to see the terrain, weapon and an extra opening plan. Everyone shares the result.',
  Scout:'On the map, uncover a room clue. From floor 3, spend 1 AP in battle to show everyone a rival’s plan. Owl gets one free scout per fight.',
  Bend:'From floor 2, turn a damaging shot around a corner for 1 extra AP. Free on the turn friends reunite or once per fight with Comet.',
  Relay:'Bend through a guarding ally. Their weapon or first element joins the shot after the corner. They gain Ward next turn.',

@@ -1,6 +1,7 @@
 import {useEffect,useState} from 'react';
-import {canLock,rendezvous} from '../../lib/forge/crossing';
-import {trailHealth} from '../../lib/forge/journey';
+import {canLock} from '../../lib/forge/crossing';
+import {entryHealth} from '../../lib/forge/journey';
+import {doors} from '../../lib/forge/world';
 import {grace,waiting} from '../../lib/forge/recovery';
 import {frontOf,liveSeats} from '../../lib/forge/run';
 import {Face,Modal} from './Pieces';
@@ -26,8 +27,9 @@ export function Party({session,close}:{session:Session;close:()=>void}){
    const left=deadline?Math.ceil((deadline-now)/1000):0;
    const f=frontOf(r,target);
    const active=f?.game?.units.find(u=>u.seat===target&&u.hero===s.hero);
-   const rejoining=s.lane!==undefined&&rendezvous(liveSeats(r).filter(a=>a.lane===s.lane));
-   const next=r.endurance&&r.phase==='map'&&r.floor>3?trailHealth(s,s.hero,rejoining):undefined;
+   const group=s.lane===undefined?[s]:liveSeats(r).filter(a=>a.lane===s.lane);
+   const rest=s.lane!==undefined&&r.scouts[s.lane]?.includes(1)&&doors(r.seed,r.floor,r.rules).some(d=>d.lane===s.lane&&d.kind==='camp');
+   const next=r.endurance&&r.phase==='map'&&r.floor>3?entryHealth(r,s,s.hero,group,rest):undefined;
    const state=gate==='path'?(s.lane===undefined?'Choosing a path':'Planning'):gate==='turn'?'Turn '+f!.game!.round:
     gate==='reward'?'Choosing a reward':s.claimed?'Prize taken':active&&!active.hp?'Down':'Ready';
    const label=s.lane===undefined?state:paths[s.lane]+' · '+state;

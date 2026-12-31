@@ -7,14 +7,14 @@ import {issue,resolve} from './engine.ts';
 import {readyOrders} from './planning.ts';
 import {sentryOrders} from './encounters.ts';
 import {choose} from './ai.ts';
-import {arrive,travel,strainAfter} from './journey.ts';
+import {arrive,travel,departureStrain} from './journey.ts';
 import {canLock,rendezvous} from './crossing.ts';
 
 export type Seat=Squad & {
  name:string; paths:number[]; lane?:number; locked:boolean; clues:number;
  claimed?:string; retired?:boolean; reserves:Record<string,string[]>; routes:number[];
  saved?:{floor:number;lane:number}[];
- wounds?:Record<string,number>;reunions?:number;shields?:number;
+ wounds?:Record<string,number>;fatigue?:Record<string,number>;reunions?:number;shields?:number;
 };
 type FreeRead={unit:string;target:string};
 export type Replay={freeReads?:FreeRead[];before:Battle;events:Beat[];orders:Order[]};
@@ -27,7 +27,7 @@ export type Front={
 type Trade={from:number;to:number;perk:string};
 export type Deal={from:number;to:number;weapon:WeaponId;want?:WeaponId};
 export type Run={
- rules?:2; trail?:true; endurance?:true; falls?:number;
+ rules?:2; trail?:true;guided?:true;fatigue?:true; endurance?:true; falls?:number;
  format:'forge-1';seed:string;floor:number;phase:'lobby'|'map'|'rooms'|'won'|'lost';
  host?:number;linked?:boolean;
  seats:Seat[];fronts:Front[];scouts:Record<number,number[]>;rounds:number;offers:Trade[];deals?:Deal[];
@@ -39,7 +39,8 @@ export type Move=
  | {op:'aid';door:string;target:string;round:number}
  | {op:'start'|'switch'|'leave'|'cancel'|'withdraw'}
  | {op:'unlock';round?:number}
- | {op:'pick'|'scout';lane:number}
+ | {op:'pick';lane:number}
+ | {op:'scout';lane:number;seen?:number}
  | {op:'offer';perk:string;to:number}
  | {op:'equip';hero:string;weapon:WeaponId|null}
  | {op:'deal';to:number;weapon:WeaponId;want?:WeaponId}
@@ -76,7 +77,7 @@ export function begin(seed:string,build:Build,lobby=false):Run{
  check(typeof seed==='string'&&/^[A-Z0-9-]{1,14}$/.test(seed),'Use a 1–14 character seed with letters or numbers.');
  const leader=member(build,0);
  if(leader.sign)leader.rules=2;
- return {...(leader.rules?{rules:leader.rules,...(lobby?{trail:true as const}:{})}:{}),format:'forge-1',seed,floor:1,phase:lobby?'lobby':'map',linked:lobby,seats:[leader],fronts:[],scouts:{},rounds:0,offers:[]};
+ return {...(leader.rules?{rules:leader.rules,...(lobby?{trail:true as const,guided:true as const}:{})}:{}),format:'forge-1',seed,floor:1,phase:lobby?'lobby':'map',linked:lobby,seats:[leader],fronts:[],scouts:{},rounds:0,offers:[]};
 }
 export function enroll(run:Run,build:Build):Run{
  check(run.phase==='lobby','The climb has started.');
@@ -117,9 +118,35 @@ export function facts(d:Door):string[]{
  const foes=d.enemies.map(id=>face(id).name).join(' · ');
  return [d.title,d.kind==='camp'?'Rest · choose a reward':(d.kind==='elite'?'Elite · ':d.kind==='boss'?'Final battle · ':'Rivals · ')+foes,d.hint];
 }
+// The first two floors keep the single-clue lesson. Once the party recruits,
+// a scout answers "who is here?" and a second scout reads the battlefield.
+export const sharedScouting=(r:Run)=>!!r.guided&&r.floor>=3;
+export function scoutSteps(r:Run,d:Door){
+ const seen=r.scouts[d.lane]??[];
+ if(!sharedScouting(r))return 3-seen.length;
+ if(!seen.includes(1))return 2;
+ return d.kind==='camp'||seen.includes(2)?0:1;
+}
+export function surveyed(r:Run,lane:number){
+ return sharedScouting(r)&&!!r.scouts[lane]?.includes(2);
+}
+// A three-way split can already reveal every order. The map should
+// offer the remaining layout information without promising a duplicate.
+export function surveyGain(r:Run,d:Door){
+ if(!sharedScouting(r)||!r.scouts[d.lane]?.includes(1)||d.kind==='camp')return false;
+ const free=(d.form==='crown'?2:0)+Math.max(0,(chart(r).completed.at(-1)?.size??1)-1);
+ return free<d.enemies.length;
+}
 function inspect(r:Run,s:Seat,lane:number){
  check(s.clues>0&&possible(r,s,lane),'No scout available here.');
  const clues=r.scouts[lane]??=[];
+ if(sharedScouting(r)){
+  const door=doors(r.seed,r.floor,r.rules).find(d=>d.lane===lane)!;
+  check(scoutSteps(r,door)>0,'This room is fully scouted.');
+  if(!clues.includes(1))clues.push(1);
+  else clues.push(0,2);
+  s.clues--;return;
+ }
  const list=[0,1,2].filter(i=>!clues.includes(i));
  check(list.length,'This room is fully scouted.');
  const salt=[...r.seed].reduce((n,c)=>(n*31+c.charCodeAt(0))>>>0,73*r.floor+lane*11+s.seat);
@@ -145,7 +172,7 @@ function launch(r:Run){
   }
   // Splitting on the preceding floor supplies one opening report for
   // every extra path. No door's enemies or rewards change with attendance.
-  const extra=(chart(r).completed.at(-1)?.size??1)-1;
+  const extra=(chart(r).completed.at(-1)?.size??1)-1+Number(surveyed(r,door.lane));
   const reports=game?sentryOrders(game):[];
   if(game&&r.floor>2&&extra>0)reports.push(...choose(game,'foes').filter(o=>!reports.some(k=>k.unit===o.unit)).slice(0,extra));
   return [{door,seats:team.map(s=>s.seat),game,ready:[],draft:[],reports,spent:{}}];
@@ -188,7 +215,7 @@ function advance(r:Run){
  if(!liveSeats(r).every(s=>s.claimed))return;
  for(const s of liveSeats(r)){
   const front=frontOf(r,s.seat)!,d=front.door;
-  if(r.endurance)travel(s,front.game,front.strain);
+  if(r.endurance)travel(s,front.game,front.strain,r.fatigue);
   s.routes.push(d.lane);s.paths=[...d.paths];
   delete s.lane;delete s.claimed;s.locked=false;s.clues=1+s.allies.length;
  }
@@ -240,7 +267,7 @@ function advanceTurn(r:Run,f:Front){
  const all=[...f.draft,...allies,...choose(b,'foes')];
  const {battle:next,events}=resolve(b,all);
  if(r.endurance){
-  f.strain=strainAfter(f.strain??0,b,events);
+  f.strain=departureStrain(r,f.strain??0,b,events);
   const fallen=next.units.filter(u=>u.seat>=0&&!u.hp&&b.units.some(v=>v.id===u.id&&v.hp>0));
   r.falls=(r.falls??0)+fallen.length;
  }
@@ -359,6 +386,7 @@ export function step(previous:Run,seat:number,m:Command):Run{
   check(m.op==='start');
   check(liveSeats(r).length>1,'Invite another player first.');
   if(r.trail&&!r.linked&&liveSeats(r).length>=3)r.endurance=true;
+  if(r.guided&&r.endurance&&liveSeats(r).length>=6)r.fatigue=true;
   r.phase='map';return r;
  }
  if(r.phase==='map'){
@@ -380,7 +408,12 @@ export function step(previous:Run,seat:number,m:Command):Run{
    check(isSign(m.sign)&&canRetune(r,s),'Change signs at a camp.');
    s.sign=m.sign;return r;
   }
-  if(m.op==='scout'){inspect(r,s,m.lane);return r}
+  if(m.op==='scout'){
+   // Another player may have just revealed this clue while the request
+   // was in flight. Never silently turn two Scouts into a paid Survey.
+   check(m.seen===undefined||m.seen===(r.scouts[m.lane]?.length??0),'A friend scouted this path. You kept your scout.');
+   inspect(r,s,m.lane);return r;
+  }
   if(m.op==='switch'){
    const next=s.allies[0];check(next&&s.reserves[next]);
    s.reserves[s.hero]=s.kit;s.kit=s.reserves[next];delete s.reserves[next];

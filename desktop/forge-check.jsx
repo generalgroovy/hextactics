@@ -112,6 +112,30 @@ async function run(){
  await press(()=>q('.x-door:nth-child(2) .x-pick'));
  await wait(()=>q('.x-bio-link')?.textContent.includes('11/11 HP')&&q('.x-return')?.textContent.includes('echo'));
  await shot('reunion');
+ // A five-seat group can still change its mind before committing.
+ let warning=step(five,0,{op:'start',floor:1});
+ warning.floor=4;
+ for(const s of warning.seats){s.routes=[1,1,s.seat%2];s.clues=2;s.lane=1}
+ screen(4,<Trail key="outlook" session={{view:{run:warning,seat:0},send(){}}}/>);
+ await wait(()=>q('.x-route-goal')?.textContent.includes('all 3 paths next floor'));
+ await shot('outlook');
+ let trek=step(step(run,0,{op:'mode',floor:1,linked:false}),0,{op:'start',floor:1});
+ trek.floor=5;
+ for(const s of trek.seats){s.routes=[1,1,1,1];s.clues=2;s.fatigue={[s.hero]:4}}
+ Object.assign(trek.seats[0],{wounds:{oh_tipi:1},allies:['haara'],reserves:{haara:heroes.haara.kit}});
+ const drawTrail=()=>screen(5,<Trail key="long" session={{view:{run:trek,seat:0},send(m){trek=step(trek,0,{...m,floor:5});drawTrail()}}}/>);
+ drawTrail();await wait(()=>q('.x-fatigue'));await shot('strained');
+ if(q('.x-door.seen'))throw Error('An unscouted room is exposed');
+ await press(()=>q('[aria-label="Scout Centre"]'));await wait(()=>q('[aria-label="Survey Centre"]'));
+ if(q('.x-door .x-sketch'))throw Error('Layout leaked on first scout');
+ await press(()=>q('[aria-label="Survey Centre"]'));
+ if(!q('.x-door .x-sketch')||q('[aria-label="Survey Centre"]'))throw Error('Survey did not finish');
+ trek=step(trek,2,{op:'scout',lane:0,floor:5});trek=step(trek,3,{op:'scout',lane:2,floor:5});
+ drawTrail();await wait(()=>q('.x-suggestion'));await shot('survey');
+ await press(()=>q('[data-hex-enter]'));
+ if(trek.seats[0].lane===undefined||trek.seats[0].locked)throw Error('Suggestion should pick without locking');
+ await press(()=>q('.x-swap'));
+ if(trek.seats[0].hero!=='haara'||q('.x-fatigue'))throw Error('A rested substitute inherited fatigue');
  const me=scout.seats[0];
  me.weapons=['trident','bow','maul','staff','saber'];
  me.hands={oh_tipi:'trident'};

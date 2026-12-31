@@ -118,7 +118,7 @@ for(let n=1;n<=elements.length;n++){
  table([n===1?'Element':'Ingredients','Field','Effect'],rows);
  if(n>2)note('</details>');
 }
-chapter('Battlefields','Scout the room for its shape. Floors 3–8 use six different layouts, mixed by seed. The last floor always uses Sky throne.');
+chapter('Battlefields','Scout for the room shape in solo. In new co-op parties, Scout reveals rivals and Survey shows the layout. Floors 3–8 use six different layouts, mixed by seed. The last floor always uses Sky throne.');
 table(['Layout','Key rune','What to look for'],Object.entries(forms).map(([id,f])=>[f.name,runes[f.rune].name,id==='crown'?crossfireTip:f.tip]));
 chapter('Runes','A rune is a permanent mark on a hex. A spell can change the ground beneath it. A Spring rune and the Water + Light field named Spring can both heal a fighter on the same tile.');
 table(['Mark','Effect'],Object.values(runes).map(r=>[r.name,r.detail]));

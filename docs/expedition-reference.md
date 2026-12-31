@@ -382,7 +382,7 @@ A new centre lasts three turns including impact. The first ring lasts two turns 
 
 ## Battlefields
 
-Scout the room for its shape. Floors 3–8 use six different layouts, mixed by seed. The last floor always uses Sky throne.
+Scout for the room shape in solo. In new co-op parties, Scout reveals rivals and Survey shows the layout. Floors 3–8 use six different layouts, mixed by seed. The last floor always uses Sky throne.
 
 | Layout | Key rune | What to look for |
 | --- | --- | --- |
