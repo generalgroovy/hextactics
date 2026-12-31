@@ -1,0 +1,194 @@
+import {at,key,same,dirs,dist,type Battle,type Fighter,type Hex,type Order,type Tile,type Spell} from './model.ts';
+import {spells} from './content.ts';
+import {terrain} from './reactions.ts';
+import {stepBonus,reachBonus} from './traits.ts';
+
+export const hostile=(a:Fighter,b:Fighter)=>(a.seat<0)!==(b.seat<0);
+export const alive=(u:Fighter)=>u.hp>0;
+export const guarding=(o:Order)=>o.action==='guard'||!!o.guard;
+export const tileMap=(b:Battle)=>new Map(b.tiles.map(t=>[key(t),t]));
+export const solid=(t:Tile)=>t.ground==='tree'||t.ground==='wall';
+export const add=(a:Hex,d:Hex):Hex=>({q:a.q+d.q,r:a.r+d.r});
+export const active=(u:Fighter,book:Record<string,Spell>=spells)=>u.spells.map(id=>book[id]).filter(s=>s&&(!s.signature||u.charge>=3));
+
+/** Round all three cube coordinates before correcting the least reliable axis.
+ * Fractional screen coordinates never enter the simulation. */
+export function nearest(p:Hex):Hex{
+ const s=-p.q-p.r;
+ let q=Math.round(p.q),r=Math.round(p.r);
+ const t=Math.round(s),dq=Math.abs(q-p.q),dr=Math.abs(r-p.r),ds=Math.abs(t-s);
+ if(dq>dr&&dq>ds)q=-r-t;else if(dr>ds)r=-q-t;
+ return {q,r};
+}
+export function direction(a:Hex,b:Hex):Hex{
+ const delta={q:b.q-a.q,r:b.r-a.r};
+ let best=dirs[0],value=-Infinity;
+ for(const d of dirs){
+  const n=(2*delta.q+delta.r)*d.q+(2*delta.r+delta.q)*d.r;
+  if(n>value){best=d;value=n}
+ }
+ return best;
+}
+export function lerp(a:Hex,b:Hex,t:number):Hex{
+ return {q:a.q+(b.q-a.q)*t,r:a.r+(b.r-a.r)*t};
+}
+export function sight(tiles:Map<string,Tile>,a:Tile,b:Tile):boolean{
+ const n=dist(a,b);
+ for(let i=1;i<n;i++){
+  const m=tiles.get(key(nearest(lerp(a,b,i/n))));
+  if(!m||solid(m)||m.height>=1+a.height+(b.height-a.height)*i/n)return false;
+ }
+ return true;
+}
+export const icy=(t:Tile)=>t.ground==='ice'||!!(t.field?.includes('water')&&t.field.includes('dark'));
+export const flooded=(t:Tile)=>!icy(t)&&!t.field?.includes('fire')&&(t.ground==='water'||!!t.field?.includes('water'));
+
+type Walk={tile:Tile;effort:number;cost:number;path:Hex[]};
+const living=(b:Battle,id:string)=>b.units.find(u=>u.id===id&&alive(u));
+export function walks(b:Battle,u:Fighter,budget=4):Map<string,Walk>{
+ const reach=new Map<string,Walk>();
+ if(budget<1||u.status.root||!alive(u))return reach;
+ const tiles=tileMap(b),home=tiles.get(key(u));
+ if(!home)return reach;
+ const extra=stepBonus(u,home)+Number(!!u.status.haste);
+ const busy=new Set(b.units.filter(alive).map(key));
+ const queue:Walk[]=[{tile:home,effort:0,cost:0,path:[]}];
+ // Both UI and movement use this exact route. Slide over contiguous ice on
+ // one step, stopping on the final icy hex before a bank, body or cliff.
+ for(let i=0;i<queue.length;i++){
+  const w=queue[i];
+  if(w.effort>=4+extra)continue;
+  for(const d of dirs){
+   let tile=tiles.get(key(add(w.tile,d)));
+   if(!tile||solid(tile)||busy.has(key(tile))||tile.height>w.tile.height+1)continue;
+   const effort=w.effort+1+Number(tile.height>w.tile.height)+Number(flooded(tile))+
+    Number(flooded(tile)&&!!tile.field?.includes('earth'));
+   const cost=effort<=2+extra?1:2;
+   if(effort>4+extra||cost>budget)continue;
+   const path=[...w.path,at(tile)];
+   while(icy(tile)){
+    const after:Tile|undefined=tiles.get(key(add(tile,d)));
+    if(!after||!icy(after)||solid(after)||busy.has(key(after))||after.height>tile.height+1)break;
+    tile=after;path.push(at(tile));
+   }
+   const k=key(tile);
+   if((reach.get(k)?.effort??Infinity)<=effort)continue;
+   const next={tile,effort,cost,path};
+   reach.set(k,next);queue.push(next);
+  }
+ }
+ return reach;
+}
+export function moves(b:Battle,id:string,budget=4):Array<Hex&{cost:number}>{
+ const u=living(b,id);
+ return u?[...walks(b,u,budget).values()].map(w=>({...at(w.tile),cost:w.cost})):[];
+}
+export function path(b:Battle,o:Order):Hex[]{
+ const u=living(b,o.unit);
+ return u&&o.move?walks(b,u).get(key(o.move))?.path??[]:[];
+}
+export function cost(b:Battle,o:Order):number{
+ const u=living(b,o.unit);
+ if(!u)return Infinity;
+ const move=o.move&&!same(u,o.move)?walks(b,u).get(key(o.move))?.cost??Infinity:0;
+ const main=o.action==='strike'?1:o.action==='cast'||o.spell?spells[o.spell??'']?.ap??0:0;
+ return move+main+Number(guarding(o))+Number(!!o.via);
+}
+export function reach(u:Fighter,s:Spell,a:Tile,z:Tile):number{
+ if(!s.range)return 0;
+ return Math.max(1,s.range+reachBonus(u,a)+Number(!!a.field?.includes('air')&&terrain(a).includes('light'))+Number(a.height>z.height)-Number(a.height<z.height)-2*Number(!!u.status.blind));
+}
+export function canCast(tiles:Map<string,Tile>,u:Fighter,s:Spell,a:Tile,z:Tile,via?:Hex):boolean{
+ if(s.effect?.split(' ').includes('wall')&&(solid(z)||same(a,z)))return false;
+ const range=reach(u,s,a,z);
+ if(!via)return dist(a,z)<=range&&sight(tiles,a,z);
+ const m=tiles.get(key(via));
+ if(!m||solid(m)||!s.damage||!s.range||same(a,m)||same(z,m)||same(a,z)||dist(a,m)>3)return false;
+ return dist(a,m)+dist(m,z)<=range+1&&sight(tiles,a,m)&&sight(tiles,m,z);
+}
+export function targets(b:Battle,o:Order):Hex[]{
+ const u=living(b,o.unit);
+ return u?eligibleTargets(b,o,u):[];
+}
+// Forecast, validation and the board share one selector. During a turn we
+// only have to test the submitted destination, not every tile on the map.
+function eligibleTargets(b:Battle,o:Order,u:Fighter,only?:Hex):Hex[]{
+ const tiles=tileMap(b),start=tiles.get(key(o.move??u));
+ if(!start)return [];
+ if(o.action==='strike')return b.units.filter(v=>alive(v)&&hostile(u,v)&&dist(v,start)===1&&Math.abs(start.height-tiles.get(key(v))!.height)<=1).map(at);
+ const s=active(u).find(s=>s.id===o.spell);
+ if(!s)return [];
+ const aim=only&&tiles.get(key(only));
+ const candidates=only?(aim?[aim]:[]):b.tiles;
+ return candidates.filter(z=>canCast(tiles,u,s,start,z,o.via)&&(!s.effect?.split(' ').includes('wall')||!b.units.some(v=>alive(v)&&same(v,z)))).map(at);
+}
+export function corners(b:Battle,o:Order):Hex[]{
+ const u=living(b,o.unit);
+ if(!u)return [];
+ const s=active(u).find(s=>s.id===o.spell);
+ const tiles=tileMap(b),a=tiles.get(key(o.move??u));
+ if(!s||!a||!s.damage||!s.range||cost(b,{...o,via:undefined})+1>4)return [];
+ return b.tiles.filter(t=>!solid(t)&&!same(a,t)&&dist(a,t)<=3&&sight(tiles,a,t)&&
+  b.tiles.some(z=>canCast(tiles,u,s,a,z,t))).map(at);
+}
+export function area(b:Battle,o:Order):Hex[]{
+ if(!o.aim)return [];
+ const s=spells[o.spell??''];
+ if(!s||o.action==='strike')return [at(o.aim)];
+ return b.tiles.filter(t=>dist(t,o.aim!)<=s.radius).map(at);
+}
+const point=(p:Hex)=>p&&Number.isInteger(p.q)&&Number.isInteger(p.r);
+/** Validation deliberately accepts an unfinished move-only or stand-still plan.
+ * The service charges scouting before sending the remaining AP here. */
+export function issue(b:Battle,o:Order,spent=0):string|undefined{
+ if(b.winner)return 'Battle over';
+ if(!o||typeof o!=='object'||Array.isArray(o)||typeof o.unit!=='string')return 'Choose a fighter';
+ const u=living(b,o.unit);
+ if(!u)return 'Fighter unavailable';
+ if(o.guard!==undefined&&typeof o.guard!=='boolean'||o.action!==undefined&&!['strike','cast','guard'].includes(o.action))return 'Unknown action';
+ if(!Number.isInteger(spent)||spent<0||spent>4)return 'Invalid AP';
+ if(o.move!==undefined&&!point(o.move))return 'Cannot reach that hex';
+ if(o.via!==undefined&&!point(o.via))return 'Choose a corner';
+ if(o.action==='cast'){
+  if(!o.spell||!u.spells.includes(o.spell)||!Object.hasOwn(spells,o.spell))return 'Choose an equipped spell';
+  if(spells[o.spell].signature&&u.charge<3)return 'Charge your signature first';
+ }else if(o.spell!==undefined||o.via!==undefined)return 'Select a spell first';
+ const total=cost(b,o)+spent;
+ if(!Number.isFinite(total))return 'Cannot reach that hex';
+ if(total>4)return 'Not enough AP';
+ if(o.action==='cast'||o.action==='strike'){
+  if(!o.aim||!point(o.aim)||!eligibleTargets(b,o,u,o.aim).some(t=>same(t,o.aim!)))return o.action==='strike'?'Strike an adjacent rival':'Check range and clear sight';
+ }else if(o.aim!==undefined)return 'Choose an action first';
+}
+/** Threat is a union of possible endpoints and splashes. A 3 AP attack
+ * can bend from rest or follow a short move, but cannot do both. Keep
+ * only the largest affordable footprint already proved at each centre. */
+export function danger(b:Battle,id:string):Hex[]{
+ const u=living(b,id);
+ if(!u)return [];
+ const book=active(u).filter(s=>s.damage&&!s.effect?.includes('wall')).sort((a,b)=>b.radius-a.radius);
+ const tiles=tileMap(b),out=new Set<Tile>();
+ const steps=[{tile:tiles.get(key(u))!,cost:0},...walks(b,u).values()];
+ const hits=new Map<Tile,number>();
+ for(const {tile:a,cost} of steps){
+  const affordable=book.filter(s=>cost+s.ap<=4);
+  const via=affordable.some(s=>s.ap+cost<4)
+   ?b.tiles.filter(t=>!solid(t)&&!same(a,t)&&dist(a,t)<=3&&sight(tiles,a,t)):[];
+  for(const z of b.tiles){
+   const d=dist(a,z);
+   if(d===1&&Math.abs(a.height-z.height)<=1)out.add(z);
+   for(const s of affordable){
+    if((hits.get(z)??-1)>=s.radius)break;
+    const range=reach(u,s,a,z);
+    if(d>range+1)continue;
+    if(d<=range&&sight(tiles,a,z)||cost+s.ap<4&&s.range&&d&&via.some(m=>
+     !same(m,z)&&dist(a,m)+dist(m,z)<=range+1&&sight(tiles,m,z))){
+     hits.set(z,s.radius);
+     break;
+    }
+   }
+  }
+ }
+ for(const [centre,r] of hits)for(const z of b.tiles)if(dist(centre,z)<=r)out.add(z);
+ return b.tiles.filter(t=>out.has(t)).map(at);
+}

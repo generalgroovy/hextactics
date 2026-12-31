@@ -1,0 +1,206 @@
+import {heroes,spells,perks,bonds,supportPerk,imprints} from './content.ts';
+import {opening} from './traits.ts';
+import {mapFor,shore,enemyPosts} from './landscape.ts';
+import {at,type Hex,type Element,type Squad,type Door,type Prize,type Battle,type Fighter} from './model.ts';
+
+// Separate draws for the trail, terrain, rewards and combat. Reordering
+// a menu or inspecting a different door cannot reroll an encounter.
+export function stream(seed:string){
+  let h=2166136261;
+  for(let i=0;i<seed.length;i++)h=Math.imul(h^seed.charCodeAt(i),16777619);
+  return ()=>{
+    h=(h+0x6d2b79f5)|0;
+    let x=Math.imul(h^(h>>>15),1|h);
+    x^=x+Math.imul(x^(x>>>7),61|x);
+    return ((x^(x>>>14))>>>0)/4294967296;
+  };
+}
+function draw<T>(values:readonly T[],random:()=>number){
+  const deck=values.slice();
+  for(let i=deck.length-1;i>0;i--){
+    const j=Math.floor(random()*(i+1));
+    [deck[i],deck[j]]=[deck[j],deck[i]];
+  }
+  return deck;
+}
+
+type Region={school:Element;heroes:string[];places:string[]};
+const regions:Record<string,Region>={
+  tide:{school:'water',heroes:['oh_tipi','ha_rekt','crokeh_taas','juul_i_yaina','hesus_christo'],places:['Tideglass Quay','Oyster Flats','The Broken Jetty']},
+  kiln:{school:'fire',heroes:['steezo','wa_bidi','nico_lai','urzh','biggy_bob','donnok'],places:['Goblin Foundry','Ash Wharf','Bellows Yard']},
+  grove:{school:'earth',heroes:['treevor_mason','fimu_yashiha','leaf_hidden','grimm_bow'],places:['Mosswood Ring','The Green Wall','Briar Court']},
+  spire:{school:'air',heroes:['grace_reava','anh_kaah','fluup','sai_laas'],places:['Sylph Causeway','Sky Steps','Kite Landing']},
+  crag:{school:'earth',heroes:['dr_apex','h_le_ne','ba_djoh','joh_haynes','oll_i'],places:['Split Quarry','Horn Pass','The Stoneborn Gate']},
+  dusk:{school:'dark',heroes:['red_baron','djonah_thaan','pah_ulusz','luuh_i_zeh','s_wayne'],places:['Baron’s Barrow','Moon Fen','The Wolf Road']},
+  sun:{school:'light',heroes:['haara','faab_i_yaina','jan_wicked','spai_si'],places:['Lantern Court','Sun Chapel','Firefly Gardens']},
+  crown:{school:'dark',heroes:Object.keys(heroes),places:['Sky Throne','Crown of Glass','The Last Gate']},
+};
+const fauna:Record<Element,[string,string,string,string,string,string]>={
+  fire:['cinder','wicktail','ashwing','hearthback','kilnhorn','sunmane'],
+  water:['puddle','brookling','reedcoil','tideplume','iceback','floodhorn'],
+  earth:['pebble','burrpaw','cairnback','rootspring','flintstag','ironcoil'],
+  air:['pip','whisk','whistle','vaneheron','stormwing','thunderhorn'],
+  light:['wick','lanternpaw','glimmerfin','dawnkeeper','haloheart','sunmeadow'],
+  dark:['morrow','duskmote','inkcoil','shadefox','nightplume','hollowhorn'],
+};
+const tokens:Record<Element,string>={fire:'wa_bidi',water:'oh_tipi',earth:'treevor_mason',air:'grace_reava',light:'haara',dark:'s_wayne'};
+const bestiary:Record<Element,string[]>={fire:['ember','ash','flare','lance'],water:['jet','current','tide','freeze'],earth:['stone','wall','rampart','roots'],air:['gust','vacuum','slipstream','gale'],light:['bolt','mend','flash','aegis'],dark:['shade','snare','drain','eclipse']};
+function creature(element:Element,tier:number,random:()=>number){
+  return 'creature-'+element+'-'+fauna[element][2*tier+Math.floor(random()*2)];
+}
+export function face(id:string){
+  if(heroes[id])return heroes[id];
+  const [,school,slug]=id.split('-');
+  if(!fauna[school as Element]?.includes(slug))throw Error('Unknown rival');
+  return {id,name:slug[0].toUpperCase()+slug.slice(1),elements:[school as Element],race:'Elemental'};
+}
+
+const hints=[
+  'Move first. Aim at the landing.',
+  'A shot can stop another in flight.',
+  'Use the same target with two elements.',
+  'Try a shot around the wall.',
+  'Push a rival onto the flank.',
+  'A raised bank opens a longer shot.',
+  'A Guard can lend a shot its element.',
+  'Keep a path open between the wings.',
+  'The centre is exposed on both sides.',
+];
+const landscapes=Object.keys(regions).filter(k=>k!=='crown');
+export function doors(seed:string,floor:number):Door[]{
+  if(!Number.isInteger(floor)||floor<1||floor>9)return [];
+  // A central player visits every ordinary province once before the
+  // final ascent. Side trails sample two different neighbouring schools.
+  const trail=draw(landscapes,stream(seed+'/trail'));
+  if(seed.toUpperCase()==='FIRE'){
+    const kiln=trail.indexOf('kiln');
+    [trail[0],trail[kiln]]=[trail[kiln],trail[0]];
+  }
+  const random=stream(seed+'/doors/'+floor);
+  const rest=[3,6,8].includes(floor)?(random()<.5?0:2):-1;
+  const elite=floor>=3&&floor<9?(rest===0?2:rest===2?0:random()<.5?0:2):-1;
+  return (floor===9?[1]:[0,1,2]).map(lane=>{
+    const theme=floor===9?'crown':trail[(floor+trail.length-1+[2,0,4][lane])%trail.length];
+    const region=regions[theme],locals=draw(region.heroes,random);
+    const kind:Door['kind']=floor===9?'boss':lane===rest?'camp':lane===elite?'elite':'battle';
+    const title=kind==='camp'?['Geyser Inn','Windbreak','Moss Market'][Math.floor(random()*3)]:draw(region.places,random)[0];
+    const school=region.school;
+    const other=regions[trail[(floor+lane+3)%trail.length]].school;
+    const threats:string[]=[];
+    if(kind!=='camp'){
+      if(floor===1&&school==='fire')threats.push('creature-fire-cinder');
+      else if(floor<=2)threats.push(creature(school,floor-1,random));
+      else if(floor===9){
+        const chief=locals[0];
+        const rival=locals.find(h=>heroes[h].elements[0]!==heroes[chief].elements[0])!;
+        threats.push(chief,rival,creature(other,0,random));
+      }else if(floor>=7||kind==='elite'&&floor>=5){
+        threats.push(locals[0],locals[1]);
+        if(kind==='elite')threats.push(creature(other,0,random));
+      }else{
+        threats.push(locals[0],creature(school,Number(floor>=5||kind==='elite'),random));
+      }
+    }
+    const paths=floor===9?[]:floor===8?[1]:lane===1?[0,1,2]:lane===0?[0,1]:[1,2];
+    return {id:'f'+floor+'l'+lane,title,theme,kind,floor,lane,paths,enemies:threats,
+      hint:kind==='camp'?'Choose a gift. No fight.':hints[floor-1]};
+  });
+}
+
+function champion(id:string,seat:number,unit:string,p:Hex,book:string[],powers:string[]):Fighter{
+  const c=heroes[id];
+  const fighter:Fighter={...at(p),id:unit,seat,hero:id,name:c.name,hp:c.hp,maxHp:c.hp,spells:[...book],trait:c.trait,
+    perks:[...new Set(powers)],charge:0,status:{}};
+  opening(fighter);
+  return fighter;
+}
+function rival(door:Door,id:string,index:number,p:Hex):Fighter{
+  const unit='e'+index;
+  if(heroes[id]){
+    const c=heroes[id];
+    const book=door.floor<=4?c.kit.slice(0,2):door.floor<7?c.kit:[...c.kit,c.signature];
+    const f=champion(id,-1,unit,p,book,[]);
+    const close=c.hp===12;
+    f.brain=door.floor===4&&index===0?'guard':close?'hunter':index===0?'sniper':'support';
+    // On the first ordinary two-champion floor one rival has 2 fewer
+    // hearts. Focusing that wing is a viable alternative to holding both.
+    const apprentice=door.floor<5||door.floor===7&&door.kind==='battle'&&index===1;
+    f.hp=f.maxHp=c.hp-(apprentice?2:0);
+    return f;
+  }
+  const school=face(id).elements[0],slug=id.split('-')[2];
+  const place=fauna[school].indexOf(slug),tier=Math.floor(place/2);
+  const book=bestiary[school];
+  const hp=[4,6,8][tier];
+  const techniques=door.floor===1?[book[0]]:tier===0?[book[0],book[1]]:tier===1?[book[0],book[1+place%2]]:[book[0],book[2],book[3]];
+  return {...at(p),id:unit,seat:-1,hero:tokens[school],creature:id,name:face(id).name,
+    hp,maxHp:hp,charge:0,perks:[],status:{},trait:'',spells:techniques,
+    brain:door.floor===1?'training':place%2===0?'hunter':'support'};
+}
+
+type TravellingSquad=Squad&{reserves?:Record<string,string[]>};
+export function battle(seed:string,door:Door,squads:TravellingSquad[]):Battle{
+  if(door.kind==='camp'||!door.enemies.length)throw Error('There is no fight at camp.');
+  if(!squads.length||squads.length>8||new Set(squads.map(s=>s.seat)).size!==squads.length)throw Error('Choose a party.');
+  const seats=squads.slice().sort((a,b)=>a.seat-b.seat),party:Fighter[]=[];
+  const posts=shore(door.floor);
+  for(const [i,squad] of seats.entries()){
+    const id=squad.hero,c=heroes[id];
+    const reserve=squad.allies.find(other=>other!==id);
+    const book=door.floor<3?squad.kit.slice(0,door.floor):[...squad.kit,c.signature];
+    const powers=seats.length>1&&reserve?[...squad.perks,supportPerk(reserve)]:squad.perks;
+    party.push(champion(id,squad.seat,'p'+squad.seat,posts[i],book,powers));
+    if(seats.length===1&&reserve){
+      const saved=squad.reserves?.[reserve]??heroes[reserve].kit;
+      party.push(champion(reserve,squad.seat,'a'+squad.seat,posts[1],[...saved,heroes[reserve].signature],[]));
+    }
+  }
+  const sentries=enemyPosts(seed,door);
+  const foes=door.enemies.map((id,i)=>rival(door,id,i,sentries[i]));
+  return {seed,floor:door.floor,round:1,theme:door.theme,title:door.title,tiles:mapFor(seed,door,stream(seed+'/'+door.id+'/map')),units:[...party,...foes]};
+}
+
+function companionChoices(seed:string,squad:Squad):Prize[]{
+  const founder=heroes[squad.hero];
+  const start=spells[squad.kit[0]].element;
+  const alternatives=draw(Object.values(heroes).filter(c=>c.id!==founder.id&&spells[c.kit[0]].element!==start),stream(seed));
+  const offered:Prize[]=[];
+  const schools=new Set<Element>();
+  for(const c of alternatives){
+    const type=spells[c.kit[0]].element;
+    if(schools.has(type))continue;
+    schools.add(type);
+    offered.push({id:'hero-'+c.id,kind:'hero',name:c.name,value:c.id,detail:c.role+' · '+c.passive});
+    if(offered.length===3)break;
+  }
+  return offered;
+}
+export function prizes(seed:string,door:Door,squad:Squad):Prize[]{
+  if(door.floor===9)return [];
+  const salt=seed+'/'+door.id+'/'+squad.hero+'/prize';
+  if(door.floor===2)return companionChoices(salt,squad);
+  const rng=stream(salt);
+  const c=heroes[squad.hero],reserve=squad.allies.find(id=>id!==c.id);
+  const blocked=[...squad.perks,...(reserve?[supportPerk(reserve)]:[])];
+  if(c.id==='oh_tipi')blocked.push(bonds.water);
+  const canPush=squad.kit.some(k=>spells[k].push);
+  const useful=(id:string)=>!blocked.includes(id)&&(!['hook','drum'].includes(id)||canPush)
+    &&(!imprints.includes(id)||door.floor>1&&!squad.perks.some(p=>imprints.includes(p)));
+  const standard=draw(Object.keys(perks).filter(useful),rng);
+  const owned=new Set(squad.kit);
+  const spellsLeft=draw(Object.values(spells).filter(s=>!s.signature&&!owned.has(s.id)&&c.elements.includes(s.element)),rng);
+  const gear=(id:string):Prize=>({id:'perk-'+id,kind:'perk',value:id,...perks[id]});
+  const technique=(s:SpellCard):Prize=>({id:'spell-'+s.id,kind:'spell',name:s.name,value:s.id,detail:s.description});
+  // Eight seats can give every useful item to one player. Keep all three
+  // offers selectable even when that player's equipment pool is exhausted.
+  if(standard.length<3)return [...standard.map(gear),...spellsLeft.map(technique)].slice(0,3);
+  // Harder sides guarantee a transformative imprint if one is still free.
+  const special=standard.find(id=>imprints.includes(id));
+  if(door.kind==='elite'){
+    const first=special??standard[0];
+    return [gear(first),technique(spellsLeft[0]),gear(standard.find(id=>id!==first)!)];
+  }
+  if(door.floor===1||door.kind==='camp')return [gear(standard[0]),gear(standard[1]),gear(standard[2])];
+  return [gear(standard[0]),technique(spellsLeft[0]),gear(standard[1])];
+}
+type SpellCard=typeof spells[string];

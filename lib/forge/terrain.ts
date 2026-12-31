@@ -1,0 +1,133 @@
+import {key,at,dist,same,type Battle,type Beat,type Element,type Fighter,type Hex,type Tile} from './model.ts';
+import {add,alive,direction,icy,solid,tileMap} from './geometry.ts';
+import {dusk,fieldRules,terrain,ordered,reaction} from './reactions.ts';
+
+export type Imprint={centre:Hex;elements:Element[];radius:number;freeze?:boolean;wall?:boolean};
+type Deposit={elements:Element[];ttl:number;freeze:boolean;wall:boolean;centre:Hex};
+function change(t:Tile,kind:'wall'|'ice'){
+ t.restore??=t.ground;
+ t.ground=kind;
+}
+export function paint(b:Battle,prints:Imprint[],events:Beat[]){
+ const marks=new Map<string,Deposit>();
+ for(const p of prints)for(const t of b.tiles){
+  const ring=dist(p.centre,t);
+  if(ring>p.radius)continue;
+  const k=key(t);
+  const mark=marks.get(k)??{elements:[],ttl:0,freeze:false,wall:false,centre:p.centre};
+  mark.elements=ordered([...mark.elements,...p.elements]);
+  mark.wall||=!!p.wall&&!ring;
+  mark.freeze||=!!p.freeze;
+  mark.ttl=Math.max(mark.ttl,3-ring,1);
+  if(!ring)mark.centre=p.centre;
+  marks.set(k,mark);
+ }
+ const groups=new Map<string,Beat>();
+ const pulls=new Map<string,Hex>();
+ for(const t of b.tiles){
+  const p=marks.get(key(t));
+  if(!p)continue;
+  const old=terrain(t),mix=ordered([...old,...p.elements]);
+  const flame=mix.includes('fire');
+  if(t.ground==='tree'&&flame)t.ground='grass';
+  if(t.ground==='ice'&&flame){t.ground=t.restore??'water';delete t.restore}
+  if(p.freeze&&old.includes('water')&&!flame&&t.ground!=='ice'&&!solid(t))change(t,'ice');
+  if(p.wall&&!solid(t)&&!b.units.some(u=>alive(u)&&same(u,t)))change(t,'wall');
+  t.field=mix;
+  t.ttl=p.ttl;
+  if(fieldRules(mix).vortex)pulls.set(key(t),p.centre);
+  const id=mix.join('/');
+  let seen=groups.get(id);
+  if(!seen){
+   seen={phase:'field',kind:'field',to:at(t),area:[],elements:mix,text:reaction(mix).name};
+   groups.set(id,seen);
+  }
+  seen.area!.push(at(t));
+  if(same(t,p.centre))seen.to=at(t);
+ }
+ events.push(...groups.values());
+ return pulls;
+}
+export function tickFields(b:Battle){
+ for(const t of b.tiles)if(t.ttl!==undefined&&--t.ttl<=0){
+  if(t.restore)t.ground=t.restore;
+  delete t.field;delete t.ttl;delete t.restore;
+ }
+}
+
+export type Force={dir:Hex;actor?:string};
+export function shove(forces:Map<string,Force>,unit:Fighter,from:Hex,steps:number,actor?:string){
+ if(!steps||same(from,unit))return;
+ const d=direction(from,unit);
+ const f=forces.get(unit.id)??{dir:{q:0,r:0},actor};
+ f.dir.q+=steps*d.q;f.dir.r+=steps*d.r;
+ if(f.actor!==actor)delete f.actor;
+ forces.set(unit.id,f);
+}
+
+/** Forces from all shots sum before displacement. During each substep,
+ * blocked destinations and ties stop the participating bodies together. */
+export function displace(b:Battle,forces:Map<string,Force>,guards:Set<string>,events:Beat[]){
+ const tiles=tileMap(b);
+ const pending=b.units.filter(u=>alive(u)&&!guards.has(u.id)&&forces.has(u.id)).map(u=>{
+  const f=forces.get(u.id)!;
+  return {u,actor:f.actor,d:direction({q:0,r:0},f.dir),left:dist({q:0,r:0},f.dir),path:[] as Hex[],start:at(u),crash:0};
+ });
+ while(pending.some(p=>p.left>0)){
+  const next=pending.filter(p=>p.left>0).map(p=>({p,z:tiles.get(key(add(p.u,p.d)))}));
+  const taken=new Set(b.units.filter(alive).map(key));
+  for(const {p,z} of next){
+   const start=tiles.get(key(p.u))!;
+   if(!z||solid(z)||z.height>start.height+1||taken.has(key(z))||next.some(x=>x.p!==p&&x.z===z)){
+    p.left=0;p.crash=!z||solid(z)?2:1;
+    continue;
+   }
+   Object.assign(p.u,at(z));p.path.push(at(z));p.left--;
+   const onward=tiles.get(key(add(z,p.d)));
+   if(!p.left&&icy(z)&&onward&&icy(onward))p.left=1;
+  }
+ }
+ for(const p of pending){
+  const {u,actor,path,start,crash}=p;
+  if(path.length)events.push({phase:'impact',kind:'push',actor,target:u.id,from:start,to:at(u),path,text:'Pushed '+path.length});
+  if(crash){
+   u.hp=Math.max(0,u.hp-crash);
+   events.push({phase:'impact',kind:'hit',actor,target:u.id,to:at(u),amount:crash,text:'Impact −'+crash});
+  }
+ }
+}
+
+export function mark(u:Fighter,id:string,turns=1){
+ u.status[id]=Math.max(u.status[id]??0,turns);
+}
+export function cleanse(u:Fighter){
+ for(const id of ['burn','blind','root'])delete u.status[id];
+}
+export function ground(b:Battle,u:Fighter,moved:boolean,events:Beat[]){
+ const tile=b.tiles.find(t=>same(u,t))!;
+ const es=terrain(tile),f=fieldRules(es);
+ const night=dusk(b.round);
+ if(f.wet)mark(u,'wet');
+ if(f.burn)mark(u,'burn',f.burn);
+ if(f.haste)mark(u,'haste');
+ if(f.ward)mark(u,'ward');
+ if(f.blind)mark(u,'blind');
+ if(f.cleanse)cleanse(u);
+ if(u.status.wet)delete u.status.burn;
+ u.charge=Math.max(0,u.charge-f.drain);
+ const recovery=f.heal+Number(f.lift&&moved);
+ const gain=Math.min(u.maxHp-u.hp,night?Math.floor(recovery/2):recovery);
+ const effect=reaction(es).name;
+ if(gain){
+  u.hp+=gain;
+  events.push({phase:'field',kind:'heal',target:u.id,to:at(u),amount:gain,elements:es,text:effect+' +'+gain});
+ }
+ if(f.harm){
+  u.hp=Math.max(0,u.hp-f.harm);
+  events.push({phase:'field',kind:'hit',target:u.id,to:at(u),amount:f.harm,elements:es,text:effect+' −'+f.harm});
+ }
+ if(night&&alive(u)){
+  u.hp=Math.max(0,u.hp-night);
+  events.push({phase:'field',kind:'hit',target:u.id,to:at(u),amount:night,text:'Dusk −'+night});
+ }
+}

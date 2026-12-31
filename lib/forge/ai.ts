@@ -1,0 +1,189 @@
+import {dist,at,key,same,type Battle,type Fighter,type Hex,type Order,type Tile,type Spell} from './model.ts';
+import {spells,heroes} from './content.ts';
+import {walks,tileMap,alive,canCast,active,issue,sight,solid,direction,add,guarding} from './geometry.ts';
+import {dusk,fieldRules,terrain} from './reactions.ts';
+import {attackBonus,pushBonus,guardBonus} from './traits.ts';
+
+type Style='attack'|'control'|'defend'|'mixed';
+const byId=(a:Fighter,b:Fighter)=>a.id<b.id?-1:a.id>b.id?1:0;
+const sorted=(b:Battle,side:'party'|'foes')=>b.units.filter(v=>alive(v)&&(side==='party'?v.seat>=0:v.seat<0)).sort(byId);
+function training(b:Battle,u:Fighter,enemies:Fighter[],taken:Set<string>):Order{
+ const first=active(u)[0];
+ const closest=[...enemies].sort((a,c)=>dist(a,u)-dist(c,u))[0];
+ if(b.round===1&&first){
+  const shot:Order={unit:u.id,action:'cast',spell:first.id,aim:at(closest)};
+  if(!issue(b,shot))return shot;
+ }
+ if(b.round===2)return {unit:u.id};
+ const steps=[...walks(b,u).values()].filter(w=>!taken.has(key(w.tile)));
+ const square=[u,...steps.map(w=>w.tile)].sort((a,c)=>dist(a,closest)-dist(c,closest))[0];
+ const o:Order={unit:u.id,...(!same(square,u)?{move:at(square)}:{})};
+ const close:Order={...o,action:'strike',aim:at(closest)};
+ return issue(b,close)?o:close;
+}
+/** Score actual landing candidates, not wishes. No draft turn or opposing
+ * order is accepted as input. Fixed actor order breaks equal-value ties. */
+export function choose(b:Battle,side:'party'|'foes',style:Style='mixed'):Order[]{
+ if(b.winner)return [];
+ const friends=sorted(b,side),enemies=sorted(b,side==='party'?'foes':'party');
+ if(!enemies.length)return [];
+ const tiles=tileMap(b),cell=(p:Hex)=>tiles.get(key(p))!;
+ const taken=new Set<string>(),focus=new Map<string,number>(),escort=new Map<string,Fighter>();
+ const orders:Order[]=[];
+ for(const u of friends){
+  const order=pick(u);
+  orders.push(order);
+  const end=order.move??u;
+  taken.add(key(end));
+  if(guarding(order))escort.set(key(end),u);
+  if(order.aim){
+   const foe=enemies.find(v=>same(v,order.aim!));
+   if(foe){
+    const value=order.action==='strike'?2:spells[order.spell!]?.damage??0;
+    focus.set(foe.id,(focus.get(foe.id)??0)+value);
+   }
+  }
+ }
+ return orders;
+ function pick(u:Fighter):Order{
+  if(u.brain==='training')return training(b,u,enemies,taken);
+  if(u.brain==='guard'&&b.round===1)return {unit:u.id,action:'guard'};
+  const home=cell(u),book=active(u);
+  const enemy=side==='foes';
+  const formation=(b.round+friends.indexOf(u))%3;
+  const hunter=u.brain==='hunter',sniper=u.brain==='sniper';
+  const defensiveness=style==='defend'?1.5:style==='attack' ? .45 : 1;
+  const control=style==='control'?2:style==='attack' ? .25 : 1;
+  const night=dusk(b.round);
+  const setup=u.brain==='support'?1.32:1;
+  // Keep useful terrain unless another firing lane is worth the move.
+  // Rotate approach priorities so a duel can break a head-on stalemate.
+  const approach=(b.round+u.id.charCodeAt(u.id.length-1))%3;
+  const all=[{tile:home,cost:0},...walks(b,u).values()];
+  const positions=all.filter(p=>!taken.has(key(p.tile))).map(({tile,cost})=>{
+   const range=Math.min(...enemies.map(v=>dist(tile,v)));
+   const f=fieldRules(terrain(tile));
+   const ground=(Math.min(u.maxHp-u.hp,f.heal)-f.harm-f.burn*.4+f.cover*.4+Number(f.haste)*.18)*defensiveness;
+   const lane=approach===0?0:Math.min(1,Math.abs(tile.r-home.r)*.6)*.37;
+   const gap=hunter?1:sniper?4:3;
+   const commit=enemy&&formation!==0&&(!hunter||range===1)&&!fieldRules(terrain(home)).harm;
+   const utility=ground+tile.height*.16+lane-cost*(commit?1.9:.13)-Math.max(0,range-gap)*(hunter ? .43 : .2)-Math.max(0,gap-range)*.09;
+   return {tile,cost,utility,range};
+  });
+  const shortlist=positions.sort((a,c)=>c.utility-a.utility).slice(0,7);
+  const closest=[...positions].sort((a,c)=>a.range-c.range||c.utility-a.utility)[0];
+  for(const p of [closest,positions.find(p=>p.cost===0)])if(p&&!shortlist.includes(p))shortlist.push(p);
+  let best=-Infinity,selected:Order={unit:u.id};
+  const guard=(.49+guardBonus(u,b)*.24+(u.hp<=3 ? .35 : 0))*defensiveness;
+  const bends=b.floor>2&&(!enemy||formation===1);
+  // A hunter advances to put pressure on a flank. A sniper plants their
+  // feet between relocations. Alternate shield windows so opponents can
+  // read the timing without peeking at the actual destination.
+  const brace=!enemy||u.hp*2<=u.maxHp&&formation===0;
+  // A staggered front makes a defeated enemy's absence count. One
+  // supporting creature in a three-unit formation spends a visible
+  // beat guarding a friend instead of adding another simultaneous shot.
+  if(enemy&&friends.length>=3&&u.creature&&formation===0){
+   const ally=friends.find(a=>a!==u&&a.hp<a.maxHp)??friends[0];
+   const safe=positions.filter(p=>dist(p.tile,ally)===1&&!fieldRules(terrain(p.tile)).harm);
+   if(safe.length)return {unit:u.id,action:'guard',...(safe[0].cost?{move:at(safe[0].tile)}:{})};
+  }
+  if(enemy&&b.floor===2&&b.round%3===0)return {unit:u.id};
+  for(const {tile:start,cost,utility,range} of shortlist){
+   if(enemy&&b.floor===2&&cost&&formation!==0)continue;
+   if(enemy&&cost>1&&formation!==0&&!fieldRules(terrain(home)).harm)continue;
+   const available=4-cost;
+   const order:Order={unit:u.id,...(cost?{move:at(start)}:{})};
+   const accept=(potential:number,candidate:Order,ap:number)=>{
+    const acts=brace&&available>ap&&candidate.action!=='guard';
+    const score=potential+utility+(acts?guard:0);
+    if(score>best){
+     selected=acts?{...candidate,guard:true}:candidate;
+     best=score;
+    }
+   };
+   accept(guard+Number(!!u.brain&&u.brain==='support'&&range<3)*.2,{...order,action:'guard'},1);
+   for(const v of enemies)if(dist(start,v)===1&&Math.abs(start.height-cell(v).height)<=1){
+    const direct=2+attackBonus({...u,...at(start)},v,b,undefined);
+    const worth=(focus.get(v.id)??0)>=v.hp ? .15 : 1;
+    const urgency=v.hp<=direct?2:fieldRules(terrain(cell(v))).cover?1.1:0;
+    accept((direct+(hunter?1.8:0)+urgency+.46)*worth,{...order,action:'strike',aim:at(v)},1);
+   }
+   const viaTiles=bends&&available>=3?b.tiles.filter(z=>!solid(z)&&!same(start,z)&&dist(start,z)<=3&&sight(tiles,start,z)).sort((a,c)=>{
+    const prior=(z:Tile)=>Number(escort.has(key(z)))*8+Number(!!z.field)*4+Number(z.r!==start.r);
+    return prior(c)-prior(a);
+   }).slice(0,12):[];
+   for(const spell of book){
+    if(spell.ap>available||spell.effect?.includes('wall'))continue;
+    const aims=new Map<string,Tile>();
+    if(spell.damage)for(const v of enemies){
+     aims.set(key(v),cell(v));
+     if(spell.radius)for(const next of enemies)if(v!==next&&dist(v,next)<=spell.radius*2){
+      const midpoint=tiles.get(key(add(v,direction(v,next))));
+      if(midpoint)aims.set(key(midpoint),midpoint);
+     }
+    }
+    if(spell.heal)for(const ally of friends)if(ally.hp<ally.maxHp){
+     const t=ally===u?start:cell(ally);
+     aims.set(key(t),t);
+    }
+    for(const aim of aims.values()){
+     const straight=canCast(tiles,u,spell,start,aim);
+     if(straight)scoreSpell(spell,aim);
+     if(!spell.damage||spell.ap+1>available)continue;
+     // Keep the best distinct corner. Redirect first through a useful
+     // field or guarding friend, otherwise around a rock or on a flank.
+     let bestRoute=-Infinity,corner:Tile|undefined;
+     for(const via of viaTiles){
+      if(!canCast(tiles,u,spell,start,aim,via))continue;
+      const relay=escort.get(key(via));
+      const borrowed=relay?heroes[relay.hero]?.elements[0]:terrain(via).length===1?terrain(via)[0]:undefined;
+      const changed=borrowed&&borrowed!==spell.element;
+      const detour=dist(start,via)+dist(via,aim)>dist(start,aim);
+      if(straight&&!changed&&!(detour&&approach===1)&&(u.trait!=='steezo'&&!u.perks.some(p=>['lens','morrow','coal'].includes(p))))continue;
+      const bonus=(changed ? .36*control : 0)+(detour&&approach===1 ? .62 : 0)-.12;
+      if(bonus>bestRoute){bestRoute=bonus;corner=via}
+     }
+     if(corner)scoreSpell(spell,aim,corner,bestRoute);
+    }
+   }
+   function scoreSpell(spell:Spell,aim:Tile,via?:Tile,bonus=0){
+    let value=bonus;
+    const source={...u,...at(start)};
+    if(spell.damage)for(const v of enemies){
+     const ring=dist(aim,v);
+     if(ring>spell.radius)continue;
+     const assigned=focus.get(v.id)??0;
+     const relay=via&&escort.get(key(via));
+     const fresh=via&&terrain(via);
+     const loan=relay?heroes[relay.hero]?.elements[0]:fresh?.length===1?fresh[0]:undefined;
+     const f=fieldRules([...terrain(cell(v)),spell.element,...(loan?[loan]:[])]);
+     const power=Math.max(1,spell.damage-ring)+attackBonus(source,v,b,spell,via);
+     const harm=power+f.harm-f.heal-(spell.effect?.includes('pierce')?0:f.cover+Number(!!v.status.ward));
+     let push=0;
+     if(spell.push){
+      const away=ring?aim:via??start;
+      const dir=spell.push<0?direction(v,away):direction(away,v);
+      let p=cell(v);
+      for(let j=0;j<Math.abs(spell.push)+pushBonus(source,v,b);j++){
+       const z=tiles.get(key(add(p,dir)));
+       if(!z||solid(z)){push=1.7;break}
+       if(b.units.some(a=>alive(a)&&same(a,z))){push=1;break}
+       p=z;
+       push=fieldRules(terrain(p)).harm*.8;
+      }
+     }
+     const effect=Number(!!spell.effect?.match(/root|blind|burn/))*.55+f.burn*.6+Number(f.blind)*.3+f.drain*.15+Number(!!spell.effect?.includes('drain')&&u.hp<u.maxHp)*.5;
+     const pressure=(v.hp-assigned<=harm&&v.hp>assigned?1.3:0)+Number(v.hp<v.maxHp)*.25;
+     value+=(Math.max(.15,harm)+pressure+control*(push+effect))*(v.hp<=assigned ? .1 : 1);
+    }
+    if(spell.heal)for(const v of friends){
+     const r=dist(v.id===u.id?start:v,aim);
+     if(r<=spell.radius)value+=Math.min(v.maxHp-v.hp,Math.max(1,spell.heal-r))*(night ? .4 : 1)*setup*defensiveness;
+    }
+    accept(value+(spell.signature ? .28 : 0),{...order,action:'cast',spell:spell.id,aim:at(aim),...(via?{via:at(via)}:{})},spell.ap+Number(!!via));
+   }
+  }
+  return selected;
+ }
+}

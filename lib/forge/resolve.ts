@@ -1,0 +1,194 @@
+import {heroes,spells} from './content.ts';
+import {at,key,same,dist,type Battle,type Beat,type Element,type Fighter,type Hex,type Order,type Outcome} from './model.ts';
+import {alive,canCast,guarding,hostile,issue,path,tileMap} from './geometry.ts';
+import {contacts,ingredients,flying,type Shot} from './flight.ts';
+import {dusk,fieldRules,terrain,ordered,reaction} from './reactions.ts';
+import {ground,paint,tickFields,shove,displace,mark,cleanse,type Force,type Imprint} from './terrain.ts';
+import {attackBonus,guardBonus,pushBonus,arrivalElement} from './traits.ts';
+
+type Blow={actor:string;amount:number;pierce?:boolean;elements?:Element[]};
+type RecordOfHits={blows:Blow[];heals:Blow[];marks:string[]};
+function stable(a:Fighter,b:Fighter){return a.id<b.id?-1:a.id>b.id?1:0}
+
+/** Orders are validated against the original snapshot. A failed movement
+ * can change a shot's reach, never its original aim. No effect can silence
+ * or defeat a caster before the whole volley has been launched. */
+export function resolve(b:Battle,orders:Order[]):Outcome{
+ const battle:Battle=structuredClone(b);
+ const events:Beat[]=[];
+ if(b.winner)return {battle,events};
+ const valid=new Map<string,Order>();
+ for(const o of orders)if(!issue(b,o)&&!valid.has(o.unit))valid.set(o.unit,o);
+ const actors=battle.units.filter(alive).sort(stable);
+ const action=(u:Fighter)=>valid.get(u.id);
+ const original=(u:Fighter)=>b.units.find(x=>x.id===u.id)!;
+ const tiles=tileMap(battle),cell=(u:Hex)=>tiles.get(key(u))!;
+ const guards=new Set(actors.filter(u=>action(u)&&guarding(action(u)!)).map(u=>u.id));
+ const held=new Set<string>(),spent=new Set<string>();
+ const impacts:Beat[]=[],fields:Beat[]=[];
+ const misses=(u:Fighter,text:string)=>events.push({phase:'cast',kind:'miss',actor:u.id,to:at(u),text});
+ for(const u of actors){
+  const o=action(u);
+  if(!o?.move||same(o.move,u))continue;
+  const from=at(u),to=at(o.move);
+  if(actors.some(v=>v!==u&&action(v)?.move&&same(action(v)!.move!,to))){
+   events.push({phase:'move',kind:'bounce',actor:u.id,from,to,text:'Blocked'});
+  }else{
+   Object.assign(u,to);
+   events.push({phase:'move',kind:'move',actor:u.id,from,to,path:path(b,o)});
+  }
+ }
+ const shots:Shot[]=[],paints:Imprint[]=[],force=new Map<string,Force>();
+ const ledger=new Map(actors.map(u=>[u.id,{blows:[],heals:[],marks:[]} as RecordOfHits]));
+ const book=(u:Fighter)=>ledger.get(u.id)!;
+ for(const u of actors){
+  const o=action(u);
+  if(!o)continue;
+  if(guards.has(u.id)){
+   held.add(u.id);
+   events.push({phase:'cast',kind:'guard',actor:u.id,to:at(u),text:'Guard'});
+  }
+  if(o.action==='strike'){
+   const target=actors.find(x=>hostile(x,u)&&same(original(x),o.aim!));
+   if(!target||dist(u,target)!==1||Math.abs(cell(u).height-cell(target).height)>1){
+    misses(u,'Out of reach');continue;
+   }
+   held.add(u.id);
+   events.push({phase:'cast',kind:'strike',actor:u.id,target:target.id,from:at(u),to:at(target),text:'Strike'});
+   book(target).blows.push({actor:u.id,amount:2+attackBonus(u,target,battle,undefined)});
+  }
+  if(o.action!=='cast')continue;
+  const spell=spells[o.spell!],aim=at(o.aim!);
+  if(!canCast(tiles,u,spell,cell(u),cell(aim),o.via)||
+     spell.effect?.includes('wall')&&actors.some(v=>same(v,aim))){
+   misses(u,'Cast blocked');continue;
+  }
+  const via=o.via&&at(o.via);
+  let borrowed:Element|undefined;
+  if(via){
+   const relay=actors.find(v=>same(v,via)&&!hostile(u,v)&&guards.has(v.id));
+   const ground=terrain(cell(via));
+   borrowed=relay?(heroes[relay.hero]?.elements[0]??spells[relay.spells[0]]?.element):
+    ground.length===1?ground[0]:undefined;
+  }
+  shots.push({source:u,spell,aim,via,borrowed});
+  if(spell.signature)spent.add(u.id);
+ }
+ // Interceptions paint fields but cannot deliver direct effects.
+ const clashes=contacts(shots);
+ for(const clash of clashes){
+  const {time,tile,shots:group,elements}=clash;
+  for(const s of group)held.add(s.source.id);
+  const area=battle.tiles.filter(t=>dist(t,tile)<=1).map(at);
+  if(tiles.has(key(tile)))paints.push({centre:tile,elements,radius:1});
+  impacts.push({phase:'impact',kind:'clash',actor:group[0].source.id,target:group[1].source.id,to:tile,area,elements,time,text:reaction(elements).name});
+ }
+ for(const s of shots){
+  const {source:u,spell,aim,via}=s;
+  const contact=clashes.find(c=>c.shots.includes(s));
+  const time=contact?.time??1;
+  const infusion=contact?undefined:arrivalElement(u,spell,cell(u),via);
+  const elements=ordered([...ingredients(s,time),...(infusion?[infusion]:[])]);
+  const area=contact?[]:battle.tiles.filter(t=>dist(t,aim)<=spell.radius).map(at);
+  events.push({phase:'cast',kind:'cast',actor:u.id,from:at(u),to:contact?flying(s,time):aim,
+   via,area,elements,time,text:spell.name});
+  if(contact)continue;
+  const tags=spell.effect?.split(' ')??[];
+  paints.push({centre:aim,elements,radius:spell.radius,freeze:tags.includes('freeze'),wall:tags.includes('wall')});
+  for(const v of actors){
+   const ring=dist(v,aim);
+   if(ring>spell.radius)continue;
+   const hit=book(v);
+   if(!hostile(v,u)){
+    if(spell.heal){
+     hit.heals.push({actor:u.id,amount:Math.max(1,spell.heal-ring),elements});
+     if(v.hp<v.maxHp)held.add(u.id);
+    }
+    for(const k of ['haste','ward','cleanse'])if(tags.includes(k)){
+     hit.marks.push(k);held.add(u.id);
+    }
+    continue;
+   }
+   held.add(u.id);
+   if(spell.damage){
+    const amount=Math.max(1,spell.damage-ring)+attackBonus(u,v,battle,spell,via);
+    hit.blows.push({actor:u.id,amount,elements,pierce:tags.includes('pierce')});
+    if(tags.includes('drain'))book(u).heals.push({actor:u.id,amount:1,elements});
+   }
+   for(const k of ['burn','wet','root','blind'])if(tags.includes(k))hit.marks.push(k);
+   if(spell.push){
+    const amount=Math.sign(spell.push)*(Math.abs(spell.push)+pushBonus(u,v,battle));
+    shove(force,v,ring?aim:via??u,amount,u.id);
+   }
+  }
+ }
+ // Compute cover from the shared landing and old board, before impacts
+ // or any health changes. Every target spends its protection only once.
+ const cover=new Map<string,number>();
+ for(const u of actors){
+  const ally=actors.find(v=>v!==u&&!hostile(u,v)&&guards.has(v.id)&&dist(u,v)===1);
+  cover.set(u.id,(guards.has(u.id)?2+guardBonus(u,battle):Number(!!ally))+Number(!!u.status.ward));
+ }
+ const pulls=paint(battle,paints,fields);
+ for(const u of actors){
+  const pull=pulls.get(key(u));
+  if(pull)shove(force,u,pull,-1);
+  const h=book(u),f=fieldRules(terrain(cell(u)));
+  const purge=h.marks.includes('cleanse')||f.cleanse;
+  const burn=u.status.burn&&!u.status.wet&&!f.wet&&!purge&&!h.marks.includes('wet');
+  const previous=u.status;
+  u.status={};
+  for(const [id,n] of Object.entries(previous))if(n>1)u.status[id]=n-1;
+  for(const k of h.marks)if(k!=='cleanse')mark(u,k);
+  if(purge)cleanse(u);
+  if(u.status.wet)delete u.status.burn;
+  let sharedBlock=cover.get(u.id)!,spellBlock=f.cover;
+  let blocked=0,harm=0;
+  for(const blow of h.blows){
+   let amount=blow.amount;
+   if(!blow.pierce){
+    const fromCell=blow.elements?Math.min(amount,spellBlock):0;
+    amount-=fromCell;spellBlock-=fromCell;
+    const fromGuard=Math.min(amount,sharedBlock);
+    amount-=fromGuard;sharedBlock-=fromGuard;
+    blocked+=fromGuard+fromCell;
+   }
+   if(amount){
+    harm+=amount;
+    impacts.push({phase:'impact',kind:'hit',actor:blow.actor,target:u.id,to:at(u),elements:blow.elements,amount,text:'−'+amount});
+   }
+  }
+  if(blocked)impacts.push({phase:'impact',kind:'blocked',target:u.id,to:at(u),amount:blocked,text:'Blocked '+blocked});
+  if(burn){
+   harm++;
+   impacts.push({phase:'impact',kind:'hit',target:u.id,to:at(u),elements:['fire'],amount:1,text:'Burn −1'});
+  }
+  // Apply all direct damage and all healing together, even across a
+  // would-be knockout. Overtime reduces this volley of healing once.
+  const offered=h.heals.reduce((sum,h)=>sum+h.amount,0);
+  let healing=Math.min(u.maxHp-u.hp+harm,dusk(b.round)?Math.floor(offered/2):offered);
+  u.hp=Math.max(0,u.hp+healing-harm);
+  for(const offer of h.heals){
+   const amount=Math.min(healing,offer.amount);
+   if(!amount)continue;
+   impacts.push({phase:'impact',kind:'heal',actor:offer.actor,target:u.id,to:at(u),elements:offer.elements,amount,text:'+'+amount});
+   healing-=amount;
+  }
+  u.charge=spent.has(u.id)?0:Math.min(3,u.charge+Number(held.has(u.id)));
+ }
+ displace(battle,force,guards,impacts);
+ for(const u of actors){
+  if(alive(u))ground(battle,u,!same(u,original(u)),fields);
+  if(!alive(u)){
+   fields.push({phase:'field',kind:'defeat',target:u.id,to:at(u),text:u.name+' down'});
+   u.status={};
+  }else for(const id of Object.keys(u.status))if(!original(u).status[id]){
+   fields.push({phase:'field',kind:'status',target:u.id,to:at(u),text:id});
+  }
+ }
+ tickFields(battle);
+ battle.round++;
+ if(!actors.some(u=>u.seat>=0&&alive(u)))battle.winner='foes';
+ else if(!actors.some(u=>u.seat<0&&alive(u)))battle.winner='party';
+ return {battle,events:[...events,...impacts,...fields]};
+}
