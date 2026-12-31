@@ -37,7 +37,8 @@
 .x-dim{background:#06142195}
 .x-game .x-line,.x-game .x-spread,.x-top,.x-start,.x-input,.x-sign,.x-game .x-tech,.x-badges,.x-tabs,.x-kitrow,.x-powers,.x-modal header,.x-people,.x-flags,.x-finish{display:flex;align-items:center;gap:.68em;min-width:0}
 .x-game .x-spread,.x-top,.x-modal header{justify-content:space-between}
-.x-game .x-stage,.x-game .x-home{position:relative;isolation:isolate;height:100%;min-height:570px;min-width:982px;display:grid;grid-template-rows:auto minmax(0,1fr)}
+.x-game .x-stage,.x-game .x-home{position:relative;isolation:isolate;height:100%;min-height:570px;min-width:760px;display:grid;grid-template-rows:auto minmax(0,1fr)}
+.x-game .x-stage{min-width:982px}
 .x-top{padding:7px 1.3vw;height:clamp(48px,6.6vh,64px);background:#081723;border-bottom:1px solid #203641;z-index:3}
 .x-home .x-top{background:none;border:none;height:clamp(62px,10vh,100px);padding-inline:3.8vw}
 .x-game .x-wordmark{font:700 clamp(28px,2.4vw,47px)/1 Bits,monospace;letter-spacing:.025em;color:#ffdc95;text-shadow:0 3px #573831}

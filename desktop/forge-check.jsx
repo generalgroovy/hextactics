@@ -33,7 +33,7 @@ async function shot(name){
  if(sc.scrollWidth>innerWidth+2||sc.scrollHeight>innerHeight+2)throw Error('Overflow '+name+' '+sc.scrollWidth+'×'+sc.scrollHeight);
  data.cameraFrame=name;while(data.cameraFrame)await delay(70);
 }
-// Render the real roster in one additional viewport, using the same assets
+// Render the real roster in split and full windows, using the same assets
 // and fonts as the desktop profile. No game state is written in this frame.
 async function checkWidths(){
  const iframe=document.createElement('iframe');
@@ -46,7 +46,8 @@ async function checkWidths(){
  await doc.fonts.ready;
  const tick=()=>new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(done)));
  const faults=[];
- for(const [w,h] of [[1024,640],[1280,720],[1920,1080]]){
+ const sizes=[[760,640],[886,798],[1024,640],[1280,720],[1920,1080]];
+ for(const [w,h] of sizes){
   iframe.width=w;iframe.height=h;
   find('.x-filter button').click();await tick();
   const top=()=>find('.x-gallery').getBoundingClientRect().top,feet=()=>find('.x-model').getBoundingClientRect().top;
@@ -64,7 +65,7 @@ async function checkWidths(){
   }
  }
  iframe.remove();
- record({widths:[1024,1280,1920],faults:faults.slice(0,7)});
+ record({widths:sizes.map(([w])=>w),faults:faults.slice(0,7)});
  if(faults.length)throw Error('Roster layout '+JSON.stringify(faults.slice(0,7)));
 }
 async function run(){
