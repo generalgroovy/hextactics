@@ -39,6 +39,7 @@ export function resolve(b:Battle,orders:Order[]):Outcome{
   }
  }
  const shots:Shot[]=[],paints:Imprint[]=[],force=new Map<string,Force>();
+ const lenders=new Map<string,Fighter>();
  const ledger=new Map(actors.map(u=>[u.id,{blows:[],heals:[],marks:[]} as RecordOfHits]));
  const book=(u:Fighter)=>ledger.get(u.id)!;
  for(const u of actors){
@@ -68,6 +69,7 @@ export function resolve(b:Battle,orders:Order[]):Outcome{
   if(via){
    const relay=actors.find(v=>same(v,via)&&!hostile(u,v)&&guards.has(v.id));
    const ground=terrain(cell(via));
+   if(relay)lenders.set(u.id,relay);
    borrowed=relay?(heroes[relay.hero]?.elements[0]??spells[relay.spells[0]]?.element):
     ground.length===1?ground[0]:undefined;
   }
@@ -87,6 +89,11 @@ export function resolve(b:Battle,orders:Order[]):Outcome{
   const {source:u,spell,aim,via}=s;
   const contact=clashes.find(c=>c.shots.includes(s));
   const time=contact?.time??1;
+  const lender=lenders.get(u.id);
+  if(lender&&time>.5&&s.borrowed){
+   book(lender).marks.push('ward');
+   events.push({phase:'cast',kind:'relay',actor:u.id,target:lender.id,to:at(lender),elements:[s.borrowed],text:'Relay · Ward'});
+  }
   const infusion=contact?undefined:arrivalElement(u,spell,cell(u),via);
   const elements=ordered([...ingredients(s,time),...(infusion?[infusion]:[])]);
   const area=contact?[]:battle.tiles.filter(t=>dist(t,aim)<=spell.radius).map(at);
@@ -127,8 +134,11 @@ export function resolve(b:Battle,orders:Order[]):Outcome{
  const cover=new Map<string,number>();
  for(const u of actors){
   const ally=actors.find(v=>v!==u&&!hostile(u,v)&&guards.has(v.id)&&dist(u,v)===1);
-  cover.set(u.id,(guards.has(u.id)?2+guardBonus(u,battle):Number(!!ally))+Number(!!u.status.ward));
+  const aid=b.aid?.find(a=>a.unit===u.id);
+  cover.set(u.id,(guards.has(u.id)?2+guardBonus(u,battle):Number(!!ally))+Number(!!u.status.ward)+(aid?2:0));
+  if(aid)events.push({phase:'cast',kind:'aid',target:u.id,to:at(u),text:'Shield +2'});
  }
+ delete battle.aid;
  const pulls=paint(battle,paints,fields);
  for(const u of actors){
   const pull=pulls.get(key(u));
@@ -144,7 +154,14 @@ export function resolve(b:Battle,orders:Order[]):Outcome{
   if(u.status.wet)delete u.status.burn;
   let sharedBlock=cover.get(u.id)!,spellBlock=f.cover;
   let blocked=0,harm=0;
-  for(const blow of h.blows){
+  // Two direct hits per target on either side. Other attacks still
+  // paint, push, apply marks and intercept. Prefer piercing blows
+  // on a tie, then the stable actor order.
+  const ranked=h.blows.length<=2?h.blows:[...h.blows].sort((a,b)=>b.amount-a.amount||Number(!!b.pierce)-Number(!!a.pierce));
+  for(const blow of ranked.slice(2)){
+   impacts.push({phase:'impact',kind:'excess',actor:blow.actor,target:u.id,to:at(u),elements:blow.elements,text:'Hit limit'});
+  }
+  for(const blow of ranked.slice(0,2)){
    let amount=blow.amount;
    if(!blow.pierce){
     const fromCell=blow.elements?Math.min(amount,spellBlock):0;

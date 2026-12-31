@@ -25,7 +25,8 @@ function run(seed,size,style,id){
  const act=(seat,m)=>r=step(r,seat,{...m,floor:r.floor});
  if(size>1){
   for(const hero of party.slice(0,size-1))r=enroll(r,build(hero));
-  act(0,{op:'start'});
+  // This paired comparator deliberately holds everyone on one route.
+  act(0,{op:'mode',linked:false});act(0,{op:'start'});
  }
  const log=[],picks=[],totals={casts:0,guard:0,bend:0,strike:0,clash:0,burst:0,ko:0};
  for(let i=1;i<=9;i++){

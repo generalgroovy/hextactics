@@ -1,5 +1,6 @@
 import {heroes,spells,perks,bonds,supportPerk,imprints} from './content.ts';
 import {opening} from './traits.ts';
+import {formFor,forms} from './forms.ts';
 import {mapFor,shore,enemyPosts} from './landscape.ts';
 import {at,type Hex,type Element,type Squad,type Door,type Prize,type Battle,type Fighter} from './model.ts';
 
@@ -102,8 +103,9 @@ export function doors(seed:string,floor:number):Door[]{
       }
     }
     const paths=floor===9?[]:floor===8?[1]:lane===1?[0,1,2]:lane===0?[0,1]:[1,2];
-    return {id:'f'+floor+'l'+lane,title,theme,kind,floor,lane,paths,enemies:threats,
-      hint:kind==='camp'?'Choose a gift. No fight.':hints[floor-1]};
+    const form=kind==='camp'?undefined:formFor(seed,floor,lane);
+    return {id:'f'+floor+'l'+lane,title,theme,kind,floor,lane,paths,enemies:threats,...(form?{form}:{}),
+      hint:kind==='camp'?'Choose a gift. No fight.':form?forms[form].tip:hints[floor-1]};
   });
 }
 
@@ -157,7 +159,7 @@ export function battle(seed:string,door:Door,squads:TravellingSquad[]):Battle{
   }
   const sentries=enemyPosts(seed,door);
   const foes=door.enemies.map((id,i)=>rival(door,id,i,sentries[i]));
-  return {seed,floor:door.floor,round:1,theme:door.theme,title:door.title,tiles:mapFor(seed,door,stream(seed+'/'+door.id+'/map')),units:[...party,...foes]};
+  return {seed,floor:door.floor,round:1,theme:door.theme,title:door.title,...(door.form?{form:door.form}:{}),tiles:mapFor(seed,door,stream(seed+'/'+door.id+'/map')),units:[...party,...foes]};
 }
 
 function companionChoices(seed:string,squad:Squad):Prize[]{

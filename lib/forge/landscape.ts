@@ -1,4 +1,5 @@
 import {dist,key,at,type Tile,type Hex,type Element,type Door} from './model.ts';
+import {carve} from './forms.ts';
 
 // Reserve all eight approach squares even in a solo climb. A different
 // group size uses exactly the same board, cover, enemies and heights.
@@ -146,5 +147,6 @@ export function mapFor(seed:string,door:Door,rng:()=>number):Tile[]{
     }else if(turn<.27){t.ground='stone';t.height=1;}
     else if(turn<.32)t.ground=region.land==='sand'?'grass':'sand';
   }
+  carve(map,door,kept,invert);
   return [...map.values()];
 }

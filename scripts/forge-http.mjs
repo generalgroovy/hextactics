@@ -24,7 +24,7 @@ const seats=Array.from({length:players},(_,i)=>i);
 const roster=['oh_tipi','steezo','s_wayne','treevor_mason','red_baron','oll_i','wa_bidi','ha_rekt'];
 const builds=seats.map(i=>({name:'Tester '+(i+1),hero:roster[i],kit:heroes[roster[i]].kit}));
 const tokens=seats.map(()=>randomBytes(32).toString('hex'));
-const checks={orders:0,views:0,scouts:0,plans:0,concurrent:0,reads:0,observed:0,locks:0,claims:0,trades:0};
+const checks={orders:0,views:0,scouts:0,plans:0,concurrent:0,reads:0,observed:0,locks:0,claims:0,trades:0,shields:0,reunions:0};
 const log=[],started=Date.now(),writes=[];
 let code,version=0,run;
 
@@ -87,6 +87,8 @@ for(const seat of seats.slice(1)){
 for(const seat of seats)await watch(seat);
 await request(0,null,304,version);
 await request(1,command({op:'start'}),409);
+await request(1,command({op:'mode',linked:false}),409);
+if(!split)await act(0,{op:'mode',linked:false});
 const start=await act(0,{op:'start'});
 accept(await request(0,start),run,0); // Retry the same nonce without a second transition.
 
@@ -95,7 +97,19 @@ async function travel(floor){
  // Separate training fights, meet for recruitment, then let one group
  // take the third-floor camp and watch the other battle before regrouping.
  const camp=doors(seed,floor).find(d=>d.kind==='camp');
- const lanes=seats.map(i=>split&&floor===1?2*(i%2):split&&floor===3&&i%2?camp.lane:1);
+ const campSide=doors(seed,3).find(d=>d.kind==='camp').lane;
+ const lanes=seats.map(i=>{
+  if(!split)return 1;
+  if(floor===1)return 2*(i%2);
+  if(floor===3)return [1,camp.lane,2-camp.lane][i%(players>=5?3:2)];
+  // Enter the centre on the first half after a three-way split only
+  // if everyone can reach all the next exits. A west/east wing cannot
+  // cross directly into its opposite on the same step.
+  if(players>=7&&floor===4)return [1,campSide,1][i%3];
+  if(players>=7&&floor===5)return [1,campSide,2-campSide][i%3];
+  if(players>=3&&[5,7].includes(floor))return [1,0,2][i%(players>=5?3:2)];
+  return 1;
+ });
  assert.deepEqual(run.scouts,{});
  await act(0,{op:'scout',lane:lanes[0]});
  const seen=await watch(1);
@@ -133,10 +147,11 @@ async function round(lane){
  assert.ok(active.length&&b.round<=40,'Unresolved battle');
  const first=active[0],friend=active[1]??(first+1)%players;
  if(b.floor>2&&!checks.reads){
-  const reader=plans.find(o=>!issue(b,o,1));
+  const unknown=b.units.find(u=>u.seat<0&&u.hp>0&&!front.reports.some(o=>o.unit===u.id));
+  const reader=unknown&&plans.find(o=>!issue(b,o,1));
   if(reader){
    const user=b.units.find(u=>u.id===reader.unit).seat;
-   const target=b.units.find(u=>u.seat<0&&u.hp>0).id;
+   const target=unknown.id;
    await act(user,{op:'read',round:b.round,unit:reader.unit,target});
    const copy=frontOf(await watch((user+1)%players),user);
    assert.equal(copy.spent[reader.unit],1);assert.ok(copy.reports.some(o=>o.unit===target));checks.reads++;
@@ -189,10 +204,23 @@ for(let floor=1;floor<=(smoke?3:9);floor++){
  await travel(floor);
  const entry={floor,rooms:run.fronts.map(f=>f.door.id),claims:[]};
  log.push(entry);
+ checks.reunions+=run.fronts.filter(f=>f.game?.reunion).length;
  // Resolve one turn per occupied room, including early prizes. A completed
  // room must be able to watch the others without leaving its floor.
  const remaining=new Set(seats);
  while(run.phase==='rooms'&&run.floor===floor){
+  for(const from of run.fronts){
+   if(from.sent||from.game&&from.game.winner!=='party')continue;
+   const dest=run.fronts.find(g=>g.game&&!g.game.winner&&g.game.units.some(u=>u.seat>=0&&u.hp&&!g.game.aid?.some(a=>a.unit===u.id)));
+   if(!dest)continue;
+   const target=dest.game.units.find(u=>u.seat>=0&&u.hp&&!dest.game.aid?.some(a=>a.unit===u.id));
+   const m={op:'aid',door:dest.door.id,target:target.id,round:dest.game.round};
+   await act(from.seats[0],m);
+   const other=frontOf(await watch(target.seat),target.seat);
+   assert.ok(other.game.aid.some(a=>a.unit===target.id&&a.from===from.seats[0]));
+   if(!checks.shields)await request(from.seats.at(-1),command(m),409);
+   checks.shields++;
+  }
   const claims=Array.from(remaining).filter(s=>{
    const f=frontOf(run,s);
    return !f.game||f.game.winner==='party';
@@ -227,7 +255,7 @@ for(const seat of seats)await watch(seat);
 if(run.phase!=='lost'){
  assert.equal(run.phase,smoke?'map':'won');
  assert.ok(checks.locks&&checks.plans&&checks.scouts&&checks.claims&&checks.concurrent);
- if(split)assert.ok(checks.observed);
+ if(split)assert.ok(checks.observed&&checks.shields&&checks.reunions);
 }
 console.log(JSON.stringify({players,seed,split,smoke,outcome:run.phase==='map'?'smoke':run.phase,
  floor:run.floor,rounds:run.rounds,version,checks,log,ms:Date.now()-started}));

@@ -1,6 +1,8 @@
 import {key,at,dist,same,type Battle,type Beat,type Element,type Fighter,type Hex,type Tile} from './model.ts';
 import {add,alive,direction,icy,solid,tileMap} from './geometry.ts';
 import {dusk,fieldRules,terrain,ordered,reaction} from './reactions.ts';
+import {runes} from './forms.ts';
+export const ventDamage=(tile:Tile)=>tile.rune==='ember'&&!terrain(tile).includes('water')?2:0;
 
 export type Imprint={centre:Hex;elements:Element[];radius:number;freeze?:boolean;wall?:boolean};
 type Deposit={elements:Element[];ttl:number;freeze:boolean;wall:boolean;centre:Hex};
@@ -115,9 +117,21 @@ export function ground(b:Battle,u:Fighter,moved:boolean,events:Beat[]){
  if(f.cleanse)cleanse(u);
  if(u.status.wet)delete u.status.burn;
  u.charge=Math.max(0,u.charge-f.drain);
- const recovery=f.heal+Number(f.lift&&moved);
+ if(tile.rune){
+  const kind=tile.rune;
+  const damage=ventDamage(tile);
+  if(kind==='spark')u.charge=Math.min(3,u.charge+1);
+  if(kind==='stride')mark(u,'haste');
+  if(kind==='shield')mark(u,'ward');
+  if(damage){
+   u.hp=Math.max(0,u.hp-damage);
+   events.push({phase:'field',kind:'hit',to:at(u),target:u.id,amount:damage,text:'Vent −2',elements:['fire']});
+   if(!alive(u))return;
+  }else if(kind!=='spring')events.push({phase:'field',kind:'rune',to:at(u),target:u.id,text:kind==='ember'?'Cooled':runes[kind].name});
+ }
+ const recovery=f.heal+Number(f.lift&&moved)+(tile.rune==='spring'?2:0);
  const gain=Math.min(u.maxHp-u.hp,night?Math.floor(recovery/2):recovery);
- const effect=reaction(es).name;
+ const effect=tile.rune==='spring'?'Spring':reaction(es).name;
  if(gain){
   u.hp+=gain;
   events.push({phase:'field',kind:'heal',target:u.id,to:at(u),amount:gain,elements:es,text:effect+' +'+gain});

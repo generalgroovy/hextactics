@@ -87,12 +87,13 @@ export function path(b:Battle,o:Order):Hex[]{
  const u=living(b,o.unit);
  return u&&o.move?walks(b,u).get(key(o.move))?.path??[]:[];
 }
+export function bendPrice(b:Battle,u:Fighter){return b.reunion&&b.round===1&&u.seat>=0?0:1}
 export function cost(b:Battle,o:Order):number{
  const u=living(b,o.unit);
  if(!u)return Infinity;
  const move=o.move&&!same(u,o.move)?walks(b,u).get(key(o.move))?.cost??Infinity:0;
  const main=o.action==='strike'?1:o.action==='cast'||o.spell?spells[o.spell??'']?.ap??0:0;
- return move+main+Number(guarding(o))+Number(!!o.via);
+ return move+main+Number(guarding(o))+(o.via?bendPrice(b,u):0);
 }
 export function reach(u:Fighter,s:Spell,a:Tile,z:Tile):number{
  if(!s.range)return 0;
@@ -127,7 +128,7 @@ export function corners(b:Battle,o:Order):Hex[]{
  if(!u)return [];
  const s=active(u).find(s=>s.id===o.spell);
  const tiles=tileMap(b),a=tiles.get(key(o.move??u));
- if(!s||!a||!s.damage||!s.range||cost(b,{...o,via:undefined})+1>4)return [];
+ if(!s||!a||!s.damage||!s.range||cost(b,{...o,via:undefined})+bendPrice(b,u)>4)return [];
  return b.tiles.filter(t=>!solid(t)&&!same(a,t)&&dist(a,t)<=3&&sight(tiles,a,t)&&
   b.tiles.some(z=>canCast(tiles,u,s,a,z,t))).map(at);
 }
@@ -172,7 +173,7 @@ export function danger(b:Battle,id:string):Hex[]{
  const hits=new Map<Tile,number>();
  for(const {tile:a,cost} of steps){
   const affordable=book.filter(s=>cost+s.ap<=4);
-  const via=affordable.some(s=>s.ap+cost<4)
+  const via=affordable.some(s=>s.ap+cost+bendPrice(b,u)<=4)
    ?b.tiles.filter(t=>!solid(t)&&!same(a,t)&&dist(a,t)<=3&&sight(tiles,a,t)):[];
   for(const z of b.tiles){
    const d=dist(a,z);
@@ -181,7 +182,7 @@ export function danger(b:Battle,id:string):Hex[]{
     if((hits.get(z)??-1)>=s.radius)break;
     const range=reach(u,s,a,z);
     if(d>range+1)continue;
-    if(d<=range&&sight(tiles,a,z)||cost+s.ap<4&&s.range&&d&&via.some(m=>
+    if(d<=range&&sight(tiles,a,z)||cost+s.ap+bendPrice(b,u)<=4&&s.range&&d&&via.some(m=>
      !same(m,z)&&dist(a,m)+dist(m,z)<=range+1&&sight(tiles,m,z))){
      hits.set(z,s.radius);
      break;

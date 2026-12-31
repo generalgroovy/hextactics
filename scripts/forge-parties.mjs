@@ -1,0 +1,83 @@
+// Usage: node --experimental-strip-types scripts/forge-parties.mjs FIRE,MOSS 3,4,5,6,7,8 early,late,rotate,pairs,free
+// The same pilot, founders, seats and prize policy for every route.
+import assert from 'node:assert/strict';
+import {begin,enroll,step,frontOf,alive,rewards,canClaim} from '../lib/forge/run.ts';
+import {heroes} from '../lib/forge/content.ts';
+import {choose} from '../lib/forge/ai.ts';
+
+const [seeds='FIRE,MOSS',sizes='3,4,5,6,7,8',styles='early,late,rotate,pairs,free',leads='oh_tipi,steezo,wa_bidi,s_wayne,haara']=process.argv.slice(2);
+const roster=['steezo','s_wayne','treevor_mason','red_baron','oll_i','wa_bidi','ha_rekt'];
+const build=hero=>({hero,kit:heroes[hero].kit,name:''});
+function laneFor(size,route,floor,i){
+ if(route==='free'||floor<2||floor>7)return 1;
+ const rotate=route==='rotate'&&floor===5;
+ const early=route==='early';
+ if(size>=7){
+  // The five-room crossing needs two wings then three, or the reverse.
+  // Route the west wing to west or centre. Rotate the two centre
+  // detachments on floor five, keeping all prior picks identical.
+  if(floor===4)return (early?[1,0,2]:[1,0,1])[i%3];
+  if(floor===5)return (early?[0,1,1]:rotate?[2,0,1]:[1,0,2])[i%3];
+  if(route==='pairs'&&floor===6)return [0,0,1][i%3];
+ }
+ if(route==='pairs')return [1,0][(i+Math.floor(floor/2))%2];
+ if(floor%2!==Number(!early))return 1;
+ return [1,0,2][(i+Number(rotate))%(size>=5?3:2)];
+}
+function expedition(seed,size,route,id){
+ let r=begin(seed,build(id),true);
+ for(const h of roster.slice(0,size-1))r=enroll(r,build(h));
+ const act=(seat,m)=>r=step(r,seat,{...m,floor:r.floor});
+ if(route==='free')act(0,{op:'mode',linked:false});
+ act(0,{op:'start'});
+ const stats={seed,size,id,route,relay:0,aid:0,lateHits:0,freeBends:0,rallies:0,ko:0,reported:0,rounds:0,peak:0,log:[]};
+ for(let floor=1;floor<=9;floor++){
+  assert.equal(r.floor,floor);assert.equal(r.phase,'map');
+  for(let i=0;i<size;i++)act(i,{op:'lock',lane:laneFor(size,route,floor,i)});
+  const entries=r.fronts.map(f=>({door:f.door.id,kind:f.door.kind,form:f.door.form,turns:0,team:f.seats.length}));
+  stats.log.push(entries);stats.reported+=r.fronts.reduce((a,f)=>a+f.reports.length,0);
+  let tick=0;
+  while(r.phase==='rooms'&&r.floor===floor){
+   assert.ok(++tick<=22);
+   for(const front of r.fronts){
+    if(!canClaim(front)||front.sent)continue;
+    const target=r.fronts.flatMap(g=>!canClaim(g)?g.game.units.filter(u=>u.hp&&u.seat>=0&&!g.game.aid?.some(a=>a.unit===u.id)):[]).sort((a,b)=>a.hp-b.hp)[0];
+    if(!target)continue;
+    const other=frontOf(r,target.seat);
+    act(front.seats[0],{op:'aid',door:other.door.id,round:other.game.round,target:target.id});
+    stats.aid++;
+   }
+   for(const s of r.seats)if(!s.claimed&&canClaim(frontOf(r,s.seat))){
+    const list=rewards(r,s),p=list.find(x=>x.kind!=='spell')??list[0];
+    act(s.seat,{op:'prize',id:p.id,slot:3});
+    if(r.floor!==floor)break;
+   }
+   if(r.floor!==floor)break;
+   for(const e of entries){
+    const f=r.fronts.find(g=>g.door.id===e.door);
+    if(canClaim(f))continue;
+    const b=f.game,plans=choose(b,'party');
+    if(b.round===1&&b.reunion){stats.rallies++;stats.freeBends+=plans.filter(o=>o.via).length}
+    for(const seat of f.seats){
+     const friends=alive(b,seat);
+     if(friends.length)act(seat,{op:'ready',round:b.round,orders:plans.filter(o=>friends.some(u=>u.id===o.unit))});
+    }
+    const result=frontOf(r,f.seats[0]);
+    assert.equal(result.game.round,b.round+1);e.turns++;
+    stats.peak=Math.max(stats.peak,e.turns);
+    for(const beat of result.replay.events){
+     if(beat.kind==='relay'&&b.units.find(u=>u.id===beat.actor)?.seat>=0)stats.relay++;
+     if(beat.kind==='excess')stats.lateHits++;
+     if(beat.kind==='defeat'&&b.units.find(u=>u.id===beat.target)?.seat>=0)stats.ko++;
+    }
+    if(r.phase==='won'||r.phase==='lost')break;
+   }
+  }
+  stats.rounds+=Math.max(...entries.map(e=>e.turns));
+  if(r.phase==='won'||r.phase==='lost')break;
+ }
+ assert.ok(['won','lost'].includes(r.phase));
+ console.log(JSON.stringify({...stats,clear:r.phase==='won',floor:r.floor,turns:r.rounds}));
+}
+for(const route of styles.split(','))for(const seed of seeds.split(','))for(const n of sizes.split(',').map(Number))
+ for(const id of leads.split(','))expedition(seed,n,route,id);

@@ -74,7 +74,10 @@ test('Guard relays borrow at the corner, never before. Impact-only items never j
   const b=scene([unit('a',-3),unit('relay',-1,0,1),unit('foe',q,-4*t,-1)]);
   actor(b,'a').perks=['coal'];actor(b,'relay').hero='treevor_mason';
   const shot=cast('a','jet',p(1),p(-1)),answer=cast('foe','shade',p(q,4*(1-t)));
-  const hit=go(b,shot,{unit:'relay',guard:true},answer).events.find(e=>e.kind==='clash')!;
+  const resolved=go(b,shot,{unit:'relay',guard:true},answer);
+  assert.equal(!!actor(resolved.battle,'relay').status.ward,t>.5);
+  assert.equal(resolved.events.some(e=>e.kind==='relay'),t>.5);
+  const hit=resolved.events.find(e=>e.kind==='clash')!;
   assert.equal(hit.time,t);
   assert.deepEqual(hit.elements,t>.5?['water','earth','dark']:['water','dark']);
  }
@@ -243,4 +246,49 @@ test('the opening shot, public AI styles and 1–8 seat decisions are legal and 
  function atPoint(v:Hex){return p(v.q,v.r)}
  const preview=go(first,response,...choose(first,'foes'));
  assert.ok(preview.events.some(e=>e.kind==='clash'&&e.text==='Steam'));
+});
+
+test('a reunion only waives friendly opening corners, leaving an AP for scouting or guarding',()=>{
+ const b=scene(),o={...cast('a','jet',p(2),p(0)),guard:true};
+ assert.equal(issue(b,o,1),'Not enough AP');
+ b.reunion=true;
+ assert.equal(issue(b,o,1),undefined);
+ assert.equal(cost(b,o),3);
+ assert.equal(cost(b,{...o,unit:'b',aim:p(-2)}),4);
+ assert.equal(cost(go(b,o).battle,o),4);
+});
+
+test('extra attacks still apply terrain. Direct damage uses two hits, independent of order',()=>{
+ const b=scene([unit('a',-1),unit('b',1,0,1),unit('c',0,-1,2),unit('d',0,1,3),unit('target',0,0,-1)]);
+ const orders:Order[]=['a','b','c','d'].map(unit=>({unit,action:'strike',aim:p(0)}));
+ const result=go(b,...orders);
+ assert.equal(actor(result.battle,'target').hp,8);
+ assert.equal(result.events.filter(e=>e.kind==='excess').length,2);
+ const mixed=go(b,...orders.slice(0,3),cast('d','ember',p(0)));
+ assert.ok(mixed.events.some(e=>e.kind==='hit'&&e.actor==='d'));
+ assert.ok(cell(mixed.battle,p(0)).field?.includes('fire'));
+});
+
+test('a shield absorbs two once and does not extinguish vents, Water does',()=>{
+ const b=scene([unit('a',0),unit('b',1,0,-1)]);
+ const o:Order={unit:'b',action:'strike',aim:p(0)};
+ b.aid=[{unit:'a',from:2}];cell(b,p(0)).rune='ember';
+ const x=go(b,o);
+ assert.equal(actor(x.battle,'a').hp,10);
+ assert.equal(x.events.find(e=>e.kind==='blocked')?.amount,2);
+ assert.equal(actor(go(x.battle,o).battle,'a').hp,6);
+ Object.assign(cell(b,p(0)),{field:['water'],ttl:3});
+ assert.equal(actor(go(b).battle,'a').hp,12);
+});
+
+test('runes resolve where fighters finish the turn',()=>{
+ for(const kind of ['stride','spark','shield','spring'] as const){
+  const b=scene(),u=actor(b,'a');u.hp=7;
+  cell(b,p(-1)).rune=kind;
+  const v=actor(go(b,{unit:'a',move:p(-1)}).battle,'a');
+  if(kind==='stride')assert.equal(v.status.haste,1);
+  if(kind==='shield')assert.equal(v.status.ward,1);
+  if(kind==='spark')assert.equal(v.charge,1);
+  if(kind==='spring')assert.equal(v.hp,9);
+ }
 });

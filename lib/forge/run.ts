@@ -3,6 +3,7 @@ import {heroes,spells,options} from './content.ts';
 import {battle,doors,prizes,face} from './world.ts';
 import {issue,resolve} from './engine.ts';
 import {choose} from './ai.ts';
+import {canLock,rendezvous} from './crossing.ts';
 
 export type Seat=Squad & {
  name:string; paths:number[]; lane?:number; locked:boolean; clues:number;
@@ -11,16 +12,18 @@ export type Seat=Squad & {
 export type Replay={before:Battle;events:Beat[];orders:Order[]};
 export type Front={
  door:Door; seats:number[]; game?:Battle; replay?:Replay; draft:Order[];
- ready:number[]; spent:Record<string,number>; reports:Order[];
+ ready:number[]; spent:Record<string,number>; reports:Order[];sent?:{by:number;to:string};
 };
 type Trade={from:number;to:number;perk:string};
 export type Run={
  format:'forge-1';seed:string;floor:number;phase:'lobby'|'map'|'rooms'|'won'|'lost';
- host?:number;
+ host?:number;linked?:boolean;
  seats:Seat[];fronts:Front[];scouts:Record<number,number[]>;rounds:number;offers:Trade[];
 };
 export type Build={name:string;hero:string;kit:string[]};
 export type Move=
+ | {op:'mode';linked:boolean}
+ | {op:'aid';door:string;target:string;round:number}
  | {op:'start'|'switch'|'leave'|'cancel'}
  | {op:'unlock';round?:number}
  | {op:'pick'|'scout';lane:number}
@@ -52,7 +55,7 @@ function member(input:Build,seat:number):Seat{
 }
 export function begin(seed:string,build:Build,lobby=false):Run{
  check(typeof seed==='string'&&/^[A-Z0-9-]{1,14}$/.test(seed),'Use a 1–14 character seed with letters or numbers.');
- return {format:'forge-1',seed,floor:1,phase:lobby?'lobby':'map',seats:[member(build,0)],fronts:[],scouts:{},rounds:0,offers:[]};
+ return {format:'forge-1',seed,floor:1,phase:lobby?'lobby':'map',linked:lobby,seats:[member(build,0)],fronts:[],scouts:{},rounds:0,offers:[]};
 }
 export function enroll(run:Run,build:Build):Run{
  check(run.phase==='lobby','The climb has started.');
@@ -93,6 +96,7 @@ function launch(r:Run){
   const team=active.filter(s=>s.lane===door.lane);
   if(!team.length)return [];
   const game=door.kind==='camp'?undefined:battle(r.seed,door,team);
+  if(game&&rendezvous(team))game.reunion=true;
   // Splitting on the preceding floor supplies one opening report for
   // every extra path. No door's enemies or rewards change with attendance.
   const extra=(chart(r).completed.at(-1)?.size??1)-1;
@@ -193,7 +197,12 @@ export function step(previous:Run,seat:number,m:Command):Run{
   check(liveSeats(r).length>1,'You are the last player.');
   s.retired=true;r.offers=r.offers.filter(o=>o.to!==seat&&o.from!==seat);
   if(r.phase==='lobby'&&(r.host??0)===seat)r.host=liveSeats(r)[0].seat;
-  if(r.phase==='map')launch(r);
+  if(r.phase==='map'){
+   // The departing seat might have been the last one able to cover a
+   // missing exit. Keep picks, but release incompatible commitments.
+   if(!canLock(r,-1,-1))for(const other of liveSeats(r))other.locked=false;
+   launch(r);
+  }
   else if(r.phase==='rooms'){
    const f=frontOf(r,seat)!;
    if(!f.seats.some(x=>!r.seats[x].retired))r.fronts=r.fronts.filter(t=>t!==f);
@@ -206,7 +215,9 @@ export function step(previous:Run,seat:number,m:Command):Run{
   return r;
  }
  if(r.phase==='lobby'){
-  check(m.op==='start'&&seat===(r.host??0),'Only the host can start the climb.');
+  check(seat===(r.host??0),'Only the host can set the route or start the climb.');
+  if(m.op==='mode'){check(typeof m.linked==='boolean');r.linked=m.linked;return r}
+  check(m.op==='start');
   check(liveSeats(r).length>1,'Invite another player first.');r.phase='map';return r;
  }
  if(r.phase==='map'){
@@ -220,7 +231,10 @@ export function step(previous:Run,seat:number,m:Command):Run{
   }
   if(m.op==='pick'||m.op==='lock'){
    check(possible(r,s,m.lane),'Choose a connected path.');
-   if(m.op==='lock')check(!r.offers.some(o=>o.from===seat||o.to===seat),'Accept or cancel pending gifts first.');
+   if(m.op==='lock'){
+    check(canLock(r,seat,m.lane),'Cover another path or undo ready to regroup.');
+    check(!r.offers.some(o=>o.from===seat||o.to===seat),'Accept or cancel pending gifts first.');
+   }
    if(m.lane!==s.lane)r.offers=r.offers.filter(o=>o.from!==seat&&o.to!==seat);
    s.lane=m.lane;
    if(m.op==='lock'){s.locked=true;launch(r)}
@@ -229,6 +243,14 @@ export function step(previous:Run,seat:number,m:Command):Run{
  }
  const f=frontOf(r,seat);
  check(f);
+ if(m.op==='aid'){
+  const other=r.fronts.find(g=>g.door.id===m.door),game=other?.game;
+  check(other!==f&&canClaim(f)&&!f.sent,'Only a cleared path can send one shield.');
+  check(game&&!game.winner&&game.round===m.round,'That fight has moved on.');
+  const unit=game.units.find(u=>u.id===m.target&&u.seat>=0&&u.hp>0);
+  check(unit&&!game.aid?.some(a=>a.unit===unit.id),'Pick a living ally without a shield.');
+  (game.aid??=[]).push({unit:unit.id,from:seat});f.sent={by:seat,to:unit.id};return r;
+ }
  if(m.op==='prize'){
   check(canClaim(f)&&!s.claimed&&r.floor<9);
   const p=rewards(r,s).find(v=>v.id===m.id);check(p,'Choose an offered prize.');claim(s,p,m.slot);

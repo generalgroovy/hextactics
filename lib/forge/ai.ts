@@ -1,8 +1,9 @@
 import {dist,at,key,same,type Battle,type Fighter,type Hex,type Order,type Tile,type Spell} from './model.ts';
 import {spells,heroes} from './content.ts';
-import {walks,tileMap,alive,canCast,active,issue,sight,solid,direction,add,guarding} from './geometry.ts';
+import {walks,tileMap,alive,canCast,active,issue,sight,solid,direction,add,guarding,bendPrice} from './geometry.ts';
 import {dusk,fieldRules,terrain} from './reactions.ts';
 import {attackBonus,pushBonus,guardBonus} from './traits.ts';
+import {ventDamage} from './terrain.ts';
 
 type Style='attack'|'control'|'defend'|'mixed';
 const byId=(a:Fighter,b:Fighter)=>a.id<b.id?-1:a.id>b.id?1:0;
@@ -30,6 +31,7 @@ export function choose(b:Battle,side:'party'|'foes',style:Style='mixed'):Order[]
  const tiles=tileMap(b),cell=(p:Hex)=>tiles.get(key(p))!;
  const taken=new Set<string>(),focus=new Map<string,number>(),escort=new Map<string,Fighter>();
  const orders:Order[]=[];
+ const pressureCount=new Map<string,number>();
  for(const u of friends){
   const order=pick(u);
   orders.push(order);
@@ -37,6 +39,10 @@ export function choose(b:Battle,side:'party'|'foes',style:Style='mixed'):Order[]
   taken.add(key(end));
   if(guarding(order))escort.set(key(end),u);
   if(order.aim){
+   const spell=spells[order.spell??''];
+   if(order.action==='strike'||spell?.damage)for(const e of enemies)if(dist(e,order.aim)<=(spell?.radius??0)){
+    pressureCount.set(e.id,(pressureCount.get(e.id)??0)+1);
+   }
    const foe=enemies.find(v=>same(v,order.aim!));
    if(foe){
     const value=order.action==='strike'?2:spells[order.spell!]?.damage??0;
@@ -48,7 +54,7 @@ export function choose(b:Battle,side:'party'|'foes',style:Style='mixed'):Order[]
  function pick(u:Fighter):Order{
   if(u.brain==='training')return training(b,u,enemies,taken);
   if(u.brain==='guard'&&b.round===1)return {unit:u.id,action:'guard'};
-  const home=cell(u),book=active(u);
+  const home=cell(u),book=active(u),turnCost=bendPrice(b,u);
   const enemy=side==='foes';
   const formation=(b.round+friends.indexOf(u))%3;
   const hunter=u.brain==='hunter',sniper=u.brain==='sniper';
@@ -63,7 +69,9 @@ export function choose(b:Battle,side:'party'|'foes',style:Style='mixed'):Order[]
   const positions=all.filter(p=>!taken.has(key(p.tile))).map(({tile,cost})=>{
    const range=Math.min(...enemies.map(v=>dist(tile,v)));
    const f=fieldRules(terrain(tile));
-   const ground=(Math.min(u.maxHp-u.hp,f.heal)-f.harm-f.burn*.4+f.cover*.4+Number(f.haste)*.18)*defensiveness;
+   const site=tile.rune;
+   const ground=(Math.min(u.maxHp-u.hp,f.heal+(site==='spring'?1.5:0))-f.harm-ventDamage(tile)-f.burn*.4+f.cover*.4+Number(f.haste)*.18
+    +Number(site==='shield')*.46+Number(site==='spark'&&u.charge<3)*.33+Number(site==='stride')*.18)*defensiveness;
    const lane=approach===0?0:Math.min(1,Math.abs(tile.r-home.r)*.6)*.37;
    const gap=hunter?1:sniper?4:3;
    const commit=enemy&&formation!==0&&(!hunter||range===1)&&!fieldRules(terrain(home)).harm;
@@ -105,11 +113,11 @@ export function choose(b:Battle,side:'party'|'foes',style:Style='mixed'):Order[]
    accept(guard+Number(!!u.brain&&u.brain==='support'&&range<3)*.2,{...order,action:'guard'},1);
    for(const v of enemies)if(dist(start,v)===1&&Math.abs(start.height-cell(v).height)<=1){
     const direct=2+attackBonus({...u,...at(start)},v,b,undefined);
-    const worth=(focus.get(v.id)??0)>=v.hp ? .15 : 1;
+    const worth=(pressureCount.get(v.id)??0)>=2 ? .05 : (focus.get(v.id)??0)>=v.hp ? .15 : 1;
     const urgency=v.hp<=direct?2:fieldRules(terrain(cell(v))).cover?1.1:0;
     accept((direct+(hunter?1.8:0)+urgency+.46)*worth,{...order,action:'strike',aim:at(v)},1);
    }
-   const viaTiles=bends&&available>=3?b.tiles.filter(z=>!solid(z)&&!same(start,z)&&dist(start,z)<=3&&sight(tiles,start,z)).sort((a,c)=>{
+   const viaTiles=bends&&available>=2+turnCost?b.tiles.filter(z=>!solid(z)&&!same(start,z)&&dist(start,z)<=3&&sight(tiles,start,z)).sort((a,c)=>{
     const prior=(z:Tile)=>Number(escort.has(key(z)))*8+Number(!!z.field)*4+Number(z.r!==start.r);
     return prior(c)-prior(a);
    }).slice(0,12):[];
@@ -130,7 +138,7 @@ export function choose(b:Battle,side:'party'|'foes',style:Style='mixed'):Order[]
     for(const aim of aims.values()){
      const straight=canCast(tiles,u,spell,start,aim);
      if(straight)scoreSpell(spell,aim);
-     if(!spell.damage||spell.ap+1>available)continue;
+     if(!spell.damage||spell.ap+turnCost>available)continue;
      // Keep the best distinct corner. Redirect first through a useful
      // field or guarding friend, otherwise around a rock or on a flank.
      let bestRoute=-Infinity,corner:Tile|undefined;
@@ -141,7 +149,7 @@ export function choose(b:Battle,side:'party'|'foes',style:Style='mixed'):Order[]
       const changed=borrowed&&borrowed!==spell.element;
       const detour=dist(start,via)+dist(via,aim)>dist(start,aim);
       if(straight&&!changed&&!(detour&&approach===1)&&(u.trait!=='steezo'&&!u.perks.some(p=>['lens','morrow','coal'].includes(p))))continue;
-      const bonus=(changed ? .36*control : 0)+(detour&&approach===1 ? .62 : 0)-.12;
+      const bonus=(changed ? .36*control : 0)+(detour&&approach===1 ? .62 : 0)+(relay?.hp ? .16 : 0)-turnCost*.12;
       if(bonus>bestRoute){bestRoute=bonus;corner=via}
      }
      if(corner)scoreSpell(spell,aim,corner,bestRoute);
@@ -159,7 +167,8 @@ export function choose(b:Battle,side:'party'|'foes',style:Style='mixed'):Order[]
      const loan=relay?heroes[relay.hero]?.elements[0]:fresh?.length===1?fresh[0]:undefined;
      const f=fieldRules([...terrain(cell(v)),spell.element,...(loan?[loan]:[])]);
      const power=Math.max(1,spell.damage-ring)+attackBonus(source,v,b,spell,via);
-     const harm=power+f.harm-f.heal-(spell.effect?.includes('pierce')?0:f.cover+Number(!!v.status.ward));
+     const capped=(pressureCount.get(v.id)??0)>=2;
+     const harm=(capped?0:power)+f.harm-f.heal-(spell.effect?.includes('pierce')?0:f.cover+Number(!!v.status.ward));
      let push=0;
      if(spell.push){
       const away=ring?aim:via??start;
@@ -170,7 +179,7 @@ export function choose(b:Battle,side:'party'|'foes',style:Style='mixed'):Order[]
        if(!z||solid(z)){push=1.7;break}
        if(b.units.some(a=>alive(a)&&same(a,z))){push=1;break}
        p=z;
-       push=fieldRules(terrain(p)).harm*.8;
+       push=fieldRules(terrain(p)).harm*.8+ventDamage(p);
       }
      }
      const effect=Number(!!spell.effect?.match(/root|blind|burn/))*.55+f.burn*.6+Number(f.blind)*.3+f.drain*.15+Number(!!spell.effect?.includes('drain')&&u.hp<u.maxHp)*.5;
@@ -181,7 +190,7 @@ export function choose(b:Battle,side:'party'|'foes',style:Style='mixed'):Order[]
      const r=dist(v.id===u.id?start:v,aim);
      if(r<=spell.radius)value+=Math.min(v.maxHp-v.hp,Math.max(1,spell.heal-r))*(night ? .4 : 1)*setup*defensiveness;
     }
-    accept(value+(spell.signature ? .28 : 0),{...order,action:'cast',spell:spell.id,aim:at(aim),...(via?{via:at(via)}:{})},spell.ap+Number(!!via));
+    accept(value+(spell.signature ? .28 : 0),{...order,action:'cast',spell:spell.id,aim:at(aim),...(via?{via:at(via)}:{})},spell.ap+(via?turnCost:0));
    }
   }
   return selected;
