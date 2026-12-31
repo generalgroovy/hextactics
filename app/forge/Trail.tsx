@@ -1,0 +1,82 @@
+import {useState} from 'react';
+import {heroes,spells,perks,supportPerk} from '../../lib/forge/content';
+import {doors} from '../../lib/forge/world';
+import {chart,facts,rewards,liveSeats,type Seat} from '../../lib/forge/run';
+import {Face,PowerList,KitRow,Badges,Glyph,Modal,description,spellTip,tone} from './Pieces';
+import type {Session} from './session';
+
+const laneName=['West','Centre','East'];
+function Banners({members}:{members:Seat[]}){
+ return <span className="x-flags">{members.map(m=><span key={m.seat} title={m.name+(m.locked?' · Ready':'')} className={m.locked?'lit':''}><Face id={m.hero} size={33} still/>{m.locked&&<b>✓</b>}</span>)}</span>
+}
+export function Trail({session}:{session:Session}){
+ const {run:r,seat}=session.view!,me=r.seats[seat],active=liveSeats(r),friends=active.length>1;
+ const [give,pick]=useState(false);
+ const path=Array.from({length:9},(_,i)=>doors(r.seed,i+1)),now=path[r.floor-1],choice=me.lane??(friends&&r.floor<9?-1:1);
+ const {completed,extra}=chart(r);
+ const x=(l:number)=>20+l*30,y=(f:number)=>94-(f-1)*11;
+ const reserve=me.allies[0],support=perks[supportPerk(reserve||me.hero)];
+ const busy=me.locked||session.busy;
+ const others=active.filter(s=>s!==me&&!s.locked&&(s.lane!==undefined&&s.lane===me.lane||me.routes.length&&s.routes.at(-1)===me.routes.at(-1)));
+ return <div className="x-route">
+  <section className="x-map" aria-label="Nine floors">
+   <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">{path.flat().map(d=>d.paths.map(l=>{
+    const current=d.floor===r.floor&&d.lane===choice,travelled=d.floor<r.floor&&me.routes[d.floor-1]===d.lane&&(d.floor===r.floor-1?choice:me.routes[d.floor])===l;
+    return <line key={d.id+l} x1={x(d.lane)} y1={y(d.floor)} x2={x(l)} y2={y(d.floor+1)} vectorEffect="non-scaling-stroke" className={travelled?'walked':current?'next':''}/>
+   }))}</svg>
+   {path.flat().map(d=>{
+    const here=d.floor===r.floor,visited=completed[d.floor-1]?.has(d.lane);
+    return <button key={d.id} aria-label={'Floor '+d.floor+' · '+laneName[d.lane]} className={'x-node '+(here?'now':visited?'visited':'')}
+     style={{left:x(d.lane)+'%',top:y(d.floor)+'%'}} aria-pressed={here&&d.lane===choice}
+     disabled={busy||!here||!me.paths.includes(d.lane)} onClick={()=>session.send({op:'pick',lane:d.lane})}>
+     {here&&d.lane===choice?<Face id={me.hero} size={52} still/>:d.floor===9?'♛':visited?'✓':d.floor}</button>
+   })}
+  </section>
+  <section className="x-sheet x-routepanel">
+   <div className="x-spread"><div>{friends&&<small>Extra paths cleared · {extra}</small>}<h2>{me.locked?'Waiting for friends':r.floor===9?'The summit':'Choose a path'}</h2></div>{friends&&<Banners members={active.filter(s=>s.lane===undefined)}/>}</div>
+   {friends&&<p>{r.floor===9?'Everyone regroups at the summit.':'Share a path to fight together. '+(r.floor===1?'Everyone advances together.':'Each extra path reveals a rival’s opening plan next floor.')}</p>}
+   <div className="x-doors">{now.map(d=>{
+    const allowed=me.paths.includes(d.lane),scouts=r.scouts[d.lane]??[],group=active.filter(s=>s.lane===d.lane);
+    return <div key={d.id} className={'x-door '+(choice===d.lane?'chosen ':'')+(!allowed?'closed':'')}>
+     <button className="x-pick" aria-pressed={choice===d.lane} disabled={!allowed||busy} onClick={()=>session.send({op:'pick',lane:d.lane})}>
+      <span><b>{laneName[d.lane]}{scouts.includes(0)?' · '+d.title:''}</b>
+      <small>{!allowed?'No path':scouts.length?facts(d).filter((_,i)=>i&&scouts.includes(i)).join(' · '):'Unexplored'}</small></span>
+      {friends&&!!group.length&&<span className="x-cluster"><Banners members={group}/><small>{!group.includes(me)&&allowed?'Join · ':''}{group.length<=3?group.map(m=>m.seat===seat?'You':m.name).join(' · '):group.filter(m=>m.locked).length+' of '+group.length+' ready'}</small></span>}
+     </button>
+     {allowed&&scouts.length<3&&me.clues>0&&<button className="x-scout" disabled={busy} onClick={()=>session.send({op:'scout',lane:d.lane})} data-tip="Reveal one clue for everyone · one use per champion each floor">Scout · {me.clues}</button>}
+    </div>
+   })}</div>
+   <div className="x-line x-party"><Face id={me.hero} size={54}/><div><b>{heroes[me.hero].name}</b><KitRow ids={r.floor<3?me.kit.slice(0,r.floor):me.kit}/></div>
+    {reserve&&<button className="x-swap" disabled={busy} data-tip={'Swap with '+heroes[reserve].name+'\nFights beside you when alone. In a group, lends '+support.name+' · '+support.detail} onClick={()=>session.send({op:'switch'})}><Face id={reserve} size={40}/>Swap</button>}</div>
+   <PowerList list={me.perks}/>
+   {r.offers.filter(o=>o.to===seat||o.from===seat).slice(0,1).map(o=><div key={o.from} className="x-line"><button disabled={busy} onClick={()=>session.send(o.from===seat?{op:'cancel'}:{op:'take',from:o.from,perk:o.perk})} data-tip={perks[o.perk].detail}>{o.from===seat?'Cancel gift':'Accept from '+r.seats[o.from].name} · {perks[o.perk].name}</button>{o.from!==seat&&<button disabled={busy} onClick={()=>session.send({op:'decline',from:o.from,perk:o.perk})}>Decline</button>}</div>)}
+   <div className="x-line">{friends&&!!me.perks.length&&<button disabled={busy||!others.length} data-tip="Give a perk to someone on your route before you both lock in" onClick={()=>pick(true)}>Give perk</button>}
+    <button className="x-primary" disabled={session.busy||choice<0} data-hex-enter="" onClick={()=>session.send(me.locked?{op:'unlock'}:{op:'lock',lane:choice})}>{me.locked?'Undo ready':choice<0?'Pick a path':(friends?'Ready':'Enter')+' · '+laneName[choice]}</button></div>
+  </section>
+  {give&&<Modal close={()=>pick(false)} label="Give one perk">{others.map(s=><div key={s.seat}><h3>{s.name}</h3><div className="x-tabs">{me.perks.filter(k=>!s.perks.includes(k)).map(k=><button key={k} data-tip={perks[k].detail} onClick={()=>{session.send({op:'offer',to:s.seat,perk:k});pick(false)}}>{perks[k].name}</button>)}</div></div>)}</Modal>}
+ </div>
+}
+export function Payout({session}:{session:Session}){
+ const {run:r,seat}=session.view!,s=r.seats[seat],picks=rewards(r,s);
+ const [swap,choose]=useState('');
+ const p=picks.find(i=>i.id===swap);
+ const pending=liveSeats(r).filter(m=>!m.claimed);
+ if(s.claimed)return <section className="x-centre"><div className="x-sheet"><Face id={s.hero} size={108}/><h2>{s.claimed}</h2><p>Waiting for {pending.map(m=>m.name).join(', ')}</p><Banners members={pending}/></div></section>;
+ return <div className="x-centre"><div className="x-sheet x-prizes">
+  <h2>{r.floor===2?'Recruit a companion':'Choose a reward'}</h2>
+  {r.floor===2&&<p>Fights beside you when alone. Lends a perk in a group.</p>}
+  <div className="x-cards">{picks.map(a=>{
+   const hero=a.kind==='hero'&&heroes[a.value],spell=a.kind==='spell'&&spells[a.value];
+   return <button disabled={session.busy} key={a.id} onClick={()=>spell?choose(a.id):session.send({op:'prize',id:a.id})}>
+    {hero?<><Face id={hero.id} size={128}/><Badges list={hero.elements}/></>:spell?<Glyph e={spell.element} size={58}/>:<span className={'x-gem gem-'+picks.indexOf(a)}/>}
+    <small>{a.kind}</small><h3>{a.name}</h3>
+    {hero?<><p>{hero.hp} HP · {hero.passive}</p><KitRow ids={hero.kit}/><p>{perks[supportPerk(hero.id)].detail}</p></>:spell?<><p>{description(spell)} · {spell.ap} AP</p><p>{spell.description}</p><b>Replace a spell</b></>:<p>{a.detail}</p>}
+   </button>
+  })}</div>
+  <PowerList list={s.perks}/>
+  {p&&<Modal label={'Replace with '+p.name} close={()=>choose('')}><div className="x-grid-two">{s.kit.map((k,slot)=>{
+   const sp=spells[k],keep=!s.kit.some((v,i)=>i!==slot&&spells[v].damage&&!spells[v].effect?.includes('wall'))&&(!spells[p.value].damage||spells[p.value].effect?.includes('wall'));
+   return <button key={k} className="x-tech" style={tone(sp.element)} data-tip={keep?'Keep one attack':spellTip(sp)} disabled={keep||session.busy} onClick={()=>session.send({op:'prize',id:p.id,slot})}><Glyph e={sp.element}/><span><b>{sp.name}</b><small>{description(sp)}</small></span></button>
+  })}</div></Modal>}
+ </div></div>
+}

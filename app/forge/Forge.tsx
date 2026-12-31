@@ -1,0 +1,104 @@
+'use client';
+import {useEffect,useState} from 'react';
+import {frontOf,liveSeats,canClaim,chart,type Front} from '../../lib/forge/run';
+import {spells} from '../../lib/forge/content';
+import {reaction} from '../../lib/forge/engine';
+import {Home,Lobby} from './Home';
+import {Trail,Payout} from './Trail';
+import {Guide,Modal,Face,PowerList,nameOf,Glyph,cap} from './Pieces';
+import {useSession,type Session} from './session';
+import Arena from './Arena';
+import Vista from './Vista';
+import './forge.css';
+
+export default function Forge(){
+ const session=useSession();
+ const [guide,show]=useState(false);
+ const help=()=>show(true);
+ return <main className="x-game">
+  {session.view?<Expedition session={session} guide={help}/>:<Home session={session} guide={help}/>}
+  {guide&&<Guide close={()=>show(false)}/>}
+  {session.error&&<button className="x-error" role="alert" onClick={()=>session.setError('')}>{session.error} ×</button>}
+ </main>
+}
+function Expedition({session,guide}:{session:Session;guide:()=>void}){
+ const {run:r,seat,code}=session.view!,me=r.seats[seat];
+ const [watch,tune]=useState(seat),[menu,pause]=useState(false),[muted,mute]=useState(false),[speed,rate]=useState(1);
+ const [ledger,review]=useState(false);
+ const [phase,label]=useState(''),[manual,replay]=useState('');
+ const own=frontOf(r,seat),f=frontOf(r,watch)??own;
+ const id=f?.door.id||'',turn=f?.game?.round,stamp=id+'/'+turn;
+ const [last,record]=useState(stamp);
+ const playing=!!f?.replay&&(manual===stamp||last!==stamp&&last.split('/')[0]===id);
+ useEffect(()=>{if(!playing){record(stamp);replay('');label('')}},[playing,stamp]);
+ useEffect(()=>{if(!f)tune(seat)},[r.floor,f,seat]);
+ useEffect(()=>{try{mute(localStorage.getItem('hex.quiet')==='1')}catch{}},[]);
+ const skip=()=>{record(stamp);replay('');label('')};
+ const end=r.phase==='lost'||r.phase==='won',room=r.phase==='rooms';
+ const battle=!!f?.game&&(playing||room&&!canClaim(f)),spectate=f!==own;
+ const leave=()=>{session.home();pause(false)};
+ const team=liveSeats(r);
+ return <div className="x-stage">
+  {!battle&&<><Vista/><div className="x-dim"/></>}
+  <header className="x-top">
+   <div className="x-line"><strong data-tip={'Seed · '+r.seed}>Floor {r.floor} / 9</strong>
+    {battle&&<><span className="x-place">{f!.door.title}</span><b className="x-round">{playing?({move:'Movement',cast:'Cast',impact:'Impact',field:'Aftermath'}[phase]||'Movement'):'Turn '+turn}</b></>}
+    {!battle&&<span className="x-faint">{r.seed}</span>}
+    {code&&r.phase!=='lobby'&&<small>Party {code}</small>}
+   </div>
+   {room&&r.fronts.length>1&&<div className="x-line x-watch"><label>Watch <select value={id} onChange={e=>{skip();tune(r.fronts.find(g=>g.door.id===e.target.value)!.seats[0])}}>{r.fronts.map(g=><option key={g.door.id} value={g.door.id}>{g===own?'My room':r.seats[g.seats[0]].name+' · '+g.door.title}{canClaim(g)?' ✓':''}</option>)}</select></label></div>}
+   <div className="x-line">
+    {f?.replay&&!playing&&<><button onClick={()=>review(true)} className="x-quiet">Last turn</button><button onClick={()=>replay(stamp)} className="x-quiet">Replay</button></>}
+    {playing&&<button onClick={skip}>Skip</button>}
+    {battle&&<button onClick={()=>rate(speed===1?1.6:speed===1.6?0.65:1)} className="x-quiet" data-tip="Playback speed">{speed}×</button>}
+    <button className="x-quiet" onClick={()=>{try{localStorage.setItem('hex.quiet',muted?'0':'1')}catch{}mute(!muted)}}>{muted?'Unmute':'Sound on'}</button>
+    <button className="x-quiet" onClick={guide}>Field guide</button>
+    <button onClick={()=>pause(true)}>Menu</button>
+   </div>
+  </header>
+  {me.retired?<section className="x-centre"><button onClick={leave}>Return to roster</button></section>:
+   battle?<Arena key={id} session={session} f={f!} muted={muted} speed={speed} playing={playing} end={skip} onPhase={label}/>:
+   end?<section className="x-centre"><div className="x-sheet"><div className="x-finish">{team.map(s=><Face key={s.seat} id={s.hero} size={team.length>4?75:124}/>)}</div>
+    <h2>{r.phase==='won'?'Summit reached':'Defeated · '+(r.fronts.find(g=>g.game?.winner==='foes')?.door.title||'Floor '+r.floor)}</h2>
+    <p>{r.seed} · {r.rounds} turns across {team.length>1?'all rooms · '+chart(r).extra+' extra paths cleared':'the climb'}</p><PowerList list={me.perks}/>
+    <div className="x-line"><button onClick={leave}>Roster</button>{!code&&<button className="x-primary" onClick={()=>{const seed=r.seed;leave();history.replaceState(null,'','?seed='+seed)}}>Same seed</button>}</div>
+   </div></section>:
+   r.phase==='lobby'?<Lobby session={session}/>:r.phase==='map'?<Trail key={r.floor} session={session}/>:
+   spectate?<section className="x-centre"><div className="x-sheet"><h2>{f?.door.title} cleared</h2><button onClick={()=>tune(seat)}>My room</button></div></section>:
+   <Payout key={id} session={session}/>}
+  {ledger&&f?.replay&&<RecordBook f={f} close={()=>review(false)}/>}
+  {menu&&<Modal close={()=>pause(false)} label={'Floor '+r.floor+' · '+r.seed}>
+   <div className="x-stack"><PowerList list={me.perks}/>
+    <button className="x-primary" onClick={()=>pause(false)}>Continue</button>
+    <button onClick={leave}>{end?'Roster':'Save & return to roster'}</button>
+    {code&&!end&&team.length>1&&<button disabled={session.busy} onClick={()=>{session.send({op:'leave'});pause(false)}}>Retire from this party</button>}
+   </div>
+  </Modal>}
+ </div>
+}
+function RecordBook({f,close}:{f:Front;close:()=>void}){
+ const {before,events,orders}=f.replay!;
+ const unit=(id?:string)=>before.units.find(u=>u.id===id);
+ const acted=(id?:string)=>spells[orders.find(o=>o.unit===id)?.spell??''];
+ return <Modal label={'Turn '+before.round+' · '+before.title} close={close}>
+  {events.filter(e=>e.kind==='clash').map((e,i)=><div className="x-line" key={i}>
+   <strong>{acted(e.actor)?.name} × {acted(e.target)?.name}</strong>
+   <span>{e.text} · {reaction(e.elements!).detail}</span>
+  </div>)}
+  <div className="x-ledger">{before.units.filter(u=>u.hp>0).map(u=>{
+   const after=f.game!.units.find(a=>a.id===u.id)!;
+   const cast=acted(u.id),o=orders.find(a=>a.unit===u.id);
+   const actions=[o?.move?'Move':'',o?.guard?'Guard':'',cast?.name??(o?.action==='strike'?'Strike':'')].filter(Boolean);
+   const changes=events.flatMap(e=>{
+    if((e.kind==='miss'||e.kind==='bounce')&&e.actor===u.id)return [e.text];
+    if(e.target!==u.id||e.kind==='clash'||e.kind==='strike')return [];
+    if(e.kind==='status')return [cap(e.text!)];
+    if(e.kind==='hit'||e.kind==='heal')return [(unit(e.actor)?.name??'')+' '+e.text];
+    return e.kind==='blocked'?[e.text]:[];
+   });
+   return <div key={u.id}><Face id={nameOf(u)} size={40} still/><b className={u.seat<0?'minus':'plus'}>{u.name}</b>
+    <span>{cast&&<Glyph e={cast.element} size={19}/>} {actions.join(' + ')||'Wait'}</span>
+    <span>{changes.join(' · ')}</span><strong>{u.hp} → {after.hp||'KO'}</strong></div>
+  })}</div>
+ </Modal>
+}

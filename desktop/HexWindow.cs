@@ -85,7 +85,9 @@ internal sealed class HexWindow : Form {
             if(check == null || check == "profile") await RestoreProfile(core);
             if(check != null) core.NavigationCompleted += Verify;
             string mode=check=="map"?"/tower?seed=FIRE":check=="story"?"/story":check=="fight"?"/fight":check=="arena"?"/skirmish":check=="practice"?"/practice":check=="saves"?"/saves":null;
-            core.Navigate(Origin + (mode ?? (check=="friends" || check=="service" ? "/tower?play=friends" : check=="resume" || check == "turn" || check == "hero" || check == "guide" || check == "play" || check=="aim" || check=="ready" || check=="review" || check=="impact" || check=="hover" || check=="scout" || check=="climb" || check=="casthero" ? "/tower" : "/")));
+            var path = (mode ?? (check=="friends" || check=="service" ? "/tower?play=friends" : check=="resume" || check == "turn" || check == "hero" || check == "guide" || check == "play" || check=="aim" || check=="ready" || check=="review" || check=="impact" || check=="hover" || check=="scout" || check=="climb" || check=="casthero" ? "/tower" : "/"));
+            if(check!=null && check!="camera" && check!="expedition" && check!="forge" && check!="home87") path+=(path.Contains("?")?"&":"?")+"classic=1";
+            core.Navigate(Origin + path);
             game.Focus();
         } catch(Exception ex) { Fail(ex); }
     }
@@ -185,6 +187,17 @@ internal sealed class HexWindow : Form {
         try {
             var core=game.CoreWebView2;
             await Task.Delay(1300);
+            if(check=="expedition" || check=="home87" || check=="forge") {
+                await WaitForCheck("document.querySelector('[data-hex-home]')","New game did not open.");
+                if(check!="home87"){
+                    await core.ExecuteScriptAsync("document.querySelector('[data-hex-solo]').click()");
+                    await WaitForCheck("document.querySelector('[data-hex-enter]')","Route selection failed.");
+                    await core.ExecuteScriptAsync("document.querySelector('[data-hex-enter]').click()");
+                    await WaitForCheck("document.querySelector('[data-hex-arena] canvas')","Battle did not open.");
+                }
+                File.WriteAllText(scratch+".txt","Expedition ready");
+                Environment.ExitCode=0;Close();return;
+            }
             if(check=="camera") {
                 // In the isolated QA build, the game waits for each capture before
                 // dispatching the next gesture. The normal entry point has no fixture.

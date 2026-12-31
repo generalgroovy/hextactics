@@ -317,8 +317,8 @@ function Camp({challenge,pairCode}: {challenge?:string;pairCode?:string}) {
     <div className="hx-ledger">
       <h1 aria-label="HEX Tactics"><Crest/><span>HEX</span><small>Tactics</small></h1>
       <nav aria-label="Tower">
-      <a className="mt-start" href="/tower"><PathIcon/>{soloFloor?'Resume solo · Floor '+soloFloor:'Play solo'}</a>
-      <a className="mt-secondary" href="/tower?play=friends"><PathIcon friends/>With friends <small>2–8 players</small></a>
+      <a className="mt-start" href="/tower?classic=1"><PathIcon/>{soloFloor?'Resume solo · Floor '+soloFloor:'Play solo'}</a>
+      <a className="mt-secondary" href="/tower?classic=1&play=friends"><PathIcon friends/>With friends <small>2–8 players</small></a>
       {resume&&<button className="mt-link" onClick={()=>{setWelcome(false);setView(saved.battle.winner===null?'battle':'route')}}>Resume Moontrail · {saved.path.length+1}/5</button>}
       {partyCode(lastParty)&&<a className="mt-link" href={partyLink(lastParty)}>Resume Moontrail co-op</a>}
       <div className="mt-links"><a href="/story">Story</a><button type="button" onClick={()=>setPanel('modes')}>More modes</button></div>
@@ -371,7 +371,7 @@ function Camp({challenge,pairCode}: {challenge?:string;pairCode?:string}) {
       {resume && <button className="mt-start" onClick={()=>{setPair(saved.pair);setView(saved.battle.winner===null?'battle':'route')}}>Continue · {saved.path.length+1}/5 {saved.pair.some((id,i)=>id!==pair[i]) && <small>{saved.pair.map(id=>getChampion(id).name).join(' + ')}</small>}</button>}
       <button disabled={!ready} className={resume?'mt-secondary':'mt-start'} onClick={()=>resume ? setPanel('new') : launch()}>{challenge && seed ? 'Play '+seed : resume ? 'New run' : 'Start run'} <span>›</span></button>
       <button className="mt-secondary" onClick={()=>void invite()} disabled={!ready||creating}>{creating?'Creating link…':'Invite a friend'} <span>2P</span></button>
-      <a className="mt-secondary mt-climb" href="/tower?play=friends">Co-op Tower <span>2–8P</span></a>
+      <a className="mt-secondary mt-climb" href="/tower?classic=1&play=friends">Co-op Tower <span>2–8P</span></a>
       {partyCode(lastParty)&&<a className="mt-link" href={partyLink(lastParty)}>Resume co-op ›</a>}
       <div className="mt-links"><button onClick={()=>setWelcome(true)}>Home</button>{resume ? <small>Seed · {saved.seed}</small> : <button onClick={()=>setPanel('new')}>Run seed</button>}<button onClick={()=>setPanel('modes')}>More modes</button></div>
       {message && <small role="status">{message}</small>}
@@ -389,8 +389,8 @@ function Camp({challenge,pairCode}: {challenge?:string;pairCode?:string}) {
       <nav className="mt-other">
         <a href="/practice">Practice <span>Four puzzles</span></a>
         <a href="/fight">Quick duel <span>Solo or friend</span></a>
-        <a href="/tower">Tower <span>Solo</span></a>
-        <a href="/tower?play=friends">Co-op Tower <span>2–8 players</span></a>
+        <a href="/tower?classic=1">Tower <span>Solo</span></a>
+        <a href="/tower?classic=1&play=friends">Co-op Tower <span>2–8 players</span></a>
         <a href="/skirmish">Arena <span>2–6 players</span></a>
         <a href="/story">Story <span>Campaign</span></a>
         <a href="/saves">Saves <span>Legacy modes</span></a>

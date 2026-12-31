@@ -1,6 +1,7 @@
 import '../app/globals.css';
 import {createRoot} from 'react-dom/client';
 import GameHints from '../app/components/GameHints';
+import Forge from '../app/forge/Forge';
 import Moontrail from '../app/components/Moontrail';
 import TowerGame from '../app/components/TowerGameV23';
 import CoopTower from '../app/components/CoopTowerV23';
@@ -18,6 +19,7 @@ import '../app/components/highlands.css';
 
 function Game(){
  const q=new URLSearchParams(location.search);
+ if((location.pathname==='/'||location.pathname==='/tower')&&!['classic','pair','party','trail','code'].some(k=>q.has(k)))return <Forge/>;
  switch(location.pathname){
   case '/tower':return q.get('play')==='friends'||q.has('code')?<CoopTower/>:<TowerGame/>;
   case '/story':return <Story/>;

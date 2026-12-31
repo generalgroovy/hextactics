@@ -6,7 +6,7 @@ import {fileURLToPath} from 'node:url';
 const root=fileURLToPath(new URL('../',import.meta.url));
 const dest=path.resolve(process.argv[2],'game');
 await build({
- absWorkingDir:root, entryPoints:[process.argv.includes('--camera-check')?'desktop/camera-check.jsx':'desktop/main.jsx'], bundle:true, outfile:path.join(dest,'engine.js'),
+ absWorkingDir:root, entryPoints:[process.argv.includes('--forge-board')?'desktop/forge-board-check.jsx':process.argv.includes('--forge-check')?'desktop/forge-check.jsx':process.argv.includes('--camera-check')?'desktop/camera-check.jsx':'desktop/main.jsx'], bundle:true, outfile:path.join(dest,'engine.js'),
  minify:true, legalComments:'external', target:'chrome112', jsx:'automatic', format:'iife',
  define:{'process.env.NODE_ENV':'"production"'}, external:['/pixel/*','/fonts/*','/art/*','/portraits/*'],
  plugins:[{name:'desktop-styles',setup(ctx){
