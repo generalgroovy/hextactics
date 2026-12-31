@@ -1,3 +1,4 @@
+import {crossingGoal} from '../../lib/forge/crossing';
 import {useEffect,useState} from 'react';
 import {heroes,spells,options} from '../../lib/forge/content';
 import {playableKit,liveSeats} from '../../lib/forge/run';
@@ -95,6 +96,10 @@ export function Lobby({session}:{session:Session}){
   <div className="x-people">{active.map(s=><div key={s.seat}><Face id={s.hero} size={82}/><b>{s.name}</b><small>{heroes[s.hero].name}{s.seat===seat?' · You':''}</small></div>)}</div>
   <button className="x-coop" onClick={async()=>{try{await navigator.clipboard.writeText(href);mark(true)}catch{show(true)}}}>{copied?'Link copied':'Copy invite link'}</button>
   {fallback&&<input readOnly value={href} onFocus={e=>e.target.select()}/>}
+  {active.length>=3&&<div className="x-route-mode">
+   <div className="x-tabs">{[true,false].map(on=><button key={String(on)} disabled={!host||session.busy} aria-pressed={!!run.linked===on} onClick={()=>session.send({op:'mode',linked:on})}>{on?'Crossings':'Free climb'}</button>)}</div>
+   <p>{run.linked?'Clear '+crossingGoal(active.length)+' rooms per two floors from floor 2.'+(active.length>=7?' Floors 4–5 need five.':' Choose when to split.'):'Choose any connected path. You can stay together the whole climb.'}</p>
+  </div>}
   {host?<button className="x-primary" disabled={active.length<2||session.busy} onClick={()=>session.send({op:'start'})}>Start with {active.length} / 8</button>:<p>Waiting for {run.seats[run.host??0]?.name} to start</p>}
  </div></section>
 }

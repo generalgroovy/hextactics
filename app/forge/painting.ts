@@ -5,6 +5,8 @@ import {turnRow,hexFacing,routePose} from '../../lib/turn-animation.ts';
 import {actorClock,routeGait} from '../../lib/actor-clock.ts';
 import {characterMotion} from '../../lib/character-motion.ts';
 import type {FrameAction} from '../../lib/character-animation.ts';
+import {runes} from '../../lib/forge/forms.ts';
+import {ventDamage} from '../../lib/forge/terrain.ts';
 import {spells} from '../../lib/forge/content.ts';
 import {reaction,fieldRules} from '../../lib/forge/reactions.ts';
 
@@ -377,19 +379,46 @@ function flecks(c:Brush,p:Point,es:Element[],now:number,n:number,occupied:boolea
   star(c,{x:x+Math.sin(k*TAU)*11,y:y+12-k*32},colours.light,Math.sin(k*Math.PI)*6);
  }
 }
+const runeGlyph={
+ spring:['..###..','..###..','##+++##','##+++##','##+++##','..###..','..###..'],
+ spark:['...#...','..###..','..##...','.#####.','...##..','..##...','..#....'],
+ shield:['...#...','.#####.','##+++##','##+++##','.##+##.','..###..','...#...'],
+ stride:['.#..#..','.##.##.','..##.##','...#+.#','..##.##','.##.##.','.#..#..'],
+ ember:['....#..','...##..','.#.###.','###+##.','##+++##','.##+##.','..###..'],
+};
+function groundMark(c:Brush,p:Dot,occupied:boolean,now:number){
+ const kind=p.tile.rune!;
+ const cool=kind==='ember'&&!ventDamage(p.tile);
+ const color=cool?colours.water:runes[kind].color;
+ const crowded=occupied||!!p.tile.field?.length;
+ const q=crowded?{x:p.x-23,y:p.y+13}:p;
+ if(!p.tile.field?.length){
+  plate(c,p,color+'2a',.84);
+  rim(c,p,ink+'af',4,.79);
+  rim(c,p,color,2,.79);
+ }
+ const scale=crowded?1.85:2.7;
+ dot(c,q,scale*5.25,ink,color);
+ sprite(c,q,'rune-'+kind+(cool?'cool':''),runeGlyph[kind],{'#':color,'+':'#fffbe7'},scale);
+ if(!crowded)star(c,{x:q.x+12,y:q.y-10},color,3+1.6*Math.sin(now/380));
+}
 function fields(c:Brush,s:Scene,b:Battle,now:number){
  const busy=new Set(b.units.filter(u=>u.hp>0).map(key));
  for(const p of s.g.points){
   const n=hash(key(p.tile))%107;
   if(p.tile.ground==='water')foam(c,p,now,n);
   if(p.tile.ground==='crystal')star(c,{x:p.x+6,y:p.y-14},'#c5fcff',4+3*Math.sin(now/500+n));
-  const es=p.tile.field;if(!es?.length)continue;
+  const es=p.tile.field;if(!es?.length){
+   if(p.tile.rune)groundMark(c,p,busy.has(key(p.tile)),now);
+   continue;
+  }
   const f=fieldRules(es),turns=p.tile.ttl??1;
   const color=f.harm?'#ff4328':f.steam?'#c3edf6':f.ice?'#aabaff':f.heal?colours.light:colours[es[0]];
   plate(c,p,color+(turns>=3?'66':turns===2?'45':'2b'),.97);
   rim(c,p,ink+'b1',4,.903);
   rim(c,p,color+(turns===1?'aa':'ff'),turns===1?1.7:3,.9);
   flecks(c,p,es,now,n,busy.has(key(p.tile)));
+  if(p.tile.rune)groundMark(c,p,true,now);
   for(let i=0;i<turns&&i<3;i++){
    const x=p.x+31,y=p.y+6-i*7;
    c.fillStyle=ink;c.fillRect(x-1,y-1,7,6);c.fillStyle=color;c.fillRect(x,y,5,4);
@@ -425,7 +454,7 @@ function planning(c:Brush,s:Scene,p:BoardProps,now:number){
    const q=g.place(h);
    const t=g.cells.get(key(h));
    // Leave the field icon readable when the square itself is hazardous.
-   if(t?.field?.length||t?.ground==='crystal')q.y+=21;
+   if(t?.field?.length||t?.ground==='crystal'||t?.rune)q.y+=21;
    if(moving){dot(c,q,3,'#bffff0db',ink+'8d')}
    else{
     c.save();c.translate(q.x,q.y);c.rotate(Math.PI/4);c.fillStyle=ink+'8d';c.fillRect(-3.7,-3.7,7.4,7.4);
@@ -452,6 +481,15 @@ function planning(c:Brush,s:Scene,p:BoardProps,now:number){
    c.restore();
   }
  }
+ if(p.corner&&p.selected){
+  const u=p.battle.units.find(a=>a.id===p.selected);
+  if(u){
+   const start=g.place(selected?.move??u),end=g.place(p.corner);
+   ray(c,[start,end],gold,3,now,true);
+   rim(c,end,gold,3.8,.87);
+   ring(c,end,gold,11);
+  }
+ }
  const plans=[...p.orders,...p.revealed];
  for(const o of plans.sort((a,b)=>Number(a.unit===p.selected)-Number(b.unit===p.selected))){
   const u=p.battle.units.find(a=>a.id===o.unit);if(!u?.hp)continue;
@@ -466,6 +504,10 @@ function planning(c:Brush,s:Scene,p:BoardProps,now:number){
    landing(c,landed,bounce?foe:col);
    if(bounce)s.marks.push({t:'Blocked',at:landed,fill:foe,priority:3});
   }
+  if(p.mode==='via'&&!isMine&&u.seat>=0&&(o.guard||o.action==='guard')&&p.options.some(h=>same(h,o.move??u))){
+   rim(c,dest,own,4.2,.83);
+   s.marks.push({t:'Relay',at:{x:dest.x,y:dest.y+22},fill:own,priority:3});
+  }
   if(o.via)ring(c,g.place(o.via),gold,10);
   if(o.aim||o.via){
    const cast=planEvents.find(e=>e.actor===u.id&&e.kind==='cast');
@@ -474,6 +516,11 @@ function planning(c:Brush,s:Scene,p:BoardProps,now:number){
    const corner=o.via&&(cast?.time??1)>.5?g.place(o.via):undefined;
    const shot=[dest,...(corner?[corner]:[]),g.place(end)];
    ray(c,shot,u.seat<0?foe:flightColor?colours[flightColor]:gold,size,now);
+   const loan=planEvents.find(e=>e.kind==='relay'&&e.actor===o.unit);
+   if(loan&&corner&&isMine){
+    ring(c,corner,colours[loan.elements![0]],16+pulse);
+    s.marks.push({t:'Relay',at:{x:corner.x,y:corner.y+23},fill:own,priority:3});
+   }
    if(o.aim)landing(c,g.place(end),u.seat<0?foe:gold);
   }
  }
@@ -567,7 +614,7 @@ function perform(s:Scene,p:BoardProps,u:Fighter,now:number,time?:Time):Body{
  }else if(body.delta<0){
   body.action='hit';body.elapsed=offset;
  }else if(!body.delta&&time.phase==='field'){
-  const tag=reports.find(e=>e.kind==='status')?.text;
+  const tag=reports.find(e=>e.kind==='relay'||e.kind==='aid'||e.kind==='rune'||e.kind==='status')?.text;
   if(tag)s.marks.push({at:{x:body.pos.x,y:body.pos.y-31},fill:'#ffeab1',t:tag,priority:1});
  }
  return body;

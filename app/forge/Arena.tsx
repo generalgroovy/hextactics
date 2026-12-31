@@ -1,7 +1,8 @@
 import {useEffect,useMemo,useState} from 'react';
 import {spells,heroes,perks} from '../../lib/forge/content';
-import {moves,targets,danger,cost,area,corners,issue,resolve,reaction,statusTips,dusk} from '../../lib/forge/engine';
-import {alive,knownOrders,intents,type Front} from '../../lib/forge/run';
+import {moves,targets,danger,cost,area,corners,issue,resolve,reaction,statusTips,dusk,bendPrice} from '../../lib/forge/engine';
+import {runes,forms} from '../../lib/forge/forms';
+import {frontOf,canClaim,alive,knownOrders,intents,type Front} from '../../lib/forge/run';
 import {same,at,type Fighter,type Hex,type Order} from '../../lib/forge/model';
 import type {Session} from './session';
 import {Face,Glyph,nameOf,description,spellTip,tone,cap} from './Pieces';
@@ -27,7 +28,22 @@ export default function Arena({session,f,muted,speed,playing,end,onPhase}:Props)
  const base:Order={unit:id,move:plan.move,guard:plan.guard};
  const shot:Order={...base,spell,action:'cast',via};
  const chosen=spells[spell],canPay=(n:number)=>!!unit&&n+cost(b,base)+spent<=4;
- const ready=!!unit&&!blocked;
+ const ready=!!unit&&!blocked,price=unit?bendPrice(b,unit):1;
+ const own=frontOf(run,seat);
+ const support=watch&&own&&canClaim(own)&&!own.sent&&!playing;
+ const canBend=!!chosen?.damage&&!!chosen.range&&b.floor>1;
+ const route=useMemo(()=>ready&&canBend&&canPay(chosen.ap+price)?corners(b,shot):[],
+  [ready,canBend,b,id,spell,plan.move,plan.guard,spent,price]);
+ const teammates=[...f.draft.filter(a=>!owned(a)),...draft];
+ const relays=b.units.flatMap(u=>{
+  if(u.id===id||u.hp<=0||u.seat<0)return [];
+  const o=teammates.find(a=>a.unit===u.id);
+  if(!o?.guard&&o?.action!=='guard')return [];
+  const point=o.move??u;
+  return contains(route,point)?[{u,point,e:heroes[u.hero].elements[0]}]:[];
+ });
+ const cornerAlly=relays.find(a=>a.e!==chosen.element)??relays[0];
+ const recipe=cornerAlly&&reaction([chosen.element,cornerAlly.e]);
  const exact=useMemo(()=>knownOrders(f),[f]);
  const hints=useMemo(()=>b.floor>2&&!b.winner?intents(b):[],[b]);
  const enemy=b.units.filter(u=>u.seat<0&&u.hp>0);
@@ -35,7 +51,11 @@ export default function Arena({session,f,muted,speed,playing,end,onPhase}:Props)
  const strike:Order={...base,action:'strike'};
  const validStrike=canPay(1)?targets(b,strike):[];
  const options:Hex[]=!ready?[]:mode==='move'?moves(b,id,4-spent-Number(!!plan.guard)):
-   mode==='via'?corners(b,shot):mode==='cast'?targets(b,shot):mode==='strike'?validStrike:mode==='scout'?unread:[];
+   mode==='via'?route:mode==='cast'?targets(b,shot):mode==='strike'?validStrike:mode==='scout'?unread:[];
+ const lender=via&&b.units.find(u=>{
+  const o=teammates.find(a=>a.unit===u.id);
+  return u.id!==id&&u.hp>0&&u.seat>=0&&(o?.guard||o?.action==='guard')&&same(o.move??u,via);
+ });
  const hovered=stage.units.find(u=>u.hp>0&&(peek?u.id===peek:hover&&same(u,hover)));
  const tile=hover&&b.tiles.find(t=>same(t,hover));
  const threatId=hovered?.seat===-1&&!playing?hovered.id:'';
@@ -88,7 +108,7 @@ export default function Arena({session,f,muted,speed,playing,end,onPhase}:Props)
   resetTool('cast');arm(k);
  }
  function corner(){
-  if(!ready||!chosen||!chosen.damage||!chosen.range||!canPay(chosen.ap+1)||b.floor<2)return;
+  if(!ready||!chosen||!chosen.damage||!chosen.range||!canPay(chosen.ap+price)||b.floor<2)return;
   tool(mode==='via'||via?'cast':'via');bend(undefined);say('');
  }
  function scout(u:Fighter){
@@ -142,38 +162,47 @@ export default function Arena({session,f,muted,speed,playing,end,onPhase}:Props)
   const action=o?caption(o):ally?owner.retired?'Auto':f.ready.includes(u.seat)?'Ready':'Planning':hint?.element?cap(hint.element):hint?.action==='strike'?'Strike':hint?.move?'Move':'Guard';
   const after=forecast?.battle.units.find(a=>a.id===u.id),diff=after?after.hp-u.hp:0;
   const effects=Object.keys(u.status);
+  const shield=stage.aid?.find(a=>a.unit===u.id);
   const canRead=!ally&&ready&&!o&&free>0&&b.floor>2;
   const text=[u.name+' · '+u.hp+' / '+u.maxHp+' HP',ally&&owner.name!==u.name?'Player · '+owner.name:'',heroes[u.hero]?.passive&&!u.creature?heroes[u.hero].passive:'',action,
    ...effects.map(k=>cap(k)+' · '+statusTips[k as keyof typeof statusTips]),...u.perks.map(k=>perks[k]?.detail),
-   canRead?'Click to scout · 1 AP':''].filter(Boolean).join('\n');
+   shield?'Shield from '+run.seats[shield.from].name+' · blocks 2 this turn':'',canRead?'Click to scout · 1 AP':''].filter(Boolean).join('\n');
   return <button key={u.id} data-tip={text} className="x-combatant" aria-pressed={id===u.id||peek===u.id}
     onPointerEnter={()=>inspect(u.id)} onPointerLeave={()=>inspect('')} onClick={()=>ally?selectUnit(u):canRead?scout(u):undefined}>
    <Face id={nameOf(u)} size={40} still/><span><b>{ally&&owner.name!==heroes[owner.hero]?.name?owner.name:u.name}</b>
     <strong>{u.hp}<small>/{u.maxHp}</small>{!!diff&&<em className={diff>0?'plus':'minus'}>{diff>0?'+':''}{diff}</em>}</strong>
     <small>{known&&<Glyph e={known} size={15}/>}{ally&&f.ready.includes(u.seat)&&'✓ '}{action}</small>
-    {!!effects.length&&<small>{effects.map(cap).join(' · ')}</small>}</span>
+    {shield&&<small className="plus">Shield +2</small>}{!!effects.length&&<small>{effects.map(cap).join(' · ')}</small>}</span>
   </button>
  }
  const progress=f.seats.filter(s=>alive(b,s).length&&!run.seats[s].retired);
  const left=mine.filter(u=>!draft.some(o=>o.unit===u.id&&(o.action||o.guard)));
  const field=tile?.field?.length?reaction(tile.field):undefined;
+ const rune=tile?.rune?runes[tile.rune]:undefined;
+ const relay=forecast?.events.find(e=>e.kind==='relay'&&e.actor===id);
+ const extra=forecast?.events.find(e=>e.kind==='excess'&&e.actor===id);
  const guidance=watch?'Watching '+run.seats[f.seats[0]].name:!unit?'Your team is still fighting':locked?'Waiting for allies':note||
-  (mode==='via'?'Pick a corner, then aim':mode==='cast'?'Aim '+chosen!.name+' at a gold hex':mode==='strike'?'Pick an adjacent rival':
-   mode==='scout'?'Pick a rival to reveal their exact plan':mode==='move'?'Move on teal or pick a spell':left.length&&mine.length>1?'Choose '+left[0].name+' or let them guard':plan.action?'Plan set · end turn when ready':'No attack · guard if able');
+  (mode==='via'?(cornerAlly?'Bend through a guard to borrow their element':'Pick a corner, then aim'):
+   mode==='cast'&&lender?'Via '+lender.name+' · '+reaction([chosen.element,heroes[lender.hero].elements[0]]).name+' · pick a gold hex':
+   mode==='cast'&&cornerAlly&&!via?'Relay via '+cornerAlly.u.name+' → '+recipe.name:
+   mode==='cast'?'Aim '+chosen!.name+' at a gold hex':mode==='strike'?'Pick an adjacent rival':
+   mode==='scout'?'Pick a rival to reveal their exact plan':mode==='move'?(!price?'Reunited · free Bend this turn':b.form&&b.round===1?forms[b.form].tip:'Move on teal or pick a spell'):left.length&&mine.length>1?'Choose '+left[0].name+' or let them guard':plan.action?'Plan set · end turn when ready':'No attack · guard if able');
  const warn=forecast?.events.find(e=>(e.kind==='miss'||e.kind==='bounce')&&e.actor===id);
  const delta=forecast?.battle.units.filter(u=>b.units.find(a=>a.id===u.id)!.hp!==u.hp);
  const when=trial?cost(b,trial)+spent:4-free;
  return <div className="x-arena" data-hex-arena="">
   <div className="x-field">
    <Board battle={stage} seat={seat} selected={id} orders={orders} revealed={revealed}
-    options={options} mode={ready?mode:'idle'} hover={hover} onHover={h=>{look(h);if(h)say('')}} onPick={tap}
+    corner={ready&&via&&!trial?via:undefined} options={options} mode={ready?mode:'idle'} hover={hover} onHover={h=>{look(h);if(h)say('')}} onPick={tap}
     forecast={forecast} playback={playback} onEnd={end} onPhase={onPhase} muted={muted} speed={speed} reset={reset} threats={threats} marks={marks}/>
    <aside className="x-rail friends">{units.filter(u=>u.seat>=0).map(rail)}</aside>
    <aside className="x-rail foes">{units.filter(u=>u.seat<0).map(rail)}
     {!playing&&<button className="x-fit" onClick={()=>fit(reset+1)} data-tip="Wheel to zoom · drag to pan · Home to reset">Fit map</button>}</aside>
    {!playing&&<div className="x-float" aria-live="polite">
     {dusk(b.round)>0&&<b className="minus">Dusk · −{dusk(b.round)} HP · half healing</b>}
-    {warn?<span>{warn.text}</span>:clash?<span data-tip={reaction(clash.elements!).detail}>{clash.elements!.map(e=><Glyph key={e} e={e}/>)}<b>{clash.text}</b> · shots stop</span>:
+    {warn?<span>{warn.text}</span>:extra?<span data-tip="Only the two strongest direct hits count per target. Other spells still change the ground, push and apply effects.">{b.units.find(u=>u.id===extra.target)?.name} · two stronger hits · effects still land</span>:clash?<span data-tip={reaction(clash.elements!).detail}>{clash.elements!.map(e=><Glyph key={e} e={e}/>)}<b>{clash.text}</b> · shots stop</span>:
+     relay?<span data-tip="The shot borrows the guard’s element. The guard gains Ward next turn."><Glyph e={relay.elements![0]}/>{b.units.find(u=>u.id===relay.target)?.name} · Ward{mix?' · '+mix.name:''}</span>:
+     rune?<span><b style={{color:rune.color}}>{rune.name}</b> {tile?.field?.includes('water')&&tile.rune==='ember'?'Cooled':rune.detail}{field?' · '+field.name+' '+tile?.ttl:''}</span>:
      mix?<span data-tip={mix.detail}>{mix.name} · mixed ground</span>:
      tile&&field?<span data-tip={field.detail}>{field.name} · {tile.ttl} {tile.ttl===1?'turn':'turns'}</span>:
      tile&&<span>{cap(tile.ground)} · height {tile.height}{mode==='move'&&trial?' · '+(cost(b,trial)-cost(b,{...trial,move:undefined}))+' AP':''}</span>}
@@ -185,13 +214,17 @@ export default function Arena({session,f,muted,speed,playing,end,onPhase}:Props)
   {playing?<div className="x-play"><strong>Turn {stage.round}</strong>{orders.filter(o=>o.action||o.guard).slice(0,5).map(o=>{
    const actor=stage.units.find(u=>u.id===o.unit)!;
    return <span key={o.unit}><Face id={nameOf(actor)} size={40} still/>{o.spell&&<Glyph e={spells[o.spell].element}/>}{caption(o)}</span>
-  })}</div>:!unit||watch?<div className="x-play">{guidance}</div>:
+  })}</div>:!unit||watch?<div className="x-play x-aid">
+    {support?<><div><b>Send a shield</b><small>Block 2 this turn · once per room</small></div>
+     {units.filter(u=>u.seat>=0).map(u=><button key={u.id} disabled={session.busy||!!b.aid?.some(a=>a.unit===u.id)} data-tip={run.seats[u.seat].name+' · '+u.name+' · '+u.hp+' / '+u.maxHp+' HP'} onPointerEnter={()=>inspect(u.id)} onPointerLeave={()=>inspect('')} onClick={()=>{inspect('');session.send({op:'aid',round:b.round,door:f.door.id,target:u.id})}}>
+       <Face id={nameOf(u)} size={40} still/><span>{run.seats[u.seat].name}<small>{u.hp} HP</small></span></button>)}</>:watch&&own?.sent?'Shield sent by '+run.seats[own.sent.by].name:guidance}
+   </div>:
   <section className="x-dock">
    <div className="x-spread x-help"><div className="x-line">
     <strong>{unit.name}</strong><b className="x-ap" data-tip="Action points refresh each turn">{Math.max(0,4-when)} / 4 AP</b>
     {mine.length>1&&mine.filter(u=>u!==unit).map(u=><button key={u.id} disabled={blocked} className="x-text" onClick={()=>selectUnit(u)}>Switch · {u.name}</button>)}
    </div><span>{guidance}</span>
-   <div className="x-line">{b.floor<3?<small>Rival plans visible</small>:<small>{exact.length} / {enemy.length} scouted</small>}
+   <div className="x-line">{b.floor<3?<small>Rival plans visible</small>:<small data-tip={b.round===1&&exact.length?'Each extra room cleared reveals one opening plan. Further reports cost 1 AP.':'Spend 1 AP to reveal an exact plan for everyone.'}>{exact.length} / {enemy.length} scouted</small>}
     <button className="x-text" disabled={blocked||!draft.length&&!undo.length} onClick={back} data-tip="Undo last order · Ctrl Z. Scouting is final.">Undo</button>
     <button className="x-text" disabled={blocked} onClick={()=>{stack([...undo,draft]);write(draft.filter(o=>o.unit!==id));resetTool('move')}}>Clear</button></div>
    </div>
@@ -212,9 +245,12 @@ export default function Arena({session,f,muted,speed,playing,end,onPhase}:Props)
     })}{b.floor<3&&<div className="x-lesson">
      {clash?<><b>{clash.text}</b><span>{reaction(clash.elements!).detail} Try aiming beside the rival to avoid the collision.</span></>:b.floor===1?
       <><b>{plan.action?'Move → cast → impact':'Defeat the rival'}</b><span>{trial?.action?'Check the health change. Click to set your aim.':plan.action?'You can change your order until you end the turn.':'Spells land after everyone moves. The red line shows the rival’s plan.'}</span></>:
-      <><b>Bend · +1 AP</b><span>Choose a spell, then Bend. Aim around cover or pass through an element to borrow it.</span></>}
+      <><b>Bend · {price?'+1 AP':'Free'}</b><span>Choose a spell, then Bend. Aim around cover or pass through an element to borrow it.</span></>}
     </div>}</div>
-    {!!chosen?.damage&&!!chosen.range&&b.floor>1&&<button aria-pressed={mode==='via'||!!via} disabled={blocked||!canPay(chosen.ap+1)} onClick={corner} data-tip="B · Pick a corner to steer around cover. Fly through a field to carry its element.">Bend <i>+1</i></button>}
+    {canBend&&<div className="x-bend">
+     <button aria-pressed={mode==='via'||!!via} disabled={blocked||!canPay(chosen.ap+price)} onClick={corner} data-tip="B · Take a corner around cover. Bend through a field or a guard to borrow its element.">Bend <i>{price?'+1':'Free'}</i></button>
+     {cornerAlly&&!via&&<button data-tip={'Bend through '+cornerAlly.u.name+' to add '+cap(cornerAlly.e)+'. They gain Ward if the shot reaches them.\n'+recipe.name+' · '+recipe.detail} onClick={()=>{bend(at(cornerAlly.point));tool('cast');say('')}}><Glyph e={cornerAlly.e} size={16}/>Relay</button>}
+    </div>}
     <button className="x-primary x-ready" data-hex-ready="" disabled={session.busy} onClick={submit}>{locked?'Undo ready':progress.length>1?'Ready':'End turn'}<small>{progress.length>1?progress.filter(s=>f.ready.includes(s)).length+' / '+progress.length+' ready':left.length?left.every(u=>!issue(b,{...(draft.find(o=>o.unit===u.id)??{unit:u.id}),guard:true},f.spent[u.id]??0))?'Auto-guard ×'+left.length:'No attack':'Space'}</small></button>
    </div>
   </section>}

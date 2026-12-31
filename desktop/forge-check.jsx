@@ -4,6 +4,8 @@ import '../app/globals.css';
 import {createRoot} from 'react-dom/client';
 import GameHints from '../app/components/GameHints';
 import Forge from '../app/forge/Forge';
+import {Trail,Payout} from '../app/forge/Trail';
+import {doors} from '../lib/forge/world.ts';
 import Arena from '../app/forge/Arena';
 import {begin,enroll,step} from '../lib/forge/run.ts';
 import {heroes} from '../lib/forge/content.ts';
@@ -50,10 +52,44 @@ async function run(){
  const build=h=>({hero:h.id,kit:h.kit,name:''});
  let run=begin('FIRE',build(heroes.oh_tipi),true);
  for(const h of Object.values(heroes).slice(1,8))run=enroll(run,build(h));
+ let scout=step(run,0,{op:'start',floor:1});
+ scout.floor=4;
+ for(const s of scout.seats){
+  scout=step(scout,s.seat,{op:'pick',lane:[1,0,2][s.seat%3],floor:4});
+ }
+ scout.scouts={0:[0,1,2],1:[0,1,2],2:[0,1,2]};
+ for(const s of scout.seats){
+  s.routes=[1,1,s.seat%3];s.clues=2;s.perks= [];
+ }
+ for(const i of [1,2,3])scout=step(scout,i,{op:'lock',lane:scout.seats[i].lane,floor:4});
+ const screen=(floor,child)=>root.render(<main className="x-game"><div className="x-stage"><header className="x-top">Floor {floor}</header>{child}</div></main>);
+ screen(4,<Trail session={{view:{run:scout,seat:0},send(){}}}/>);
+ await wait(()=>q('.x-count'));
+ await shot('crossing');
+ if(q('.x-routepanel').getBoundingClientRect().bottom>innerHeight+1||q('.x-count').children.length!==5)throw Error('Clipped map');
+ const camp=doors('FIRE',3).find(d=>d.kind==='camp').lane;
+ let group=step(run,0,{op:'start',floor:1});
+ group.floor=3;
+ for(const s of group.seats)s.routes=[1,1];
+ for(let i=0;i<8;i++)group=step(group,i,{op:'lock',floor:3,lane:i===0?camp:i===7?2-camp:1});
+ let viewing;
+ screen(3,<Payout session={{view:{run:group,seat:0},send(){}}} watch={n=>viewing=n}/>);
+ await press(()=>q('.x-rescue button'));
+ const f=group.fronts.find(g=>g.seats.includes(viewing));
+ if(!f)throw Error('No watch target');
+ const offer={view:{run:group,seat:0},send(m){group=step(group,0,{...m,floor:3})}};
+ screen(3,<Arena key="aid" session={offer} f={f} muted speed={1} playing={false} end={()=>{}} onPhase={()=>{}}/>);
+ await wait(()=>q('.x-aid button'));await shot('assist');await press(()=>q('.x-aid button'));
+ if(!group.fronts.some(t=>t.game?.aid?.length))throw Error('No shield');
  run.floor=8;run=step(run,0,{op:'start',floor:8});
+ for(const s of run.seats)s.routes=[1,1,1,1,1,1,s.seat%3];
  for(let i=0;i<8;i++)run=step(run,i,{op:'lock',floor:8,lane:1});
+ run=step(run,1,{op:'plan',floor:8,round:1,orders:[{unit:'p1',guard:true}]});
  root.render(<main className="x-game"><div className="x-stage"><header className="x-top">Floor 8</header><Arena session={{view:{run,seat:0},send(){}}} f={run.fronts[0]} muted speed={1} playing={false} end={()=>{}} onPhase={()=>{}}/></div></main>);
  await delay(630);await shot('coop');
+ await press(()=>q('[data-hex-spell]'));await shot('relay');
+ if(!btn('Bend')?.textContent.includes('Free'))throw Error('Reunion did not waive Bend cost');
+ await press(()=>q('.x-bend button+button'));await shot('corner');
  data.cameraFrame='complete'
 }
 run().catch(fail);

@@ -8,7 +8,7 @@ import {battleSound} from './board-sound.ts';
 export type BoardProps={
  battle:Battle;seat:number;selected:string;orders:Order[];revealed:Order[];options:Hex[];
  mode:'move'|'cast'|'via'|'strike'|'scout'|'idle';
- hover?:Hex;onHover:(h?:Hex,client?:Point)=>void;onPick:(h:Hex)=>void;
+ corner?:Hex;hover?:Hex;onHover:(h?:Hex,client?:Point)=>void;onPick:(h:Hex)=>void;
  forecast?:Outcome;playback?:Outcome;onEnd:()=>void;onPhase:(phase:string)=>void;
  muted:boolean;speed:number;reset:number;threats?:Hex[];marks?:Hex[];
 };

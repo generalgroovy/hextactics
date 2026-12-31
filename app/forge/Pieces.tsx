@@ -48,8 +48,12 @@ export function Guide({close}:{close:()=>void}){
     ['Watch the landing','Teal marks movement. Gold marks legal aim. The striped splash reaches beyond it. High ground adds range. Trees, walls and ridges interrupt sight.'],
     ['Read a rival','First two rooms show enemy plans. Later, spend an AP to share one exact plan. Without a report, the forecast assumes the rival waits.'],
     ['Intercept or combine','Cross flights at the same time to stop both shots. Land different elements on the same ground to transform it. A centred hit is strongest.'],
-    ['Bend a shot','Select a damaging spell, Bend, then its corner and aim. Bend through a single field or guarding ally to carry their element. Guard also protects neighbours.'],
+    ['Bend a shot','Select a damaging spell, Bend, then its corner and aim. Bend through a single field or guarding ally to carry their element. The guard gains Ward next turn.'],
     ['Take another path','Players can split into separate battles. Each player takes one prize. The party advances together. Conquer floor nine to win.'],
+    ['Focus fire','The two strongest direct hits count on each target. Extra shots still push, change terrain and inflict conditions.'],
+    ['Split & regroup','In Crossings, clear the paths shown over two floors. Camps count. Extra routes reveal enemy plans next floor. Reuniting makes Bend free on your first turn.'],
+    ['Send a shield','Clear your room, then watch a friend. Your group can shield one ally for 2 damage this turn.'],
+    ['Marked ground','Finish on a spring for 2 HP, a beacon for charge, a slipway for Haste or a bulwark for Ward. Vents deal 2 unless cooled with water.'],
     ['Controls','1–5 spells · M move · G guard · B bend · Esc cancel · Ctrl Z undo · Space ready · wheel zoom · drag pan.']
    ].map(([n,t])=><article key={n}><strong>{n}</strong><p>{t}</p></article>)}
   </div>}

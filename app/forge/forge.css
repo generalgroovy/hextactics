@@ -213,4 +213,43 @@
  .x-game .x-spot .x-model{transform:scale(.7)}
  .x-game .x-dock{padding:3px 6px}
 }
+.x-headcount{position:absolute;right:-5px;bottom:-3px;border:2px solid #0b1b29;border-radius:50%;min-width:1.55em;line-height:1.33em;background:var(--mint);color:#082129;font-size:.81em}
+.x-sketch{width:clamp(44px,4.2vw,66px);height:auto;flex-shrink:0}
+.x-game .x-door .x-pick{min-width:0}
+.x-door-info{flex:1;min-width:0}
+.x-route-mode{display:grid;justify-items:center;gap:.45em;max-width:31em}
+.x-route-goal{display:flex;align-items:center;flex-wrap:wrap;gap:.3em .78em}
+.x-route-goal p{flex-basis:100%}
+.x-route-goal b,.x-rescue b{color:var(--gold)}
+.x-route-goal>span{font-size:.92em;color:#e3edf3}
+.x-count{display:inline-flex;gap:.37em}
+.x-count i{display:block;width:1em;height:1.12em;clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%);background:#4b6170}
+.x-count i.done{background:var(--gold)}
+.x-count i.planned{background:var(--mint)}
+.x-game .x-doors .x-pick{padding:.5em .74em}
+.x-game .x-door .x-cluster{max-width:45%;flex-shrink:0}
+.x-game .x-doors .x-pick small{max-width:none;line-height:1.22}
+.x-bend{display:grid;gap:4px}
+.x-game .x-bend button{display:flex;align-items:center;justify-content:center;gap:.23em;padding:.35em .6em}
+.x-game .x-bend button+button{color:var(--mint);border-color:#5bb2a8}
+.x-aid small{display:block;color:#d3dfe4}
+.x-game .x-aid button{display:flex;align-items:center;gap:.2em;border-color:#487e9a;padding:.4em}
+.x-game .x-aid button span{display:block;max-width:8vw;overflow:hidden;text-overflow:ellipsis}
+.x-game .x-aid{gap:.65em}
+.x-game .x-watch select{max-width:19vw}
+.x-game .x-routepanel:has(.x-route-goal){padding-block:clamp(12px,2.4vh,24px);gap:clamp(6px,1.15vh,12px)}
+@media(max-height:740px),(max-width:1180px){
+ .x-game .x-route{padding:1vh 3vw}
+ .x-game .x-routepanel{padding:12px 15px}
+ .x-game .x-routepanel h2{font-size:1.53em}
+ .x-game .x-route-goal{font-size:.94em}
+ .x-game .x-routepanel:has(.x-route-goal){gap:5px}
+ .x-game .x-routepanel .x-flags>span{width:23px}
+ .x-game .x-routepanel .x-flags .pf-champion{flex-shrink:0}
+ .x-game .x-doors .x-pick{padding:.38em .6em}
+ .x-game .x-doors .x-door b{font-size:1em}
+ .x-game .x-doors .x-pick small{font-size:12px}
+ .x-game .x-aid button{font-size:13px;flex-direction:column}
+ .x-game .x-aid{gap:.4em}
+}
 @media(prefers-reduced-motion:reduce){.x-game *{transition:none!important}}

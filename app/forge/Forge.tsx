@@ -1,6 +1,7 @@
 'use client';
 import {useEffect,useState} from 'react';
 import {frontOf,liveSeats,canClaim,chart,type Front} from '../../lib/forge/run';
+import {forms} from '../../lib/forge/forms';
 import {spells} from '../../lib/forge/content';
 import {reaction} from '../../lib/forge/engine';
 import {Home,Lobby} from './Home';
@@ -42,7 +43,7 @@ function Expedition({session,guide}:{session:Session;guide:()=>void}){
   {!battle&&<><Vista/><div className="x-dim"/></>}
   <header className="x-top">
    <div className="x-line"><strong data-tip={'Seed · '+r.seed}>Floor {r.floor} / 9</strong>
-    {battle&&<><span className="x-place">{f!.door.title}</span><b className="x-round">{playing?({move:'Movement',cast:'Cast',impact:'Impact',field:'Aftermath'}[phase]||'Movement'):'Turn '+turn}</b></>}
+    {battle&&<><span className="x-place" data-tip={f!.door.form?f!.door.title+' · '+forms[f!.door.form].tip:undefined}>{f!.door.form?forms[f!.door.form].name:f!.door.title}</span><b className="x-round">{playing?({move:'Movement',cast:'Cast',impact:'Impact',field:'Aftermath'}[phase]||'Movement'):'Turn '+turn}</b></>}
     {!battle&&<span className="x-faint">{r.seed}</span>}
     {code&&r.phase!=='lobby'&&<small>Party {code}</small>}
    </div>
@@ -65,7 +66,7 @@ function Expedition({session,guide}:{session:Session;guide:()=>void}){
    </div></section>:
    r.phase==='lobby'?<Lobby session={session}/>:r.phase==='map'?<Trail key={r.floor} session={session}/>:
    spectate?<section className="x-centre"><div className="x-sheet"><h2>{f?.door.title} cleared</h2><button onClick={()=>tune(seat)}>My room</button></div></section>:
-   <Payout key={id} session={session}/>}
+   <Payout key={id} session={session} watch={tune}/>}
   {ledger&&f?.replay&&<RecordBook f={f} close={()=>review(false)}/>}
   {menu&&<Modal close={()=>pause(false)} label={'Floor '+r.floor+' · '+r.seed}>
    <div className="x-stack"><PowerList list={me.perks}/>
@@ -91,7 +92,10 @@ function RecordBook({f,close}:{f:Front;close:()=>void}){
    const actions=[o?.move?'Move':'',o?.guard?'Guard':'',cast?.name??(o?.action==='strike'?'Strike':'')].filter(Boolean);
    const changes=events.flatMap(e=>{
     if((e.kind==='miss'||e.kind==='bounce')&&e.actor===u.id)return [e.text];
+    if(e.kind==='excess'&&e.actor===u.id)return ['Two stronger hits on '+unit(e.target)?.name];
+    if(e.kind==='relay'&&e.actor===u.id)return ['Via '+unit(e.target)?.name];
     if(e.target!==u.id||e.kind==='clash'||e.kind==='strike')return [];
+    if(e.kind==='aid'||e.kind==='relay'||e.kind==='rune')return [e.text];
     if(e.kind==='status')return [cap(e.text!)];
     if(e.kind==='hit'||e.kind==='heal')return [(unit(e.actor)?.name??'')+' '+e.text];
     return e.kind==='blocked'?[e.text]:[];
