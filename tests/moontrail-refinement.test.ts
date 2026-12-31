@@ -7,7 +7,8 @@ import {newDraft, editOrder, restoreEdit, planLanding, previewStep, statusGains,
 
 test('all champions get four different compatible lessons, one optional swap per camp, no extra slots',()=>{
   for(let i=0;i<CHAMPIONS.length;i+=2){
-    const pair=CHAMPIONS.slice(i,i+2).map(c=>c.id);
+    // With an odd roster, give the final champion a real second player too.
+    const pair=[CHAMPIONS[i].id,CHAMPIONS[(i+1)%CHAMPIONS.length].id];
     let trail=startTrail('LESSON'+i,pair);
     const seen=[new Set<string>(),new Set<string>()];
     for(let depth=0;depth<4;depth++){
