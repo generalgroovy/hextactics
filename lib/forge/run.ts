@@ -1,5 +1,6 @@
-import type {Battle,Beat,Door,Hex,Order,Squad,Prize} from './model.ts';
+import type {Battle,Beat,Door,Hex,Order,Squad,Prize,Sign} from './model.ts';
 import {heroes,spells,options} from './content.ts';
+import {isSign,repertoire,scoutPrice} from './schools.ts';
 import {battle,doors,prizes,face,cache} from './world.ts';
 import {carrying,disarm,isWeapon,storeWeapon,wielder,type WeaponId} from './weapons.ts';
 import {issue,resolve} from './engine.ts';
@@ -23,9 +24,10 @@ export type Run={
  host?:number;linked?:boolean;
  seats:Seat[];fronts:Front[];scouts:Record<number,number[]>;rounds:number;offers:Trade[];deals?:Deal[];
 };
-export type Build={name:string;hero:string;kit:string[]};
+export type Build={name:string;hero:string}&({sign:Sign;kit?:never}|{sign?:never;kit:string[]});
 export type Move=
  | {op:'mode';linked:boolean}
+ | {op:'sign';sign:Sign}
  | {op:'aid';door:string;target:string;round:number}
  | {op:'start'|'switch'|'leave'|'cancel'|'withdraw'}
  | {op:'unlock';round?:number}
@@ -53,10 +55,13 @@ export function playableKit(hero:string,kit:string[]){
  return spells[kit[0]].damage>0&&spells[kit[0]].range>0&&!spells[kit[0]].effect?.includes('wall');
 }
 function member(input:Build,seat:number):Seat{
- check(input&&playableKit(input.hero,input.kit),'Choose four different spells. Start with a ranged attack.');
+ check(input&&has(heroes,input.hero),'Choose a champion.');
+ const modern=input.sign!==undefined;
+ if(modern)check(isSign(input.sign)&&input.kit===undefined,'Choose one sign.');
+ else check(playableKit(input.hero,input.kit),'Choose a valid spellbook.');
  const title=typeof input.name==='string'?input.name.trim():'';
  check(title.length<=16&&!/[<>\u0000-\u001f]/.test(title),'Use a name of up to 16 characters.');
- return {seat,name:title||heroes[input.hero].name,hero:input.hero,kit:[...input.kit],allies:[],perks:[],
+ return {seat,name:title||heroes[input.hero].name,hero:input.hero,kit:modern?repertoire(input.hero):[...input.kit],...(modern?{sign:input.sign}:{}),allies:[],perks:[],
   reserves:{},paths:[0,1,2],routes:[],clues:1,locked:false};
 }
 export function begin(seed:string,build:Build,lobby=false):Run{
@@ -69,7 +74,13 @@ export function enroll(run:Run,build:Build):Run{
  const index=vacancy?.seat??run.seats.length;
  check(index<8,'All eight places are taken.');
  const seats=run.seats.slice();
- seats[index]=member(build,index);
+ const newcomer=member(build,index);
+ if(run.seats[0].sign)check(newcomer.sign,'Refresh your game before joining this party.');
+ else if(newcomer.sign){
+  // A pre-update lobby keeps its original rules until that climb ends.
+  delete newcomer.sign;newcomer.kit=[...heroes[newcomer.hero].kit];
+ }
+ seats[index]=newcomer;
  return {...run,seats};
 }
 export function chart(run:Run){
@@ -93,6 +104,9 @@ function inspect(r:Run,s:Seat,lane:number){
  check(list.length,'This room is fully scouted.');
  const salt=[...r.seed].reduce((n,c)=>(n*31+c.charCodeAt(0))>>>0,73*r.floor+lane*11+s.seat);
  clues.push(list[salt%list.length]);s.clues--;
+}
+export function canRetune(r:Run,s:Seat){
+ return !!s.sign&&!s.locked&&r.phase==='map'&&r.floor>1&&doors(r.seed,r.floor-1).some(d=>d.lane===s.routes.at(-1)&&d.kind==='camp');
 }
 function launch(r:Run){
  const active=liveSeats(r);
@@ -129,9 +143,12 @@ function salvage(r:Run,f:Front){
 function claim(s:Seat,p:Prize,slot?:number){
  if(p.kind==='hero'){
   check(has(heroes,p.value)&&s.hero!==p.value);
-  s.allies=[p.value];s.reserves={[p.value]:[...heroes[p.value].kit]};
+  s.allies=[p.value];s.reserves={[p.value]:s.sign?repertoire(p.value):[...heroes[p.value].kit]};
   const spare=s.weapons?.find(w=>!wielder(s,w));
   if(spare)(s.hands??={})[p.value]=spare;
+ }else if(p.kind==='spell'&&s.sign){
+  check(slot===undefined&&!s.kit.includes(p.value)&&has(spells,p.value),'Choose a new form.');
+  s.kit.push(p.value);
  }else if(p.kind==='spell'){
   check(slot!==undefined&&Number.isInteger(slot)&&slot>=0&&slot<4,'Choose a spell to replace.');
   check(!s.kit.includes(p.value)&&has(spells,p.value),'Choose a different spell.');
@@ -166,6 +183,7 @@ function verify(b:Battle,s:Seat,orders:Order[],spent:Front['spent']){
   const a:Order={unit:o.unit};
   if(o.move)a.move=cleanPoint(o.move);
   if(o.guard===true)a.guard=true;
+  if(o.echo!==undefined){check(typeof o.echo==='boolean');if(o.echo)a.echo=true}
   if(o.action){
    check(['cast','guard','strike'].includes(o.action));a.action=o.action;
    if(a.action==='cast'){
@@ -299,6 +317,10 @@ export function step(previous:Run,seat:number,m:Command):Run{
    }
    hands[m.hero]=m.weapon;return r;
   }
+  if(m.op==='sign'){
+   check(isSign(m.sign)&&canRetune(r,s),'Change signs at a camp.');
+   s.sign=m.sign;return r;
+  }
   if(m.op==='scout'){inspect(r,s,m.lane);return r}
   if(m.op==='switch'){
    const next=s.allies[0];check(next&&s.reserves[next]);
@@ -346,8 +368,11 @@ export function step(previous:Run,seat:number,m:Command):Run{
   check(!f.reports.some(o=>o.unit===m.target),'A friend has already scouted this rival.');
   const report=choose(b,'foes').find(o=>o.unit===m.target);
   check(report,'Choose a living rival.');
-  const next=(f.spent[m.unit]??0)+1;
+  const reader=own.find(a=>a.id===m.unit)!;
+  const price=scoutPrice(reader);
+  const next=(f.spent[m.unit]??0)+price;
   check(next<=4&&!issue(b,f.draft.find(o=>o.unit===m.unit)??{unit:m.unit},next),'Keep 1 AP free to scout.');
+  if(!price)reader.signUsed=true;
   f.spent[m.unit]=next;f.reports.push(report);return r;
  }
  const orders=verify(b,s,m.orders,f.spent);

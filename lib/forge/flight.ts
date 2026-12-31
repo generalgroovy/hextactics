@@ -2,10 +2,10 @@ import {dist,same,type Element,type Fighter,type Hex,type Spell} from './model.t
 import {hostile,lerp,nearest} from './geometry.ts';
 import {ordered} from './reactions.ts';
 
-export type Shot={source:Fighter;spell:Spell;aim:Hex;via?:Hex;borrowed?:Element};
+export type Shot={source:Fighter;spell:Spell;aim:Hex;via?:Hex;borrowed?:Element;echo?:Element};
 export type Contact={time:number;tile:Hex;shots:Shot[];elements:Element[]};
 export function ingredients(s:Shot,t=1):Element[]{
- return ordered([s.spell.element,...(s.borrowed&&t>.5?[s.borrowed]:[])]);
+ return ordered([s.spell.element,...(s.echo?[s.echo]:[]),...(s.borrowed&&t>.5?[s.borrowed]:[])]);
 }
 export function flying(s:Shot,t:number):Hex{
  return s.via?(t<=.5?lerp(s.source,s.via,2*t):lerp(s.via,s.aim,2*t-1)):lerp(s.source,s.aim,t);

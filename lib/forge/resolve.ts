@@ -49,6 +49,11 @@ export function resolve(b:Battle,orders:Order[]):Outcome{
   if(!o)continue;
   if(guards.has(u.id)){
    held.add(u.id);
+   if(u.sign==='oak'&&!u.signUsed){
+    u.signUsed=true;
+    for(const ally of actors)if(!hostile(u,ally)&&dist(u,ally)<=1)book(ally).marks.push('ward');
+    events.push({phase:'cast',kind:'sign',actor:u.id,target:u.id,to:at(u),text:'Oak · shared Ward',elements:['earth']});
+   }
    events.push({phase:'cast',kind:'guard',actor:u.id,to:at(u),text:'Guard'});
   }
   if(o.action==='strike'){
@@ -76,14 +81,32 @@ export function resolve(b:Battle,orders:Order[]):Outcome{
    borrowed=relay?relaySchool(relay):
     ground.length===1?ground[0]:undefined;
   }
-  shots.push({source:u,spell,aim,via,borrowed});
+  if(via&&u.sign==='comet'&&!u.signUsed&&!(b.reunion&&b.round===1)){
+   u.signUsed=true;
+   events.push({phase:'cast',kind:'sign',actor:u.id,target:u.id,to:at(u),text:'Comet · free Bend',elements:['air']});
+  }
+  // An echo rides the whole flight. A relay joins only after the corner.
+  // Never spend a stored element on a cast that failed to launch.
+  shots.push({source:u,spell,aim,via,borrowed,echo:o.echo?u.echo:undefined});
+  if(o.echo)delete u.echo;
   if(spell.signature)spent.add(u.id);
  }
  // Interceptions paint fields but cannot deliver direct effects.
  const clashes=contacts(shots);
  for(const clash of clashes){
   const {time,tile,shots:group,elements}=clash;
-  for(const s of group)held.add(s.source.id);
+  for(const s of group){
+   const u=s.source;
+   held.add(u.id);
+   if(!u.sign||u.seat<0||u.echo)continue;
+   // Catch a rival's cast, never a teammate's or the element we threw.
+   // Preserve the first unspent echo even if more projectiles meet.
+   const other=group.find(x=>hostile(x.source,u)&&x.spell.element!==s.spell.element);
+   if(other){
+    u.echo=other.spell.element;
+    fields.push({phase:'field',kind:'echo',actor:u.id,target:u.id,to:at(u),elements:[u.echo],text:'Caught '+u.echo});
+   }
+  }
   const area=battle.tiles.filter(t=>dist(t,tile)<=1).map(at);
   if(tiles.has(key(tile)))paints.push({centre:tile,elements,radius:1});
   impacts.push({phase:'impact',kind:'clash',actor:group[0].source.id,target:group[1].source.id,to:tile,area,elements,time,text:reaction(elements).name});

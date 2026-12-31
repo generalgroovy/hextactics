@@ -1,5 +1,6 @@
 import {heroes,spells,perks,bonds,supportPerk,imprints} from './content.ts';
 import {opening} from './traits.ts';
+import {learned,repertoire} from './schools.ts';
 import {arm,weaponIds,dropSpot,bySchool,stockBonus,type WeaponId} from './weapons.ts';
 import {formFor,forms} from './forms.ts';
 import {mapFor,shore,enemyPosts} from './landscape.ts';
@@ -167,9 +168,10 @@ export function battle(seed:string,door:Door,squads:TravellingSquad[]):Battle{
   for(const [i,squad] of seats.entries()){
     const id=squad.hero,c=heroes[id];
     const reserve=squad.allies.find(other=>other!==id);
-    const book=door.floor<3?squad.kit.slice(0,door.floor):[...squad.kit,c.signature];
+    const book=door.floor<3?(squad.sign?learned(squad.kit,door.floor):squad.kit.slice(0,door.floor)):[...squad.kit,c.signature];
     const powers=seats.length>1&&reserve?[...squad.perks,supportPerk(reserve)]:squad.perks;
     const deploy=(fighter:Fighter)=>{
+      if(squad.sign)fighter.sign=squad.sign;
       const weapon=squad.hands?.[fighter.hero];
       if(weapon&&squad.weapons?.includes(weapon)){
         arm(fighter,weapon);
@@ -179,7 +181,7 @@ export function battle(seed:string,door:Door,squads:TravellingSquad[]):Battle{
     };
     deploy(champion(id,squad.seat,'p'+squad.seat,posts[i],book,powers));
     if(seats.length===1&&reserve){
-      const saved=squad.reserves?.[reserve]??heroes[reserve].kit;
+      const saved=squad.reserves?.[reserve]??(squad.sign?repertoire(reserve):heroes[reserve].kit);
       deploy(champion(reserve,squad.seat,'a'+squad.seat,posts[1],[...saved,heroes[reserve].signature],[]));
     }
   }
@@ -225,7 +227,7 @@ export function prizes(seed:string,door:Door,squad:Squad):Prize[]{
   const technique=(s:SpellCard):Prize=>({id:'spell-'+s.id,kind:'spell',name:s.name,value:s.id,detail:s.description});
   // Eight seats can give every useful item to one player. Keep all three
   // offers selectable even when that player's equipment pool is exhausted.
-  if(standard.length<3)return [...standard.map(gear),...spellsLeft.map(technique)].slice(0,3);
+  if(standard.length<3||!spellsLeft.length)return [...standard.map(gear),...spellsLeft.map(technique)].slice(0,3);
   // Harder sides guarantee a transformative imprint if one is still free.
   const special=standard.find(id=>imprints.includes(id));
   if(door.kind==='elite'){

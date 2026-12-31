@@ -88,7 +88,7 @@ export function path(b:Battle,o:Order):Hex[]{
  const u=living(b,o.unit);
  return u&&o.move?walks(b,u).get(key(o.move))?.path??[]:[];
 }
-export function bendPrice(b:Battle,u:Fighter){return b.reunion&&b.round===1&&u.seat>=0?0:1}
+export function bendPrice(b:Battle,u:Fighter){return b.reunion&&b.round===1&&u.seat>=0||u.sign==='comet'&&!u.signUsed?0:1}
 export function cost(b:Battle,o:Order):number{
  const u=living(b,o.unit);
  if(!u)return Infinity;
@@ -155,8 +155,9 @@ export function issue(b:Battle,o:Order,spent=0):string|undefined{
  if(!Number.isInteger(spent)||spent<0||spent>4)return 'Invalid AP';
  if(o.move!==undefined&&!point(o.move))return 'Cannot reach that hex';
  if(o.via!==undefined&&!point(o.via))return 'Choose a corner';
+ if(o.echo!==undefined&&typeof o.echo!=='boolean'||o.echo&&(o.action!=='cast'||!u.sign||!u.echo||u.echo===spells[o.spell??'']?.element))return 'Choose a different element to blend';
  if(o.action==='cast'){
-  if(!o.spell||!u.spells.includes(o.spell)||!Object.hasOwn(spells,o.spell))return 'Choose an equipped spell';
+  if(!o.spell||!u.spells.includes(o.spell)||!Object.hasOwn(spells,o.spell))return 'Choose a known spell';
   if(spells[o.spell].signature&&u.charge<3)return 'Charge your signature first';
  }else if(o.spell!==undefined||o.via!==undefined)return 'Select a spell first';
  const total=cost(b,o)+spent;

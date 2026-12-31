@@ -2,12 +2,13 @@
 // Usage: node --experimental-strip-types scripts/forge-climbs.mjs FIRE,MOSS 1,2 mixed draft
 // Optional founder, route and first teammate follow the reward policy.
 // Example: ... FIRE 2 mixed fixed haara 111111111 s_wayne
+import {repertoire,signIds} from '../lib/forge/schools.ts';
 import {begin,enroll,step,frontOf,rewards,alive} from '../lib/forge/run.ts';
 import {choose} from '../lib/forge/ai.ts';
 import {heroes,spells} from '../lib/forge/content.ts';
 import assert from 'node:assert/strict';
 
-const [seeds='FIRE,MOSS',sizes='1,2',styles='mixed',policy='draft',who='*',route='111111111',teammate='steezo']=process.argv.slice(2);
+const [seeds='FIRE,MOSS',sizes='1,2',styles='mixed',policy='draft',who='*',route='111111111',teammate='steezo',sign='comet']=process.argv.slice(2);
 const roster=Object.keys(heroes);
 assert.ok(roster.includes(teammate),'Unknown teammate '+teammate);
 const party=[teammate,...['steezo','s_wayne','treevor_mason','red_baron','oll_i','wa_bidi','ha_rekt'].filter(h=>h!==teammate)];
@@ -18,7 +19,8 @@ const schedule=['star','haara','net','lens','bell','boots','mail','cinder'];
 // production game and draft runs never admit duplicate recruits.
 const twin='fixed_haara';
 if(policy==='fixed')heroes[twin]=heroes.haara;
-const build=hero=>({hero,name:'',kit:heroes[hero].kit});
+assert.ok(sign==='legacy'||signIds.includes(sign));
+const build=hero=>({hero,name:'',...(sign==='legacy'?{kit:heroes[hero].kit}:{sign})});
 function run(seed,size,style,id){
  const start=Date.now();
  let r=begin(seed,build(id),size>1);
@@ -28,7 +30,7 @@ function run(seed,size,style,id){
   // This paired comparator deliberately holds everyone on one route.
   act(0,{op:'mode',linked:false});act(0,{op:'start'});
  }
- const log=[],picks=[],totals={pickups:0,armedStrikes:0,borrowed:0,casts:0,guard:0,bend:0,strike:0,clash:0,burst:0,ko:0};
+ const log=[],picks=[],totals={echoes:0,infused:0,pickups:0,armedStrikes:0,borrowed:0,casts:0,guard:0,bend:0,strike:0,clash:0,burst:0,ko:0};
  for(let i=1;i<=9;i++){
   assert.equal(r.floor,i);assert.equal(r.phase,'map');
   for(const s of r.seats)act(s.seat,{op:'lock',lane:Number(route[i-1])});
@@ -46,6 +48,8 @@ function run(seed,size,style,id){
    }
    f=frontOf(r,0);assert.equal(f.game.round,n+1);
    const {orders,events,before}=f.replay;
+   totals.echoes+=events.filter(e=>e.kind==='echo').length;
+   totals.infused+=orders.filter(o=>o.echo).length;
    totals.pickups+=events.filter(e=>e.kind==='pickup').length;
    totals.armedStrikes+=events.filter(e=>e.kind==='strike'&&e.elements?.length&&before.units.find(u=>u.id===e.actor)?.seat>=0).length;
    totals.borrowed+=orders.filter(o=>o.spell&&before.units.some(u=>u.seat>=0&&u.id===o.unit&&u.weapon&&!heroes[u.hero]?.elements.includes(spells[o.spell].element))).length;
@@ -68,7 +72,7 @@ function run(seed,size,style,id){
    for(const s of r.seats){
     if(i===2){
      const reserve=s.hero===fixed?twin:fixed;
-     s.allies=[reserve];s.reserves={[reserve]:heroes[fixed].kit};
+     s.allies=[reserve];s.reserves={[reserve]:s.sign?repertoire(fixed):heroes[fixed].kit};
     }
     else s.perks.push(fixed);
     s.paths=f.door.paths;s.locked=false;s.routes.push(s.lane);delete s.lane;
@@ -77,14 +81,14 @@ function run(seed,size,style,id){
   }else{
    const group=[];
    for(const s of r.seats){
-    const list=rewards(r,s),p=list.find(x=>x.kind!=='spell')??list[0];
-    group.push(p.value);act(s.seat,{op:'prize',id:p.id,slot:3});
+    const list=rewards(r,s),p=list.find(x=>policy==='forms'?x.kind==='spell':x.kind!=='spell')??list[0];
+    group.push(p.value);act(s.seat,{op:'prize',id:p.id,...(!s.sign?{slot:3}:{})});
    }
    picks.push(group);
   }
  }
  assert.ok(['won','lost'].includes(r.phase));
- console.log(JSON.stringify({seed,size,policy,style,id,teammate:size>1?teammate:undefined,log,picks,clear:r.phase==='won',floor:r.floor,turns:r.rounds,...totals,ms:Date.now()-start}));
+ console.log(JSON.stringify({seed,size,policy,style,sign,id,teammate:size>1?teammate:undefined,log,picks,clear:r.phase==='won',floor:r.floor,turns:r.rounds,...totals,ms:Date.now()-start}));
 }
 for(const seed of seeds.split(','))for(const size of sizes.split(',').map(Number))for(const style of styles.split(','))
  for(const hero of who==='*'?roster:who.split(','))run(seed,size,style,hero);

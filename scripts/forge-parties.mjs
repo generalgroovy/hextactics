@@ -9,7 +9,7 @@ import {doors} from '../lib/forge/world.ts';
 
 const [seeds='FIRE,MOSS',sizes='3,4,5,6,7,8',styles='early,late,rotate,pairs,free',leads='oh_tipi,steezo,wa_bidi,s_wayne,haara']=process.argv.slice(2);
 const roster=['steezo','s_wayne','treevor_mason','red_baron','oll_i','wa_bidi','ha_rekt'];
-const build=hero=>({hero,kit:heroes[hero].kit,name:''});
+const build=hero=>({hero,sign:'comet',name:''});
 function laneFor(size,route,floor,i){
  if(route==='free'||floor<2||floor>7)return 1;
  const rotate=route==='rotate'&&floor===5;
@@ -34,7 +34,7 @@ function expedition(seed,size,route,id){
  const act=(seat,m)=>r=step(r,seat,{...m,floor:r.floor});
  if(route==='free')act(0,{op:'mode',linked:false});
  act(0,{op:'start'});
- const stats={seed,size,id,route,pickups:0,armedStrikes:0,relay:0,aid:0,lateHits:0,freeBends:0,rallies:0,ko:0,reported:0,rounds:0,peak:0,log:[]};
+ const stats={seed,size,id,route,echoes:0,infused:0,pickups:0,armedStrikes:0,relay:0,aid:0,lateHits:0,freeBends:0,rallies:0,ko:0,reported:0,rounds:0,peak:0,log:[]};
  for(let floor=1;floor<=9;floor++){
   assert.equal(r.floor,floor);assert.equal(r.phase,'map');
   // Both variants follow the late split and spend real scouts. Only
@@ -69,7 +69,7 @@ function expedition(seed,size,route,id){
    }
    for(const s of r.seats)if(!s.claimed&&canClaim(frontOf(r,s.seat))){
     const list=rewards(r,s),p=list.find(x=>x.kind!=='spell')??list[0];
-    act(s.seat,{op:'prize',id:p.id,slot:3});
+    act(s.seat,{op:'prize',id:p.id});
     if(r.floor!==floor)break;
    }
    if(r.floor!==floor)break;
@@ -85,7 +85,9 @@ function expedition(seed,size,route,id){
     const result=frontOf(r,f.seats[0]);
     assert.equal(result.game.round,b.round+1);e.turns++;
     stats.peak=Math.max(stats.peak,e.turns);
+    stats.infused+=result.replay.orders.filter(o=>o.echo).length;
     for(const beat of result.replay.events){
+     if(beat.kind==='echo')stats.echoes++;
      if(beat.kind==='pickup')stats.pickups++;
      if(beat.kind==='strike'&&beat.elements?.length&&b.units.find(u=>u.id===beat.actor)?.seat>=0)stats.armedStrikes++;
      if(beat.kind==='relay'&&b.units.find(u=>u.id===beat.actor)?.seat>=0)stats.relay++;

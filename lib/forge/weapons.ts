@@ -13,6 +13,47 @@ export const weapons={
 } as const satisfies Record<string,Arm>;
 export type WeaponId=keyof typeof weapons;
 export const weaponIds=Object.keys(weapons) as WeaponId[];
+// A keepsake adds a way to play the champion's personal trait. The same
+// weapon can teach a different technique when handed to another champion.
+const bonds:Record<string,readonly [WeaponId,string]>={
+ oh_tipi:['trident','freeze'],        // Freeze the lane after flooding it.
+ s_wayne:['staff','flash'],         // Blind a group to set up his next volley.
+ red_baron:['saber','ash'],         // Drive a rival off the fire he guards.
+ grace_reava:['bow','slipstream'],
+ wa_bidi:['bow','vacuum'],          // Draw rivals into close range.
+ steezo:['saber','lance'],
+ treevor_mason:['maul','roots'],
+ oll_i:['maul','roots'],
+ fluup:['saber','flare'],
+ nico_lai:['staff','mend'],
+ spai_si:['bow','vacuum'],
+ leaf_hidden:['trident','tide'],
+ ha_rekt:['bow','gale'],
+ dr_apex:['maul','rampart'],
+ haara:['staff','aegis'],
+ hesus_christo:['trident','current'],
+ grimm_bow:['maul','wall'],
+ biggy_bob:['saber','lance'],
+ jan_wicked:['sickle','drain'],
+ ba_djoh:['maul','wall'],           // Set up a wall to crash through a formation.
+ urzh:['maul','wall'],
+ donnok:['maul','rampart'],
+ djonah_thaan:['sickle','eclipse'],
+ luuh_i_zeh:['trident','freeze'],
+ juul_i_yaina:['bow','gale'],
+ faab_i_yaina:['staff','aegis'],
+ joh_haynes:['maul','wall'],        // Make cover where none was available.
+ h_le_ne:['maul','roots'],          // Pin the target for a piercing shot.
+ fimu_yashiha:['trident','current'],
+ sai_laas:['bow','vacuum'],
+ anh_kaah:['staff','aegis'],
+ crokeh_taas:['saber','lance'],
+ pah_ulusz:['sickle','snare'],
+};
+export function keepsake(heroId:string){
+ const [weapon,spell]=bonds[heroes[heroId]?.id??heroId];
+ return {weapon,spell};
+}
 export const bySchool=(e:Element)=>weaponIds.find(k=>weapons[k].element===e)!;
 export const stockBonus=(s:Squad)=>Number((s.weapons?.length??0)>=3)*2;
 export const isWeapon=(w:unknown):w is WeaponId=>typeof w==='string'&&Object.hasOwn(weapons,w);
@@ -32,10 +73,16 @@ export function weaponTip(w:WeaponId){
 export function arm(u:Fighter,w:WeaponId){
  u.weapon=w;
  const {element,spell}=weapons[w];
- if(!u.spells.some(k=>!spells[k].signature&&spells[k].element===element)){
+ // A weapon lends spells to this fighter only. Do not copy these to the
+ // seat's learned spells, and keep the signature last for the controls.
+ const loan=(id:string)=>{
   const i=u.spells.findIndex(k=>spells[k].signature);
-  u.spells.splice(i<0?u.spells.length:i,0,spell);
- }
+  u.spells.splice(i<0?u.spells.length:i,0,id);
+ };
+ if(!u.spells.some(k=>!spells[k].signature&&spells[k].element===element))loan(spell);
+ if(!u.sign||u.seat<0)return;
+ const bond=keepsake(u.hero);
+ if(bond.weapon===w&&!u.spells.includes(bond.spell))loan(bond.spell);
 }
 // Each type fits once in a player's pack. Equipment is bound to the
 // champion rather than the portrait's current place in the party.

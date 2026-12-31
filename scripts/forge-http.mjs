@@ -14,17 +14,18 @@ import {doors} from '../lib/forge/world.ts';
 
 const [base='http://127.0.0.1:8787',count='2',seed='FIRE',...flags]=process.argv.slice(2);
 const players=Number(count),url=new URL('/api/forge',base);
-const split=flags.includes('--split')||flags.includes('split');
+const early=flags.includes('--early')||flags.includes('early');
+const split=early||flags.includes('--split')||flags.includes('split');
 const smoke=flags.includes('--smoke')||flags.includes('smoke');
 assert.ok(Number.isInteger(players)&&players>=2&&players<=8,'Use 2 to 8 seats.');
 assert.ok(/^[A-Z0-9-]{1,14}$/.test(seed),'Use a seed of 1–14 capital letters, digits or hyphens.');
-assert.ok(flags.every(f=>/^(--)?(split|smoke|full|together)$/.test(f)),'Expected --split or --smoke.');
+assert.ok(flags.every(f=>/^(--)?(early|split|smoke|full|together)$/.test(f)),'Expected --early, --split, --together or --smoke.');
 assert.ok(['http:','https:'].includes(url.protocol)&&!url.username&&!url.password);
 const seats=Array.from({length:players},(_,i)=>i);
 const roster=['oh_tipi','steezo','s_wayne','treevor_mason','red_baron','oll_i','wa_bidi','ha_rekt'];
-const builds=seats.map(i=>({name:'Tester '+(i+1),hero:roster[i],kit:heroes[roster[i]].kit}));
+const builds=seats.map(i=>({name:'Tester '+(i+1),hero:roster[i],sign:['comet','oak','owl'][i%3]}));
 const tokens=seats.map(()=>randomBytes(32).toString('hex'));
-const checks={orders:0,views:0,scouts:0,plans:0,concurrent:0,reads:0,observed:0,locks:0,claims:0,trades:0,shields:0,reunions:0,equips:0,weaponGifts:0,weaponSwaps:0};
+const checks={forms:0,echoes:0,blends:0,orders:0,views:0,scouts:0,plans:0,concurrent:0,reads:0,observed:0,locks:0,claims:0,trades:0,shields:0,reunions:0,equips:0,weaponGifts:0,weaponSwaps:0};
 const log=[],started=Date.now(),writes=[];
 let code,version=0,run;
 
@@ -150,6 +151,11 @@ async function travel(floor){
   // Enter the centre on the first half after a three-way split only
   // if everyone can reach all the next exits. A west/east wing cannot
   // cross directly into its opposite on the same step.
+  if(early&&players>=7){
+   if(floor===4||floor===6)return [1,campSide,2-campSide][i%3];
+   if(floor===5)return [campSide,1,1][i%3];
+   if(floor===7)return 1;
+  }
   if(players>=7&&floor===4)return [1,campSide,1][i%3];
   if(players>=7&&floor===5)return [1,campSide,2-campSide][i%3];
   if(players>=3&&[5,7].includes(floor))return [1,0,2][i%(players>=5?3:2)];
@@ -200,7 +206,7 @@ async function round(lane){
    const target=unknown.id;
    await act(user,{op:'read',round:b.round,unit:reader.unit,target});
    const copy=frontOf(await watch((user+1)%players),user);
-   assert.equal(copy.spent[reader.unit],1);assert.ok(copy.reports.some(o=>o.unit===target));checks.reads++;
+   assert.equal(copy.spent[reader.unit],b.units.find(u=>u.id===reader.unit).sign==='owl'&&!b.units.find(u=>u.id===reader.unit).signUsed?0:1);assert.ok(copy.reports.some(o=>o.unit===target));checks.reads++;
   }
  }
  if(b.round===1){
@@ -236,6 +242,8 @@ async function round(lane){
   }
  }
  const next=frontOf(run,first);
+ checks.echoes+=next.replay.events.filter(e=>e.kind==='echo').length;
+ checks.blends+=next.replay.orders.filter(o=>o.echo).length;
  assert.equal(next.game.round,b.round+1);assert.equal(next.replay.before.round,b.round);
  assert.deepEqual(next.ready,[]);assert.deepEqual(next.draft,[]);assert.deepEqual(next.spent,{});
  if(!next.game.winner&&b.round===1){
@@ -274,8 +282,13 @@ for(let floor=1;floor<=(smoke?3:9);floor++){
   for(const seat of claims){
    const list=rewards(run,run.seats[seat]);
    assert.equal(list.length,3);
-   const p=list.find(v=>v.kind!=='spell')??list[0];
-   await act(seat,{op:'prize',id:p.id,slot:3});
+   const p=list.find(v=>seat%2?v.kind==='spell':v.kind!=='spell')??list[0];
+   const before=run.seats[seat].kit;
+   await act(seat,{op:'prize',id:p.id});
+   if(p.kind==='spell'){
+    assert.deepEqual(run.seats[seat].kit,[...before,p.value]);
+    checks.forms++;
+   }
    remaining.delete(seat);entry.claims.push(p.value);checks.claims++;
    if(remaining.size){
     assert.equal(run.floor,floor);assert.equal(run.seats[seat].claimed,p.name);

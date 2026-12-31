@@ -1,4 +1,5 @@
 import {dist,same,type Battle,type Fighter,type Spell,type Tile,type Hex,type Element} from './model.ts';
+import {raceRule} from './heritage.ts';
 
 const cell=(battle:Battle,u:Fighter)=>battle.tiles.find(t=>same(u,t));
 const isolated=(u:Fighter,b:Battle)=>!b.units.some(v=>v.hp>0&&v.id!==u.id&&(v.seat<0)===(u.seat<0)&&dist(u,v)===1);
@@ -61,7 +62,7 @@ export function stepBonus(u:Fighter,on:Tile):number{
   const source=water(on)?Number(u.trait==='oh_tipi')+Number(has(u,'brookling')):0;
   const skill=(u.trait==='grace_reava'&&on.height>0)||(u.trait==='haara'&&u.hp<u.maxHp)
     ||(u.trait==='anh_kaah'&&!!u.status.ward);
-  return Number(skill)+source+Number(has(u,'boots')&&(on.ground==='ice'||on.ground==='bridge'))
+  return Number(!!raceRule(u)?.move?.(u,on))+Number(skill)+source+Number(has(u,'boots')&&(on.ground==='ice'||on.ground==='bridge'))
     +Number(has(u,'helm')&&!!on.field?.length);
 }
 
@@ -69,7 +70,7 @@ export function reachBonus(u:Fighter,on:Tile):number{
   const skill=u.trait==='nico_lai'&&on.ground==='crystal'||u.trait==='leaf_hidden'&&on.ground==='grass'
     ||u.trait==='luuh_i_zeh'&&!!on.field?.includes('dark')||u.trait==='faab_i_yaina'&&hurt(u)
     ||u.trait==='sai_laas'&&!!on.field?.includes('air');
-  return Number(skill)+Number(has(u,'wick')&&!!u.status.ward)+Number(has(u,'lantern')&&on.height>0);
+  return Number(!!raceRule(u)?.cast?.(u,on))+Number(skill)+Number(has(u,'wick')&&!!u.status.ward)+Number(has(u,'lantern')&&on.height>0);
 }
 
 export function guardBonus(u:Fighter,b:Battle):number{
@@ -79,11 +80,11 @@ export function guardBonus(u:Fighter,b:Battle):number{
     ||u.trait==='urzh'&&(tile?.ground==='stone'||!!tile?.field?.includes('earth'))
     ||u.trait==='donnok'&&!isolated(u,b)||u.trait==='fimu_yashiha'&&!!u.status.wet;
   const engaged=has(u,'mail')&&b.units.some(v=>v.hp>0&&(u.seat<0)!==(v.seat<0)&&dist(u,v)===1);
-  return Number(skill)+Number(engaged)+Number(has(u,'net')&&!!tile?.field?.length);
+  return Number(!!tile&&!!raceRule(u)?.guard?.(u,tile,b))+Number(skill)+Number(engaged)+Number(has(u,'net')&&!!tile?.field?.length);
 }
 export function pushBonus(u:Fighter,target:Fighter,b:Battle):number{
   const tile=cell(b,target);
   const skill=u.trait==='fluup'&&!!target.status.burn||u.trait==='spai_si'&&dist(u,target)<=2
     ||u.trait==='ba_djoh'&&target.hp===target.maxHp||u.trait==='juul_i_yaina'&&!!target.status.wet;
-  return Number(skill)+Number(has(u,'hook')&&!!tile&&(water(tile)||tile.ground==='ice'));
+  return Number(!!raceRule(u)?.shove?.(u,target))+Number(skill)+Number(has(u,'hook')&&!!tile&&(water(tile)||tile.ground==='ice'));
 }

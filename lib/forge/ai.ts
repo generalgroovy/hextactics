@@ -163,7 +163,8 @@ export function choose(b:Battle,side:'party'|'foes',style:Style='mixed'):Order[]
      if(corner)scoreSpell(spell,aim,corner,bestRoute);
     }
    }
-   function scoreSpell(spell:Spell,aim:Tile,via?:Tile,bonus=0){
+   function scoreSpell(spell:Spell,aim:Tile,via?:Tile,bonus=0,echo=false){
+    if(!echo&&u.echo&&u.echo!==spell.element)scoreSpell(spell,aim,via,bonus-.1,true);
     let value=bonus;
     const source={...u,...at(start)};
     if(spell.damage)for(const v of enemies){
@@ -173,7 +174,7 @@ export function choose(b:Battle,side:'party'|'foes',style:Style='mixed'):Order[]
      const relay=via&&escort.get(key(via));
      const fresh=via&&terrain(via);
      const loan=relay?relaySchool(relay):fresh?.length===1?fresh[0]:undefined;
-     const f=fieldRules([...terrain(cell(v)),spell.element,...(loan?[loan]:[])]);
+     const f=fieldRules([...terrain(cell(v)),spell.element,...(loan?[loan]:[]),...(echo?[u.echo!]:[])]);
      const power=Math.max(1,spell.damage-ring)+attackBonus(source,v,b,spell,via);
      const capped=(pressureCount.get(v.id)??0)>=2;
      const harm=(capped?0:power)+f.harm-f.heal-(spell.effect?.includes('pierce')?0:f.cover+Number(!!v.status.ward));
@@ -200,7 +201,7 @@ export function choose(b:Battle,side:'party'|'foes',style:Style='mixed'):Order[]
      const r=dist(v.id===u.id?start:v,aim);
      if(r<=spell.radius)value+=Math.min(v.maxHp-v.hp,Math.max(1,spell.heal-r))*(night ? .4 : 1)*setup*defensiveness;
     }
-    accept(value+(spell.signature ? .28 : 0),{...order,action:'cast',spell:spell.id,aim:at(aim),...(via?{via:at(via)}:{})},spell.ap+(via?turnCost:0));
+    accept(value+(spell.signature ? .28 : 0),{...order,action:'cast',spell:spell.id,aim:at(aim),...(echo?{echo:true}:{}),...(via?{via:at(via)}:{})},spell.ap+(via?turnCost:0));
    }
   }
   return selected;
