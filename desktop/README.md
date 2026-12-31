@@ -24,14 +24,20 @@ Pass `--check home`, `--check hero`, `--check turn`, `--check guide` or `--check
 
 Run the simulation and service tests from the project directory. Verify the public multiplayer API separately after publishing matching web and server code. Desktop builds are versioned by their source and do not silently update from the network.
 
-## Rules in this release
+## Expedition controls
+
+Choose a champion and one sign. In combat press **1–4** to aim with an element, **Q** to cycle available forms, **E** to Blend a caught element and **R** to aim a charged signature. The on-screen cards do the same things. Select your champion’s name on the map for the spellbook and preferred weapon. [First climb and rewards](../README.md#first-climb)
+
+Continue existing climbs using their saved loadouts. New climbs use signs and learn new forms without replacing anything. Update each friend’s desktop installation before joining a new Expedition.
+
+## Classic rules
 
 * New Tower runs share a three-lane map, seeded encounters and room-specific supplies. The party, injuries and eligibility still determine which rewards a fighter can use. Previous saves retain their original routes and encounter rules.
 * All fighters move first. Strike targets a specific adjacent enemy. The two fighters must still be adjacent and within one height step when attacks release. It costs no Flux, deals 2 base damage and can be blocked by Guard or Ward. It creates no projectile or surface.
 * Strikes have a 5% chance of +1 damage. Spells earn their bonus by centring a target. After the opening duels a lone squad starts with Ward 3. Three other allies within two hexes make a caster Crowded at release.
 * F1 toggles the quick guide. Hover over a row to read it, click to pin it, and choose All tables for the complete reference. Use the minus, plus and overview controls to frame the board.
 
-## Camera and controls
+## Classic camera and controls
 
 Use the mouse wheel over the field or Tower paths to zoom around the cursor. Drag with the left button to pan. The corner icon hides the command panels until you click it again or press Esc. Choose **Follow** after adjusting the camera during playback to resume automatic framing. **Fit** restores the whole route.
 

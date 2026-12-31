@@ -4,6 +4,14 @@
 
 HEX Tactics is a simultaneous-turn game about predicting where people and spells will meet. An order describes an **intention**. A preview is the consequence of the information currently available. A replay explains what actually happened. Keep those three things separate when extending the game.
 
+## Forms, echoes and signs · v91
+
+Begin in [schools.ts](lib/forge/schools.ts). A new seat provides a champion and one sign. The server builds a repertoire and limits the opening lessons by floor. [world.ts](lib/forge/world.ts) copies that book into a fighter before [weapons.ts](lib/forge/weapons.ts) lends any temporary forms. [Casting](app/forge/Casting.tsx) groups the result by element. The reward path appends permanent forms to the current champion’s book. Existing expeditions without a sign retain their saved loadouts.
+
+Trace one interception through [flight.ts](lib/forge/flight.ts) and [resolve.ts](lib/forge/resolve.ts). The player sends only the decision to blend. The resolver knows the stored element. A blended element is present from launch, while a guarding ally can lend another after the corner. For racial traits, compare [heritage.ts](lib/forge/heritage.ts) with the range, movement and Guard predicates. Keep the planner and resolver on the same predicates.
+
+**Exercise.** On FIRE, intercept Cinder, hold the Fire through a turn, then Blend. Compare a collision on each side of a relay. Verify that only the second can contain the guard’s element and that a replay never spends a second echo. Read the [design notes](docs/constellations-v91.md) and run the [schools](tests/forge-schools.test.ts), [ancestry](tests/forge-heritage.test.ts) and [keepsake](tests/forge-bonds.test.ts) tests.
+
 ## Weapons · v90
 
 Follow one [Tidefork](docs/weapons-v90.md) from `cache` in [world.ts](lib/forge/world.ts) to the end of [resolve.ts](lib/forge/resolve.ts). The resolver updates this fight. [run.ts](lib/forge/run.ts) then saves the result for the next one. Inventory is per player and hands are keyed by champion ID. [Pack](app/forge/Pack.tsx) issues commands through the same transition as the room service.

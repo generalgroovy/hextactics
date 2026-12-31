@@ -4,43 +4,124 @@
 
 This reference comes from the same definitions used by the roster, simulator and game. Run `node --experimental-strip-types scripts/forge-handbook.mjs` after changing rules or content.
 
+A new Expedition starts with one cast. Floor two opens a second element and any matching techniques. From floor three you have your full book and a signature. Learn a form to keep it on that champion for this climb. An interception can also give you one enemy element to Blend into a different spell for free. Unused echoes fade after the fight.
+
+## Signs
+
+| Sign | Once per fighter per fight |
+|---|---|
+| Comet | Bend a shot for free once per fight. |
+| Oak | Your first Guard gives you and adjacent allies Ward next turn. |
+| Owl | Scout one rival for free each fight from floor three. |
+
+Your sign applies to your companion too. After taking a camp reward, use Change sign on the map before you ready up. A free reunion Bend preserves Comet.
+
 ## Champions
 
-| Champion | Race · HP | Size · pronouns | Schools | Passive | Equipped spells | Signature | Reserve perk |
+| Champion | Race · HP | Size · pronouns | Schools | Passive | Starting forms | Signature | Reserve perk |
 |---|---|---|---|---|---|---|---|
-| Oh Tipi | Seakin · 11 | Medium | water, fire | Move 1 farther from Water. | Water Jet, Ember, Undertow, Warm Tide | Current Anchor | Brookling |
-| S. Wayne | Hobbit · 10 | Small | dark, light | Deal 1 more to rivals with a harmful mark. | Night Thorn, Radiant Bolt, Siphon, Mend | Shadow Budget | Morrow |
-| The Red Baron | Undead · 11 | Large | fire, water | Guard blocks 1 more near Fire. | Ember, Water Jet, Flare, Rime | Last Redoubt | Cinder |
-| Grace Riva | Sylph · 10 | Small | air, water, light | Move 1 farther from high ground. | Gust, Water Jet, Vacuum, Mend | Falling Ribbon | Pip |
-| Wa Bidi | Goblin · 10 | Small | fire, air | Deal 1 more within two hexes. | Ember, Gust, Cinderkick, Tailwind | Scrap Spark | Cinder |
-| Steezo | Goblin · 11 | Small | fire, light | Bent shots deal 1 more. | Ember, Radiant Bolt, Sunspot, Kiln Lance | Slide Encore | Cinder |
-| Treevor the Mason | Treefolk · 12 | Large | earth, air, fire | Guard blocks 1 more beside a wall or tree. | Stone, Gust, Raise Cairn, Ember | Mason's Stance | Pebble |
-| Oll' I | Werewolf · 12 | Large | earth, fire, light | Strike deals 1 more. | Stone, Ember, Cinderkick, Mend | Cornered Bound | Pebble |
-| Fluup | Orc · 11 | Large | air, fire, water | Pull or push a burning rival 1 farther. | Gust, Ember, Vacuum, Water Jet | Patient Reserve | Pip |
-| Waka Aren Si | Gnome · 10 | Small | fire, light | Cast 1 farther from a crystal. | Ember, Radiant Bolt, Sunspot, Dawn Shelter | Quiet Circuit | Cinder |
-| Spai Si Meetboll | Demon · 10 | Medium · he/him | air, earth, light | Push or pull a nearby rival 1 farther. | Gust, Stone, Squall, Radiant Bolt | Rising Feint | Pip |
-| Leaf the Hidden | Treefolk · 11 | Medium | water, earth, light | Cast 1 farther from grass. | Water Jet, Radiant Bolt, Briar Grip, Warm Tide | Sheltered Sap | Brookling |
-| Ha Rekt | Wyrmborn · 11 | Large | water, air, fire | Deal 1 more from above the target. | Water Jet, Gust, Rime, Ember | Spent-Wing Rudder | Brookling |
-| Dr. Apex | Stoneborn · 12 | Large | earth, light, water | Deal 1 more to rivals with Ward or on Earth. | Stone, Water Jet, Undertow, Radiant Bolt | Counterweight | Pebble |
-| Haara | Nymph · 10 | Small | light, air | Move 1 farther when hurt. | Radiant Bolt, Gust, Mend, Tailwind | Sunlit Pace | Wick |
-| Hesus Christo | Elf · 11 | Medium | earth, water | Wet rivals take 1 more from Earth. | Stone, Water Jet, Briar Grip, Warm Tide | Grounded Reprise | Pebble |
-| Grimm Bow | Troll · 12 | Large | earth, water | Guard blocks 1 more at half health or less. | Stone, Water Jet, Undertow, River Clay | Second Breath | Pebble |
-| Biggy Bob | Dwarf · 11 | Medium | earth, fire, light | Deal 1 more to a rooted rival. | Stone, Ember, Briar Grip, Radiant Bolt | Low Bellows | Pebble |
+| Oh Tipi | Seakin · 11 | Medium | water, fire | Move 1 farther from Water. | Water Jet, Ember, Undertow | Current Anchor | Brookling |
+| S. Wayne | Hobbit · 10 | Small | dark, light | Deal 1 more to rivals with a harmful mark. | Night Thorn, Radiant Bolt, Siphon | Shadow Budget | Morrow |
+| The Red Baron | Undead · 11 | Large | fire, water | Guard blocks 1 more near Fire. | Ember, Water Jet, Flare | Last Redoubt | Cinder |
+| Grace Riva | Sylph · 10 | Small | air, water, light | Move 1 farther from high ground. | Gust, Water Jet, Radiant Bolt, Vacuum | Falling Ribbon | Pip |
+| Wa Bidi | Goblin · 10 | Small | fire, air | Deal 1 more within two hexes. | Ember, Gust, Cinderkick | Scrap Spark | Cinder |
+| Steezo | Goblin · 11 | Small | fire, light | Bent shots deal 1 more. | Ember, Radiant Bolt, Sunspot | Slide Encore | Cinder |
+| Treevor the Mason | Treefolk · 12 | Large | earth, air, fire | Guard blocks 1 more beside a wall or tree. | Stone, Gust, Ember, Raise Cairn | Mason's Stance | Pebble |
+| Oll' I | Werewolf · 12 | Large | earth, fire, light | Strike deals 1 more. | Stone, Ember, Radiant Bolt, Cinderkick | Cornered Bound | Pebble |
+| Fluup | Orc · 11 | Large | air, fire, water | Pull or push a burning rival 1 farther. | Gust, Ember, Water Jet, Vacuum | Patient Reserve | Pip |
+| Waka Aren Si | Gnome · 10 | Small | fire, light | Cast 1 farther from a crystal. | Ember, Radiant Bolt, Sunspot | Quiet Circuit | Cinder |
+| Spai Si Meetboll | Demon · 10 | Medium · he/him | air, earth, light | Push or pull a nearby rival 1 farther. | Gust, Stone, Radiant Bolt, Squall | Rising Feint | Pip |
+| Leaf the Hidden | Treefolk · 11 | Medium | water, earth, light | Cast 1 farther from grass. | Water Jet, Radiant Bolt, Stone, Briar Grip | Sheltered Sap | Brookling |
+| Ha Rekt | Wyrmborn · 11 | Large | water, air, fire | Deal 1 more from above the target. | Water Jet, Gust, Ember, Rime | Spent-Wing Rudder | Brookling |
+| Dr. Apex | Stoneborn · 12 | Large | earth, light, water | Deal 1 more to rivals with Ward or on Earth. | Stone, Water Jet, Radiant Bolt, Undertow | Counterweight | Pebble |
+| Haara | Nymph · 10 | Small | light, air | Move 1 farther when hurt. | Radiant Bolt, Gust, Mend | Sunlit Pace | Wick |
+| Hesus Christo | Elf · 11 | Medium | earth, water | Wet rivals take 1 more from Earth. | Stone, Water Jet, Briar Grip | Grounded Reprise | Pebble |
+| Grimm Bow | Troll · 12 | Large | earth, water | Guard blocks 1 more at half health or less. | Stone, Water Jet, Undertow | Second Breath | Pebble |
+| Biggy Bob | Dwarf · 11 | Medium | earth, fire, light | Deal 1 more to a rooted rival. | Stone, Ember, Radiant Bolt, Briar Grip | Low Bellows | Pebble |
 | Jan Wicked | Human · 10 | Medium | water, dark, fire | Deal 1 more to an isolated rival. | Water Jet, Night Thorn, Ember, Nightweb | Measured Exit | Brookling |
-| Ba Djoh | Minotaur · 12 | Large | earth, fire, water | Push or pull a rival at full health 1 farther. | Stone, Cinderkick, Undertow, Briar Grip | Open-Lane Charge | Pebble |
-| Urzh | Stoneborn · 12 | Large | fire, earth | Guard blocks 1 more on stone or Earth. | Ember, Stone, Cinderkick, River Clay | Weighted Resolve | Cinder |
-| Don Doko Don | Dwarf · 11 | Medium | earth, fire, water | Guard blocks 1 more beside an ally. | Stone, Ember, Warm Tide, Raise Cairn | Set the Anvil | Pebble |
-| Djonah Thaan | Vampire · 10 | Medium | fire, dark | Deal 1 more on half health or less. | Ember, Night Thorn, Siphon, Flare | Retreating Hunger | Cinder |
-| Luuh I Zeh | Spiderkin · 10 | Small | dark, water | Cast 1 farther from shadow. | Night Thorn, Water Jet, Nightweb, Undertow | Wall Thread | Morrow |
-| Juul I Yaina | Demon · 10 | Small | water, air | Push or pull Wet rivals 1 farther. | Water Jet, Gust, Undertow, Tailwind | Last Ember Step | Brookling |
-| Faab I Yaina | Angel · 10 | Medium | fire, light | Cast 1 farther while at half health or less. | Ember, Radiant Bolt, Mend, Flare | Steady Descent | Cinder |
-| Joh Haynes | Orc · 12 | Large | earth, fire | Deal 1 more beside a wall or tree. | Stone, Ember, Cinderkick, Raise Cairn | Unbroken Bearing | Pebble |
-| H. Lenee | Stoneborn · 11 | Medium | earth, air, fire | Piercing shots deal 1 more. | Stone, Gust, Kiln Lance, River Clay | Quiet Facet | Pebble |
-| Mifu | Treefolk · 11 | Small · she/her | water, air, light | Guard blocks 1 more while Wet. | Water Jet, Gust, Warm Tide, Radiant Bolt | Landing Dew | Brookling |
-| Sy Laas | Nymph · 10 | Small · he/him | air, fire | Cast 1 farther from an Air field. | Gust, Ember, Squall, Cinderkick | Bright Rush | Pip |
+| Ba Djoh | Minotaur · 12 | Large | earth, fire, water | Push or pull a rival at full health 1 farther. | Stone, Ember, Water Jet, Undertow | Open-Lane Charge | Pebble |
+| Urzh | Stoneborn · 12 | Large | fire, earth | Guard blocks 1 more on stone or Earth. | Ember, Stone, Cinderkick | Weighted Resolve | Cinder |
+| Don Doko Don | Dwarf · 11 | Medium | earth, fire, water | Guard blocks 1 more beside an ally. | Stone, Ember, Water Jet, Warm Tide | Set the Anvil | Pebble |
+| Djonah Thaan | Vampire · 10 | Medium | fire, dark | Deal 1 more on half health or less. | Ember, Night Thorn, Siphon | Retreating Hunger | Cinder |
+| Luuh I Zeh | Spiderkin · 10 | Small | dark, water | Cast 1 farther from shadow. | Night Thorn, Water Jet, Nightweb | Wall Thread | Morrow |
+| Juul I Yaina | Demon · 10 | Small | water, air | Push or pull Wet rivals 1 farther. | Water Jet, Gust, Undertow | Last Ember Step | Brookling |
+| Faab I Yaina | Angel · 10 | Medium | fire, light | Cast 1 farther while at half health or less. | Ember, Radiant Bolt, Mend | Steady Descent | Cinder |
+| Joh Haynes | Orc · 12 | Large | earth, fire | Deal 1 more beside a wall or tree. | Stone, Ember, Cinderkick | Unbroken Bearing | Pebble |
+| H. Lenee | Stoneborn · 11 | Medium | earth, air, fire | Piercing shots deal 1 more. | Stone, Gust, Ember, Kiln Lance | Quiet Facet | Pebble |
+| Mifu | Treefolk · 11 | Small · she/her | water, air, light | Guard blocks 1 more while Wet. | Water Jet, Gust, Radiant Bolt, Warm Tide | Landing Dew | Brookling |
+| Sy Laas | Nymph · 10 | Small · he/him | air, fire | Cast 1 farther from an Air field. | Gust, Ember, Squall | Bright Rush | Pip |
 | Muun Sheyn | Sylph · 10 | Small | earth, light, air | Move 1 farther while shielded. | Stone, Radiant Bolt, Gust, River Clay | Moonveil | Pebble |
-| Crokeh Taas | Frogfolk · 10 | Small | light, fire | Deal 1 more to a Blind rival. | Radiant Bolt, Ember, Sunspot, Cinderkick | Firefly Flash | Wick |
-| Pah Ulusz | Werewolf · 11 | Large | dark, earth | Deal 1 more to rivals at half health or less. | Night Thorn, Stone, Siphon, Briar Grip | Moon Snare | Morrow |
+| Crokeh Taas | Frogfolk · 10 | Small | light, fire | Deal 1 more to a Blind rival. | Radiant Bolt, Ember, Sunspot | Firefly Flash | Wick |
+| Pah Ulusz | Werewolf · 11 | Large | dark, earth | Deal 1 more to rivals at half health or less. | Night Thorn, Stone, Siphon | Moon Snare | Morrow |
+
+## Ancestry
+
+| Race | Perk | Trigger and benefit |
+|---|---|---|
+| Angel | High watch | Guard blocks 1 more on high ground. |
+| Demon | Rift step | Move 1 farther from a mixed field. |
+| Dwarf | Stone sense | Cast 1 farther from stone tiles. |
+| Elf | Bridge sight | Cast 1 farther from a bridge. |
+| Frogfolk | Spring legs | Move 1 farther while Wet. |
+| Gnome | Springboard | Move 1 farther from a rune. |
+| Goblin | Hotfoot | Move 1 farther from Fire. |
+| Hobbit | Hedgerow | Guard blocks 1 more beside a tree. |
+| Human | Focus | Cast 1 farther at full charge. |
+| Minotaur | Stand fast | Guard blocks 1 more beside two or more rivals. |
+| Nymph | Ripple | Guard blocks 1 more on Water. |
+| Orc | Second wind | Move 1 farther at half HP or less. |
+| Seakin | Tidecall | Cast 1 farther while Wet. |
+| Spiderkin | Silk screen | Guard blocks 1 more beside a rooted rival. |
+| Stoneborn | Fault step | Move 1 farther from Earth. |
+| Sylph | Updraft | Cast 1 farther from Air. |
+| Treefolk | Sunstride | Move 1 farther from Light. |
+| Troll | Long arms | Push or pull adjacent rivals 1 farther. |
+| Undead | Pyre sight | Cast 1 farther while burning. |
+| Vampire | Night vision | Cast 1 farther from Dark. |
+| Werewolf | Pack bond | Guard blocks 1 more beside a hurt ally. |
+| Wyrmborn | Wingbeat | Push or pull 1 farther with Haste. |
+
+Movement checks the starting tile. Casting and Guard check the landing tile. Displacement checks the struck rival.
+
+## Keepsakes
+
+| Champion | Hold | Borrow this form | Use |
+|---|---|---|---|
+| Oh Tipi | Tidefork | Rime | Freeze wet ground into a slide. |
+| S. Wayne | Sunwood Staff | Sunspot | Blind rivals in a broad circle. |
+| The Red Baron | Cinder Sabre | Cinderkick | Shove rivals away from the flame. |
+| Grace Riva | Gale Bow | Tailwind | Help allies move farther. |
+| Wa Bidi | Gale Bow | Vacuum | Pull two hexes. Gather a crowd. |
+| Steezo | Cinder Sabre | Kiln Lance | Punch through protection. |
+| Treevor the Mason | Fault Maul | Briar Grip | Root rivals for the next turn. |
+| Oll' I | Fault Maul | Briar Grip | Root rivals for the next turn. |
+| Fluup | Cinder Sabre | Flare | Set a wide area alight. |
+| Waka Aren Si | Sunwood Staff | Mend | Restore one ally and cleanse marks. |
+| Spai Si Meetboll | Gale Bow | Vacuum | Pull two hexes. Gather a crowd. |
+| Leaf the Hidden | Tidefork | Warm Tide | Wash away harmful marks. |
+| Ha Rekt | Gale Bow | Squall | Spread a formation apart. |
+| Dr. Apex | Fault Maul | River Clay | Shield an ally and restore health. |
+| Haara | Sunwood Staff | Dawn Shelter | Shield allies and clear harmful marks. |
+| Hesus Christo | Tidefork | Undertow | Drag rivals one hex inward. |
+| Grimm Bow | Fault Maul | Raise Cairn | Aim at an empty hex to raise a wall. |
+| Biggy Bob | Cinder Sabre | Kiln Lance | Punch through protection. |
+| Jan Wicked | Dusk Sickle | Siphon | Draw health from a rival. |
+| Ba Djoh | Fault Maul | Raise Cairn | Aim at an empty hex to raise a wall. |
+| Urzh | Fault Maul | Raise Cairn | Aim at an empty hex to raise a wall. |
+| Don Doko Don | Fault Maul | River Clay | Shield an ally and restore health. |
+| Djonah Thaan | Dusk Sickle | Eclipse | Darken a wide area and draw health. |
+| Luuh I Zeh | Tidefork | Rime | Freeze wet ground into a slide. |
+| Juul I Yaina | Gale Bow | Squall | Spread a formation apart. |
+| Faab I Yaina | Sunwood Staff | Dawn Shelter | Shield allies and clear harmful marks. |
+| Joh Haynes | Fault Maul | Raise Cairn | Aim at an empty hex to raise a wall. |
+| H. Lenee | Fault Maul | Briar Grip | Root rivals for the next turn. |
+| Mifu | Tidefork | Undertow | Drag rivals one hex inward. |
+| Sy Laas | Gale Bow | Vacuum | Pull two hexes. Gather a crowd. |
+| Muun Sheyn | Sunwood Staff | Dawn Shelter | Shield allies and clear harmful marks. |
+| Crokeh Taas | Cinder Sabre | Kiln Lance | Punch through protection. |
+| Pah Ulusz | Dusk Sickle | Nightweb | Pin a rival in place. |
+
+Any champion can use any weapon. A keepsake also lends the listed form while equipped. Learning it as a reward keeps it available after a trade. A form only appears once.
 
 A spell has one centre. Its range is measured from the projected position after moving. Aim and splash are different. Power falls off from the centre. Fields last for the impact and up to two more turns. Signature spells need three charge.
 
@@ -212,7 +293,7 @@ Extra ingredients add or change effects. Water quenches Fire. Dark turns water t
 | Sunwood Staff | +1 light | Radiant Bolt | 1 | Strike restores 2 HP to the most injured ally within 2 hexes, including you. |
 | Dusk Sickle | +1 dark | Night Thorn | 1 | Strike pierces Guard and steals 1 signature charge if available. |
 
-Weapons grant +1 range on matching ranged spells. The lent spell appears only if you lack a regular spell of that element. Guard relays use the held element. With three different weapons in your inventory each armed champion starts with two extra HP.
+Weapons grant +1 range on matching ranged spells. The basic lent spell appears only if you lack a regular spell of that element. Guard relays use the held element. With three different weapons in your inventory each armed champion starts with two extra HP.
 
 ## Statuses
 

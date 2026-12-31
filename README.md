@@ -2,7 +2,7 @@
 
 [Play solo](https://hex.iffyotp.chatgpt.site/tower) · [Play with friends](https://hex.iffyotp.chatgpt.site/tower?play=friends) · [Windows setup](desktop/README.md) · [Run locally](#run-locally) · [Learn the code](LEARNING.md)
 
-**Defeat every rival and climb nine floors.** Your champion moves, then everyone casts together. The interesting decision is often where two shots will meet.
+**Defeat every rival and climb nine floors.** Your champion moves, then everyone casts together. Intercept a fireball with water to make Steam. Catch the Fire, hold it, then use it to change a later spell.
 
 ![Water Jet meeting Ember in the opening encounter](docs/expedition/aim.png)
 
@@ -10,8 +10,8 @@
 
 1. Open [FIRE](https://hex.iffyotp.chatgpt.site/tower?seed=FIRE), choose **Oh Tipi**, then **Play solo → Enter · Centre**. Scout first to uncover a clue about a door.
 2. Select **Water Jet** and point at **Cinder**. The forecast shows **Steam** where the two shots meet. Click to set the aim. End turn to see both shots stop. Try the same seed with an off-centre shot to get around the interception.
-3. Watch where Cinder will move. Choose a teal hex or stay put. Aim at the landing, then check the change beside each health bar. **Undo** changes the order. **Replay** shows it again. **Last turn** shows actions, damage, healing and status changes.
-4. Pick a reward. A second spell and your first weapon appear on floor two. Recruit after that battle. Floor three brings four spells, an earned signature and paid scouting. Win the ninth battle to finish.
+3. Watch where Cinder will move. Choose a teal hex or stay put. **Blend** adds the caught Fire to Water Jet for one cast. Save it if you want to hit without making more Steam. Aim at the landing, then check the change beside each health bar. **Undo** changes the order. **Replay** shows it again. **Last turn** shows actions, damage, healing and status changes.
+4. Pick a reward. Floor two introduces a second element, Bend and your first weapon. Recruit after that battle. Floor three opens the rest of your spells, signatures and paid scouting.
 
 | You have 4 AP per fighter, refreshed each turn | Cost | When to use it |
 | --- | --- | --- |
@@ -33,7 +33,31 @@
 | Light + Water | Spring heals two HP on the ground | Push the occupant out |
 | Light + Dark | Eclipse drains two charge | Move off it to protect a signature |
 
-The in-game **Field guide** explains the six schools, pairs, spells and statuses. The [full reference](docs/expedition-reference.md) lists **33 champions, 24 common spells, 33 signatures, 63 fields, six statuses and 22 perks**. It includes each champion’s race, HP, passive, equipment choices and reserve perk. Choose four of six compatible spells before a run. Keep a ranged opener. Guard, land a hit or intercept to build signature charge. Three pips let you cast it. Dusk begins on turn nine of a fight. Healing drops by half and escalating damage ends stalemates.
+### Your spellbook
+
+**Choose an element, pick a form, aim.** Select Water to start a Water Jet or choose Undertow to pull a rival. A new form stays with the champion who learned it for the rest of the climb, even in reserve. Guard, land a hit or intercept to earn charge. Three pips unlock your signature.
+
+![Oh Tipi’s opening forms and his Tidefork technique](docs/expedition/book.png)
+
+**Catch an echo.** When two opposing spells of different elements meet, you keep the rival’s element. Select another element and press **Blend** to include the echo at no extra AP. The result appears before you aim. You can hold one echo until the encounter ends. With a friend, Bend the blended shot through a guarding ally to add a third element after the corner.
+
+![The Fire echo changes Water Jet into a Steam play](docs/expedition/blend.png)
+
+### Choose one sign
+
+Your champion and recruit each get one use per fight. After resting at a camp, use **Change sign** on the map before you ready up.
+
+| Sign | First use | Try it when |
+| --- | --- | --- |
+| Comet | A Bend that would cost 1 AP is free | An obstacle blocks your best shot. A free reunion Bend saves Comet. |
+| Oak | Guard gives you and adjacent friends Ward next turn | Your friends can finish their moves beside you. |
+| Owl | Scout a rival for free from floor three | You need an exact aim before committing all 4 AP. |
+
+**Race and personal traits work together.** As a Seakin, Oh Tipi casts one hex farther while Wet. His own trait lets him move farther from Water. A Goblin can escape Fire faster, while a burning Undead can cast farther. Hover a portrait for details.
+
+The in-game **Field guide** explains the six schools, pairs, spells and statuses. The [full reference](docs/expedition-reference.md) lists **33 champions, 22 racial traits, 24 common spells, 33 signatures, 63 fields, six statuses and 22 reward or reserve perks**. Dusk begins on turn nine of a fight. Healing drops by half and escalating damage ends stalemates.
+
+[Design and test results](docs/constellations-v91.md) · Older expeditions keep their original loadouts. Start a fresh climb for signs, forms and echoes.
 
 ### Weapons
 
@@ -41,7 +65,9 @@ From floor two, look for a glowing weapon. **Finish a turn on its hex and surviv
 
 ![Oh Tipi’s dotted move ends at the Tidefork before the bridge](docs/expedition/pickup.png)
 
-Each weapon adds **+1 affinity**. Matching ranged spells reach one hex farther. If your active kit lacks a regular spell of that element, the weapon lends you one. Your four chosen spells stay intact. Guard lends the weapon’s element to a teammate’s Relay.
+Each weapon adds **+1 affinity**. Matching ranged spells reach one hex farther. If you lack a regular spell of that element, the weapon lends you one. Guard lends the weapon’s element to a teammate’s Relay.
+
+Each champion also has a **keepsake**. A Tidefork gives Oh Tipi **Rime** to freeze wet ground. Hand the same fork to Leaf the Hidden for **Warm Tide** to cleanse marks. Check the recipient’s preview before trading. The extra form travels with the weapon unless you have learned it yourself.
 
 ![Six champions demonstrating the six elemental Strikes](docs/expedition/strikes.png)
 
@@ -111,7 +137,7 @@ Hover a marked hex for its effect. Finish your turn on it to trigger it. A push 
 | Ice run | Ride the ice to a marked end for Haste. Check the landing first. |
 | Sky throne | Control the central beacon and avoid the vents on the flanks. |
 
-The teal shield is yours. Blue squares mark friends and red hexagons mark enemies. Hover a rival to inspect danger. A forecast assumes unscouted rivals wait. Wheel to zoom, drag to pan, **Home** to fit. On a focused map use arrows and **Enter**. Keys **1–6** select spells, **M** moves, **G** guards, **S** strikes, **B** bends, **Ctrl Z** undoes an order, **Esc** cancels targeting and **Space** confirms.
+The teal shield is yours. Blue squares mark friends and red hexagons mark enemies. Hover a rival to inspect danger. A forecast assumes unscouted rivals wait. Wheel to zoom, drag to pan, **Home** to fit. On a focused map use arrows and **Enter**. Keys **1–4** select an element, **Q** cycles forms, **E** blends an echo, **R** selects your signature, **M** moves, **G** guards, **S** strikes, **B** bends, **Ctrl Z** undoes an order, **Esc** cancels targeting and **Space** confirms.
 
 [Co-op design and tests](docs/crossings-v88.md) · [Expedition rebuild](docs/rebuild-v87.md) · [Code walkthrough](LEARNING.md) · [Classic Tower](https://hex.iffyotp.chatgpt.site/tower?classic=1) · [Classic co-op](https://hex.iffyotp.chatgpt.site/tower?classic=1&play=friends) · [Reference source](https://github.com/generalgroovy/hextactics/tree/reference-v86)
 
