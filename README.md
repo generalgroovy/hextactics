@@ -2,7 +2,58 @@
 
 [Play solo](https://hex.iffyotp.chatgpt.site/tower) · [Play with friends](https://hex.iffyotp.chatgpt.site/tower?play=friends) · [Windows setup](desktop/README.md) · [Run locally](#run-locally) · [Learn the code](LEARNING.md)
 
-**Defeat the enemy team and climb nine floors.** Everyone moves at once, then everyone casts at once. Aim where your target will land. An incoming fireball can become cover if you meet it with water.
+**Defeat every rival and climb nine floors.** Your champion moves, then everyone casts together. The interesting decision is often where two shots will meet.
+
+![Water Jet meeting Ember in the opening encounter](docs/expedition/aim.png)
+
+## First climb
+
+1. Open [FIRE](https://hex.iffyotp.chatgpt.site/tower?seed=FIRE), choose **Oh Tipi**, then **Play solo → Enter · Centre**. Scout first to uncover a clue about a door.
+2. Select **Water Jet** and point at **Cinder**. The forecast shows **Steam** where the two shots meet. Click to set the aim. End turn to see both shots stop. Try the same seed with an off-centre shot to get around the interception.
+3. Watch where Cinder will move. Choose a teal hex or stay put. Aim at the landing, then check the change beside each health bar. **Undo** changes the order. **Replay** shows it again. **Last turn** shows actions, damage, healing and status changes.
+4. Pick a reward. A second spell opens on floor two. Recruit after that battle. Floor three brings four spells, an earned signature and paid scouting. Win the ninth battle to finish.
+
+| You have 4 AP per fighter, refreshed each turn | Cost | When to use it |
+| --- | --- | --- |
+| Move | 1–2 | Reach cover or a higher firing angle. Water and climbs slow movement. Ice carries you to its far edge. |
+| Spell | 2–3 | One attack or support cast. Gold diamonds show legal centres and hatching shows splash. |
+| Bend | +1 | Choose a corner, then the destination. Route a damaging shot through a single element or a guarding ally to pick up their element. |
+| Strike | 1 | Target an adjacent rival. The strike misses if they move out of reach. |
+| Guard | 1 | Reduce damage and protect nearby friends. Can accompany a spell. Idle fighters guard when they have AP. |
+| Scout | 1 | Share one rival’s exact plan with the room. The cost is final. Enemy plans are free for the first two floors. |
+
+**Timing matters.** Paths that cross at different times can pass safely. A simultaneous collision cancels the normal impacts and creates a field at the meeting point. Two distinct elements deposited on the same ground also combine. A centre can affect this turn and the next two. Each ring loses a turn. Count the pips on the tile.
+
+| Try this | Result | Response |
+| --- | --- | --- |
+| Fire + Water | Steam reduces spell damage and quenches Burn | Use its cover or aim around the cloud |
+| Water + Earth | Mud costs two extra effort to enter | Pull someone into it or approach from high ground |
+| Water + Dark | Black Ice creates a slide | Check the far edge before stepping on |
+| Earth + Air | Sandstorm blinds | Get close or cleanse before next turn |
+| Light + Water | Spring heals two HP on the ground | Push the occupant out |
+| Light + Dark | Eclipse drains two charge | Move off it to protect a signature |
+
+The in-game **Field guide** explains the six schools, pairs, spells and statuses. The [full reference](docs/expedition-reference.md) lists **33 champions, 24 common spells, 33 signatures, 63 fields, six statuses and 22 perks**. It includes each champion’s race, HP, passive, equipment choices and reserve perk. Choose four of six compatible spells before a run. Keep a ranged opener. Guard, land a hit or intercept to build signature charge. Three pips let you cast it. Dusk begins on turn nine of a fight. Healing drops by half and escalating damage ends stalemates.
+
+## With friends
+
+![Eight champions in the same encounter](docs/expedition/coop.png)
+
+[Host a party](https://hex.iffyotp.chatgpt.site/tower?play=friends) and share **Copy invite link** privately. Two to eight people can join in separate profiles. A seed reproduces the map. Only an invite joins the same room. Reopen the same profile to rejoin. Rooms expire after seven days without a successful write.
+
+- **Travel together** to fight on one board. Each player commands one champion. A recruited companion lends a perk. Choose the same path or click the path with your friends’ portraits. Unready players can revise their plans. Everyone moves when all active players confirm.
+- **Split up** to chart more paths. Doors, rivals and prizes stay fixed for a given seed, floor and route. An isolated player fields their companion. After the opening lessons, every extra path cleared reveals another enemy order for free at the start of the next floor. **Watch** follows the other rooms. A defeat ends the climb for everyone.
+- **Regroup** when everyone has taken their prize. Trade perks with someone on the same path or someone who just cleared the same room. Select **Swap** to lead with your recruit. All paths converge at the summit.
+
+The teal shield is yours. Blue squares mark friends and red hexagons mark enemies. Hover a rival to inspect danger. A forecast assumes unscouted rivals wait. Wheel to zoom, drag to pan, **Home** to fit. On a focused map use arrows and **Enter**. Keys **1–5** select spells, **M** moves, **G** guards, **S** strikes, **B** bends, **Ctrl Z** undoes an order, **Esc** cancels targeting and **Space** confirms.
+
+[Design and verification](docs/rebuild-v87.md) · [Code walkthrough](LEARNING.md) · [Classic Tower](https://hex.iffyotp.chatgpt.site/tower?classic=1) · [Classic co-op](https://hex.iffyotp.chatgpt.site/tower?classic=1&play=friends) · [Reference source](https://github.com/generalgroovy/hextactics/tree/reference-v86)
+
+---
+
+## Classic reference · v86
+
+The remaining guide covers the earlier rules and saves. Classic and Expedition use separate engines, matchmaking services and saves. Classic still has Flux, affinity levels and its original campaign. The earlier handbook and balance studies apply to Classic.
 
 [First turn](#your-first-turn) · [Elements](#change-the-ground) · [Co-op](#climb-with-friends) · [Champions](#pick-a-champion) · [Spells](#build-a-spellbook) · [Rewards](#choose-your-prize) · [Modes](#play-another-way) · [Test climbs](#tower-test-climbs)
 
@@ -16,7 +67,7 @@
 
 ## Your first turn
 
-**Try the same map.** Open [FIRE solo](https://hex.iffyotp.chatgpt.site/tower?seed=FIRE) or [host FIRE with friends](https://hex.iffyotp.chatgpt.site/tower?play=friends&seed=FIRE). The host still needs to send a private invite to play together. **Copy map link** under Rules shares only the seed. It starts an independent attempt.
+**Try the same map.** Open [FIRE solo](https://hex.iffyotp.chatgpt.site/tower?classic=1&seed=FIRE) or [host FIRE with friends](https://hex.iffyotp.chatgpt.site/tower?classic=1&play=friends&seed=FIRE). The host still needs to send a private invite to play together. **Copy map link** under Rules shares only the seed. It starts an independent attempt.
 
 If you already have a different solo run, choose **Keep my climb** to go back or confirm the switch. **Rules → Previous climb** previews the last run you replaced. Check its party and floor before you load it. Export a file to keep more than one previous run.
 
@@ -225,7 +276,7 @@ The order of ingredients does not matter. The final mixture replaces the earlier
 
 | Decision | How it works |
 | --- | --- |
-| **Invite** | [Create a private lobby](https://hex.iffyotp.chatgpt.site/tower?play=friends). Share the invite link. Two to eight players each choose a champion and fight together on floor one. |
+| **Invite** | [Create a private lobby](https://hex.iffyotp.chatgpt.site/tower?classic=1&play=friends). Share the invite link. Two to eight players each choose a champion and fight together on floor one. |
 | **Scout a door** | From floor two each living champion can uncover one shared clue per floor. Check a friend’s discovery before spending your own scout. |
 | **Join** | Pick the same door. Watch teammates’ draft routes, targets and expected collisions update live. A changed order can break a combo. Check the shared preview before locking. |
 | **Split** | Resolve rooms independently and watch other teams while waiting. Everyone advances together after rewards. Clearing different rooms earns two clues on the next floor’s first combat scout. |
@@ -394,7 +445,7 @@ Scrolls offer **Immolate, Frostbite, Bulwark, Gale, Mend** or **Essence Theft**.
 
 | Mode | Best for |
 | --- | --- |
-| [Tower](https://hex.iffyotp.chatgpt.site/tower) | Solo or [2–8 players](https://hex.iffyotp.chatgpt.site/tower?play=friends). Learn by playing and build a new party each climb. |
+| [Tower](https://hex.iffyotp.chatgpt.site/tower?classic=1) | Solo or [2–8 players](https://hex.iffyotp.chatgpt.site/tower?classic=1&play=friends). Learn by playing and build a new party each climb. |
 | [Story](https://hex.iffyotp.chatgpt.site/story) | Lasting character progression and encounters with teachers |
 | [Practice](https://hex.iffyotp.chatgpt.site/practice) | Four short positioning puzzles |
 | [Duel](https://hex.iffyotp.chatgpt.site/fight) | Quick pair battles against the computer or a friend |

@@ -4,7 +4,28 @@
 
 HEX Tactics is a simultaneous-turn game about predicting where people and spells will meet. An order describes an **intention**. A preview is the consequence of the information currently available. A replay explains what actually happened. Keep those three things separate when extending the game.
 
-## Combat changes and matched Towers
+## Expedition · v87
+
+Use [the five-stage rebuild](docs/rebuild-v87.md) as the design record. Open [FIRE](https://hex.iffyotp.chatgpt.site/tower?seed=FIRE) with Oh Tipi. Aim Water Jet at Cinder before moving. Follow this one interaction from pointer to saved turn.
+
+| Read in order | What to trace |
+| --- | --- |
+| [Data contract](lib/forge/model.ts) and [content](lib/forge/content.ts) | Plain serializable axial coordinates, spells, units, orders and events |
+| [World](lib/forge/world.ts) and [landscape](lib/forge/landscape.ts) | A seed and door determine enemies and terrain before seats deploy |
+| [Planning](app/forge/Arena.tsx) and [geometry](lib/forge/geometry.ts) | Same legal moves and aims on the client and the service |
+| [Flight](lib/forge/flight.ts) and [resolution](lib/forge/resolve.ts) | The time of contact, the cancelled hits and a single Steam field |
+| [Reactions](lib/forge/reactions.ts) and [terrain](lib/forge/terrain.ts) | Local effects, fields and expiry. Compare both centre and edge. |
+| [AI](lib/forge/ai.ts) and [expedition](lib/forge/run.ts) | Hidden enemy orders depend on the public board. The command reducer validates ownership, AP and readiness. |
+| [Session](app/forge/session.ts), [route](app/api/forge/route.ts) and [rooms](lib/forge/rooms.ts) | Offline and online use the same commands. D1 commits a revised room only against the revision the server read. |
+| [Board](app/forge/Board.tsx) and [paint](app/forge/painting.ts) | Animation consumes events. A snapshot of the previous turn supports inspection and replay. |
+
+**Exercise.** Change the shot's destination by a hex in the [opening fixture](tests/forge-world.test.ts). Explain when it can pass the other projectile and confirm the direct-hit ledger changes. Then force two simultaneous readies in [the SQLite tests](tests/forge-room.test.ts). A good change preserves one replay, one turn increment, a legal AP budget and an empty next draft.
+
+Run `node --experimental-strip-types --test "tests/forge-*.test.ts"`, `npm run typecheck` and `node --experimental-strip-types scripts/forge-handbook.mjs --check`. The [reference implementation](https://github.com/generalgroovy/hextactics/tree/reference-v86) has separate rules and saves.
+
+## Classic · v86
+
+### Combat changes and matched Towers
 
 Read the [combat brief](docs/combat-brief-v86.md) and [paired results](docs/tower-matched-v86.md). Start with [the duplicate Water Jet fixture](tests/tower-combat-flow.test.ts). Trace the second cast from `compareCast` through `projectPlan` into `resolveRound`. Check which spell is in `effectsOnly` and which statuses and fields still land. Change the second caster’s Flux, then verify the suggested replacement disappears when it becomes illegal.
 
