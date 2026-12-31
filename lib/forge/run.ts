@@ -1,0 +1,267 @@
+import type {Battle,Beat,Door,Hex,Order,Squad,Prize} from './model.ts';
+import {heroes,spells,options} from './content.ts';
+import {battle,doors,prizes,face} from './world.ts';
+import {issue,resolve} from './engine.ts';
+import {choose} from './ai.ts';
+
+export type Seat=Squad & {
+ name:string; paths:number[]; lane?:number; locked:boolean; clues:number;
+ claimed?:string; retired?:boolean; reserves:Record<string,string[]>; routes:number[];
+};
+export type Replay={before:Battle;events:Beat[];orders:Order[]};
+export type Front={
+ door:Door; seats:number[]; game?:Battle; replay?:Replay; draft:Order[];
+ ready:number[]; spent:Record<string,number>; reports:Order[];
+};
+type Trade={from:number;to:number;perk:string};
+export type Run={
+ format:'forge-1';seed:string;floor:number;phase:'lobby'|'map'|'rooms'|'won'|'lost';
+ host?:number;
+ seats:Seat[];fronts:Front[];scouts:Record<number,number[]>;rounds:number;offers:Trade[];
+};
+export type Build={name:string;hero:string;kit:string[]};
+export type Move=
+ | {op:'start'|'switch'|'leave'|'cancel'}
+ | {op:'unlock';round?:number}
+ | {op:'pick'|'scout';lane:number}
+ | {op:'offer';perk:string;to:number}
+ | {op:'take'|'decline';from:number;perk:string}
+ | {op:'lock';lane:number}
+ | {op:'read';unit:string;target:string;round:number}
+ | {op:'plan'|'ready';round:number;orders:Order[]}
+ | {op:'prize';id:string;slot?:number};
+export type Command=Move&{floor:number};
+
+export class Invalid extends Error{}
+export function check(value:unknown,message='That choice is no longer available.'):asserts value{
+ if(!value)throw new Invalid(message);
+}
+const has=(record:object,id:string)=>typeof id==='string'&&Object.hasOwn(record,id);
+export function playableKit(hero:string,kit:string[]){
+ if(!has(heroes,hero)||!Array.isArray(kit)||kit.length!==4||new Set(kit).size!==4)return false;
+ const pool=options(hero);
+ if(!kit.every(id=>typeof id==='string'&&pool.includes(id)))return false;
+ return spells[kit[0]].damage>0&&spells[kit[0]].range>0&&!spells[kit[0]].effect?.includes('wall');
+}
+function member(input:Build,seat:number):Seat{
+ check(input&&playableKit(input.hero,input.kit),'Choose four different spells. Start with a ranged attack.');
+ const title=typeof input.name==='string'?input.name.trim():'';
+ check(title.length<=16&&!/[<>\u0000-\u001f]/.test(title),'Use a name of up to 16 characters.');
+ return {seat,name:title||heroes[input.hero].name,hero:input.hero,kit:[...input.kit],allies:[],perks:[],
+  reserves:{},paths:[0,1,2],routes:[],clues:1,locked:false};
+}
+export function begin(seed:string,build:Build,lobby=false):Run{
+ check(typeof seed==='string'&&/^[A-Z0-9-]{1,14}$/.test(seed),'Use a 1–14 character seed with letters or numbers.');
+ return {format:'forge-1',seed,floor:1,phase:lobby?'lobby':'map',seats:[member(build,0)],fronts:[],scouts:{},rounds:0,offers:[]};
+}
+export function enroll(run:Run,build:Build):Run{
+ check(run.phase==='lobby','The climb has started.');
+ const vacancy=run.seats.find(s=>s.retired);
+ const index=vacancy?.seat??run.seats.length;
+ check(index<8,'All eight places are taken.');
+ const seats=run.seats.slice();
+ seats[index]=member(build,index);
+ return {...run,seats};
+}
+export function chart(run:Run){
+ const completed=Array.from({length:run.floor-1},(_,i)=>new Set(run.seats.flatMap(s=>s.routes[i]===undefined?[]:[s.routes[i]])));
+ return {completed,extra:completed.reduce((n,lanes)=>n+Math.max(0,lanes.size-1),0)};
+}
+export const frontOf=(run:Run,seat:number)=>run.fronts.find(f=>f.seats.includes(seat));
+export const liveSeats=(run:Run)=>run.seats.filter(s=>!s.retired);
+export const alive=(b:Battle,seat:number)=>b.units.filter(u=>u.seat===seat&&u.hp>0);
+export const rewards=(r:Run,s:Seat)=>prizes(r.seed,frontOf(r,s.seat)!.door,s);
+export function canClaim(f:Front){return !f.game||f.game.winner==='party'}
+const possible=(r:Run,s:Seat,lane:number)=>s.paths.includes(lane)&&doors(r.seed,r.floor).some(d=>d.lane===lane);
+export function facts(d:Door):string[]{
+ const foes=d.enemies.map(id=>face(id).name).join(' · ');
+ return [d.title,d.kind==='camp'?'Rest · choose a reward':(d.kind==='elite'?'Elite · ':d.kind==='boss'?'Final battle · ':'Rivals · ')+foes,d.hint];
+}
+function inspect(r:Run,s:Seat,lane:number){
+ check(s.clues>0&&possible(r,s,lane),'No scout available here.');
+ const clues=r.scouts[lane]??=[];
+ const list=[0,1,2].filter(i=>!clues.includes(i));
+ check(list.length,'This room is fully scouted.');
+ const salt=[...r.seed].reduce((n,c)=>(n*31+c.charCodeAt(0))>>>0,73*r.floor+lane*11+s.seat);
+ clues.push(list[salt%list.length]);s.clues--;
+}
+function launch(r:Run){
+ const active=liveSeats(r);
+ if(!active.length||!active.every(s=>s.locked))return;
+ r.phase='rooms';r.offers=[];
+ r.fronts=doors(r.seed,r.floor).flatMap(door=>{
+  const team=active.filter(s=>s.lane===door.lane);
+  if(!team.length)return [];
+  const game=door.kind==='camp'?undefined:battle(r.seed,door,team);
+  // Splitting on the preceding floor supplies one opening report for
+  // every extra path. No door's enemies or rewards change with attendance.
+  const extra=(chart(r).completed.at(-1)?.size??1)-1;
+  const reports=game&&r.floor>2&&extra>0?choose(game,'foes').slice(0,extra):[];
+  return [{door,seats:team.map(s=>s.seat),game,ready:[],draft:[],reports,spent:{}}];
+ });
+}
+function claim(s:Seat,p:Prize,slot?:number){
+ if(p.kind==='hero'){
+  check(has(heroes,p.value)&&s.hero!==p.value);
+  s.allies=[p.value];s.reserves={[p.value]:[...heroes[p.value].kit]};
+ }else if(p.kind==='spell'){
+  check(slot!==undefined&&Number.isInteger(slot)&&slot>=0&&slot<4,'Choose a spell to replace.');
+  check(!s.kit.includes(p.value)&&has(spells,p.value),'Choose a different spell.');
+  s.kit[slot]=p.value;
+  check(s.kit.some(k=>spells[k].damage>0&&!spells[k].effect?.includes('wall')),'Keep one attack in your kit.');
+ }else if(!s.perks.includes(p.value))s.perks.push(p.value);
+ s.claimed=p.name;
+}
+function advance(r:Run){
+ if(!liveSeats(r).every(s=>s.claimed))return;
+ for(const s of liveSeats(r)){
+  const d=frontOf(r,s.seat)!.door;
+  s.routes.push(d.lane);s.paths=[...d.paths];
+  delete s.lane;delete s.claimed;s.locked=false;s.clues=1+s.allies.length;
+ }
+ r.floor++;r.phase='map';r.scouts={};r.fronts=[];
+}
+export function intents(b:Battle){
+ return choose(b,'foes').map(o=>({unit:o.unit,move:!!o.move,action:o.action||'wait',element:o.spell?spells[o.spell]?.element:undefined}));
+}
+export const knownOrders=(f:Front)=>f.game&&f.game.floor<=2?choose(f.game,'foes'):f.reports;
+function cleanPoint(x:Hex):Hex{
+ check(x&&Number.isInteger(x.q)&&Number.isInteger(x.r)&&Math.abs(x.q)<=50&&Math.abs(x.r)<=50);
+ return {q:x.q,r:x.r};
+}
+function verify(b:Battle,s:Seat,orders:Order[],spent:Front['spent']){
+ check(Array.isArray(orders)&&orders.length<=2);
+ const seen=new Set<string>();
+ return orders.map(o=>{
+  check(o&&typeof o.unit==='string'&&!seen.has(o.unit)&&alive(b,s.seat).some(u=>u.id===o.unit),'You can only plan for your own fighters.');
+  seen.add(o.unit);
+  const a:Order={unit:o.unit};
+  if(o.move)a.move=cleanPoint(o.move);
+  if(o.guard===true)a.guard=true;
+  if(o.action){
+   check(['cast','guard','strike'].includes(o.action));a.action=o.action;
+   if(a.action==='cast'){
+    check(o.spell&&has(spells,o.spell));a.spell=o.spell;if(o.via)a.via=cleanPoint(o.via);
+   }
+   if(a.action!=='guard'){check(o.aim,'Choose a target.');a.aim=cleanPoint(o.aim)}
+  }
+  const problem=issue(b,a,spent[o.unit]??0);
+  check(!problem,problem);
+  return a;
+ });
+}
+function advanceTurn(r:Run,f:Front){
+ const b=f.game!;
+ if(b.winner||f.seats.some(x=>!r.seats[x].retired&&alive(b,x).length&&!f.ready.includes(x)))return;
+ const allies=f.seats.some(x=>r.seats[x].retired)?choose(b,'party').filter(o=>r.seats[b.units.find(u=>u.id===o.unit)!.seat]?.retired):[];
+ const all=[...f.draft,...allies,...choose(b,'foes')];
+ const {battle:next,events}=resolve(b,all);
+ f.replay={before:b,events,orders:all};f.game=next;f.ready=[];f.spent={};f.draft=[];f.reports=[];r.rounds++;
+ if(next.winner==='foes')r.phase='lost';
+ if(r.floor===9&&r.fronts.every(canClaim))r.phase='won';
+ // Retired players hand their champion to the AI. If the last human in
+ // this fight fell, nobody can send another ready. Dusk bounds the tail.
+ if(!next.winner&&!f.seats.some(x=>!r.seats[x].retired&&alive(next,x).length))advanceTurn(r,f);
+}
+function trade(r:Run,s:Seat,m:Move){
+ const active=(x:number)=>r.seats[x]&&!r.seats[x].retired&&!r.seats[x].locked;
+ if(m.op==='cancel'){r.offers=r.offers.filter(o=>o.from!==s.seat);return}
+ if(m.op==='offer'){
+  check(Number.isInteger(m.to)&&active(m.to)&&m.to!==s.seat&&s.perks.includes(m.perk));
+  const other=r.seats[m.to];
+  check(!other.perks.includes(m.perk)&&((s.lane!==undefined&&s.lane===other.lane)||
+   (s.routes.length&&s.routes.at(-1)===other.routes.at(-1))),'Choose a teammate on the same route.');
+  r.offers=r.offers.filter(o=>o.from!==s.seat);
+  r.offers.push({from:s.seat,to:m.to,perk:m.perk});
+ }else if(m.op==='take'||m.op==='decline'){
+  const offer=r.offers.find(o=>o.from===m.from&&o.to===s.seat&&o.perk===m.perk);
+  if(m.op==='decline'){check(offer);r.offers=r.offers.filter(o=>o!==offer);return}
+  check(offer&&active(offer.from)&&!s.perks.includes(m.perk));
+  const other=r.seats[offer.from];check(other.perks.includes(m.perk));
+  other.perks=other.perks.filter(k=>k!==m.perk);s.perks.push(m.perk);
+  r.offers=r.offers.filter(o=>o.to!==s.seat||o.perk!==m.perk);
+ }else check(false);
+}
+// The same transition function handles offline saves and online commands.
+// Failed transitions never mutate the caller. Floors and rounds are explicit
+// so a packet from the previous exchange cannot lock the next one.
+export function step(previous:Run,seat:number,m:Command):Run{
+ const r=structuredClone(previous),s=r.seats[seat];
+ check(s&&!s.retired&&m&&m.floor===r.floor,'This floor has changed. Check the map.');
+ check(r.phase!=='lost'&&r.phase!=='won');
+ if(m.op==='leave'){
+  check(liveSeats(r).length>1,'You are the last player.');
+  s.retired=true;r.offers=r.offers.filter(o=>o.to!==seat&&o.from!==seat);
+  if(r.phase==='lobby'&&(r.host??0)===seat)r.host=liveSeats(r)[0].seat;
+  if(r.phase==='map')launch(r);
+  else if(r.phase==='rooms'){
+   const f=frontOf(r,seat)!;
+   if(!f.seats.some(x=>!r.seats[x].retired))r.fronts=r.fronts.filter(t=>t!==f);
+   else if(f.game&&!f.game.winner){
+    f.draft=f.draft.filter(o=>!alive(f.game!,seat).some(u=>u.id===o.unit));
+    advanceTurn(r,f);
+   }
+   if(r.phase==='rooms')advance(r);
+  }
+  return r;
+ }
+ if(r.phase==='lobby'){
+  check(m.op==='start'&&seat===(r.host??0),'Only the host can start the climb.');
+  check(liveSeats(r).length>1,'Invite another player first.');r.phase='map';return r;
+ }
+ if(r.phase==='map'){
+  if(m.op==='unlock'){check(m.round===undefined&&s.locked);s.locked=false;return r}
+  check(!s.locked,'Undo ready before changing the route.');
+  if(m.op==='scout'){inspect(r,s,m.lane);return r}
+  if(m.op==='switch'){
+   const next=s.allies[0];check(next&&s.reserves[next]);
+   s.reserves[s.hero]=s.kit;s.kit=s.reserves[next];delete s.reserves[next];
+   s.allies=[s.hero];s.hero=next;return r;
+  }
+  if(m.op==='pick'||m.op==='lock'){
+   check(possible(r,s,m.lane),'Choose a connected path.');
+   if(m.op==='lock')check(!r.offers.some(o=>o.from===seat||o.to===seat),'Accept or cancel pending gifts first.');
+   if(m.lane!==s.lane)r.offers=r.offers.filter(o=>o.from!==seat&&o.to!==seat);
+   s.lane=m.lane;
+   if(m.op==='lock'){s.locked=true;launch(r)}
+  }else trade(r,s,m);
+  return r;
+ }
+ const f=frontOf(r,seat);
+ check(f);
+ if(m.op==='prize'){
+  check(canClaim(f)&&!s.claimed&&r.floor<9);
+  const p=rewards(r,s).find(v=>v.id===m.id);check(p,'Choose an offered prize.');claim(s,p,m.slot);
+  advance(r);return r;
+ }
+ const b=f.game;check(b&&!b.winner);
+ if(m.op==='unlock'){
+  check(m.round===b.round&&f.ready.includes(seat),'The turn has changed.');
+  f.ready=f.ready.filter(v=>v!==seat);return r;
+ }
+ check(m.op==='read'||m.op==='plan'||m.op==='ready');
+ check(m.round===b.round&&!f.ready.includes(seat),'The turn has changed.');
+ const own=alive(b,seat);check(own.length);
+ if(m.op==='read'){
+  check(b.floor>2&&own.some(a=>a.id===m.unit));
+  check(!f.reports.some(o=>o.unit===m.target),'A friend has already scouted this rival.');
+  const report=choose(b,'foes').find(o=>o.unit===m.target);
+  check(report,'Choose a living rival.');
+  const next=(f.spent[m.unit]??0)+1;
+  check(next<=4&&!issue(b,f.draft.find(o=>o.unit===m.unit)??{unit:m.unit},next),'Keep 1 AP free to scout.');
+  f.spent[m.unit]=next;f.reports.push(report);return r;
+ }
+ const orders=verify(b,s,m.orders,f.spent);
+ if(m.op==='ready'){
+  for(const u of own){
+   const o=orders.find(a=>a.unit===u.id);
+   if(!o?.action&&!o?.guard&&(!o||!issue(b,{...o,guard:true},f.spent[u.id]??0))&&(f.spent[u.id]??0)<4){
+    if(o)o.guard=true;else orders.push({unit:u.id,guard:true});
+   }
+  }
+  f.ready.push(seat);
+ }
+ f.draft=[...f.draft.filter(o=>!own.some(u=>u.id===o.unit)),...orders].sort((a,b)=>a.unit.localeCompare(b.unit));
+ if(m.op==='ready')advanceTurn(r,f);
+ return r;
+}

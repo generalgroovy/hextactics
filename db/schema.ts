@@ -1,5 +1,13 @@
 import { index, integer, sqliteTable, text } from "drizzle-orm/sqlite-core";
 
+// The new expedition protocol never reads or rewrites a classic room.
+export const forgeRooms = sqliteTable("forge_rooms", {
+  code: text("code").primaryKey(),
+  version: integer("version").notNull(),
+  dataJson: text("data_json").notNull(),
+  expiresAt: integer("expires_at").notNull(),
+}, (table) => [index("forge_expiry_idx").on(table.expiresAt)]);
+
 /** Versioned multi-seat lobbies. Tokens are hashed inside the private envelope. */
 export const skirmishes = sqliteTable("skirmishes", {
   code: text("code").primaryKey(),

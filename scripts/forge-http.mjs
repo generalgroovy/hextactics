@@ -1,0 +1,233 @@
+// Real room protocol, one independent seat token per player. Each invocation
+// creates one private expedition. Nothing prints the invite or seat tokens.
+// node --experimental-strip-types scripts/forge-http.mjs http://127.0.0.1:8787 4 FIRE --split
+// --smoke stops after three floors. Default follows the tower to victory or loss.
+import assert from 'node:assert/strict';
+import {randomBytes,randomUUID} from 'node:crypto';
+import {setTimeout as wait} from 'node:timers/promises';
+import {isDeepStrictEqual} from 'node:util';
+import {begin,enroll,step,frontOf,alive,rewards} from '../lib/forge/run.ts';
+import {choose} from '../lib/forge/ai.ts';
+import {issue} from '../lib/forge/engine.ts';
+import {heroes} from '../lib/forge/content.ts';
+import {doors} from '../lib/forge/world.ts';
+
+const [base='http://127.0.0.1:8787',count='2',seed='FIRE',...flags]=process.argv.slice(2);
+const players=Number(count),url=new URL('/api/forge',base);
+const split=flags.includes('--split')||flags.includes('split');
+const smoke=flags.includes('--smoke')||flags.includes('smoke');
+assert.ok(Number.isInteger(players)&&players>=2&&players<=8,'Use 2 to 8 seats.');
+assert.ok(/^[A-Z0-9-]{1,14}$/.test(seed),'Use a seed of 1–14 capital letters, digits or hyphens.');
+assert.ok(flags.every(f=>/^(--)?(split|smoke|full|together)$/.test(f)),'Expected --split or --smoke.');
+assert.ok(['http:','https:'].includes(url.protocol)&&!url.username&&!url.password);
+const seats=Array.from({length:players},(_,i)=>i);
+const roster=['oh_tipi','steezo','s_wayne','treevor_mason','red_baron','oll_i','wa_bidi','ha_rekt'];
+const builds=seats.map(i=>({name:'Tester '+(i+1),hero:roster[i],kit:heroes[roster[i]].kit}));
+const tokens=seats.map(()=>randomBytes(32).toString('hex'));
+const checks={orders:0,views:0,scouts:0,plans:0,concurrent:0,reads:0,observed:0,locks:0,claims:0,trades:0};
+const log=[],started=Date.now(),writes=[];
+let code,version=0,run;
+
+async function request(seat,body,status=200,known=-1){
+ const endpoint=new URL(url);
+ const headers={authorization:'Bearer '+tokens[seat],origin:url.origin};
+ const options={headers,redirect:'error'};
+ if(body){
+  // Respect the service's per-IP write budget even in a very long climb.
+  while(writes.length&&Date.now()-writes[0]>=60000)writes.shift();
+  if(writes.length>=440)await wait(Math.max(0,60010-Date.now()-writes.shift()));
+  writes.push(Date.now());
+  options.method='POST';options.body=JSON.stringify(body);
+  headers['content-type']='application/json';checks.orders++;
+ }else{
+  endpoint.searchParams.set('code',code);endpoint.searchParams.set('version',String(known));checks.views++;
+ }
+ options.signal=AbortSignal.timeout(30000);
+ const response=await fetch(endpoint,options);
+ const payload=response.status===304?null:await response.json();
+ const context='Seat '+seat+' · '+(body?.command?.op??body?.op??'watch')+' · floor '+(run?.floor??1);
+ assert.equal(response.status,status,context+' '+(payload?.error??''));
+ assert.match(response.headers.get('cache-control')??'',/no-store/);
+ if(status!==200)return;
+ assert.deepEqual(Object.keys(payload).sort(),['code','run','seat','version']);
+ assert.equal(payload.seat,seat,context);
+ if(code)assert.equal(payload.code,code,context);
+ else assert.match(payload.code,/^[A-Z2-9]{7}$/);
+ return payload;
+}
+function accept(response,expected,bump=1){
+ assert.equal(response.version,version+bump,'Unexpected revision');
+ // Check the persisted state against a separate local simulation. Going
+ // through JSON also normalizes the wire format of optional properties.
+ const canonical=JSON.parse(JSON.stringify(expected));
+ assert.ok(isDeepStrictEqual(response.run,canonical),'State mismatch at revision '+response.version+' on floor '+expected.floor);
+ version=response.version;run=response.run;
+}
+async function watch(seat){
+ const response=await request(seat,null,200,version-1);
+ accept(response,run,0);
+ return response.run;
+}
+function command(move){return {op:'apply',code,nonce:randomUUID(),command:{...move,floor:run.floor}};}
+async function act(seat,move){
+ const body=command(move);
+ const expected=step(run,seat,body.command);
+ accept(await request(seat,body),expected);
+ return body;
+}
+
+const created=await request(0,{op:'create',seed,build:builds[0]});
+code=created.code;
+accept(created,begin(seed,builds[0],true));
+for(const seat of seats.slice(1)){
+ const join={op:'join',code,build:builds[seat]};
+ accept(await request(seat,join),enroll(run,builds[seat]));
+ if(seat===1)accept(await request(seat,join),run,0);
+}
+for(const seat of seats)await watch(seat);
+await request(0,null,304,version);
+await request(1,command({op:'start'}),409);
+const start=await act(0,{op:'start'});
+accept(await request(0,start),run,0); // Retry the same nonce without a second transition.
+
+async function travel(floor){
+ assert.equal(run.phase,'map');assert.equal(run.floor,floor);
+ // Separate training fights, meet for recruitment, then let one group
+ // take the third-floor camp and watch the other battle before regrouping.
+ const camp=doors(seed,floor).find(d=>d.kind==='camp');
+ const lanes=seats.map(i=>split&&floor===1?2*(i%2):split&&floor===3&&i%2?camp.lane:1);
+ assert.deepEqual(run.scouts,{});
+ await act(0,{op:'scout',lane:lanes[0]});
+ const seen=await watch(1);
+ assert.equal(seen.scouts[lanes[0]].length,1);assert.equal(seen.seats[1].clues,1+seen.seats[1].allies.length);
+ checks.scouts++;
+ if(floor<=2){
+  for(const seat of seats)await act(seat,{op:'pick',lane:lanes[seat]});
+  assert.deepEqual((await watch(0)).seats.map(s=>s.lane),lanes);
+  if(floor===2){
+   const perk=run.seats[0].perks[0];
+   const friend=seats.find(s=>!run.seats[s].perks.includes(perk));
+   if(friend!==undefined){
+    for(const [from,to] of [[0,friend],[friend,0]]){
+     await act(from,{op:'offer',to,perk});
+     assert.ok((await watch(to)).offers.some(t=>t.to===to&&t.perk===perk));
+     await act(to,{op:'take',from,perk});
+     assert.ok(run.seats[to].perks.includes(perk)&&!run.seats[from].perks.includes(perk));checks.trades++;
+    }
+   }
+  }
+ }
+ for(const seat of seats){
+  await act(seat,{op:'lock',lane:lanes[seat]});
+  if(seat<players-1)assert.equal(run.phase,'map');
+ }
+ assert.equal(run.phase,'rooms');
+ assert.equal(run.fronts.length,new Set(lanes).size);
+ for(const seat of seats)assert.equal(frontOf(run,seat).door.lane,lanes[seat]);
+}
+async function round(lane){
+ const front=run.fronts.find(f=>f.door.lane===lane),b=front.game;
+ const plans=choose(b,'party');
+ const active=front.seats.filter(s=>alive(b,s).length);
+ const orders=s=>plans.filter(o=>alive(b,s).some(v=>v.id===o.unit));
+ assert.ok(active.length&&b.round<=40,'Unresolved battle');
+ const first=active[0],friend=active[1]??(first+1)%players;
+ if(b.floor>2&&!checks.reads){
+  const reader=plans.find(o=>!issue(b,o,1));
+  if(reader){
+   const user=b.units.find(u=>u.id===reader.unit).seat;
+   const target=b.units.find(u=>u.seat<0&&u.hp>0).id;
+   await act(user,{op:'read',round:b.round,unit:reader.unit,target});
+   const copy=frontOf(await watch((user+1)%players),user);
+   assert.equal(copy.spent[reader.unit],1);assert.ok(copy.reports.some(o=>o.unit===target));checks.reads++;
+  }
+ }
+ if(b.round===1){
+  const plan=seat=>({op:'plan',round:b.round,orders:orders(seat)});
+  const writers=b.floor===2?active.slice(0,2):[first];
+  if(writers.length>1){
+   // Race two drafts and verify both persisted, whichever write won.
+   const replies=await Promise.all(writers.map(async seat=>{
+    const body=command(plan(seat));
+    return {seat,move:body.command,result:await request(seat,body)};
+   }));
+   for(const {seat,move,result} of replies.sort((a,c)=>a.result.version-c.result.version)){
+    accept(result,step(run,seat,move));
+   }
+   checks.concurrent++;
+  }else await act(first,plan(first));
+  const copy=frontOf(await watch(friend),first);
+  assert.equal(copy.door.lane,lane);
+  assert.deepEqual(copy.draft.map(o=>o.unit).sort(),writers.flatMap(orders).map(o=>o.unit).sort());
+  if(!front.seats.includes(friend))checks.observed++;
+  checks.plans++;
+ }
+ const ready=seat=>({op:'ready',round:b.round,orders:orders(seat)});
+ for(const seat of active){
+  await act(seat,ready(seat));
+  if(seat!==active.at(-1)){
+   const pending=frontOf(run,seat);
+   assert.equal(pending.game.round,b.round);assert.ok(pending.ready.includes(seat));
+   if(!checks.locks){
+    await request(seat,command(ready(seat)),409);
+    assert.ok(frontOf(await watch(friend),seat).ready.includes(seat));checks.locks++;
+   }
+  }
+ }
+ const next=frontOf(run,first);
+ assert.equal(next.game.round,b.round+1);assert.equal(next.replay.before.round,b.round);
+ assert.deepEqual(next.ready,[]);assert.deepEqual(next.draft,[]);assert.deepEqual(next.spent,{});
+ if(!next.game.winner&&b.round===1){
+  await request(first,command(ready(first)),409);
+  const witness=run.fronts.length>1?seats.find(s=>!front.seats.includes(s)):friend;
+  assert.equal(frontOf(await watch(witness),first).game.round,b.round+1);
+  if(!front.seats.includes(witness))checks.observed++;
+ }
+}
+
+for(let floor=1;floor<=(smoke?3:9);floor++){
+ await travel(floor);
+ const entry={floor,rooms:run.fronts.map(f=>f.door.id),claims:[]};
+ log.push(entry);
+ // Resolve one turn per occupied room, including early prizes. A completed
+ // room must be able to watch the others without leaving its floor.
+ const remaining=new Set(seats);
+ while(run.phase==='rooms'&&run.floor===floor){
+  const claims=Array.from(remaining).filter(s=>{
+   const f=frontOf(run,s);
+   return !f.game||f.game.winner==='party';
+  });
+  for(const seat of claims){
+   const list=rewards(run,run.seats[seat]);
+   assert.equal(list.length,3);
+   const p=list.find(v=>v.kind!=='spell')??list[0];
+   await act(seat,{op:'prize',id:p.id,slot:3});
+   remaining.delete(seat);entry.claims.push(p.value);checks.claims++;
+   if(remaining.size){
+    assert.equal(run.floor,floor);assert.equal(run.seats[seat].claimed,p.name);
+    if(run.fronts.length>1){
+     const other=run.fronts.find(f=>f.game&&!f.game.winner&&!f.seats.includes(seat));
+     if(other){assert.ok(frontOf(await watch(seat),other.seats[0]).game);checks.observed++;}
+    }
+   }
+  }
+  if(run.floor!==floor)break;
+  const lanes=run.fronts.filter(f=>f.game&&!f.game.winner).map(f=>f.door.lane);
+  assert.ok(lanes.length,'No unfinished room can advance.');
+  for(const lane of lanes){
+   await round(lane);
+   if(run.phase!=='rooms')break;
+  }
+ }
+ entry.totalTurns=run.rounds;
+ if(run.phase==='lost'||run.phase==='won')break;
+ assert.equal(remaining.size,0);assert.equal(run.floor,floor+1);
+}
+for(const seat of seats)await watch(seat);
+if(run.phase!=='lost'){
+ assert.equal(run.phase,smoke?'map':'won');
+ assert.ok(checks.locks&&checks.plans&&checks.scouts&&checks.claims&&checks.concurrent);
+ if(split)assert.ok(checks.observed);
+}
+console.log(JSON.stringify({players,seed,split,smoke,outcome:run.phase==='map'?'smoke':run.phase,
+ floor:run.floor,rounds:run.rounds,version,checks,log,ms:Date.now()-started}));

@@ -1,0 +1,86 @@
+// Run all founders on an identical path against the public-board pilot.
+// Usage: node --experimental-strip-types scripts/forge-climbs.mjs FIRE,MOSS 1,2 mixed draft
+// Optional founder, route and first teammate follow the reward policy.
+// Example: ... FIRE 2 mixed fixed haara 111111111 s_wayne
+import {begin,enroll,step,frontOf,rewards,alive} from '../lib/forge/run.ts';
+import {choose} from '../lib/forge/ai.ts';
+import {heroes} from '../lib/forge/content.ts';
+import assert from 'node:assert/strict';
+
+const [seeds='FIRE,MOSS',sizes='1,2',styles='mixed',policy='draft',who='*',route='111111111',teammate='steezo']=process.argv.slice(2);
+const roster=Object.keys(heroes);
+assert.ok(roster.includes(teammate),'Unknown teammate '+teammate);
+const party=[teammate,...['steezo','s_wayne','treevor_mason','red_baron','oll_i','wa_bidi','ha_rekt'].filter(h=>h!==teammate)];
+const schedule=['star','haara','net','lens','bell','boots','mail','cinder'];
+// A paired benchmark needs exactly the same reserve in every run. When
+// Haara leads, the ordinary roster guard omits a second Haara. Give only
+// that synthetic reserve a local alias with identical mechanics. The
+// production game and draft runs never admit duplicate recruits.
+const twin='fixed_haara';
+if(policy==='fixed')heroes[twin]=heroes.haara;
+const build=hero=>({hero,name:'',kit:heroes[hero].kit});
+function run(seed,size,style,id){
+ const start=Date.now();
+ let r=begin(seed,build(id),size>1);
+ const act=(seat,m)=>r=step(r,seat,{...m,floor:r.floor});
+ if(size>1){
+  for(const hero of party.slice(0,size-1))r=enroll(r,build(hero));
+  act(0,{op:'start'});
+ }
+ const log=[],picks=[],totals={casts:0,guard:0,bend:0,strike:0,clash:0,burst:0,ko:0};
+ for(let i=1;i<=9;i++){
+  assert.equal(r.floor,i);assert.equal(r.phase,'map');
+  for(const s of r.seats)act(s.seat,{op:'lock',lane:Number(route[i-1])});
+  let f=frontOf(r,0),n=0;
+  if(policy==='fixed'&&i>=3&&f.game&&size===1){
+   assert.equal(alive(f.game,0).length,2,'Paired fixture lost its reserve');
+  }
+  while(f.game&&!f.game.winner){
+   assert.ok(++n<=20);
+   const plans=choose(f.game,'party',style);
+   for(const s of r.seats){
+    const units=alive(f.game,s.seat);if(!units.length)continue;
+    const orders=plans.filter(o=>units.some(u=>u.id===o.unit));
+    act(s.seat,{op:'ready',round:f.game.round,orders});
+   }
+   f=frontOf(r,0);assert.equal(f.game.round,n+1);
+   const {orders,events,before}=f.replay;
+   for(const o of orders.filter(o=>alive(before,0).some(u=>u.id===o.unit))){
+    if(o.guard||o.action==='guard')totals.guard++;
+    if(o.action==='strike')totals.strike++;
+    if(o.action==='cast')totals.casts++;
+    if(o.via)totals.bend++;
+    if(o.spell?.startsWith('art_'))totals.burst++;
+   }
+   totals.clash+=events.filter(e=>e.kind==='clash').length;
+   totals.ko+=before.units.filter(u=>u.seat>=0&&u.hp>0&&!f.game.units.find(a=>a.id===u.id).hp).length;
+  }
+  log.push([f.door.id,n,f.game?.winner??'camp']);
+  if(r.phase==='won'||r.phase==='lost')break;
+  if(policy==='fixed'){
+   // An offline fixture. The early ally and all perk choices are kept
+   // identical even when the ordinary draft does not contain them.
+   const fixed=schedule[i-1];picks.push(fixed);
+   for(const s of r.seats){
+    if(i===2){
+     const reserve=s.hero===fixed?twin:fixed;
+     s.allies=[reserve];s.reserves={[reserve]:heroes[fixed].kit};
+    }
+    else s.perks.push(fixed);
+    s.paths=f.door.paths;s.locked=false;s.routes.push(s.lane);delete s.lane;
+   }
+   r.floor++;r.fronts=[];r.phase='map';
+  }else{
+   const group=[];
+   for(const s of r.seats){
+    const list=rewards(r,s),p=list.find(x=>x.kind!=='spell')??list[0];
+    group.push(p.value);act(s.seat,{op:'prize',id:p.id,slot:3});
+   }
+   picks.push(group);
+  }
+ }
+ assert.ok(['won','lost'].includes(r.phase));
+ console.log(JSON.stringify({seed,size,policy,style,id,teammate:size>1?teammate:undefined,log,picks,clear:r.phase==='won',floor:r.floor,turns:r.rounds,...totals,ms:Date.now()-start}));
+}
+for(const seed of seeds.split(','))for(const size of sizes.split(',').map(Number))for(const style of styles.split(','))
+ for(const hero of who==='*'?roster:who.split(','))run(seed,size,style,hero);
