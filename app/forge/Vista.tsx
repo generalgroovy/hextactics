@@ -1,5 +1,7 @@
 import {useEffect,useRef} from 'react';
 
+let backdrop:{w:number;h:number;dusk:boolean;canvas:HTMLCanvasElement;embers:number[][]}|undefined;
+
 // Paint a low-resolution valley once per resize. Only sparks, lit windows
 // and broken reflections change from frame to frame.
 export default function Vista({dusk=false}:{dusk?:boolean}){
@@ -12,9 +14,13 @@ export default function Vista({dusk=false}:{dusk?:boolean}){
   const rand=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
   const draw=()=>{
    seed=812;
+   if(backdrop?.canvas===layer)backdrop=undefined;
    W=canvas.width=layer.width=Math.max(350,Math.round(canvas.clientWidth/2.5));
    H=canvas.height=layer.height=Math.max(220,Math.round(canvas.clientHeight/2.5));
    horizon=Math.round(H*.67);moon=Math.round(W*.245);
+   if(backdrop&&W===backdrop.w&&H===backdrop.h&&backdrop.dusk===dusk){
+    g.drawImage(backdrop.canvas,0,0);embers=backdrop.embers;return;
+   }
    const rect=(x:number,y:number,w:number,h:number,c:string)=>{
     g.fillStyle=c;g.fillRect(Math.floor(x),Math.floor(y),Math.floor(w),Math.floor(h));
    };
@@ -85,10 +91,14 @@ export default function Vista({dusk=false}:{dusk?:boolean}){
     if(rand()<.35)pine(x,y+7,rand()*22,'#061725');
    }
    embers=Array.from({length:42},()=>[rand()*W,rand()*H,rand()*8]);
+   backdrop={w:W,h:H,dusk,canvas:layer,embers};
   };
   const reduce=matchMedia('(prefers-reduced-motion: reduce)');
-  let raf=0;
+  let raf=0,last=-Infinity;
   const paint=(ms:number)=>{
+   if(!reduce.matches)raf=requestAnimationFrame(paint);
+   if(ms-last<32)return;
+   last=ms;
    ctx.drawImage(layer,0,0);const t=ms/900;
    for(const [x,y,z] of embers){
     ctx.fillStyle='rgba(255,215,132,'+(.34+.31*Math.sin(t+z))+')';
@@ -96,9 +106,8 @@ export default function Vista({dusk=false}:{dusk?:boolean}){
    }
    ctx.fillStyle='#ffda9577';
    for(let i=0;i<12;i++)ctx.fillRect(moon+Math.sin(i*9+t*.46)*19,horizon+i*4+1,3+i%5,1);
-   if(!reduce.matches)raf=requestAnimationFrame(paint);
   };
-  const reset=()=>{cancelAnimationFrame(raf);paint(reduce.matches?0:performance.now())};
+  const reset=()=>{cancelAnimationFrame(raf);last=-Infinity;paint(reduce.matches?0:performance.now())};
   const resize=new ResizeObserver(()=>{draw();reset()});resize.observe(canvas);
   reduce.addEventListener('change',reset);
   return ()=>{cancelAnimationFrame(raf);resize.disconnect();reduce.removeEventListener('change',reset)};

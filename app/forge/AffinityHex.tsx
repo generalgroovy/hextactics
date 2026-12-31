@@ -4,6 +4,7 @@ import {carve,shimmer} from './affinity-art';
 import ChampionFrames from '../components/ChampionFrames';
 import {stature} from '../../lib/forge/appearance';
 import {actorClock} from '../../lib/actor-clock';
+import {rosterArt} from './roster-art';
 import {footing} from './footing';
 
 const release=400;
@@ -36,12 +37,17 @@ export const AffinityHex=memo(function AffinityHex({id,small=false,casting=false
  </span>
 });
 
+export function RosterPose({id,size}:{id:string;size?:number}){
+ const {ids,cols,rows}=rosterArt,index=ids.indexOf(id);
+ return <span className={size?'x-party-pose':'x-mini-pose'} aria-hidden="true" style={{
+  width:size,height:size,backgroundImage:'url("/pixel/field/roster.webp")',backgroundSize:cols*100+'% '+rows*100+'%',
+  backgroundPosition:index%cols*100/(cols-1)+'% '+Math.floor(index/cols)*100/(rows-1)+'%'
+ }}/>;
+}
 export function Miniature({id}:{id:string}){
- // Use the same image as the full portrait. A selection can reuse the decoded
- // sheet instead of flashing a second, lower-resolution set of poses.
  return <span className="x-miniature" data-scale={stature(id).label}>
   <AffinityHex id={id} small/>
-  <span className="x-mini-pose" aria-hidden="true" style={{backgroundImage:'url("/pixel/showcase/'+id+'.webp?v=bare1")'}}/>
+  <RosterPose id={id}/>
  </span>
 }
 

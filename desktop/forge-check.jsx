@@ -10,6 +10,7 @@ import Arena from '../app/forge/Arena';
 import {begin,enroll,step} from '../lib/forge/run.ts';
 import {corners} from '../lib/forge/geometry.ts';
 import {same} from '../lib/forge/model.ts';
+import {Lobby} from '../app/forge/Home';
 import {Party} from '../app/forge/Party';
 import {reaction} from '../lib/forge/reactions.ts';
 import {heroes} from '../lib/forge/content.ts';
@@ -126,7 +127,7 @@ async function run(){
  await wait(()=>q('.x-identity h2').textContent==='Treevor the Mason');
  await press(()=>q('.x-recipes button'));
  await wait(()=>q('.x-mixbook'));
- if(q('.x-mixbook').children.length!==5||!q('.x-mixbook').textContent.includes('Sandstorm'))throw Error('Missing triple mix');
+ if(q('.x-mixbook').children.length!==4||!q('.x-mixbook').textContent.includes('Sandstorm'))throw Error('Missing pair mix');
  await shot('mixes');await press(()=>q('.x-modal button'));
  await press(()=>q('.x-filter button:last-child'));await shot('all');
  const all=markers(),buttons=[...document.querySelectorAll('.x-all button')];
@@ -139,7 +140,6 @@ async function run(){
     q('.x-model .pf-champion')?.dataset.character!==h.id)throw Error('Incorrect hero hex '+h.id);
   const els=h.elements,pairs=els.flatMap((e,j)=>els.slice(j+1).map(f=>[e,f]));
   const recipes=[...document.querySelectorAll('.x-recipes [data-mix]')];
-  if(els.length===3)pairs.push(els);
   if(pairs.length!==recipes.length||pairs.some(es=>!recipes.some(r=>r.dataset.mix===es.join(' ')&&r.dataset.tip.includes(reaction(es).name))))throw Error('Wrong mixes for '+h.name);
   if(q('.x-recipes').scrollWidth>q('.x-showcase').clientWidth+1)throw Error('Recipes overflow '+h.name);
   if(Math.abs(top()-galleryTop)>1||Math.abs(feet()-footLine)>1)drift.push([h.id,top()-galleryTop,feet()-footLine]);
@@ -322,6 +322,38 @@ async function run(){
  for(const i of [0,1])summit=step(summit,i,{op:'lock',floor:9,lane:1});
  screen(9,<Arena key="summit" session={{view:{run:summit,seat:0},send(){}}} f={summit.fronts[0]} muted speed={1} playing={false} end={()=>{}} onPhase={()=>{}}/>);
  await wait(()=>q('.forge-field'));await delay(400);await shot('summit');
+ // Preview a different pick against another player, then check a live draft.
+ let lobby=begin('FIRE',build(heroes.oh_tipi),true);
+ for(const id of ['red_baron','s_wayne','fimu_yashiha','sai_laas','spai_si','treevor_mason','pah_ulusz'])lobby=enroll(lobby,build(heroes[id]));
+ const compare=()=>screen(1,<Lobby session={{view:{run:lobby,seat:0,code:'RIVER42'},send(m){lobby=step(lobby,0,{...m,floor:1});compare()}}}/>);
+ compare();await wait(()=>q('[data-pair="fire water"]'));await shot('lobby');
+ await press(()=>q('[data-seat="6"]'));
+ await press(()=>btn('Change champion'));
+ await press(()=>q('.x-party-edit button[aria-label="S. Wayne"]'));
+ await wait(()=>q('.x-party-pairs')?.children.length>=4);
+ await shot('partners');
+ await press(()=>q('.x-party-edit .x-filter button:last-child'));
+ await press(()=>q('.x-party-edit button[aria-label="Steezo"]'));
+ await shot('partner-all');
+ await press(()=>q('.x-party-edit .x-primary'));
+ if(lobby.seats[0].hero!=='steezo'||lobby.seats[6].hero!=='treevor_mason')throw Error('Failed to switch champion independently');
+ const link=()=>screen(8,<Arena key="shared" session={{view:{run,seat:0},send(m){run=step(run,0,{...m,floor:8});link()}}} f={run.fronts[0]} muted speed={1} playing={false} end={()=>{}} onPhase={()=>{}}/>);
+ const battle=run.fronts[0].game;
+ for(const t of battle.tiles){t.height=0;t.ground='grass'}
+ const partner=battle.units.find(u=>u.seat===2);
+ const aim=battle.units.find(u=>u.seat===0);
+ const propose=orders=>{run=step(run,2,{op:'plan',round:1,floor:8,orders});link()};
+ run.fronts[0].draft=[];
+ propose([{unit:partner.id,action:'cast',spell:'ember',aim:{q:aim.q,r:aim.r}}]);
+ await wait(()=>q('[data-team-plan="Steam"]'));
+ await press(()=>q('[data-hex-spell="jet"]'));
+ await shot('link');
+ propose([]);await wait(()=>!q('[data-team-plan]'));
+ propose([{unit:partner.id,action:'cast',spell:'ember',aim:{q:aim.q,r:aim.r}}]);
+ await press(()=>q('[data-team-plan="Steam"]'));
+ await wait(()=>q('[data-paired="Steam"]'));await shot('linked');
+ await press(()=>btn('Undo'));await wait(()=>q('[data-team-plan="Steam"]'));
+ record('Lobby, changed draft, plan and undo OK');
  data.cameraFrame='complete'
 }
 if(window.parent===window)run().catch(fail);

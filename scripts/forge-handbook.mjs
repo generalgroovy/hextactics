@@ -20,7 +20,7 @@ const races=[...new Set(cast.map(h=>h.race))].sort();
 const owner=new Map(cast.map(h=>[h.signature,h]));
 const book=Object.values(spells);
 const recipes=Array.from({length:2**elements.length-1},(_,i)=>elements.filter((_,k)=>(i+1)&1<<k))
- .sort((a,b)=>a.length-b.length);
+ .filter(es=>es.length<=2).sort((a,b)=>a.length-b.length);
 const lines=['# Expedition reference'];
 const anchors=new Set();
 function anchor(id){
@@ -109,14 +109,13 @@ note('**Dusk** · '+terms.Dusk);
 
 chapter('Fields','Both teams use the same ground effects. Spell cover applies during impact. Movement costs matter when entering. Most other effects apply where a fighter finishes after pushes and pulls. Each ingredient keeps its own duration, so a mixture can change before it disappears.');
 note('A new centre lasts three turns including impact. The first ring lasts two turns and the second ring lasts one. Another hit with the same element keeps the longer duration. The dots count down to the next change. Water and ice supply Water, and natural crystals supply Light.');
-for(let n=1;n<=elements.length;n++){
+note('**Two elements per hex.** The natural surface takes the first place. Fresh casts outrank lingering fields. Centres beat edges. Equal fresh hits follow the order Fire, Water, Earth, Air, Light, Dark. The two spells take priority when projectiles collide.');
+for(let n=1;n<=2;n++){
  const rows=recipes.filter(es=>es.length===n).map(es=>{
   const field=reaction(es);
   return [es.map(cap).join(' + '),field.name,fieldDetail(field.detail)];
  });
- if(n>2)note('<details>','<summary>'+n+' elements · '+rows.length+(rows.length===1?' combination':' combinations')+'</summary>');
  table([n===1?'Element':'Ingredients','Field','Effect'],rows);
- if(n>2)note('</details>');
 }
 chapter('Battlefields','Scout for the room shape in solo. In new co-op parties, Scout reveals rivals and Survey shows the layout. Floors 3–8 use six different layouts, mixed by seed. The last floor always uses Sky throne.');
 table(['Layout','Key rune','What to look for'],Object.entries(forms).map(([id,f])=>[f.name,runes[f.rune].name,id==='crown'?crossfireTip:f.tip]));

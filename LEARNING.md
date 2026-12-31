@@ -4,6 +4,13 @@
 
 HEX Tactics is a simultaneous-turn game about predicting where people and spells will meet. An order describes an **intention**. A preview is the consequence of the information currently available. A replay explains what actually happened. Keep those three things separate when extending the game.
 
+## Expedition v99
+
+- [Lobby](app/forge/Home.tsx) compares two [starting repertoires](lib/forge/partnership.ts) using the same learning schedule as combat. Apply a change through the authenticated lobby seat. A running climb cannot change its starter.
+- [Field priority](lib/forge/reactions.ts) determines which two elements stay on a tile. [Painting the field](lib/forge/terrain.ts) also removes discarded timers. Keep the optional `pairs` flag on the run and its battles. Its absence preserves the older resolver.
+- [Planning a pair](app/forge/pairing.ts) ranks legal aims using only visible drafts and revealed orders. It tests at most three candidates through the Ready forecast. The cue and reticle require an actual intersection of the two cast areas with the resulting field event.
+- Run `node --experimental-strip-types scripts/forge-roster.mjs` after changing the front poses. Check [the pair tests](tests/forge-pairs-v99.test.ts) and [the desktop scenarios](desktop/forge-check.jsx). Try withdrawing the teammate’s order. The offer should disappear immediately and the local draft should stay editable.
+
 ## Expedition v92
 
 - Start at [the player guide](README.md#first-climb) and [the measured results](docs/expedition-v92.md). Run `node --experimental-strip-types --test "tests/forge-*.test.ts"` to check Expedition separately.

@@ -12,6 +12,7 @@ assert(to==='--live'||destination.hostname==='127.0.0.1'&&destination.protocol==
 assert(/^[A-Z0-9-]{1,14}$/.test(seed)&&['late','free'].includes(route));
 const assets=path.resolve(base,'game'),id=randomUUID(),prefix='/'+id+'/';
 const members=new Set(),results=new Map(),progress=Array(8).fill(0);
+let checked=false;
 let code='',finished=false,client,origin,version=0,last=0;
 const start=Date.now();
 let reads=0,writes=0,overlap=0,current=0;
@@ -52,6 +53,12 @@ const server=createServer(async(req,res)=>{
    assert(Number.isInteger(idx)&&idx>=0&&idx<8);
    const op=key.slice(prefix.length);
    if(op==='invitation')return json(200,idx===members.size?{ready:true,code,seed,route}:{ready:false});
+   if(op==='pair'){
+    if(idx===0&&input.tested&&!checked){
+     checked=true;console.log('Steam planned across clients, then withdrawn. Local aim retained.');
+    }
+    return json(200,{checked});
+   }
    if(op==='joined'){
     if(idx===0)code=input.code;
     assert(input.code===code&&idx===input.seat&&idx===members.size);

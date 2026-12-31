@@ -4,7 +4,7 @@ import {canStrike} from './geometry.ts';
 import {at,key,same,dist,type Battle,type Beat,type Element,type Fighter,type Hex,type Order,type Outcome,type Sign} from './model.ts';
 import {alive,canCast,guarding,hostile,issue,path,tileMap} from './geometry.ts';
 import {contacts,ingredients,flying,type Shot} from './flight.ts';
-import {dusk,fieldRules,terrain,ordered,reaction} from './reactions.ts';
+import {dusk,fieldRules,terrain,ordered,reaction,pair} from './reactions.ts';
 import {ground,paint,tickFields,shove,displace,mark,cleanse,type Force,type Imprint} from './terrain.ts';
 import {attackBonus,guardBonus,pushBonus,arrivalElement} from './traits.ts';
 
@@ -83,7 +83,7 @@ export function resolve(b:Battle,orders:Order[]):Outcome{
   }
   const via=o.via&&at(o.via);
   let borrowed:Element|undefined;
-  if(via){
+  if(via&&!(b.pairs&&o.echo)){
    const relay=actors.find(v=>same(v,via)&&!hostile(u,v)&&guards.has(v.id));
    const ground=terrain(cell(via));
    if(relay)lenders.set(u.id,relay);
@@ -109,7 +109,7 @@ export function resolve(b:Battle,orders:Order[]):Outcome{
   if(spell.signature)spent.add(u.id);
  }
  // Interceptions paint fields but cannot deliver direct effects.
- const clashes=contacts(shots);
+ const clashes=contacts(shots,b.pairs);
  for(const clash of clashes){
   const {time,tile,shots:group,elements}=clash;
   for(const s of group){
@@ -142,7 +142,8 @@ export function resolve(b:Battle,orders:Order[]):Outcome{
    events.push({phase:'cast',kind:'relay',actor:u.id,target:lender.id,to:at(lender),elements:[s.borrowed],text:'Relay · Ward'});
   }
   const infusion=contact?undefined:arrivalElement(u,spell,cell(u),via);
-  const elements=ordered([...ingredients(s,time),...(infusion?[infusion]:[])]);
+  const elements=b.pairs?pair(spell.element,s.echo,time>.5?s.borrowed:undefined,infusion)
+   :ordered([...ingredients(s,time),...(infusion?[infusion]:[])]);
   const area=contact?[]:battle.tiles.filter(t=>dist(t,aim)<=spell.radius).map(at);
   events.push({phase:'cast',kind:'cast',actor:u.id,from:at(u),to:contact?flying(s,time):aim,
    via,area,elements,time,text:spell.name});

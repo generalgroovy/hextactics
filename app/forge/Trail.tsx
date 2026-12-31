@@ -61,13 +61,14 @@ export function Trail({session}:{session:Session}){
   // Begin preparation immediately on that floor, without gating entry on it.
   if(r.floor===1){
    const b=battle(r.seed,door,teammates);
+   if(r.pairs)b.pairs=true;
    void prepareRoom(b);
    const idle=window.setTimeout(()=>prepareOpening(b),120);
    return ()=>clearTimeout(idle);
   }
   const timer=window.setTimeout(()=>prepareRoom(battle(r.seed,door,teammates)),65);
   return ()=>clearTimeout(timer);
- },[r.seed,r.floor,choice,teamKey,r.rules]);
+ },[r.seed,r.floor,choice,teamKey,r.rules,r.pairs]);
  const {completed,extra}=chart(r);
  const leg=crossing(r);
  const open=me.paths.filter(l=>canLock(r,seat,l));
@@ -171,7 +172,7 @@ export function Trail({session}:{session:Session}){
      {allowed&&steps>0&&me.clues>0&&<button className="x-scout" aria-label={prompt+' '+laneName[d.lane]} disabled={busy} onClick={()=>session.send({op:'scout',lane:d.lane,seen:scouts.length})} data-tip={help}>{prompt}{intel?survey&&<small>{gain?'+1 plan':'Layout'}</small>:' · '+Math.min(me.clues,availableClues)}</button>}
     </div>
    })}</div>
-   <div className="x-line x-party">{equipped?<ArmedPreview id={me.hero} weapon={equipped} size={62} facing={1}/>:<Face id={me.hero} size={54}/>} {me.sign?<><button className="x-text x-bio-link" onClick={()=>read(true)} data-tip="Spells, traits and keepsake">
+   <div className="x-line x-party">{equipped?<ArmedPreview id={me.hero} weapon={equipped} size={62} facing={1}/>:<Face id={me.hero} size={54} still/>} {me.sign?<><button className="x-text x-bio-link" onClick={()=>read(true)} data-tip="Spells, traits and keepsake">
      <b>{heroes[me.hero].name}</b>{(bonus>0||r.endurance&&r.floor>3)&&<span className={health.hp<=health.max/2?'minus':'plus'}> {health.hp}/{health.max} HP{health.missing>0&&<em className="x-fatigue" data-tip="Rest this fighter or reunite after two separate fights to recover max HP."> −{health.missing} max</em>}</span>}<Badges list={chapters(learned(me.kit,r.floor)).map(g=>g.element)}/></button>
      {camp?<button className="x-retune" disabled={busy} onClick={()=>see(true)} data-tip="You rested at camp. Choose a new sign before entering."><SignIcon id={me.sign} size={24}/>Change sign</button>:<span tabIndex={0} data-tip={signs[me.sign].name+' · '+signs[me.sign].detail}><SignIcon id={me.sign} size={28}/></span>}
     </>:<div><b>{heroes[me.hero].name}</b><KitRow ids={r.floor<3?me.kit.slice(0,r.floor):me.kit}/></div>}

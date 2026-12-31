@@ -9,15 +9,15 @@ export const colors={fire:'#ff9468',water:'#79d5ff',earth:'#eab16d',air:'#b5ed83
 export function fieldCue(es:Element[]){
  const f=fieldRules(es);
  return [
-  f.cover&&'Block 1 spell damage',f.steam&&'Put out Burn',
+  f.cover&&'Block 1 spell damage',f.wet&&!f.cleanse&&'Put out Burn',
   f.heal&&'Heal '+f.heal+' HP',f.harm&&'Lose '+f.harm+' HP',
   f.cleanse&&'Clear Burn, Blind and Root',f.burn&&!f.cleanse&&'Burn '+f.burn+' turn'+(f.burn===1?'':'s'),
-  f.mud&&'+2 effort to enter',f.ice&&'Slide to the edge',f.vortex&&'Pull inward',
-  f.haste&&'+1 move',f.lift&&'Move here for 1 HP',f.ward&&'Gain Ward',
+  f.wet&&!f.ice&&!f.steam&&(f.mud?'+2 effort to enter':'+1 effort to enter'),f.ice&&'Slide to the edge',f.vortex&&'Pull inward',
+  f.haste&&'+1 move',f.lift&&'Move here to heal 1 HP',f.ward&&'Gain Ward',
   f.blind&&!f.cleanse&&'Blind 1 turn',f.prism&&'+1 spell reach',f.drain&&'Lose '+f.drain+' charge',
  ].filter(Boolean).join(' · ');
 }
-export const fieldDetail=(detail:string)=>detail.replace('Quench Burn.','Put out Burn.');
+export const fieldDetail=(detail:string)=>detail.replace(/^(Steam|Cover) blocks /,'Block ').replace('Quench Burn.','Put out Burn.');
 
 export const terms:Record<string,string>={
  AP:'Action points. Each fighter gets 4 at the start of every turn. Leftovers expire.',
@@ -31,14 +31,14 @@ export const terms:Record<string,string>={
  Survey:'Scout a fight again to see the terrain, weapon and an extra opening plan. Everyone shares the result.',
  Scout:'On the map, uncover a room clue. From floor 3, spend 1 AP in battle to show everyone a rival’s plan. Owl gets one free scout per fight.',
  Bend:'From floor 2, turn a damaging shot around a corner for 1 extra AP. Free on the turn friends reunite or once per fight with Comet.',
- Relay:'Bend through a guarding ally. Their weapon or first element joins the shot after the corner. They gain Ward next turn.',
+ Relay:'Bend through a guarding ally without an echo. Borrow their weapon or first element after the corner. They gain Ward.',
  Intercept:'Opposing shots that meet at the same time stop there and leave a patch of their elements.',
  Echo:'Intercept a different element to catch it. Reuniting from floor 3 also gives an echo. Hold one at a time until you spend it or leave the room.',
  Blend:'Add your echo to another element for no extra AP. This spends it. Moth keeps the echo and adds 1 charge on the first blend each fight.',
  Charge:'Guard, land an attack, help an ally or intercept a shot to gain 1 per turn. Save 3 for your signature.',
  Signature:'Your champion’s special spell. Available from floor 3. It costs 3 AP and spends 3 charge.',
  Form:'A spell in an element. Choose the element first, then the spell. Learned spells stay with that champion for this climb.',
- Field:'A patch of magical ground. It can affect either team. Each element wears off separately.',
+ Field:'Ground magic affects either team. Two elements mix per hex. Each fades on its own timer.',
  Cover:'Ground that stops 1 spell damage this turn. A piercing attack ignores it.',
  Cleanse:'Remove Burn, Blind and Root.',
  Drain:'The caster recovers 1 HP for each rival hit.',

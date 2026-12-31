@@ -1,6 +1,7 @@
 import type {CSSProperties,ReactNode} from 'react';
 import {useEffect,useRef} from 'react';
 import ElementIcon from '../components/ElementIcon';
+import {RosterPose} from './AffinityHex';
 import ChampionFrames from '../components/ChampionFrames';
 import CombatCreature from '../components/CombatCreatureV19';
 import type {Element,Fighter} from '../../lib/forge/model';
@@ -21,6 +22,7 @@ export function Glyph({e,size=23}:{e:Element;size?:number}){
  return <ElementIcon element={e} size={size} label={e}/>;
 }
 export function Face({id,size=64,still=false}:{id:string;size?:number;still?:boolean}){
+ if(still&&heroes[id]&&size<=100)return <RosterPose id={id} size={size}/>;
  return id.startsWith('creature-')?<CombatCreature creatureId={id} size={size} paused={still}/>:<ChampionFrames id={id} size={size} frame={still?0:undefined} paused={still}/>;
 }
 export function nameOf(u:Fighter){return u.creature??u.hero}

@@ -1,6 +1,6 @@
 import {key,at,dist,same,type Battle,type Beat,type Element,type Fighter,type Hex,type Tile} from './model.ts';
 import {add,alive,direction,icy,solid,tileMap} from './geometry.ts';
-import {dusk,fieldRules,terrain,ordered,reaction} from './reactions.ts';
+import {dusk,fieldRules,terrain,ordered,reaction,pairOnTile} from './reactions.ts';
 import {runes} from './forms.ts';
 export const ventDamage=(tile:Tile)=>tile.rune==='ember'&&!terrain(tile).includes('water')?2:0;
 
@@ -35,11 +35,11 @@ export function paint(b:Battle,prints:Imprint[],events:Beat[]){
  for(const t of b.tiles){
   const p=marks.get(key(t));
   if(!p)continue;
-  const old=terrain(t),mix=ordered([...old,...p.elements]);
+  const old=terrain(t),mix=b.pairs?pairOnTile(t,p.elements,p.life):ordered([...old,...p.elements]);
   const flame=mix.includes('fire');
   if(t.ground==='tree'&&flame)t.ground='grass';
   if(t.ground==='ice'&&flame){t.ground=t.restore??'water';delete t.restore;delete t.surfaceTurns}
-  if(p.freeze&&old.includes('water')&&!flame&&!solid(t)){
+  if(p.freeze&&(!b.pairs||mix.includes('water'))&&old.includes('water')&&!flame&&!solid(t)){
    if(t.ground!=='ice')change(t,'ice');
    if(b.rules===2&&t.restore)t.surfaceTurns=Math.max(t.surfaceTurns??0,p.iceTurns);
   }
@@ -51,6 +51,14 @@ export function paint(b:Battle,prints:Imprint[],events:Beat[]){
    // A glancing spell must neither erase an older centre nor inherit its lifetime.
    const life=t.remaining??Object.fromEntries((t.field??[]).map(e=>[e,t.ttl??1])) as Timers;
    for(const e of p.elements)life[e]=Math.max(life[e]??0,p.life[e]!);
+   // Displaced residue must not reappear after one member of a pair expires.
+   if(b.pairs){
+    for(const e of Object.keys(life) as Element[])if(!mix.includes(e))delete life[e];
+    // Ice and walls can temporarily hide a natural source. Retain its slot
+    // until the real surface is visible again, including between ticks.
+    const native=t.restore==='crystal'?'light':t.restore==='water'||t.restore==='ice'?'water':undefined;
+    if(native&&t.surfaceTurns&&mix.includes(native))life[native]=Math.max(life[native]??0,t.surfaceTurns);
+   }
    t.remaining=life;
    updateTimers(t);
   }else{t.field=mix;t.ttl=p.ttl}

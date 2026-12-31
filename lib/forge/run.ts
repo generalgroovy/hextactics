@@ -27,7 +27,7 @@ export type Front={
 type Trade={from:number;to:number;perk:string};
 export type Deal={from:number;to:number;weapon:WeaponId;want?:WeaponId};
 export type Run={
- rules?:2; trail?:true;guided?:true;fatigue?:true; endurance?:true; falls?:number;
+ rules?:2; pairs?:true; trail?:true;guided?:true;fatigue?:true; endurance?:true; falls?:number;
  format:'forge-1';seed:string;floor:number;phase:'lobby'|'map'|'rooms'|'won'|'lost';
  host?:number;linked?:boolean;
  seats:Seat[];fronts:Front[];scouts:Record<number,number[]>;rounds:number;offers:Trade[];deals?:Deal[];
@@ -35,6 +35,7 @@ export type Run={
 export type Build={name:string;hero:string}&({sign:Sign;kit?:never}|{sign?:never;kit:string[]});
 export type Move=
  | {op:'mode';linked:boolean}
+ | {op:'champion';hero:string;sign:Sign}
  | {op:'sign';sign:Sign}
  | {op:'aid';door:string;target:string;round:number}
  | {op:'start'|'switch'|'leave'|'cancel'|'withdraw'}
@@ -77,7 +78,7 @@ export function begin(seed:string,build:Build,lobby=false):Run{
  check(typeof seed==='string'&&/^[A-Z0-9-]{1,14}$/.test(seed),'Use a 1–14 character seed with letters or numbers.');
  const leader=member(build,0);
  if(leader.sign)leader.rules=2;
- return {...(leader.rules?{rules:leader.rules,...(lobby?{trail:true as const,guided:true as const}:{})}:{}),format:'forge-1',seed,floor:1,phase:lobby?'lobby':'map',linked:lobby,seats:[leader],fronts:[],scouts:{},rounds:0,offers:[]};
+ return {...(leader.rules?{rules:leader.rules,pairs:true as const,...(lobby?{trail:true as const,guided:true as const}:{})}:{}),format:'forge-1',seed,floor:1,phase:lobby?'lobby':'map',linked:lobby,seats:[leader],fronts:[],scouts:{},rounds:0,offers:[]};
 }
 export function enroll(run:Run,build:Build):Run{
  check(run.phase==='lobby','The climb has started.');
@@ -163,6 +164,7 @@ function launch(r:Run){
   const team=active.filter(s=>s.lane===door.lane);
   if(!team.length)return [];
   const game=door.kind==='camp'?undefined:battle(r.seed,door,team);
+  if(game&&r.pairs)game.pairs=true;
   if(game&&rendezvous(team))game.reunion=true;
   if(game&&r.trail){
    arrive(r,game,team);
@@ -381,6 +383,12 @@ export function step(previous:Run,seat:number,m:Command):Run{
   return r;
  }
  if(r.phase==='lobby'){
+  if(m.op==='champion'){
+   check(r.pairs&&s.sign&&isSign(m.sign),'Choose a champion before the climb.');
+   const name=s.name===heroes[s.hero].name?'':s.name;
+   r.seats[seat]={...member({hero:m.hero,name,sign:m.sign},seat),rules:s.rules};
+   return r;
+  }
   check(seat===(r.host??0),'Only the host can set the route or start the climb.');
   if(m.op==='mode'){check(typeof m.linked==='boolean');r.linked=m.linked;return r}
   check(m.op==='start');

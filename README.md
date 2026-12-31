@@ -12,7 +12,9 @@
 
 **Choose a path → defeat the rivals → take one reward → repeat.** The whole party wins by clearing floor 9. Losing a fight in any room ends the climb.
 
-On character select, **Water + Fire → Steam** shows what happens when the two elements meet. Select **Steam** to read the effect. For a champion with three affinities, the top line shows the full mix. The three pairs sit below it. A teammate or an existing field can supply another element before you learn that spell.
+On character select, **Water + Fire → Steam** shows what happens when the two elements meet. Select **Steam** to read the effect. Three affinities give three possible pairs.
+
+**With friends**, select a portrait in the lobby. The first recipe shows your earliest shared play. Choose a different pair to see the spells and when both unlock. **Change champion** lets you compare the whole roster before you commit.
 
 1. Open [the FIRE map](https://hex.iffyotp.chatgpt.site/tower?seed=FIRE). Pick **Oh Tipi** with **Comet**, then **Play solo**. On the map, use **Scout** for a clue or go straight to **Enter · Centre**.
 2. **Stay put.** Choose **Water Jet** and point at **Cinder**. The forecast shows **Steam** where the spells meet. Click Cinder to set the aim, then **End turn**. A preview alone leaves your order unchanged.
@@ -38,8 +40,11 @@ For another opening, aim one hex beside Cinder on turn one. Look for an angle wh
 | --- | --- |
 | Host | Choose a champion and sign. Select **With friends** → **Create invite** → **Copy invite link**. Send it privately. |
 | Friend | Open the link, or use **Join by code** and paste the link or seven-character code. Choose a name and, if you like, **Change champion or sign**. Select **Join party**. |
+| Everyone | Select a friend’s portrait to compare spells. Choose **Change champion** to try another pairing. Confirm your choice before the host starts. |
 | Host | Wait for every portrait to appear. Choose the route rules if offered, then start. New players can join only in the lobby. |
 | Everyone | Choose the same path to fight together. The portraits and count show who is going where. Use **Ready** once you agree. **Undo ready** reopens the choice while others are still planning. |
+
+![S. Wayne pairs with Treevor. Night Thorn and Stone make Blight from the opening floor.](docs/expedition/partners.png)
 
 ### Share a fight
 
@@ -47,6 +52,7 @@ Each player controls one champion in a shared room. You can see teammates’ com
 
 | Try this | How to make it work |
 | --- | --- |
+| Set up a pair | Let a teammate aim first. Hover the suggested plan to see the shared hexes. Select it to draft your spell, or hover a different teammate to inspect another opportunity. |
 | Set up a relay | One player uses **Guard**. Another picks a damaging spell and uses **Relay** or **Bend** through the guard’s landing. The shot borrows their weapon’s element, or their first element if unarmed. The guard gains Ward next turn if the shot passes them. |
 | Stop a dangerous cast | Reveal the rival’s plan. Send a shot across its flight at the same time. Your friend can now move into the threatened area. Check where the new field will land. |
 | Avoid wasting a third hit | Only the two strongest direct hits on a fighter deal damage. A third gives that target Ward and one charge. Aim elsewhere, lend an element or push the target onto a hazard. |
@@ -184,11 +190,17 @@ A **field** is magic left on a hex. A **status** stays with a fighter who moves 
 | Land on an existing field or overlap a teammate’s splash | At impact, including native Water on water and ice or Light on a crystal. |
 | Trigger an **imprint**, a perk that supplies an element | At the destination of a spell that makes it through. An earlier interception prevents it. |
 
+**Plan a pair.** When a teammate lines up a spell, look for a button such as **Plan Steam with Robin**. Select it to draft your cast. Adjust the aim, undo it or press Ready. A split ring marks the aim and a single contour follows the shared hexes. The preview assumes unscouted foes wait. The result can change if someone moves or a shot gets intercepted.
+
+**Two elements per hex.** The surface gets first claim, then fresh casts, then lingering effects. Centres outrank edges. Equal fresh hits follow Fire, Water, Earth, Air, Light, Dark. Old fields with more turns left take priority over weaker residue. When two shots collide, their elements come first. A spell carries one extra element, starting with your chosen echo, then a corner, then an imprint. Earlier saves keep their original rules.
+
 **Read the overlap.** Aim at a pool or across a teammate’s target to see the mixed patch. Point at a different overlap to inspect it. Shots that collide in flight stop there. At impact, each hex shows the resulting mixture once, even when several allies hit it.
 
 **Ingredients fade separately.** An impact lasts three turns at the centre, two in the first ring and one in the second, counting the turn it lands. A glancing Earth hit on a Water centre can make Mud for one turn, then leave Flood. Reapplying an element keeps the longer duration.
 
-Open [Field guide](docs/expedition/guide.png) → **Elements** to try adding or removing ingredients. The [full table](docs/expedition-reference.md#fields) shows all 63 nonempty combinations. The [status list](docs/expedition-reference.md#statuses) explains Burn, Wet, Root, Blind, Ward and Haste.
+![Water Jet and Ember make Steam. The gold border points to the Red Baron’s order and the cyan outline marks the shared ground.](docs/expedition/team-steam.png)
+
+Open [Field guide](docs/expedition/elements-v99.png) → **Elements** to try a pair. The [full table](docs/expedition-reference.md#fields) shows the six elements and all 15 pairs. The [status list](docs/expedition-reference.md#statuses) explains Burn, Wet, Root, Blind, Ward and Haste.
 
 ## Champions
 
@@ -413,4 +425,4 @@ Simulation measures the decisions of a particular automated player. Verify compr
 
 </details>
 
-[Affinity, playback and eight-client checks](docs/expedition-v98.md) · [Battlefield and frame timing checks](docs/expedition-v97.md) · [Tower balance report](docs/expedition-v94.md) · [Results by party](docs/expedition-v94.csv) · [Previous sign comparison](docs/expedition-v93.md) · [Results by starter and sign](docs/expedition-signs.csv) · [Earlier Expedition measurements](docs/expedition-v92.md) · [Rebuild notes](docs/rebuild-v87.md) · [Operations](docs/handbook/DEVELOPMENT.md) · [Back to play](#first-climb)
+[Pair rules and release checks](docs/expedition-v99.md) · [Earlier affinity, playback and eight-client checks](docs/expedition-v98.md) · [Battlefield and frame timing checks](docs/expedition-v97.md) · [Tower balance report](docs/expedition-v94.md) · [Results by party](docs/expedition-v94.csv) · [Previous sign comparison](docs/expedition-v93.md) · [Results by starter and sign](docs/expedition-signs.csv) · [Earlier Expedition measurements](docs/expedition-v92.md) · [Rebuild notes](docs/rebuild-v87.md) · [Operations](docs/handbook/DEVELOPMENT.md) · [Back to play](#first-climb)

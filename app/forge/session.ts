@@ -81,7 +81,7 @@ export function useSession(){
     if(live&&reply&&reply.version>(current.current?.version??0))accept(reply);
     if(live&&miss>=2)setError('');miss=0;
    }catch{if(live&&++miss>=2)setError('Reconnecting…')}
-   if(live)timer=window.setTimeout(poll,document.hidden?4000:miss?2500:850);
+   if(live)timer=window.setTimeout(poll,document.hidden?4000:miss?2500:v.run.phase==='rooms'||v.run.phase==='lobby'?500:850);
   };
   timer=window.setTimeout(poll,750);
   return ()=>{live=false;clearTimeout(timer)};

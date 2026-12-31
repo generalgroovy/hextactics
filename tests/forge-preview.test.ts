@@ -122,13 +122,14 @@ test('FIRE teaches a real interception and an optional blend whose extra cover c
  }
 });
 
-test('a mixed interception names the whole reaction, not just the two ingredients in the player’s shot',()=>{
+for(const legacy of [false,true])test('mixed interception previews the actual '+(legacy?'legacy':'two-element')+' reaction',()=>{
  const r=open(),b=r.fronts[0].game!;
+ if(legacy){delete r.pairs;delete b.pairs}
  b.units[0].echo='earth';
  const plain=commit(r,[jet]),mixed=commit(r,[{...jet,echo:true}]);
  const diff=compareEcho(b,plain.visible,plain.outcome,'p0')!;
  const clash=mixed.outcome.events.find(e=>e.kind==='clash')!;
- assert.deepEqual(clash.elements,['fire','water','earth']);
+ assert.deepEqual(clash.elements,legacy?['fire','water','earth']:['fire','water']);
  assert.equal(diff.name,clash.text);
 });
 

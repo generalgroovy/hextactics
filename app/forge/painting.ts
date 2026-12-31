@@ -649,7 +649,7 @@ function planning(c:Brush,s:Scene,p:BoardProps,now:number){
    landing(c,landed,bounce?foe:col);
    if(bounce)s.marks.push({t:'Blocked',at:landed,fill:foe,priority:3});
   }
-  if(p.mode==='via'&&!isMine&&u.seat>=0&&(o.guard||o.action==='guard')&&p.options.some(h=>same(h,o.move??u))){
+  if(p.mode==='via'&&!p.skipRelay&&!isMine&&u.seat>=0&&(o.guard||o.action==='guard')&&p.options.some(h=>same(h,o.move??u))){
    rim(c,dest,own,4.2,.83);
    s.marks.push({t:'Relay',at:{x:dest.x,y:dest.y+22},fill:own,priority:3});
   }
@@ -686,7 +686,25 @@ function planning(c:Brush,s:Scene,p:BoardProps,now:number){
   const distance=p.hover&&same(p.hover,h)?-1:aim?Math.hypot(aim.x-at.x,aim.y-at.y):0;
   if(!preview||distance<preview.distance)preview={distance,tiles:w.tiles,at,mix:w.mix};
  }
- if(preview){
+ if(p.link&&(!p.suggest||p.mode==='cast')){
+  // Trace only the true intersection. A split reticle marks the suggested
+  // aim, which may be offset from the shared patch by several tiles.
+  const {tiles,mix,order}=p.link;
+  const tone=tint(mix,colours[mix[0]]);
+  edge(c,s,tiles,tone,3.8,tone+'37');
+  const q=g.place(order.aim!),occupied=p.battle.units.some(u=>u.hp&&same(u,order.aim!));
+  const radius=occupied?41+pulse:24+pulse*1.6;
+  c.save();
+  c.lineCap='round';
+  for(let i=0;i<2;i++){
+   c.beginPath();
+   if(occupied)c.arc(q.x,q.y,radius,Math.PI*(i-.21),Math.PI*(i+.21));
+   else c.arc(q.x,q.y,radius,Math.PI*(i+.06),Math.PI*(i+.94));
+   c.lineWidth=7;c.strokeStyle='#041420';c.stroke();
+   c.lineWidth=4;c.strokeStyle=colours[mix[i]];c.stroke();
+  }
+  c.restore();
+ }else if(preview){
   const {tiles,at,mix}=preview,tone=tint(mix,colours[mix[0]]);
   edge(c,s,tiles,tone,3,tone+'30');
   s.marks.push({t:reaction(mix).name,at:{x:at.x,y:at.y-28},fill:tone,priority:3});
@@ -1075,7 +1093,7 @@ function playEffects(c:Brush,s:Scene,p:BoardProps,time:Time){
     }else if(time.flight<=(e.time??1)){
      const tile=e.via&&g.cells.get(key(e.via));
      const ground=tile&&terrain(tile);
-     const relay=events.find(r=>r.kind==='relay'&&r.actor===e.actor)?.elements?.[0]??
+     const relay=p.battle.pairs&&order?.echo?undefined:events.find(r=>r.kind==='relay'&&r.actor===e.actor)?.elements?.[0]??
       (ground?.length===1&&e.elements?.includes(ground[0])?ground[0]:undefined);
      bolt(c,path,e,time.flight,element,order?.echo?caster?.echo:undefined,relay);
     }

@@ -64,6 +64,24 @@ async function pair(t:TestContext){
   return {...store,tokens,code,created,joined,join,see,send};
 }
 
+test('A guest can change champion before launch. The host sees the new kit, identity stays private and the first map locks it',async t=>{
+ const {db}=database(t);
+ const keys=[secret(),secret()];
+ const {code}=await writeRoom(db,{...post('create'),build:{hero:'oh_tipi',sign:'comet',name:'Host'}},keys[0]);
+ const joined=await writeRoom(db,{...post('join',code),build:{hero:'steezo',sign:'comet',name:'Wren'}},keys[1]);
+ const change=post('apply',code,{op:'champion',hero:'red_baron',sign:'moth',floor:1});
+ const updated=await writeRoom(db,change,keys[1]);
+ assert.equal(updated.seat,1);
+ const r=(await inspectRoom(db,code,keys[0],joined.version))!.run;
+ assert.deepEqual(r.seats.map(s=>s.name),['Host','Wren']);
+ assert.deepEqual(r.seats.map(s=>s.hero),['oh_tipi','red_baron']);
+ assert.equal(r.seats[1].sign,'moth');
+ assert.ok(r.pairs&&r.seats[1].rules===r.rules);
+ await assert.rejects(writeRoom(db,post('apply',code,{op:'champion',hero:'__proto__',sign:'moth',floor:1}),keys[1]),Invalid);
+ await writeRoom(db,post('apply',code),keys[0]);
+ await assert.rejects(writeRoom(db,post('apply',code,change.command as Command),keys[1]),Invalid);
+});
+
 test('private seats reconnect with their own tokens. Polling, scouting and retrying an order never expose credentials',async t=>{
   const {db,sql,tokens,code,created,joined,join,see,send}=await pair(t);
   assert.match(code,/^[A-Z2-9]{7}$/);

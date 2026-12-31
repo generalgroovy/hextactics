@@ -37,13 +37,13 @@
 }
 .x-game .x-roster .x-filter {gap:4px}
 .x-game .x-filter button {padding:.37em .72em; font-size:.96em}
-.x-game .x-roster .x-all {grid-template-columns:repeat(var(--portraits),minmax(0,1fr))}
+.x-game :is(.x-roster,.x-party-edit) .x-all {grid-template-columns:repeat(var(--portraits),minmax(0,1fr))}
 .x-game .x-all .x-miniature {--base:min(3.18vw,8.4vh,61px)}
 .x-game .x-all .x-mini-pose {width:calc(var(--base)*var(--body)*1.14)}
-.x-game .x-roster .x-all {grid-auto-rows:minmax(0,1fr)}
+.x-game :is(.x-roster,.x-party-edit) .x-all {grid-auto-rows:minmax(0,1fr)}
 .x-game .x-miniature {overflow:clip; overflow-clip-margin:1px}
-.x-game .x-roster .x-picks {grid-template-columns:repeat(4,minmax(0,1fr)); gap:var(--gap)}
-.x-game .x-roster .x-picks button {
+.x-game :is(.x-roster,.x-party-edit) .x-picks {grid-template-columns:repeat(4,minmax(0,1fr)); gap:var(--gap)}
+.x-game :is(.x-roster,.x-party-edit) .x-picks button {
  display:flex; flex-direction:column; justify-content:center; text-align:center;
  height:var(--row); gap:.13em;
  padding:.1em; aspect-ratio:auto; line-height:1.13;
@@ -61,10 +61,32 @@
 .x-game .x-roster .x-star-current {min-height:5.54em; padding-block:.48em}
 .x-game .x-home .x-input label {display:flex; align-items:center; gap:.6em}
 .x-game .x-modal:has(.x-connect) {width:min(485px,90vw)}
-.x-game .x-lobby .x-people>div {max-width:155px}
-.x-game .x-lobby .x-people:has(>div:nth-child(5)) {display:grid; grid-template-columns:repeat(4,minmax(125px,1fr))}
-.x-game .x-lobby .x-people :is(b,small) {overflow-wrap:anywhere; max-width:100%}
-.x-game .x-lobby .x-people small {display:inline-flex; align-items:center; gap:.3em}
+.x-game .x-lobby {width:min(94vw,1040px);max-width:94vw;gap:clamp(10px,1.8vh,19px)}
+.x-game .x-party-header,.x-game .x-party-edit {width:100%}
+.x-game .x-lobby .x-people {display:flex;flex-wrap:nowrap;align-items:stretch;width:100%;gap:clamp(4px,.6vw,10px)}
+.x-game .x-lobby .x-people button {display:grid;justify-items:center;gap:3px;flex:0 1 144px;min-width:0;padding:5px 2px;background:#0d202f}
+.x-game .x-lobby .x-people [data-self] {background:#153942;border-color:#509d9c;color:#98f0dd}
+.x-game .x-lobby .x-people [aria-pressed=true] {border-color:var(--gold);background:#333331;color:var(--gold)}
+.x-game .x-lobby .x-people b {max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:.94em}
+.x-game .x-lobby .x-people small {display:flex;gap:.18em}
+.x-game .x-together {background:#07172297;border-block:1px solid #2a4352;width:100%;padding:.85em 1em;display:grid;gap:.7em}
+.x-game .x-party-pairs {display:flex;gap:.4em;flex-wrap:wrap;justify-content:center}
+.x-game .x-party-pairs button {padding:.37em .6em;display:inline-flex;align-items:center;gap:.18em;font-size:.96em}
+.x-game .x-party-pairs button[aria-pressed=true] {border-color:var(--gold);color:var(--gold);background:#383531}
+.x-game .x-duet {display:flex;justify-content:center;align-items:center;flex-wrap:wrap;gap:.4em}
+.x-game .x-duet span[style] {color:var(--accent);font-weight:680}
+.x-game .x-duet>span:last-child {color:#cedfe4;padding-left:.65em;border-left:1px solid #567081;margin-left:.25em}
+.x-game .x-party-edit {display:grid;gap:.7em}
+.x-game .x-party-edit .x-gallery {--row:clamp(84px,12.6vh,132px)}
+.x-game .x-party-edit .x-picks .x-miniature {--base:min(5.8vw,7.2vh,80px)}
+.x-game .x-lobby.x-changing {gap:.6em;padding:1em 1.4em}
+.x-game .x-changing .x-party-header {display:none}
+.x-game .x-changing .x-together {gap:.45em;padding-block:.56em}
+.x-game .x-mixtures>small {align-self:center;line-height:1.26}
+@media (max-height:690px) {
+ .x-game .x-changing .x-people small {display:none}
+ .x-game .x-lobby.x-changing,.x-game .x-party-edit {gap:.42em}
+}
 .x-game .x-lobby .x-route-mode .x-tabs {justify-content:center; margin-bottom:.45em}
 .x-game .x-lobby input {width:100%}
 .x-game .x-connect .x-input label {flex:1}

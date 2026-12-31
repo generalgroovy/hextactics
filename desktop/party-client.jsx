@@ -7,19 +7,22 @@ import {useEffect,useRef} from 'react';
 import {Expedition} from '../app/forge/Forge';
 import {useSession} from '../app/forge/session';
 import {frontOf,alive,canClaim,rewards} from '../lib/forge/run';
+import {targets} from '../lib/forge/geometry';
+import {opportunity} from '../app/forge/pairing';
+import {publicPreview} from '../app/forge/intent-preview';
 import {choose} from '../lib/forge/ai';
 
 const idx=Number(location.pathname.split('/').pop());
 const service=location.pathname.slice(0,location.pathname.lastIndexOf('/')+1);
 const builds=['oh_tipi','steezo','s_wayne','treevor_mason','red_baron','oll_i','wa_bidi','ha_rekt'];
-const build={name:'Seat '+(idx+1),hero:builds[idx],sign:'comet'};
+const build={name:'Seat '+(idx+1),hero:idx===7?'der_scheer':builds[idx],sign:'comet'};
 const pause=n=>new Promise(r=>setTimeout(r,n));
 const post=(op,info)=>fetch(service+op,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({idx,...info})});
 const failed=e=>post('fail',{error:String(e?.message??e).slice(0,130)});
 window.addEventListener('error',e=>failed(e.error));
 window.addEventListener('unhandledrejection',e=>failed(e.reason));
 localStorage.setItem('hex.quiet','1');
-let seed,route;
+let seed,route,linkStage=0,checked=false;
 function lane(floor,i){
  if(route==='free'||floor<2||floor>7)return 1;
  if(floor===4)return [1,0,1][i%3];
@@ -27,6 +30,7 @@ function lane(floor,i){
 }
 const seen=new Set(),pending=new Set(),casts=new Set(),acquired=new Set(),ready=new Set(),shared=new Set();
 let last=0,ended=false,screenTime=0,joined=false,joinedAgain=false;
+const paired=new Set();
 const seenFloor=new Set(),painted=new Set(),observed=new Set();
 function Player(){
  const session=useSession();
@@ -65,10 +69,12 @@ function Player(){
     if(!joined){await post('joined',{code,seat});joined=true;return}
     const {floor,phase}=r,me=r.seats[seat];
     if(phase==='won'||phase==='lost'){
-     const summary={version,phase,floor,turns:r.rounds,seen:[...seenFloor],resolved:casts.size,
+     const summary={version,phase,floor,pairFloors:paired.size,turns:r.rounds,seen:[...seenFloor],resolved:casts.size,
       boards:painted.size,otherRooms:observed.size,picks:acquired.size,locks:ready.size,shared:shared.size,rejoined:joinedAgain};
      // Verify the exact terminal snapshot on every profile without logging any private data.
      const bytes=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(JSON.stringify(r)));
+     localStorage.removeItem('hex.expedition.1.'+code);
+     localStorage.removeItem('hex.expedition.1.last');
      await post('finish',{summary,digest:Array.from(new Uint8Array(bytes)).join('.')});
      ended=true;return;
     }
@@ -78,12 +84,17 @@ function Player(){
      pending.add(key);send(m);
     }
     if(phase==='lobby'){
-     if(idx||r.seats.length<8)return;
+     if(!r.pairs)throw Error('Unexpected rules');
+     if(r.seats.length<8)return;
+     if(idx===7&&me.hero!==builds[7]){act({op:'champion',hero:builds[7],sign:'comet'});return}
+     if(idx||r.seats[7].hero!==builds[7])return;
+     if(!document.querySelector('[data-pair]'))return;
      if(route==='free'&&r.linked)act({op:'mode',linked:false});
      else act({op:'start'});
      return;
     }
     if(r.seats.length!==8||r.seats.some(s=>s.retired))throw Error('Missing teammate');
+    if(r.seats[7].hero!==builds[7])throw Error('Guest champion update lost');
     if(phase==='map'){
      if(!seenFloor.has(floor)){
       seenFloor.add(floor);
@@ -105,8 +116,38 @@ function Player(){
     }
     const f=frontOf(r,seat),b=f.game;
     if(document.querySelector('.forge-field')?.width>1)painted.add(floor);
+    // Compare the rendered result over two independent network sessions.
+    // Do this before the normal pilot moves, then restore both original drafts.
+    if(!checked&&floor===1&&b.round===1){
+     const mine=b.units.find(u=>u.seat===0),ally=b.units.find(u=>u.seat===1);
+     const own=f.draft.find(o=>o.unit===mine.id),other=f.draft.find(o=>o.unit===ally.id);
+     if(idx===1&&linkStage===0){
+      const o={unit:ally.id,action:'cast',spell:'ember'};
+      const aim=targets(b,o).find(h=>opportunity(b,[{...o,aim:h}],publicPreview(f).exact,0,f.spent,{unit:mine.id}));
+      if(!aim)throw Error('No opening Steam test available');
+      send({op:'plan',round:1,orders:[{...o,aim}]});linkStage=1;
+     }else if(idx===0&&linkStage===0&&other){
+      const action=document.querySelector('[data-team-plan="Steam"]');
+      if(!action)return;
+      action.click();linkStage=1;
+     }else if(idx===0&&linkStage===1&&own?.spell==='jet'&&other&&document.querySelector('[data-paired="Steam"]')){
+      // Confirm to the guest with an actual order change so the guest can
+      // distinguish this state from a packet merely in transit.
+      send({op:'plan',round:1,orders:[{...own,guard:true}]});linkStage=2;
+     }else if(idx===1&&linkStage===1&&own?.guard&&own.spell==='jet'){
+      send({op:'plan',round:1,orders:[]});linkStage=2;
+     }else if(idx===0&&linkStage===2&&own?.guard&&!other&&!document.querySelector('[data-paired]')){
+      if(own.spell!=='jet')throw Error('Teammate undo cleared local cast');
+      send({op:'plan',round:1,orders:[]});linkStage=3;
+     }
+     checked=(await (await post('pair',{tested:idx===0&&linkStage===3&&!f.draft.length})).json()).checked;
+     return;
+    }
     if(r.fronts.some(t=>t!==f&&t.game&&!t.game.winner))observed.add(floor);
+    if(document.querySelector('[data-team-plan],[data-paired]'))paired.add(floor);
     if(f.replay){
+     if(f.replay.events.some(e=>e.elements?.length>2))throw Error('Three-way event');
+     if(!b.pairs||b.tiles.some(t=>t.field?.length>2))throw Error('Invalid field');
      const stamp=floor+'/'+f.replay.before.round;
      if(!casts.has(stamp)){casts.add(stamp);screenTime=performance.now()}
      if(document.querySelector('.x-play')&&performance.now()-screenTime<7000)return;

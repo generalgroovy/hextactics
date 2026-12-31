@@ -1,10 +1,12 @@
+import {preload} from 'react-dom';
 import {identity} from '../../lib/forge/appearance';
-import {Miniature,Showcase} from './AffinityHex';
+import {Miniature,Showcase,RosterPose} from './AffinityHex';
 import {crossingGoal} from '../../lib/forge/crossing';
 import {preparePortraits} from './stage-art';
 import {useCallback,useEffect,useState,useSyncExternalStore} from 'react';
 import {heroes,spells} from '../../lib/forge/content';
-import {liveSeats} from '../../lib/forge/run';
+import {partnerships} from '../../lib/forge/partnership';
+import {liveSeats,type Seat} from '../../lib/forge/run';
 import {reaction} from '../../lib/forge/reactions';
 import {fieldCue,fieldDetail} from './terms';
 import type {Sign,Element} from '../../lib/forge/model';
@@ -53,7 +55,7 @@ function useChoice<T,>(initial:T){
 }
 
 function Gallery({id,pick}:{id:string;pick:(id:string)=>void}){
- const [all,browse]=useState(false);
+ const [all,browse]=useState(!starters[id]);
  const visible=all?roster:roster.filter(h=>starters[h.id]);
  const focus=visible.some(h=>h.id===id)?id:visible[0].id;
  return <>
@@ -82,7 +84,7 @@ function Gallery({id,pick}:{id:string;pick:(id:string)=>void}){
     next.focus();next.click();
    }} style={{'--portraits':Math.ceil(roster.length/3)} as React.CSSProperties}>
    {visible.map(h=><button key={h.id} style={tone(h.elements[0])} tabIndex={focus===h.id?0:-1}
-     aria-label={h.name} aria-description={h.elements.map(cap).join(', ')} data-tip={id===h.id?undefined:h.name+' · '+h.race+' · '+h.hp+' HP\n'+h.elements.map(cap).join(' + ')+' → '+reaction(h.elements).name+'\n'+h.passive} aria-pressed={id===h.id} onClick={()=>pick(h.id)}>
+     aria-label={h.name} aria-description={h.elements.map(cap).join(', ')} data-tip={id===h.id?undefined:h.name+' · '+h.race+' · '+h.hp+' HP\n'+h.elements.map(cap).join(' + ')+(h.elements.length===2?' → '+reaction(h.elements).name:'')+'\n'+h.passive} aria-pressed={id===h.id} onClick={()=>pick(h.id)}>
      <Miniature id={h.id}/>
      {!all&&starters[h.id]&&<span><b>{h.id==='treevor_mason'?'Treevor':h.name}</b><small>{starters[h.id]}</small></span>}
     </button>)}
@@ -93,7 +95,6 @@ function Gallery({id,pick}:{id:string;pick:(id:string)=>void}){
 function Affinities({elements}:{elements:Element[]}){
  const [open,explain]=useState(false);
  const pairs=elements.flatMap((e,i)=>elements.slice(i+1).map(f=>[e,f]));
- const mixes=elements.length>2?[...pairs,elements]:pairs;
  const trio=elements.length>2;
  const formula=(es:Element[])=>es.map(cap).join(' + ');
  function result(es:Element[],full=false){
@@ -107,13 +108,13 @@ function Affinities({elements}:{elements:Element[]}){
  return <div className="x-recipes" role="group" aria-label="Affinity combinations">
   <div className="x-line x-affinities">
    {elements.map(e=><span key={e} style={tone(e)} tabIndex={0} data-tip={wordTip(e)}><Glyph e={e} size={20}/>{cap(e)}</span>)}
-   <i aria-hidden="true">→</i>{result(elements,true)}
+   {!trio&&<><i aria-hidden="true">→</i>{result(elements,true)}</>}
   </div>
   <div className="x-pairs">{trio?pairs.map(es=>result(es)):<span>{fieldCue(elements)}</span>}</div>
   {open&&<Modal label="Affinity combinations" close={()=>explain(false)}>
    <div className="x-stack x-mixbook">
-    <p>Overlap spells or cast onto an existing field. Allies and enemies can add to the mix.</p>
-    {mixes.map(es=>{
+    <p>Overlap two elements on one hex. The field affects both teams.</p>
+    {pairs.map(es=>{
      const m=reaction(es);
      return <div key={es.join()} className="x-mixrow"><div className="x-line x-affinities">
       {es.map(e=><span key={e} style={tone(e)}><Glyph e={e} size={19}/>{cap(e)}</span>)} → <b>{m.name}</b></div>
@@ -125,6 +126,10 @@ function Affinities({elements}:{elements:Element[]}){
 }
 
 export function Home({session,guide}:{session:Session;guide:()=>void}){
+ // Make the same roster assets discoverable during server rendering and in the shell.
+ preload('/pixel/field/roster.webp',{as:'image'});
+ preload('/fonts/source-sans-3-latin-wght-normal.woff2',{as:'font',type:'font/woff2',crossOrigin:'anonymous'});
+ preload('/fonts/cinzel-latin-wght-normal.woff2',{as:'font',type:'font/woff2',crossOrigin:'anonymous'});
  const {start,local,busy,resume}=session;
  const [browser]=useState(readSetup);
  const initial=useSyncExternalStore(listen,()=>browser,()=>serverSetup);
@@ -213,22 +218,85 @@ export function Home({session,guide}:{session:Session;guide:()=>void}){
   {panel==='tune'&&<ProfileBook hero={id} close={()=>set('solo')}/>}
  </div>
 }
+function Together({hero,friend}:{hero:string;friend:Seat}){
+ const options=partnerships(hero,friend.hero);
+ const [selection,choose]=useState('');
+ const selected=options.find(p=>p.id===selection)??options[0];
+ if(!selected)return null;
+ const name=reaction(selected.mix).name;
+ return <section className="x-together" aria-label={'Combinations with '+friend.name}>
+  <div className="x-spread">
+   <strong>{heroes[hero].name} + {friend.name}</strong>
+   <small>{selected.floor===1?'Opening spells':'From floor '+selected.floor}</small>
+  </div>
+  {options.length>1&&<div className="x-party-pairs" role="group" aria-label="Choose a combination">
+   {options.map(p=>{
+    const mix=reaction(p.mix);
+    return <button key={p.id} data-pair={p.id} aria-pressed={selected.id===p.id}
+     aria-label={cap(p.mine.element)+' and '+cap(p.theirs.element)+' make '+mix.name}
+     data-tip={'You · '+p.mine.name+' + '+friend.name+' · '+p.theirs.name+'\n'+mix.name+' · '+fieldDetail(mix.detail)}
+     onClick={()=>choose(p.id)}>
+     <Glyph e={p.mine.element} size={19}/><Glyph e={p.theirs.element} size={19}/>{mix.name}
+    </button>;
+   })}
+  </div>}
+  <div className="x-duet" data-pair={options.length===1?selected.id:undefined} aria-live="polite">
+   <Glyph e={selected.mine.element} size={20}/>
+   <span style={tone(selected.mine.element)} data-tip={spellTip(selected.mine)} tabIndex={0}>{selected.mine.name}</span> +
+   <Glyph e={selected.theirs.element} size={20}/><span style={tone(selected.theirs.element)} data-tip={friend.name+' · '+spellTip(selected.theirs)} tabIndex={0}>{selected.theirs.name}</span>
+   → <b>{name}</b><span><Keywords text={fieldCue(selected.mix)}/></span>
+  </div>
+ </section>;
+}
 export function Lobby({session}:{session:Session}){
  const {run,seat,code}=session.view!;
  const [copied,mark]=useState(false),[fallback,show]=useState(false);
  const href=location.origin+'/tower?join='+code;
  const active=liveSeats(run),host=seat===(run.host??0);
- return <section className="x-centre"><div className="x-sheet x-lobby"><h2>Party · {code}</h2>
-  <div className="x-people">{active.map(s=><div key={s.seat} tabIndex={0} data-tip={heroes[s.hero].name+' · '+heroes[s.hero].passive+(s.sign?'\n'+signs[s.sign].name+' · '+signs[s.sign].detail:'')}>
-   <Face id={s.hero} size={82}/><b>{s.name}{s.seat===seat?' · You':''}</b>
-   <small>{s.sign&&<SignIcon id={s.sign} size={18}/>} {s.name===heroes[s.hero].name?s.sign&&signs[s.sign].name:heroes[s.hero].name}</small>
-  </div>)}</div>
-  <button className="x-coop" onClick={async()=>{try{await navigator.clipboard.writeText(href);mark(true)}catch{show(true)}}}>{copied?'Link copied':'Copy invite link'}</button>
-  {fallback&&<input aria-label="Invite link" readOnly value={href} onFocus={e=>e.target.select()}/>}
+ const me=run.seats[seat];
+ const [comparison,compare]=useState<number>();
+ const [candidate,pick]=useState<string>();
+ const [saved]=useState(()=>readSetup().custom);
+ const peers=active.filter(s=>s.seat!==seat);
+ const friend=peers.find(s=>s.seat===comparison)??peers[0];
+ const hero=candidate??me.hero;
+ const sign=hero===me.hero&&me.sign||saved[hero]||defaultSign(hero);
+ return <section className="x-centre"><div className={'x-sheet x-lobby'+(candidate?' x-changing':'')}>
+  <div className="x-spread x-party-header"><h2>Party · {code}</h2>
+  {!candidate&&<button className="x-coop" onClick={async()=>{try{await navigator.clipboard.writeText(href);mark(true)}catch{show(true)}}}>{copied?'Link copied':'Copy invite link'}</button>}
+  </div>
+  {fallback&&!candidate&&<input aria-label="Invite link" readOnly value={href} onFocus={e=>e.target.select()}/>}
+  <div className="x-people" role="group" aria-label="Compare with a friend">
+   {[me,...peers].map(s=>{
+    const own=s.seat===seat,id=own?hero:s.hero,h=heroes[id];
+    const label=own?'You':s.name===h.name&&h.id==='treevor_mason'?'Treevor':s.name;
+    return <button type="button" key={s.seat} data-seat={s.seat} data-self={own||undefined}
+      aria-label={own?'Change champion':'Pair with '+s.name} aria-pressed={!own&&friend===s} aria-disabled={!run.pairs}
+      data-tip={h.name+' · '+h.elements.map(cap).join(' + ')+'\n'+h.passive+(s.sign?'\n'+signs[own?sign:s.sign].name+' · '+signs[own?sign:s.sign].detail:'')}
+      onClick={()=>{if(run.pairs){if(own)pick(hero);else compare(s.seat)}}}>
+     <RosterPose id={id} size={candidate?44:68}/><b>{label}</b>
+     <small>{h.elements.map(e=><Glyph key={e} e={e} size={17}/>)}</small>
+    </button>;
+   })}
+  </div>
+  {run.pairs&&friend&&<Together key={hero+'-'+friend.seat+'-'+friend.hero} hero={hero} friend={friend}/>}
+  {candidate?<div className="x-party-edit">
+   <Gallery id={hero} pick={pick}/>
+   <div className="x-spread">
+    <button className="x-quiet" onClick={()=>pick(undefined)}>Cancel</button>
+    <span className="x-line" data-tip={signs[sign].detail} tabIndex={0}><SignIcon id={sign} size={21}/>{signs[sign].name}</span>
+    <button className="x-primary" disabled={session.busy} onClick={()=>{
+     if(hero!==me.hero)session.send({op:'champion',hero,sign});
+     pick(undefined);
+    }}>Choose {heroes[hero].name}</button>
+   </div>
+  </div>:<>
+  {run.pairs&&<button className="x-text" onClick={()=>pick(me.hero)}>Change champion</button>}
   {active.length>=3&&<div className="x-route-mode">
    <div className="x-tabs">{[true,false].map(on=><button key={String(on)} disabled={!host||session.busy} aria-pressed={!!run.linked===on} onClick={()=>session.send({op:'mode',linked:on})}>{on?'Crossings':'Free climb'}</button>)}</div>
    <p>{run.linked?'Clear '+[2,4,6].map(f=>crossingGoal(active.length,f,run.trail)).join(' / ')+' rooms across floor pairs 2–3, 4–5 and 6–7. Camps count.':run.guided&&active.length>=6?'Any route. Wounds carry after floor 3. Extra hits cost 2 max HP. Swap, camp or regroup after separate fights.':run.trail?'Any route. After floor 3, wounds carry over. Camp, rest a fighter or regroup to heal.':'Stay together or split up. Everyone advances together.'}</p>
   </div>}
   {host?<button className="x-primary" disabled={active.length<2||session.busy} onClick={()=>session.send({op:'start'})}>{active.length<2?'Waiting for a friend':'Start with '+active.length+' players'}</button>:<p>Waiting for {run.seats[run.host??0]?.name} to start</p>}
+  </>}
  </div></section>
 }

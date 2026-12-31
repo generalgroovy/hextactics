@@ -1,9 +1,10 @@
 import {dist,at,key,same,type Battle,type Fighter,type Hex,type Order,type Tile,type Spell} from './model.ts';
+import {arrivalElement} from './traits.ts';
 import {nearestPatient,relaySchool} from './weapons.ts';
 import {canStrike} from './geometry.ts';
 import {spells} from './content.ts';
 import {walks,tileMap,alive,canCast,active,issue,sight,solid,direction,add,guarding,bendPrice} from './geometry.ts';
-import {dusk,fieldRules,terrain} from './reactions.ts';
+import {dusk,fieldRules,terrain,pair,pairOnTile} from './reactions.ts';
 import {attackBonus,pushBonus,guardBonus} from './traits.ts';
 import {ventDamage} from './terrain.ts';
 import {sentryOrders} from './encounters.ts';
@@ -207,7 +208,9 @@ export function choose(b:Battle,side:'party'|'foes',style:Style='mixed'):Order[]
      const relay=via&&escort.get(key(via));
      const fresh=via&&terrain(via);
      const loan=relay?relaySchool(relay):fresh?.length===1?fresh[0]:undefined;
-     const f=fieldRules([...terrain(cell(v)),spell.element,...(loan?[loan]:[]),...(echo?[u.echo!]:[])]);
+     const f=fieldRules(b.pairs?
+      pairOnTile(cell(v),pair(spell.element,echo?u.echo:undefined,loan,arrivalElement(source,spell,start,via))):
+      [...terrain(cell(v)),spell.element,...(loan?[loan]:[]),...(echo?[u.echo!]:[])]);
      const power=Math.max(1,spell.damage-ring)+attackBonus(source,v,b,spell,via);
      const capped=(pressureCount.get(v.id)??0)>=2;
      const harm=(capped?0:power)+f.harm-f.heal-(spell.effect?.includes('pierce')?0:f.cover+Number(!!v.status.ward));

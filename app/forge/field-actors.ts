@@ -39,7 +39,9 @@ function paintPose(c:Brush,sheet:Source,entry:Source,u:Fighter,row:number,frame:
  // original alpha for neighbours so a contour never grows into another.
 
  const hue=parseInt(team.slice(1),16),stride=side*4,light=u.seat<0?-4:4;
- for(let i=stride+4;i<dots.length-stride-4;i+=4){
+ // The packer supplies exact alpha bounds. A single-pixel apron
+ // covers every neighbour read, even for the widest flying pose.
+ for(let y=top+margin-1;y<=top+margin+h;y++)for(let i=y*stride+4*(left+margin-1),end=i+4*(w+2);i<end;i+=4){
   if(dots[i+3])continue;
   const lit=dots[i+stride+3]>=240||dots[i+stride+light+3]>=240;
   if(lit){
@@ -49,6 +51,7 @@ function paintPose(c:Brush,sheet:Source,entry:Source,u:Fighter,row:number,frame:
   }
  }
  if(!u.weapon||u.creature||!sheet){
+  if(shift)c.clearRect(0,0,side,side);
   c.putImageData(cel,-shift,0);
  }else{
   const body=scratch??=stamp();

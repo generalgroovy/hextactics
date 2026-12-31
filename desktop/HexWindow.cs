@@ -150,7 +150,14 @@ internal sealed class HexWindow : Form {
         bool page = path == "/" || path == "/tower" || path == "/saves" || path == "/fight" ||
                     path == "/practice" || path == "/story" || path == "/skirmish";
         if(ours && a.Request.Method == "GET" && !path.Contains(":") && !path.Contains("\\") && !path.Contains("..") && path.IndexOfAny(Path.GetInvalidPathChars()) < 0) {
-            var key = page ? "index.html" : path.TrimStart('/').Replace('/',Path.DirectorySeparatorChar);
+            // Keep the original URL (and all existing profiles) while selecting
+            // the small Expedition shell before WebView starts parsing assets.
+            bool legacy = page && ((path != "/" && path != "/tower") ||
+                Array.Exists(uri.Query.TrimStart('?').Split('&'), part => {
+                    string k = Uri.UnescapeDataString(part.Split('=')[0]);
+                    return k == "classic" || k == "pair" || k == "party" || k == "trail" || k == "code";
+                }));
+            var key = page ? (legacy ? "legacy.html" : "index.html") : path.TrimStart('/').Replace('/',Path.DirectorySeparatorChar);
             string file = assets + key;
             if(File.Exists(file)) {
                 string type;

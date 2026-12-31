@@ -60,7 +60,7 @@ function Mixtures(){
  const [others,set]=useState<Element[]>(['fire']);
  const mix=reaction([first,...others]);
  return <>
-  <p>Spells leave a <Keywords text="field"/> on the ground. Both teams feel its effects. Try adding elements to the same hex.</p>
+  <p>Mix two elements on one hex. The <Keywords text="field"/> affects both teams.</p>
   <Schools selected={first} pick={e=>{select(e);set([])}}/>
   <div className="x-formula" aria-live="polite">
    <b>{[first,...others].map(e=><Glyph key={e} e={e} size={21}/>)} {mix.name}</b>
@@ -70,9 +70,9 @@ function Mixtures(){
   <div className="x-mixtures">{elements.filter(e=>e!==first).map(e=>{
    const checked=others.includes(e),pair=reaction([first,e]);
    return <button key={e} style={tone(e)} data-tip={pair.name+' · '+fieldDetail(pair.detail)} aria-pressed={checked}
-    onClick={()=>set(checked?others.filter(k=>k!==e):[...others,e])}>
+    onClick={()=>set(checked?[]:[e])}>
     <Glyph e={e} size={22}/><span>{cap(e)}<small>{pair.name}</small></span><i>{checked?'✓':'+'}</i></button>;
-  })}<button className="x-text" disabled={!others.length} onClick={()=>set([])}>Clear mix</button></div>
+  })}<small>Water and crystal count first. Fresh casts replace older effects. Centres beat edges.</small></div>
   <p><b>Ground effects</b> last 3 turns in the centre. Each ring lasts one turn less. Dots show when the mix changes.</p>
  </>;
 }
@@ -101,7 +101,7 @@ function Effects(){
   ],
   Combos:[
    ['Intercept',terms.Intercept],['Echo',terms.Echo],['Blend',terms.Blend],
-   ['Bend','Pick a corner up to 3 hexes away. Bend through a single element to add it to your spell.'],
+   ['Bend','Turn within 3 hexes. A chosen echo takes priority over a borrowed element.'],
    ['Relay',terms.Relay],
    ['Focus fire','Only the two strongest direct hits count. A third gives the target Ward and charge. Aim elsewhere or Guard.'],
    ['Charge',terms.Charge],
@@ -138,8 +138,8 @@ function Gear(){
 function Climb(){
  const [friends,set]=useState(false);
  const party:Row[]=[
-  ['Invite','Choose With friends, then Create invite. Send your link to up to 7 friends.'],
-  ['Join a fight','Choose the same path. Friends see your planned moves and shots. The turn starts once everyone is ready.'],
+  ['Invite','Choose With friends → Create invite. Pick a friend’s portrait to compare spells.'],
+  ['Plan together','Take the same path. Choose a suggested pair to set your aim. Hover a friend’s portrait to check their cast.'],
   ['Scout a path','From floor 3, scout for rivals or camp. Survey for terrain, the weapon and one more hidden opening plan. Friends share both discoveries.'],
   ['Split up','Each extra path reveals a rival’s plan next floor. If one room falls, the climb ends for everyone.'],
   ['Crossings',terms.Crossings+' Go from one room to all three on floors 3–7 for +2 HP each that fight.'],

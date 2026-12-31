@@ -14,7 +14,7 @@ export const ordered=(es:readonly Element[])=>elements.filter(e=>es.includes(e))
 const names:Record<string,string>={
  fire:'Fire',water:'Flood',earth:'Stone',air:'Wind',light:'Light',dark:'Dark',
  'fire water':'Steam','fire earth':'Magma','fire air':'Firestorm','fire light':'Flare','fire dark':'Hellfire',
- // Short names keep three-way reactions legible on a crowded hex.
+ // Only older runs and saved replays can still contain these reactions.
  'fire water earth':'Geyser','fire water air':'Squall','fire water light':'Sunshower','fire water dark':'Black Steam',
  'fire earth air':'Ashstorm','fire earth light':'Sunforge','fire earth dark':'Brimstone',
  'fire air light':'Solar Wind','fire air dark':'Wildfire','fire light dark':'Black Sun',
@@ -25,8 +25,23 @@ const names:Record<string,string>={
  'earth air':'Sandstorm','earth light':'Crystal','earth dark':'Blight',
  'air light':'Refraction','air dark':'Vortex','light dark':'Eclipse'
 };
-/** The inspector, planner and simulation all use the same ingredients.
- * A third or fourth element modifies the field instead of replacing it. */
+/** Pick the first two distinct schools, then use the canonical display order. */
+export function pair(...priority:(Element|undefined)[]):Element[]{
+ return ordered([...new Set(priority.filter((e):e is Element=>!!e))].slice(0,2));
+}
+/** The surface gets first claim, then new centres, edges and finally old residue.
+ * Canonical order breaks equal-distance ties independently of seat / packet order. */
+export function pairOnTile(t:Tile,incoming:Element[],life:Partial<Record<Element,number>>={}):Element[]{
+ const surface=t.restore??t.ground;
+ // Rime over a temporary Flood also supplies Water. If the underlying
+ // crystal will reappear, reserve its place even when the ice melts.
+ const base=surface==='crystal'?'light':surface==='water'||surface==='ice'?'water':undefined;
+ const ice=t.ground!=='ice'?undefined:base==='light'&&incoming.includes('fire')?'fire':'water';
+ if(!base&&!ice&&!t.field?.length&&incoming.length<=2)return ordered(incoming);
+ const fresh=ordered(incoming).sort((a,b)=>(life[b]??0)-(life[a]??0));
+ const old=terrain(t).sort((a,b)=>(t.remaining?.[b]??0)-(t.remaining?.[a]??0));
+ return pair(base,ice,...fresh,...old);
+}
 export function fieldRules(es:readonly Element[]){
  const fire=es.includes('fire'),water=es.includes('water'),earth=es.includes('earth'),
   air=es.includes('air'),light=es.includes('light'),dark=es.includes('dark');
@@ -61,7 +76,7 @@ export function reaction(es:Element[]):{name:string;detail:string}{
   f.wet&&!f.cleanse&&(f.ice?'Quench Burn. Slide to the ice edge.':f.mud?'Quench Burn. +2 effort to enter.':
    f.steam?'Quench Burn.':'Quench Burn. +1 effort to enter.'),
   f.haste&&'Gain Haste (+1 move).',
-  f.lift&&'Move here for 1 HP.',
+  f.lift&&'Move here to heal 1 HP.',
   f.prism&&'+1 spell reach.',
   f.drain&&('Lose '+f.drain+' charge.'),
   f.cleanse&&'Clear Burn, Blind and Root.',

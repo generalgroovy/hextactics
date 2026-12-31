@@ -58,7 +58,22 @@ function surface(e:Element,x:number,y:number){
 // Static artwork is rasterised once per selection. No noise changes between frames.
 export function carve(c:Brush,elements:Element[],small=false){
  const count=elements.length;
- const rect=(x:number,y:number,w:number,h:number,ink:string)=>{c.fillStyle=ink;c.fillRect(x,y,w,h)};
+ // Copy the opaque stone in a single upload. Keep ordinary compositing
+ // for the two translucent shadows and the small facet symbols.
+ const buffer=!small&&c.createImageData?.(200,88);
+ const pixels=buffer?new Uint32Array(buffer.data.buffer):undefined;
+ const palette=new Map<string,number>();
+ let uploaded=false;
+ const rect=(x:number,y:number,w:number,h:number,ink:string)=>{
+  if(!pixels||uploaded){c.fillStyle=ink;c.fillRect(x,y,w,h);return}
+  let rgba=palette.get(ink);
+  if(rgba===undefined){
+   const rgb=parseInt(ink.slice(1),16);
+   rgba=0xff000000|((rgb&255)<<16)|(rgb&65280)|(rgb>>16);
+   palette.set(ink,rgba);
+  }
+  for(let i=0;i<h;i++)pixels[(y+i)*200+x]=rgba;
+ };
  const outline='#041321';
  const w=small?64:200;
  c.clearRect(0,0,w,small?24:88);
@@ -91,6 +106,7 @@ export function carve(c:Brush,elements:Element[],small=false){
   if(sliceAt(x-1,count)!==i)rect(x,back+1,1,front-back+13,outline);
  }
  if(small)return;
+ if(buffer){c.putImageData(buffer,0,0);uploaded=true}
  // Dark contact shadow unifies the materials underneath the champion.
  for(let y=-9;y<=9;y++){
   const v=Math.floor(49*Math.sqrt(1-y*y/81));

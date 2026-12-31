@@ -7,6 +7,7 @@ import {paint,scene} from './painting.ts';
 import {battleSound} from './board-sound.ts';
 
 export type BoardProps={
+ link?:import('./pairing').Link;suggest?:boolean;skipRelay?:boolean;
  battle:Battle;seat:number;selected:string;orders:Order[];revealed:Order[];options:Hex[];
  mode:'move'|'cast'|'via'|'strike'|'scout'|'idle';
  inspect?:string;corner?:Hex;hover?:Hex;onHover:(h?:Hex,client?:Point)=>void;onPick:(h:Hex)=>void;

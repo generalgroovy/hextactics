@@ -81,7 +81,19 @@ async function run(){
    }
    throw Error('Missing opening step '+s);
   };
-  root.render(<Forge/>);const solo=await get('[data-hex-solo]');await delay(850);
+  const track=msg=>record([msg,Math.round(performance.now())]);
+  const changes=new MutationObserver(()=>{
+   if(document.querySelector('[data-hex-solo]')){track('roster committed');changes.disconnect()}
+  });
+  changes.observe(document.getElementById('game'),{childList:true,subtree:true});
+  if(PerformanceObserver.supportedEntryTypes.includes('long-animation-frame')){
+   const loaf=new PerformanceObserver(entries=>{
+    for(const t of entries.getEntries())record(['long frame',Math.round(t.startTime),Math.round(t.duration),
+     Math.round(t.renderStart-t.startTime),Math.round(t.styleAndLayoutStart-t.startTime),t.scripts.map(s=>[s.invoker,Math.round(s.duration)])]);
+   });
+   loaf.observe({type:'long-animation-frame'});
+  }
+  track('roster requested');root.render(<Forge/>);const solo=await get('[data-hex-solo]');track('roster available');await delay(850);
   trace('roster');solo.click();const enter=await get('[data-hex-enter]');
   if(!cold)await delay(1250);
   trace('path');

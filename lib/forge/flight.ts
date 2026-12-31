@@ -1,6 +1,6 @@
 import {dist,same,type Element,type Fighter,type Hex,type Spell} from './model.ts';
 import {hostile,lerp,nearest} from './geometry.ts';
-import {ordered} from './reactions.ts';
+import {ordered,pair as choosePair} from './reactions.ts';
 
 export type Shot={source:Fighter;spell:Spell;aim:Hex;via?:Hex;borrowed?:Element;echo?:Element};
 export type Contact={time:number;tile:Hex;shots:Shot[];elements:Element[]};
@@ -29,7 +29,7 @@ function crossing(a:Shot,b:Shot){
 }
 /** Allies may deliberately stack a target. Opposing moving shots that
  * coincide in space AND time vanish before their target effects resolve. */
-export function contacts(shots:Shot[]):Contact[]{
+export function contacts(shots:Shot[],twoOnly=false):Contact[]{
  const pairs:{a:Shot;b:Shot;time:number;tile:Hex}[]=[];
  const moving=shots.filter(s=>dist(s.source,s.aim)>0);
  for(let i=0;i<moving.length;i++)for(let j=i+1;j<moving.length;j++){
@@ -49,7 +49,9 @@ export function contacts(shots:Shot[]):Contact[]{
    group.add(other.a);group.add(other.b);
   }
   for(const shot of group)used.add(shot);
-  result.push({time:pair.time,tile:pair.tile,shots:[...group],elements:ordered([...group].flatMap(s=>ingredients(s,pair.time)))});
+  const members=[...group],all=ordered(members.flatMap(s=>ingredients(s,pair.time)));
+  const elements=twoOnly?choosePair(...ordered(members.map(s=>s.spell.element)),...all):all;
+  result.push({time:pair.time,tile:pair.tile,shots:members,elements});
  }
  return result;
 }

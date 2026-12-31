@@ -2,6 +2,8 @@
 
 Launch **HEX Tactics.exe** with the game directory and the runtime DLLs beside it. The game uses the Windows WebView2 Runtime in a standalone window. The x64 build includes the game logic, fonts, sprites, maps and interface. Solo Tower works offline. Co-op requires internet access to the same service as [HEX Tactics](https://hex.iffyotp.chatgpt.site/tower?play=friends).
 
+The shell loads Expedition by default. It opens the separate Classic bundle for older game modes and invite links. Both bundles share the same local profile.
+
 The standalone window uses software rendering to avoid a graphics pipeline stall on the first battle. The game caches the terrain under a stationary camera. Browser players keep their own browser’s graphics settings.
 
 The desktop app has its own save profile in `%LOCALAPPDATA%\HexTacticsProfile`. The current expedition autosaves solo moves and your private rejoin key here. **Resume** and **Rejoin** use this profile. Browser saves are separate. **Classic Tower** opens existing v86 runs. **More modes → Saves** transfers Classic saves only. Keep exported private match access to yourself.
