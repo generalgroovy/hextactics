@@ -3,9 +3,23 @@ import assert from 'node:assert/strict';
 import {stature,pronouns} from '../lib/forge/appearance.ts';
 import {heroes} from '../lib/forge/content.ts';
 import sharp from 'sharp';
+import {verifyWebp} from '../scripts/verify-webp.mjs';
 import {fileURLToPath} from 'node:url';
 import {PLAYABLE_CHAMPIONS} from '../lib/roster-v13.ts';
 import {CREATURES} from '../lib/campaign-creatures-v20.ts';
+
+test('lossless sheet checks ignore hidden RGB only and catch faint pixels, erasure and size changes',async()=>{
+ const pixels=Buffer.from([16,32,64,255,36,89,182,1,1,2,3,0]);
+ const image=await sharp(pixels,{raw:{width:3,height:1,channels:4}}).webp({lossless:true}).toBuffer();
+ await verifyWebp(image,pixels,3,1);
+ for(let c=0;c<pixels.length;c++){
+  const changed=Buffer.from(pixels);
+  changed[c]^=1;
+  if(c>=8&&c<11)await verifyWebp(image,changed,3,1);
+  else await assert.rejects(verifyWebp(image,changed,3,1),/differs at/);
+ }
+ await assert.rejects(verifyWebp(image,pixels,1,3));
+});
 
 async function alpha(path:string){
  const src=fileURLToPath(new URL('../public/pixel/'+path,import.meta.url));

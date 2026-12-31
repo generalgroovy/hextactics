@@ -3,7 +3,8 @@ import {paintedSources,angles} from './turn-rig.mjs';
 import {PLAYABLE_CHAMPIONS} from '../lib/roster-v13.ts';
 import {CREATURES} from '../lib/campaign-creatures-v20.ts';
 import {fileURLToPath} from 'node:url';
-import {mkdirSync,writeFileSync,readFileSync} from 'node:fs';
+import {mkdirSync,writeFileSync} from 'node:fs';
+import {verifyWebp} from './verify-webp.mjs';
 import sharp from 'sharp';
 import assert from 'node:assert/strict';
 
@@ -38,8 +39,7 @@ async function bake(item){
  const file=dest+item.id+'.webp';
  const output=await sharp(atlas,{raw:{width,height,channels:4}}).webp({lossless:true,effort:1}).toBuffer();
  if(check){
-  const decoded=await sharp(readFileSync(file)).ensureAlpha().raw().toBuffer();
-  assert(atlas.equals(decoded),item.id+' does not match');
+  await verifyWebp(file,atlas,width,height);
  }else writeFileSync(file,output);
  bytes+=output.length;
 }

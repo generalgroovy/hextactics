@@ -1,6 +1,7 @@
 // The menu uses two rows of 200px cells from the original artwork.
 // Keep the combat atlas small and load just the selected champion's close-up.
-import {mkdirSync,readFileSync,writeFileSync} from 'node:fs';
+import {mkdirSync,writeFileSync} from 'node:fs';
+import {verifyWebp} from './verify-webp.mjs';
 import {fileURLToPath} from 'node:url';
 import sharp from 'sharp';
 import assert from 'node:assert/strict';
@@ -36,8 +37,7 @@ for(const {id} of selected){
  const file=dir+id+'.webp';
  const output=await sharp(atlas,{raw:{width,height,channels:4}}).webp({lossless:true,effort:3}).toBuffer();
  if(check){
-  const decoded=await sharp(readFileSync(file)).ensureAlpha().raw().toBuffer();
-  assert.ok(decoded.equals(atlas),id+' differs from the original drawing');
+  await verifyWebp(file,atlas,width,height);
  }else writeFileSync(file,output);
  bytes+=output.length;
 }
