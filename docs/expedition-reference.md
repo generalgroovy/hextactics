@@ -201,6 +201,19 @@ Extra ingredients add or change effects. Water quenches Fire. Dark turns water t
 | water + earth + air + light + dark | Flood + Stone + Wind + Light + Dark | Lose 1 HP at rest. Quench Burn. Slide to the ice edge. Gain Haste. Move here for 1 HP. +1 spell reach. Lose 2 charge. Gain Ward. Blind for 1 turn. Pull toward the impact. |
 | fire + water + earth + air + light + dark | Prismatic storm | −1 spell damage. Lose 1 HP at rest. Quench Burn. Slide to the ice edge. Gain Haste. Move here for 1 HP. +1 spell reach. Lose 2 charge. Clear ailments. Gain Ward. Blind for 1 turn. Pull toward the impact. |
 
+## Weapons
+
+| Weapon | Affinity | Lent spell | Strike reach | On a landed hit |
+|---|---|---|---|---|
+| Cinder Sabre | +1 fire | Ember | 1 | Strike burns for 2 turns. Water puts it out. |
+| Tidefork | +1 water | Water Jet | 2 | Strike wets the target and pulls it from two hexes away. |
+| Fault Maul | +1 earth | Stone | 1 | Strike pushes 2 hexes. Crush rivals against walls. |
+| Gale Bow | +1 air | Gust | 3 | Strike up to 3 hexes away across clear ground. |
+| Sunwood Staff | +1 light | Radiant Bolt | 1 | Strike restores 2 HP to the most injured ally within 2 hexes, including you. |
+| Dusk Sickle | +1 dark | Night Thorn | 1 | Strike pierces Guard and steals 1 signature charge if available. |
+
+Weapons grant +1 range on matching ranged spells. The lent spell appears only if you lack a regular spell of that element. Guard relays use the held element. With three different weapons in your inventory each armed champion starts with two extra HP.
+
 ## Statuses
 
 | Name | Effect |
@@ -208,7 +221,7 @@ Extra ingredients add or change effects. Water quenches Fire. Dark turns water t
 | burn | Lose 1 HP after casting. Wet or Cleanse ends it. |
 | wet | Quenches Burn. |
 | root | No voluntary movement. You may still cast. |
-| blind | Lose 2 spell reach. Adjacent targets stay in reach. |
+| blind | Lose 2 reach on spells and weapon strikes. Adjacent targets stay in reach. |
 | ward | Block 1 damage from the next volley each turn. |
 | haste | One extra hex of movement effort. |
 

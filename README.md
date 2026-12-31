@@ -11,14 +11,14 @@
 1. Open [FIRE](https://hex.iffyotp.chatgpt.site/tower?seed=FIRE), choose **Oh Tipi**, then **Play solo → Enter · Centre**. Scout first to uncover a clue about a door.
 2. Select **Water Jet** and point at **Cinder**. The forecast shows **Steam** where the two shots meet. Click to set the aim. End turn to see both shots stop. Try the same seed with an off-centre shot to get around the interception.
 3. Watch where Cinder will move. Choose a teal hex or stay put. Aim at the landing, then check the change beside each health bar. **Undo** changes the order. **Replay** shows it again. **Last turn** shows actions, damage, healing and status changes.
-4. Pick a reward. A second spell opens on floor two. Recruit after that battle. Floor three brings four spells, an earned signature and paid scouting. Win the ninth battle to finish.
+4. Pick a reward. A second spell and your first weapon appear on floor two. Recruit after that battle. Floor three brings four spells, an earned signature and paid scouting. Win the ninth battle to finish.
 
 | You have 4 AP per fighter, refreshed each turn | Cost | When to use it |
 | --- | --- | --- |
 | Move | 1–2 | Reach cover or a higher firing angle. Water and climbs slow movement. Ice carries you to its far edge. |
 | Spell | 2–3 | One attack or support cast. Gold diamonds show legal centres and hatching shows splash. |
 | Bend | +1 | Choose a corner, then the destination. Route a damaging shot through a single element or a guarding ally to pick up their element. |
-| Strike | 1 | Target an adjacent rival. The strike misses if they move out of reach. |
+| Strike | 1 | Strike an adjacent rival or use a weapon with longer reach. Moving out of reach dodges the attack. |
 | Guard | 1 | Reduce damage and protect nearby friends. Can accompany a spell. Idle fighters guard when they have AP. |
 | Scout | 1 | Share one rival’s exact plan with the room. The cost is final. Enemy plans are free for the first two floors. |
 
@@ -35,11 +35,34 @@
 
 The in-game **Field guide** explains the six schools, pairs, spells and statuses. The [full reference](docs/expedition-reference.md) lists **33 champions, 24 common spells, 33 signatures, 63 fields, six statuses and 22 perks**. It includes each champion’s race, HP, passive, equipment choices and reserve perk. Choose four of six compatible spells before a run. Keep a ranged opener. Guard, land a hit or intercept to build signature charge. Three pips let you cast it. Dusk begins on turn nine of a fight. Healing drops by half and escalating damage ends stalemates.
 
+### Weapons
+
+From floor two, look for a glowing weapon. **Finish a turn on its hex and survive.** A free hand equips it for next turn. Otherwise it goes in your pack. Leave it behind and the team recovers it after winning, giving first choice to the player with the fewest weapons who lacks that type. Camps count too.
+
+![Oh Tipi’s dotted move ends at the Tidefork before the bridge](docs/expedition/pickup.png)
+
+Each weapon adds **+1 affinity**. Matching ranged spells reach one hex farther. If your active kit lacks a regular spell of that element, the weapon lends you one. Your four chosen spells stay intact. Guard lends the weapon’s element to a teammate’s Relay.
+
+| Weapon | Affinity | A connecting Strike costs 1 AP and can… |
+| --- | --- | --- |
+| Cinder Sabre | Fire | Burn for two turns. Wet puts it out. |
+| Tidefork | Water | Apply Wet and pull a rival from two hexes away. |
+| Fault Maul | Earth | Push two hexes. Line up a wall or a vent. |
+| Gale Bow | Air | Hit from three hexes with a clear shot. Blind cuts its reach. |
+| Sunwood Staff | Light | Heal the most injured ally within two hexes for 2 HP, including you. |
+| Dusk Sickle | Dark | Pierce Guard and steal one unspent signature charge if you have space. |
+
+On the map, open **Weapons**. Select a champion and a weapon to preview, rotate, equip or swap. Each champion holds one weapon. Each player can own one of each type for the current climb. Collect three types to give your armed champions **+2 starting HP** in subsequent fights. It applies once.
+
+![Gale Bow preview and the perk from collecting three weapon types](docs/expedition/pack.png)
+
+**Trade before readying up.** Meet on the same path or share the previous room. Select a weapon → **Trade** → choose a friend → **Gift** or request a weapon in exchange. Both keep their gear until the recipient accepts. [Equipment rules and balance trials](docs/weapons-v90.md)
+
 ### Champion size
 
 ![Champions on the same board at their actual relative sizes](docs/expedition/coop.png)
 
-Champions fight empty-handed. **Small** Mifu, **Medium** Spai Si Meetboll and **Large** Pah Ulusz show the three builds. Sy Laas is a small Nymph. All occupy one hex and use the same targeting rules. Size has no effect on AP in Expedition. Choose a champion to see their size next to their race. See [the full roster](docs/expedition-reference.md#champions) for spells and traits.
+Champions start empty-handed. **Small** Mifu, **Medium** Spai Si Meetboll and **Large** Pah Ulusz show the three builds. Sy Laas is a small Nymph. All occupy one hex and use the same targeting rules. Size has no effect on AP in Expedition. Choose a champion to see their size next to their race. See [the full roster](docs/expedition-reference.md#champions) for spells and traits.
 
 ## With friends
 
@@ -67,8 +90,8 @@ Count each occupied door once per floor. Camps count too. With four rooms to cle
 1. **Scout separate doors** to see where to send a third fighter. Each extra path cleared reveals another opening enemy order next floor, after the first two lessons. A lone player can field their recruited companion.
 2. **Finish first** and choose **Watch**. Send a shield to a friend before their turn resolves. It absorbs up to two points this turn. Each cleared room can send one shield, even after its players take their prizes. Losing any fight ends the climb.
 3. **Reunite** by joining friends who came from another room. Each teammate can Bend a shot for free on the opening turn. Trade perks before readying with someone on the same path or from your last room.
-4. **Guard, then Relay.** One player guards. Another selects a damaging spell and uses Relay to bend through them. The caster borrows the guard’s first element and the guard gains Ward next turn. Try Water Jet through a Fire guard to lay Steam. Check the preview for interceptions.
-5. **Spread your attacks.** Only the two strongest direct hits per target deal damage each turn, on both teams. Additional shots can still push rivals into vents, inflict conditions, or change the ground.
+4. **Guard, then Relay.** One player guards. Another selects a damaging spell and uses Relay to bend through them. The caster borrows the guard’s weapon element, or their first element if unarmed. The guard gains Ward next turn. Try Water Jet through a Fire guard to lay Steam. Check the preview for interceptions.
+5. **Spread your attacks.** Only the two strongest direct hits per target deal damage each turn, on both teams. A third direct hit gives the target Ward and one charge. Extra spells can still push rivals into vents, inflict conditions or change the ground.
 
 ![A free opening Bend through a guarding teammate](docs/expedition/relay.png)
 
@@ -86,7 +109,7 @@ Hover a marked hex for its effect. Finish your turn on it to trigger it. A push 
 | Ice run | Ride the ice to a marked end for Haste. Check the landing first. |
 | Sky throne | Control the central beacon and avoid the vents on the flanks. |
 
-The teal shield is yours. Blue squares mark friends and red hexagons mark enemies. Hover a rival to inspect danger. A forecast assumes unscouted rivals wait. Wheel to zoom, drag to pan, **Home** to fit. On a focused map use arrows and **Enter**. Keys **1–5** select spells, **M** moves, **G** guards, **S** strikes, **B** bends, **Ctrl Z** undoes an order, **Esc** cancels targeting and **Space** confirms.
+The teal shield is yours. Blue squares mark friends and red hexagons mark enemies. Hover a rival to inspect danger. A forecast assumes unscouted rivals wait. Wheel to zoom, drag to pan, **Home** to fit. On a focused map use arrows and **Enter**. Keys **1–6** select spells, **M** moves, **G** guards, **S** strikes, **B** bends, **Ctrl Z** undoes an order, **Esc** cancels targeting and **Space** confirms.
 
 [Co-op design and tests](docs/crossings-v88.md) · [Expedition rebuild](docs/rebuild-v87.md) · [Code walkthrough](LEARNING.md) · [Classic Tower](https://hex.iffyotp.chatgpt.site/tower?classic=1) · [Classic co-op](https://hex.iffyotp.chatgpt.site/tower?classic=1&play=friends) · [Reference source](https://github.com/generalgroovy/hextactics/tree/reference-v86)
 

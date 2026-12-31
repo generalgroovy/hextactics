@@ -4,6 +4,14 @@
 
 HEX Tactics is a simultaneous-turn game about predicting where people and spells will meet. An order describes an **intention**. A preview is the consequence of the information currently available. A replay explains what actually happened. Keep those three things separate when extending the game.
 
+## Weapons · v90
+
+Follow one [Tidefork](docs/weapons-v90.md) from `cache` in [world.ts](lib/forge/world.ts) to the end of [resolve.ts](lib/forge/resolve.ts). The resolver updates this fight. [run.ts](lib/forge/run.ts) then saves the result for the next one. Inventory is per player and hands are keyed by champion ID. [Pack](app/forge/Pack.tsx) issues commands through the same transition as the room service.
+
+For the art, start with [weapon-ink](lib/forge/weapon-ink.ts) and [weapon-rig](lib/forge/weapon-rig.ts). Generate the contact points with `node --experimental-strip-types scripts/weapon-grips.mjs` after changing an underlying tactical animation. The [painter](app/forge/weapon-paint.ts) uses the current pose and facing. The base champion images remain reusable.
+
+**Exercise.** Plan a Tidefork pull against a guarding rival. Check how a fully blocked hit differs from a connecting hit. Equip that weapon on your reserve and switch leaders twice. Reconnect with a trade pending, accept once, then resend the same acceptance. Run [rules tests](tests/forge-weapons.test.ts) and [art checks](tests/forge-weapon-art.test.ts).
+
 ## Champions · v89
 
 Each of the 33 champions has an unarmed base. [The source paintings](scripts/folio/unarmed) include a front view and six independent tactical facings. Pah Ulusz has a separate plate. [Source indexing](scripts/folio-source.mjs) associates each pose with a stable saved ID. [Appearance](lib/forge/appearance.ts) controls the three heights and shadows. None of these drawing measurements enter the combat resolver.

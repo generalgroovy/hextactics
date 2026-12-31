@@ -3,6 +3,7 @@ import {readFileSync,writeFileSync} from 'node:fs';
 import {identity} from '../lib/forge/appearance.ts';
 import {heroes,spells,perks,supportPerk} from '../lib/forge/content.ts';
 import {elements} from '../lib/forge/model.ts';
+import {weapons} from '../lib/forge/weapons.ts';
 import {reaction,statusTips} from '../lib/forge/reactions.ts';
 const f='docs/expedition-reference.md';
 const lines=['# Expedition reference','','[Quick start](../README.md) · [Combat and architecture](rebuild-v87.md) · [Play FIRE](https://hex.iffyotp.chatgpt.site/tower?seed=FIRE)',
@@ -20,6 +21,8 @@ for(const el of elements){
 const recipes=Array.from({length:63},(_,i)=>elements.filter((_,k)=>(i+1)&1<<k)).sort((a,b)=>a.length-b.length);
 lines.push('','Extra ingredients add or change effects. Water quenches Fire. Dark turns water to ice and suppresses Light healing. The table describes the finished ground, independently of any spell hits or displacement.');
 table('Fields',['Elements','Result','Effect'],recipes.map(es=>[es.join(' + '),reaction(es).name,reaction(es).detail]));
+table('Weapons',['Weapon','Affinity','Lent spell','Strike reach','On a landed hit'],Object.values(weapons).map(w=>[w.name,'+1 '+w.element,spells[w.spell].name,w.reach,w.detail]));
+lines.push('','Weapons grant +1 range on matching ranged spells. The lent spell appears only if you lack a regular spell of that element. Guard relays use the held element. With three different weapons in your inventory each armed champion starts with two extra HP.');
 table('Statuses',['Name','Effect'],Object.entries(statusTips));
 table('Perks and bonds',['Name','Effect'],Object.values(perks).map(p=>[p.name,p.detail]));
 const body=lines.join('\n')+'\n';
