@@ -37,7 +37,14 @@ export function battleSound(){
   const rate=1/Math.max(.5,speed||1);
   if(phase==='move'){
    sweep(290,110,.13,.43);sweep(730,170,.15,.48,.155*rate,true);
+  }else if(phase==='field'&&events.some(e=>e.kind==='pickup')){
+   sweep(1280,3480,.13,.31,0,true);sweep(620,1140,.2,.3,.04);
   }else if(phase==='cast'){
+   const strike=events.find(e=>e.kind==='strike'&&e.elements?.length);
+   if(strike){
+    const hz=({earth:96,dark:153,air:2290,water:830,fire:365,light:1380})[strike.elements![0]];
+    sweep(hz*1.6,hz*.36,.18,.51,.23*rate,true);
+   }
    const attacks=events.filter(e=>e.kind==='cast');
    if(!attacks.length){sweep(400,95,.21,.65,.1,true);return}
    const hz:Record<Element,number>={fire:270,water:720,earth:135,air:1250,light:1720,dark:190};

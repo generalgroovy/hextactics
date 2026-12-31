@@ -1,6 +1,7 @@
 'use client';
 import {useEffect,useState} from 'react';
 import {frontOf,liveSeats,canClaim,chart,type Front} from '../../lib/forge/run';
+import {weapons} from '../../lib/forge/weapons';
 import {forms} from '../../lib/forge/forms';
 import {spells} from '../../lib/forge/content';
 import {reaction} from '../../lib/forge/engine';
@@ -89,13 +90,13 @@ function RecordBook({f,close}:{f:Front;close:()=>void}){
   <div className="x-ledger">{before.units.filter(u=>u.hp>0).map(u=>{
    const after=f.game!.units.find(a=>a.id===u.id)!;
    const cast=acted(u.id),o=orders.find(a=>a.unit===u.id);
-   const actions=[o?.move?'Move':'',o?.guard?'Guard':'',cast?.name??(o?.action==='strike'?'Strike':'')].filter(Boolean);
+   const actions=[o?.move?'Move':'',o?.guard?'Guard':'',cast?.name??(o?.action==='strike'?u.weapon?weapons[u.weapon].name:'Strike':'')].filter(Boolean);
    const changes=events.flatMap(e=>{
     if((e.kind==='miss'||e.kind==='bounce')&&e.actor===u.id)return [e.text];
-    if(e.kind==='excess'&&e.actor===u.id)return ['Two stronger hits on '+unit(e.target)?.name];
+    if(e.kind==='excess'&&e.actor===u.id)return ['Hit limit · '+unit(e.target)?.name+' gains Ward and charge'];
     if(e.kind==='relay'&&e.actor===u.id)return ['Via '+unit(e.target)?.name];
     if(e.target!==u.id||e.kind==='clash'||e.kind==='strike')return [];
-    if(e.kind==='aid'||e.kind==='relay'||e.kind==='rune')return [e.text];
+    if(['aid','relay','rune','pickup','steal'].includes(e.kind))return [e.text];
     if(e.kind==='status')return [cap(e.text!)];
     if(e.kind==='hit'||e.kind==='heal')return [(unit(e.actor)?.name??'')+' '+e.text];
     return e.kind==='blocked'?[e.text]:[];

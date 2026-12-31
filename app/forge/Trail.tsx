@@ -1,7 +1,10 @@
 import {useState} from 'react';
 import {heroes,spells,perks,supportPerk} from '../../lib/forge/content';
 import {stature} from '../../lib/forge/appearance';
-import {doors} from '../../lib/forge/world';
+import {Pack,Pending,Found} from './Pack';
+import {WeaponIcon,ArmedPreview} from './Weapon';
+import {weaponTip,weapons} from '../../lib/forge/weapons';
+import {doors,cache} from '../../lib/forge/world';
 import {forms,runes} from '../../lib/forge/forms';
 import {canLock,crossing,rendezvous} from '../../lib/forge/crossing';
 import type {Door} from '../../lib/forge/model';
@@ -23,7 +26,8 @@ function Banners({members}:{members:Seat[]}){
 }
 export function Trail({session}:{session:Session}){
  const {run:r,seat}=session.view!,me=r.seats[seat],active=liveSeats(r),friends=active.length>1;
- const [give,pick]=useState(false);
+ const [give,pick]=useState(false),[pack,toggle]=useState(false);
+ const equipped=me.hands?.[me.hero],deal=r.deals?.find(d=>d.to===seat||d.from===seat);
  const path=Array.from({length:9},(_,i)=>doors(r.seed,i+1)),now=path[r.floor-1],choice=me.lane??(friends&&r.floor<9?-1:1);
  const {completed,extra}=chart(r);
  const leg=crossing(r);
@@ -31,7 +35,8 @@ export function Trail({session}:{session:Session}){
  const coverage=new Set(active.filter(s=>s.locked).map(s=>s.lane)).size;
  const reunited=choice>=0&&rendezvous(active.filter(s=>s.lane===choice||s===me));
  const combatKnown=r.floor===9||(r.scouts[choice]??[]).some(i=>i>0)&&now.find(d=>d.lane===choice)?.kind!=='camp';
- const hint=!leg?'':!leg.next?
+ const thinWing=now.find(d=>d.kind==='elite'&&d.floor>=5&&r.scouts[d.lane]?.includes(1)&&active.filter(a=>a.lane===d.lane).length<3);
+ const hint=thinWing&&leg?laneName[thinWing.lane]+' has armed elites. Send a third fighter or offer a shield from a cleared room.':!leg?'':!leg.next?
   (leg.remaining?'Choose '+leg.remaining+' more '+(leg.remaining===1?'route':'routes')+' on this floor.':'All routes covered. Join a friend or explore another door.'):
   leg.goal===5?'Take two rooms here and three next floor, or reverse it.':
   leg.planned&&leg.remaining<=1?'Regroup next floor for a free opening Bend.':
@@ -60,7 +65,7 @@ export function Trail({session}:{session:Session}){
   </section>
   <section className="x-sheet x-routepanel">
    <div className="x-spread"><div>{friends&&!leg&&<small>Extra paths cleared · {extra}</small>}<h2>{me.locked?'Waiting for friends':r.floor===9?'The summit':'Choose a path'}</h2></div>{friends&&<Banners members={active.filter(s=>s.lane===undefined)}/>}</div>
-   {leg?<div className="x-route-goal" data-tip="Each door counts once. Camps count too. Gold means cleared or ready, teal means planned. Each extra path reveals a rival’s first move next floor.">
+   {r.floor===8?<p>One side path has a camp. Scout for a weapon and a reward without a fight.</p>:leg?<div className="x-route-goal" data-tip="Each door counts once. Camps count too. Gold means cleared or ready, teal means planned. Each extra path reveals a rival’s first move next floor.">
     <b>Floors {leg.start}–{leg.start+1}</b><span className="x-count" aria-label={leg.earned+leg.planned+' of '+leg.goal+' paths'}>{Array.from({length:leg.goal},(_,i)=><i key={i} className={i<leg.earned+coverage?'done':i<leg.earned+leg.planned?'planned':''}/>)}</span>
     <span>Clear {leg.goal} rooms · {leg.earned} done · {leg.planned} planned</span>
     <p>{choice>=0&&!open.includes(choice)&&!me.locked?'Choose '+open.map(l=>laneName[l]).join(' or ')+' so the team can cross.':hint}</p>
@@ -68,10 +73,10 @@ export function Trail({session}:{session:Session}){
    <div className="x-doors">{now.map(d=>{
     const allowed=me.paths.includes(d.lane),scouts=r.scouts[d.lane]??[],group=active.filter(s=>s.lane===d.lane);
     const known=d.form&&scouts.includes(2)?forms[d.form]:undefined;
-    const joins=rendezvous(group);
+    const joins=rendezvous(group),find=scouts.includes(2)?cache(r.seed,d):undefined;
     return <div key={d.id} className={'x-door '+(choice===d.lane?'chosen ':'')+(!allowed?'closed':'')}>
      <button className="x-pick" aria-pressed={choice===d.lane} disabled={!allowed||busy} onClick={()=>session.send({op:'pick',lane:d.lane})}>
-      {known&&<Sketch door={d}/>}
+      {known&&<Sketch door={d}/>}{find&&<span data-tip={weaponTip(find)} aria-label={weapons[find].name}><WeaponIcon weapon={find} size={29}/></span>}
       <span className="x-door-info"><b>{laneName[d.lane]}{known?' · '+known.name:scouts.includes(0)?' · '+d.title:''}</b>
       <small>{!allowed?'No path':!open.includes(d.lane)&&!me.locked?'Another path needed':scouts.length?facts(d).filter((_,i)=>(i||known)&&scouts.includes(i)).join(' · '):'Unexplored'}</small></span>
       {friends&&!!group.length&&<span className="x-cluster"><Banners members={group}/><small>{!group.includes(me)&&allowed?'Join · ':''}{group.length<=3?group.map(m=>m.seat===seat?'You':m.name).join(' · '):group.filter(m=>m.locked).length+' of '+group.length+' ready'}{joins?' · Reunited':''}</small></span>}
@@ -79,12 +84,16 @@ export function Trail({session}:{session:Session}){
      {allowed&&scouts.length<3&&me.clues>0&&<button className="x-scout" disabled={busy} onClick={()=>session.send({op:'scout',lane:d.lane})} data-tip="Reveal one clue for everyone · one use per champion each floor">Scout · {me.clues}</button>}
     </div>
    })}</div>
-   <div className="x-line x-party"><Face id={me.hero} size={54}/><div><b>{heroes[me.hero].name}</b><KitRow ids={r.floor<3?me.kit.slice(0,r.floor):me.kit}/></div>
+   <div className="x-line x-party">{equipped?<ArmedPreview id={me.hero} weapon={equipped} size={62} facing={1}/>:<Face id={me.hero} size={54}/>} <div><b>{heroes[me.hero].name}</b><KitRow ids={r.floor<3?me.kit.slice(0,r.floor):me.kit}/></div>
+    {!!me.weapons?.length&&<button className="x-open-pack" disabled={busy} onClick={()=>toggle(true)} data-tip={equipped?weaponTip(equipped)+'\nEquip or trade before ready.':'Equip or trade before ready.'}>
+     {equipped&&<WeaponIcon weapon={equipped} size={24}/>}Weapons · {me.weapons.length}{equipped&&me.weapons.length>=3&&<small className="plus">+2 HP</small>}</button>}
     {reserve&&<button className="x-swap" disabled={busy} data-tip={'Swap with '+heroes[reserve].name+'\nFights beside you when alone. In a group, lends '+support.name+' · '+support.detail} onClick={()=>session.send({op:'switch'})}><Face id={reserve} size={40}/>Swap</button>}</div>
    <PowerList list={me.perks}/>
+   {deal&&<Pending session={session} deal={deal}/>}
+   {pack&&<Pack session={session} close={()=>toggle(false)}/>}
    {r.offers.filter(o=>o.to===seat||o.from===seat).slice(0,1).map(o=><div key={o.from} className="x-line"><button disabled={busy} onClick={()=>session.send(o.from===seat?{op:'cancel'}:{op:'take',from:o.from,perk:o.perk})} data-tip={perks[o.perk].detail}>{o.from===seat?'Cancel gift':'Accept from '+r.seats[o.from].name} · {perks[o.perk].name}</button>{o.from!==seat&&<button disabled={busy} onClick={()=>session.send({op:'decline',from:o.from,perk:o.perk})}>Decline</button>}</div>)}
    <div className="x-line">{friends&&!!me.perks.length&&<button disabled={busy||!others.length} data-tip="Give a perk to someone on your route before you both lock in" onClick={()=>pick(true)}>Give perk</button>}
-    <button className="x-primary" disabled={session.busy||!me.locked&&!open.includes(choice)} data-hex-enter="" onClick={()=>session.send(me.locked?{op:'unlock'}:{op:'lock',lane:choice})}>{me.locked?'Undo ready':choice<0?'Pick a path':!open.includes(choice)?'Choose another path':(friends?'Ready':'Enter')+' · '+laneName[choice]+(reunited?combatKnown?' · Free opening Bend':' · Reunite':'')}</button></div>
+    <button className="x-primary" disabled={session.busy||!!deal||!me.locked&&!open.includes(choice)} data-hex-enter="" onClick={()=>session.send(me.locked?{op:'unlock'}:{op:'lock',lane:choice})}>{me.locked?'Undo ready':choice<0?'Pick a path':!open.includes(choice)?'Choose another path':(friends?'Ready':'Enter')+' · '+laneName[choice]+(reunited?combatKnown?' · Free opening Bend':' · Reunite':'')}</button></div>
   </section>
   {give&&<Modal close={()=>pick(false)} label="Give one perk">{others.map(s=><div key={s.seat}><h3>{s.name}</h3><div className="x-tabs">{me.perks.filter(k=>!s.perks.includes(k)).map(k=><button key={k} data-tip={perks[k].detail} onClick={()=>{session.send({op:'offer',to:s.seat,perk:k});pick(false)}}>{perks[k].name}</button>)}</div></div>)}</Modal>}
  </div>
@@ -100,6 +109,7 @@ export function Payout({session,watch}:{session:Session;watch:(seat:number)=>voi
   </div>:null;
  if(s.claimed)return <section className="x-centre"><div className="x-sheet"><Face id={s.hero} size={108}/><h2>{s.claimed}</h2><p>Waiting for {pending.map(m=>m.name).join(', ')}</p><Banners members={pending}/>{helpline}</div></section>;
  return <div className="x-centre"><div className="x-sheet x-prizes">
+  <Found session={session}/>
   <h2>{r.floor===2?'Recruit a companion':'Choose a reward'}</h2>
   {r.floor===2&&<p>Fights beside you when alone. Lends a perk in a group.</p>}
   <div className="x-cards">{picks.map(a=>{

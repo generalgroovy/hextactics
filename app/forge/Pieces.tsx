@@ -1,5 +1,7 @@
 import type {CSSProperties,ReactNode} from 'react';
 import {useEffect,useRef,useState} from 'react';
+import {weapons,weaponIds} from '../../lib/forge/weapons';
+import {WeaponIcon} from './Weapon';
 import ElementIcon from '../components/ElementIcon';
 import ChampionFrames from '../components/ChampionFrames';
 import CombatCreature from '../components/CombatCreatureV19';
@@ -40,7 +42,7 @@ export function Modal({close,children,label}:{close:()=>void;children:ReactNode;
 export function Guide({close}:{close:()=>void}){
  const [page,set]=useState(0),[school,pick]=useState<Element>('fire');
  return <Modal close={close} label="Field guide">
-  <div className="x-tabs">{['Turns','Elements','Spells','Effects'].map((p,i)=><button key={p} aria-pressed={i===page} onClick={()=>set(i)}>{p}</button>)}</div>
+  <div className="x-tabs">{['Turns','Elements','Spells','Effects','Weapons'].map((p,i)=><button key={p} aria-pressed={i===page} onClick={()=>set(i)}>{p}</button>)}</div>
   {page===0&&<div className="x-rules">
    {[
     ['Defeat every rival','Choose a move and a spell or Strike for each fighter. End turn when ready. Everyone moves first, then all shots launch together.'],
@@ -50,14 +52,23 @@ export function Guide({close}:{close:()=>void}){
     ['Intercept or combine','Cross flights at the same time to stop both shots. Land different elements on the same ground to transform it. A centred hit is strongest.'],
     ['Bend a shot','Select a damaging spell, Bend, then its corner and aim. Bend through a single field or guarding ally to carry their element. The guard gains Ward next turn.'],
     ['Take another path','Players can split into separate battles. Each player takes one prize. The party advances together. Conquer floor nine to win.'],
-    ['Focus fire','The two strongest direct hits count on each target. Extra shots still push, change terrain and inflict conditions.'],
+    ['Focus fire','The two strongest direct hits count on each target. A third hit gives the target Ward and one charge. Extra spells still shape the terrain and apply conditions.'],
     ['Split & regroup','In Crossings, clear the paths shown over two floors. Camps count. Extra routes reveal enemy plans next floor. Reuniting makes Bend free on your first turn.'],
     ['Send a shield','Clear your room, then watch a friend. Your group can shield one ally for 2 damage this turn.'],
     ['Marked ground','Finish on a spring for 2 HP, a beacon for charge, a slipway for Haste or a bulwark for Ward. Vents deal 2 unless cooled with water.'],
-    ['Controls','1–5 spells · M move · G guard · B bend · Esc cancel · Ctrl Z undo · Space ready · wheel zoom · drag pan.']
+    ['Controls','1–6 spells · M move · G guard · B bend · Esc cancel · Ctrl Z undo · Space ready · wheel zoom · drag pan.']
    ].map(([n,t])=><article key={n}><strong>{n}</strong><p>{t}</p></article>)}
   </div>}
-  {page!==0&&page!==3&&<div className="x-tabs">{elements.map(e=><button key={e} onClick={()=>pick(e)} aria-pressed={e===school}><Glyph e={e} size={19}/>{cap(e)}</button>)}</div>}
+  {page===4&&<>
+   <p>Finish a turn on a weapon to take it. Empty hands equip it immediately. Any unclaimed weapon goes to the teammate with the fewest weapons after a win.</p>
+   <p>+1 affinity gives matching spells +1 reach. Guard lends the weapon’s element. Missing that element? Borrow its spell while equipped.</p>
+   <div className="x-table">{weaponIds.map(k=>{
+    const w=weapons[k];return <div key={k}><strong style={tone(w.element)}><WeaponIcon weapon={k} size={30}/>{w.name}</strong>
+     <p><b>{cap(w.element)} · {spells[w.spell].name} · reach {w.reach}</b> · {w.detail}</p></div>
+   })}</div>
+   <p>Three different weapons give each equipped champion +2 starting HP. Use Weapons on the map to equip either champion. Trade with a friend who shared your last room or picked the same next path.</p>
+  </>}
+  {page!==0&&page!==3&&page!==4&&<div className="x-tabs">{elements.map(e=><button key={e} onClick={()=>pick(e)} aria-pressed={e===school}><Glyph e={e} size={19}/>{cap(e)}</button>)}</div>}
   {page===1&&<div className="x-table">{[school,...elements.filter(e=>e!==school)].map(e=>{
    const field=reaction(e===school?[e]:[school,e]);
    return <div key={e}><strong><Glyph e={e}/>{field.name}</strong><p>{field.detail}</p></div>

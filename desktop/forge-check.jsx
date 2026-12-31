@@ -9,6 +9,7 @@ import {doors} from '../lib/forge/world.ts';
 import Arena from '../app/forge/Arena';
 import {begin,enroll,step} from '../lib/forge/run.ts';
 import {heroes} from '../lib/forge/content.ts';
+import {weaponIds} from '../lib/forge/weapons.ts';
 import {geometry,frame} from '../app/forge/projection.ts';
 const el=document.getElementById('game'),root=createRoot(el),data=document.body.dataset;
 const delay=ms=>new Promise(r=>setTimeout(r,ms)),log=[];
@@ -70,10 +71,42 @@ async function run(){
  }
  for(const i of [1,2,3])scout=step(scout,i,{op:'lock',lane:scout.seats[i].lane,floor:4});
  const screen=(floor,child)=>root.render(<main className="x-game"><div className="x-stage"><header className="x-top">Floor {floor}</header>{child}</div></main>);
- screen(4,<Trail session={{view:{run:scout,seat:0},send(){}}}/>);
+ const me=scout.seats[0];
+ me.weapons=['trident','bow','maul','staff','saber'];
+ me.hands={oh_tipi:'trident'};
+ me.allies=['fimu_yashiha'];me.reserves={fimu_yashiha:heroes.fimu_yashiha.kit};
+ scout.seats[6].weapons=['sickle'];scout.seats[6].hands={treevor_mason:'sickle'};
+ function route(){
+  screen(4,<Trail session={{view:{run:scout,seat:0},send(m){scout=step(scout,0,{...m,floor:4});route()}}}/>);
+ }
+ route();
  await wait(()=>q('.x-count'));
  await shot('crossing');
  if(q('.x-routepanel').getBoundingClientRect().bottom>innerHeight+1||q('.x-count').children.length!==5)throw Error('Clipped map');
+ await press(()=>q('.x-open-pack'));await press(()=>q('.x-rack [data-weapon="bow"]')?.closest('button'));
+ await press(()=>q('.x-turn'));await shot('pack');
+ await press(()=>btn('Equip on'));if(scout.seats[0].hands.oh_tipi!=='bow')throw Error('Equip failed');
+ await press(()=>q('.x-open-pack'));await press(()=>btn('Trade'));
+ const who=q('[aria-label="Trade with"]');
+ who.value='6';who.dispatchEvent(new Event('change',{bubbles:true}));await delay(200);
+ await press(()=>q('.x-modal .x-tabs [data-weapon="sickle"]')?.closest('button'));
+ await shot('exchange');await press(()=>btn('Offer swap'));
+ await shot('pending');
+ screen(4,<Trail key="recipient" session={{view:{run:scout,seat:6},send(){}}}/>);
+ await wait(()=>q('.x-deal'));await shot('recipient');
+ scout=step(scout,6,{op:'accept',floor:4,from:0,weapon:'bow',want:'sickle'});
+ if(scout.seats[0].hands.oh_tipi!=='sickle'||scout.seats[6].hands.treevor_mason!=='bow')throw Error('Swap failed');
+ let find=begin('MOSS',build(heroes.oh_tipi));find.floor=2;
+ find=step(find,0,{op:'lock',floor:2,lane:1});
+ const play=()=>screen(2,<Arena key="drop" session={{view:{run:find,seat:0},send(m){find=step(find,0,{...m,floor:2});play()}}} f={find.fronts[0]} muted speed={1} playing={false} end={()=>{}} onPhase={()=>{}}/>);
+ play();await wait(()=>q('.forge-field'));await delay(400);
+ const bb=find.fronts[0].game,canvas=q('.forge-field'),box=canvas.getBoundingClientRect(),grid=geometry(bb);
+ const frame2=frame({w:box.width,h:box.height},grid.bounds),z=grid.place(bb.find);
+ canvas.dispatchEvent(new PointerEvent('pointermove',{clientX:box.left+box.width/2+(z.x-frame2.x)*frame2.scale,clientY:box.top+box.height/2+(z.y-frame2.y)*frame2.scale}));
+ await wait(()=>q('.x-float')?.textContent.includes('Finish here'));await shot('pickup');
+ canvas.dispatchEvent(new KeyboardEvent('keydown',{key:'Enter'}));await delay(150);await press(()=>q('[data-hex-ready]'));
+ if(find.seats[0].weapons?.[0]!==bb.find.weapon)throw Error('Pickup command missed weapon');
+ await wait(()=>q('.x-grip'));await shot('picked');
  const camp=doors('FIRE',3).find(d=>d.kind==='camp').lane;
  let group=step(run,0,{op:'start',floor:1});
  group.floor=3;
@@ -89,11 +122,17 @@ async function run(){
  await wait(()=>q('.x-aid button'));await shot('assist');await press(()=>q('.x-aid button'));
  if(!group.fronts.some(t=>t.game?.aid?.length))throw Error('No shield');
  run.floor=8;run=step(run,0,{op:'start',floor:8});
+ for(const s of run.seats){
+  const w=['maul','sickle','saber','bow','staff','trident',...weaponIds][s.seat];
+  s.weapons=[w];s.hands={[s.hero]:w};
+ }
  for(const s of run.seats)s.routes=[1,1,1,1,1,1,s.seat%3];
  for(let i=0;i<8;i++)run=step(run,i,{op:'lock',floor:8,lane:1});
  run=step(run,1,{op:'plan',floor:8,round:1,orders:[{unit:'p1',guard:true}]});
  root.render(<main className="x-game"><div className="x-stage"><header className="x-top">Floor 8</header><Arena session={{view:{run,seat:0},send(){}}} f={run.fronts[0]} muted speed={1} playing={false} end={()=>{}} onPhase={()=>{}}/></div></main>);
  await delay(630);await shot('coop');
+ if(q('.x-ability b').textContent.endsWith('0')||document.querySelectorAll('.x-ability').length!==6)throw Error('Incorrect affinity display');
+ if([...document.querySelectorAll('.x-commands button')].some(b=>b.scrollWidth>b.clientWidth+2))throw Error('Dock overflow');
  await press(()=>q('[data-hex-spell]'));await shot('relay');
  if(!btn('Bend')?.textContent.includes('Free'))throw Error('Reunion did not waive Bend cost');
  await press(()=>q('.x-bend button+button'));await shot('corner');

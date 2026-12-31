@@ -1,3 +1,5 @@
+import {drawArmed,drawWeaponIcon} from './weapon-paint.ts';
+import {weapons} from '../../lib/forge/weapons';
 import type {BoardProps} from './Board';
 import {type Battle,type Tile,type Hex,type Fighter,type Element,type Beat,key,same} from '../../lib/forge/model.ts';
 import {clamp,corners,flight,flightPoint,lerp,lift,windup,type Point,type Camera,type Geometry,type Time,type Viewport} from './projection.ts';
@@ -584,7 +586,7 @@ function perform(s:Scene,p:BoardProps,u:Fighter,now:number,time?:Time):Body{
    body.action='cast';body.elapsed=time.offset;
    if(cast.kind==='strike'){
     const k=clamp((time.offset-160)/245);
-    body.pos=lerp(body.pos,g.place(cast.to),Math.sin(k*Math.PI)*.26);
+    body.pos=lerp(body.pos,g.place(cast.to),Math.sin(k*Math.PI)*(u.weapon==='bow'?.035:u.weapon==='trident'?.12:.26));
    }
   }
   if(events.some(e=>e.actor===u.id&&e.kind==='miss'))
@@ -602,7 +604,14 @@ function perform(s:Scene,p:BoardProps,u:Fighter,now:number,time?:Time):Body{
    const i=Math.min(n-1,Math.floor(k*n));
    body.pos=lerp(g.place(points[i]),g.place(points[i+1]),k*n-i);
   }
- }else if(time.phase==='field')body.pos=g.place(next);
+ }else if(time.phase==='field'){
+  body.pos=g.place(next);
+  const pickup=reports.find(e=>e.kind==='pickup');
+  if(pickup){
+   body.unit={...u,weapon:next.weapon};
+   s.marks.push({at:{x:body.pos.x,y:body.pos.y-56},fill:gold,t:pickup.text!,priority:4});
+  }
+ }
  body.hp=time.phase==='field'?next.hp:left;
  body.charge=next.charge;
  body.delta=time.phase==='field'?next.hp-left:left-u.hp;
@@ -614,7 +623,7 @@ function perform(s:Scene,p:BoardProps,u:Fighter,now:number,time?:Time):Body{
  }else if(body.delta<0){
   body.action='hit';body.elapsed=offset;
  }else if(!body.delta&&time.phase==='field'){
-  const tag=reports.find(e=>e.kind==='relay'||e.kind==='aid'||e.kind==='rune'||e.kind==='status')?.text;
+  const tag=reports.find(e=>e.kind==='relay'||e.kind==='aid'||e.kind==='rune'||e.kind==='status'||e.kind==='steal')?.text;
   if(tag)s.marks.push({at:{x:body.pos.x,y:body.pos.y-31},fill:'#ffeab1',t:tag,priority:1});
  }
  return body;
@@ -646,7 +655,7 @@ function drawBody(c:Brush,s:Scene,p:BoardProps,b:Body,now:number,time?:Time){
  }
  if(img){
   const row=turnRow(b.action,b.facing);
-  c.drawImage(img,frame*100,row*100,100,100,pos.x-size/2,place.y-size*.83,size,size);
+  drawArmed(c,img,id,u.creature?undefined:u.weapon,row,frame,pos.x-size/2,place.y-size*.83,size);
  }else{
   dot(c,{x:pos.x,y:pos.y-5},17,col,ink);
   c.font='bold 17px sans-serif';c.fillStyle=ink;c.textAlign='center';c.fillText(u.name.charAt(0),pos.x,pos.y+1);
@@ -702,7 +711,7 @@ function labels(c:Brush,s:Scene,v:Viewport,cam:Camera,bodies:Body[]){
   if(!b.hp||b.alpha<=0)continue;
   const cfg=stature(b.unit.hero),height=b.unit.creature?55:cfg.cell*cfg.height/100;
   const x=(b.pos.x-cam.x)*cam.scale,y=(b.pos.y-cam.y)*cam.scale;
-  avoid.push({x,y:y+(20-height*.71)*cam.scale,w:height*.64*cam.scale,h:height*.56*cam.scale});
+  avoid.push({x,y:y+(20-height*.71)*cam.scale,w:height*(b.unit.weapon?1.18:.72)*cam.scale,h:height*(b.unit.weapon ? .87 : .60)*cam.scale});
   avoid.push({x:x-5,y:y+31*cam.scale,w:70,h:17});
  }
  c.save();c.translate(cam.x,cam.y);c.scale(1/cam.scale,1/cam.scale);
@@ -714,7 +723,7 @@ function labels(c:Brush,s:Scene,v:Viewport,cam:Camera,bodies:Body[]){
   const w=Math.min(wLimit,c.measureText(mark.t).width+14),h=mark.priority>=3?25:22;
   const px=clamp((mark.at.x-cam.x)*cam.scale,-v.w/2+w/2+margin,v.w/2-w/2-margin);
   const py=clamp((mark.at.y-cam.y)*cam.scale,-v.h/2+h/2,v.h/2-h/2);
-  const offsets=[[0,0],[22,0],[0,-h-2],[0,h+2],[-22,0],[22,-h-2],[22,h+2],[-22,-h-2],[-22,h+2]];
+  const offsets=[[0,0],[22,0],[0,-h-2],[0,h+2],[-22,0],[22,-h-2],[22,h+2],[-22,-h-2],[-22,h+2],[36,-h],[36,h],[-36,-h],[-36,h],[0,-2*h-3],[0,2*h+3]];
   const spots=offsets.map(([dx,dy])=>({x:px+dx,y:py+dy})).filter(({x,y})=>
    Math.abs(x)<=(v.w-w)/2-margin&&Math.abs(y)<=(v.h-h)/2&&
    !drawn.some(r=>Math.abs(r.x-x)<(r.w+w)/2+1&&Math.abs(r.y-y)<(r.h+h)/2+1));
@@ -825,7 +834,19 @@ function playEffects(c:Brush,s:Scene,p:BoardProps,time:Time){
    }
    if(e.kind==='strike'&&time.offset>210&&time.offset<480){
     const t=(time.offset-210)/270,at=g.place(e.to);
-    polyline(c,[{x:at.x-20+35*t,y:at.y+14-t*35},{x:at.x-6+t*39,y:at.y-6-t*37}],'#ffe8a6',7);
+    const w=p.battle.units.find(a=>a.id===e.actor)?.weapon;
+    const hue=w?colours[weapons[w].element]:'#ffe8a6';
+    if(e.from&&(w==='bow'||w==='trident')){
+     const start=g.place(e.from),a={x:start.x,y:start.y-14},z={x:at.x,y:at.y-14};
+     const head=lerp(a,z,w==='bow'?Math.min(1,t*1.35):Math.sin(t*Math.PI));
+     polyline(c,[lerp(a,head,w==='bow'?.68:.1),head],ink,6);
+     polyline(c,[lerp(a,head,w==='bow'?.68:.1),head],hue,3);
+     star(c,head,hue,5);
+    }else{
+     const arc=[{x:at.x-20+35*t,y:at.y+14-t*35},{x:at.x-6+t*39,y:at.y-6-t*37}];
+     polyline(c,arc,hue,w==='maul'?13:7);polyline(c,arc,'#fffada',2);
+     if(w&&t>.45)flecks(c,at,[weapons[w].element],time.offset,6,false,true);
+    }
    }
   }
   for(const e of events)if(e.kind==='clash')contact(c,s,e,time.offset-windup-flight*(e.time??1));
@@ -880,6 +901,16 @@ export function paint(c:Brush,ratio:number,v:Viewport,cam:Camera,s:Scene,p:Board
  c.lineJoin='round';s.marks.length=0;
  fields(c,s,time?.phase==='field'&&p.playback?p.playback.battle:p.battle,now);
  if(!time)planning(c,s,p,now);
+ const find=p.battle.find;
+ if(find&&time?.phase!=='field'&&!p.battle.units.some(u=>u.hp>0&&same(u,find))){
+  const at=s.g.place(find),hue=colours[weapons[find.weapon].element],owned=find.ineligible.includes(p.seat);
+  c.save();
+  if(owned)c.globalAlpha=.6;
+  glow(c,at,35,hue,'88');dot(c,at,19,ink,hue);
+  drawWeaponIcon(c,find.weapon,at.x,at.y-1,31);
+  if(!owned)star(c,{x:at.x+14,y:at.y-14},gold,4+Math.sin(now/330));
+  c.restore();
+ }
  const bodies=p.battle.units.filter(u=>u.hp>0).map(u=>perform(s,p,u,now,time)).sort((a,b)=>a.pos.y-b.pos.y);
  if(time?.phase==='move')playEffects(c,s,p,time);
  for(const body of bodies)drawBody(c,s,p,body,now,time);

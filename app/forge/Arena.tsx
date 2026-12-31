@@ -1,7 +1,9 @@
 import {useEffect,useMemo,useState} from 'react';
 import {spells,heroes,perks} from '../../lib/forge/content';
 import {moves,targets,danger,cost,area,corners,issue,resolve,reaction,statusTips,dusk,bendPrice} from '../../lib/forge/engine';
-import {identity} from '../../lib/forge/appearance';
+import {weapons,affinity,relaySchool,strikeReach,weaponTip} from '../../lib/forge/weapons';
+import {WeaponIcon,ArmedPreview} from './Weapon';
+import {identity,stature} from '../../lib/forge/appearance';
 import {runes,forms} from '../../lib/forge/forms';
 import {frontOf,canClaim,alive,knownOrders,intents,type Front} from '../../lib/forge/run';
 import {same,at,type Fighter,type Hex,type Order} from '../../lib/forge/model';
@@ -28,6 +30,7 @@ export default function Arena({session,f,muted,speed,playing,end,onPhase}:Props)
  const spent=f.spent[id]??0,free=unit?4-cost(b,plan)-spent:0;
  const base:Order={unit:id,move:plan.move,guard:plan.guard};
  const shot:Order={...base,spell,action:'cast',via};
+ const armament=unit?.weapon&&weapons[unit.weapon];
  const chosen=spells[spell],canPay=(n:number)=>!!unit&&n+cost(b,base)+spent<=4;
  const ready=!!unit&&!blocked,price=unit?bendPrice(b,unit):1;
  const own=frontOf(run,seat);
@@ -41,7 +44,7 @@ export default function Arena({session,f,muted,speed,playing,end,onPhase}:Props)
   const o=teammates.find(a=>a.unit===u.id);
   if(!o?.guard&&o?.action!=='guard')return [];
   const point=o.move??u;
-  return contains(route,point)?[{u,point,e:heroes[u.hero].elements[0]}]:[];
+  return contains(route,point)?[{u,point,e:relaySchool(u)}]:[];
  });
  const cornerAlly=relays.find(a=>a.e!==chosen.element)??relays[0];
  const recipe=cornerAlly&&reaction([chosen.element,cornerAlly.e]);
@@ -58,6 +61,8 @@ export default function Arena({session,f,muted,speed,playing,end,onPhase}:Props)
   return u.id!==id&&u.hp>0&&u.seat>=0&&(o?.guard||o?.action==='guard')&&same(o.move??u,via);
  });
  const hovered=stage.units.find(u=>u.hp>0&&(peek?u.id===peek:hover&&same(u,hover)));
+ const drop=b.find&&hover&&same(hover,b.find)?b.find:undefined;
+ const find=drop&&weapons[drop.weapon];
  const tile=hover&&b.tiles.find(t=>same(t,hover));
  const threatId=hovered?.seat===-1&&!playing?hovered.id:'';
  const threats=useMemo(()=>threatId?danger(b,threatId):[],[b,threatId]);
@@ -149,7 +154,7 @@ export default function Arena({session,f,muted,speed,playing,end,onPhase}:Props)
    else if(k==='g')guard();
    else if(k==='b')corner();
    else if(k==='s'&&validStrike.length)resetTool('strike');
-   else if(/^[1-5]$/.test(k))useSpell(unit.spells[Number(k)-1]);
+   else if(/^[1-6]$/.test(k))useSpell(unit.spells[Number(k)-1]);
   };
   window.addEventListener('keydown',key);return ()=>window.removeEventListener('keydown',key);
  });
@@ -166,11 +171,11 @@ export default function Arena({session,f,muted,speed,playing,end,onPhase}:Props)
   const shield=stage.aid?.find(a=>a.unit===u.id);
   const canRead=!ally&&ready&&!o&&free>0&&b.floor>2;
   const text=[u.name+' · '+u.hp+' / '+u.maxHp+' HP',u.creature?'':identity(u.hero)+' · '+heroes[u.hero].race,ally&&owner.name!==u.name?'Player · '+owner.name:'',heroes[u.hero]?.passive&&!u.creature?heroes[u.hero].passive:'',action,
-   ...effects.map(k=>cap(k)+' · '+statusTips[k as keyof typeof statusTips]),...u.perks.map(k=>perks[k]?.detail),
+   u.weapon?weaponTip(u.weapon):'',...effects.map(k=>cap(k)+' · '+statusTips[k as keyof typeof statusTips]),...u.perks.map(k=>perks[k]?.detail),
    shield?'Shield from '+run.seats[shield.from].name+' · blocks 2 this turn':'',canRead?'Click to scout · 1 AP':''].filter(Boolean).join('\n');
   return <button key={u.id} data-tip={text} className="x-combatant" aria-pressed={id===u.id||peek===u.id}
     onPointerEnter={()=>inspect(u.id)} onPointerLeave={()=>inspect('')} onClick={()=>ally?selectUnit(u):canRead?scout(u):undefined}>
-   <Face id={nameOf(u)} size={40} still/><span><b>{ally&&owner.name!==heroes[owner.hero]?.name?owner.name:u.name}</b>
+   {u.weapon?<ArmedPreview size={Math.round(stature(u.hero).cell*.45)} still id={u.hero} weapon={u.weapon} facing={1}/>:<Face id={nameOf(u)} size={40} still/>}<span><b>{ally&&owner.name!==heroes[owner.hero]?.name?owner.name:u.name}</b>
     <strong>{u.hp}<small>/{u.maxHp}</small>{!!diff&&<em className={diff>0?'plus':'minus'}>{diff>0?'+':''}{diff}</em>}</strong>
     <small>{known&&<Glyph e={known} size={15}/>}{ally&&f.ready.includes(u.seat)&&'✓ '}{action}</small>
     {shield&&<small className="plus">Shield +2</small>}{!!effects.length&&<small>{effects.map(cap).join(' · ')}</small>}</span>
@@ -181,12 +186,14 @@ export default function Arena({session,f,muted,speed,playing,end,onPhase}:Props)
  const field=tile?.field?.length?reaction(tile.field):undefined;
  const rune=tile?.rune?runes[tile.rune]:undefined;
  const relay=forecast?.events.find(e=>e.kind==='relay'&&e.actor===id);
- const extra=forecast?.events.find(e=>e.kind==='excess'&&e.actor===id);
+ const extra=forecast?.events.find(e=>e.kind==='excess'&&e.actor===id)??forecast?.events.find(e=>e.kind==='excess'&&orders.some(o=>o.unit===e.actor));
+ const collected=forecast?.events.find(e=>e.kind==='pickup');
  const guidance=watch?'Watching '+run.seats[f.seats[0]].name:!unit?'Your team is still fighting':locked?'Waiting for allies':note||
-  (mode==='via'?(cornerAlly?'Bend through a guard to borrow their element':'Pick a corner, then aim'):
-   mode==='cast'&&lender?'Via '+lender.name+' · '+reaction([chosen.element,heroes[lender.hero].elements[0]]).name+' · pick a gold hex':
+  (collected&&collected.target===id?collected.text+' on landing':
+   mode==='via'?(cornerAlly?'Bend through a guard to borrow their element':'Pick a corner, then aim'):
+   mode==='cast'&&lender?'Via '+lender.name+' · '+reaction([chosen.element,relaySchool(lender)]).name+' · pick a gold hex':
    mode==='cast'&&cornerAlly&&!via?'Relay via '+cornerAlly.u.name+' → '+recipe.name:
-   mode==='cast'?'Aim '+chosen!.name+' at a gold hex':mode==='strike'?'Pick an adjacent rival':
+   mode==='cast'?'Aim '+chosen!.name+' at a gold hex':mode==='strike'?(armament?'Strike · reach '+strikeReach(unit)+' · '+armament.detail:'Pick an adjacent rival'):
    mode==='scout'?'Pick a rival to reveal their exact plan':mode==='move'?(!price?'Reunited · free Bend this turn':b.form&&b.round===1?forms[b.form].tip:'Move on teal or pick a spell'):left.length&&mine.length>1?'Choose '+left[0].name+' or let them guard':plan.action?'Plan set · end turn when ready':'No attack · guard if able');
  const warn=forecast?.events.find(e=>(e.kind==='miss'||e.kind==='bounce')&&e.actor===id);
  const delta=forecast?.battle.units.filter(u=>b.units.find(a=>a.id===u.id)!.hp!==u.hp);
@@ -201,7 +208,8 @@ export default function Arena({session,f,muted,speed,playing,end,onPhase}:Props)
     {!playing&&<button className="x-fit" onClick={()=>fit(reset+1)} data-tip="Wheel to zoom · drag to pan · Home to reset">Fit map</button>}</aside>
    {!playing&&<div className="x-float" aria-live="polite">
     {dusk(b.round)>0&&<b className="minus">Dusk · −{dusk(b.round)} HP · half healing</b>}
-    {warn?<span>{warn.text}</span>:extra?<span data-tip="Only the two strongest direct hits count per target. Other spells still change the ground, push and apply effects.">{b.units.find(u=>u.id===extra.target)?.name} · two stronger hits · effects still land</span>:clash?<span data-tip={reaction(clash.elements!).detail}>{clash.elements!.map(e=><Glyph key={e} e={e}/>)}<b>{clash.text}</b> · shots stop</span>:
+    {drop&&find?<span data-tip={weaponTip(drop.weapon)}><WeaponIcon weapon={drop.weapon}/><b>{find.name} · +1 {cap(find.element)}</b> {drop.ineligible.includes(seat)?'Already owned':unit?.weapon?'Finish here to pack':'Finish here to equip'} · {find.detail}</span>:
+     warn?<span>{warn.text}</span>:extra?<span data-tip="Two strongest hits count. A third gives the target Ward and a charge. Try another target or Guard.">{b.units.find(u=>u.id===extra.target)?.name} · third hit gives Ward and charge</span>:clash?<span data-tip={reaction(clash.elements!).detail}>{clash.elements!.map(e=><Glyph key={e} e={e}/>)}<b>{clash.text}</b> · shots stop</span>:
      relay?<span data-tip="The shot borrows the guard’s element. The guard gains Ward next turn."><Glyph e={relay.elements![0]}/>{b.units.find(u=>u.id===relay.target)?.name} · Ward{mix?' · '+mix.name:''}</span>:
      rune?<span><b style={{color:rune.color}}>{rune.name}</b> {tile?.field?.includes('water')&&tile.rune==='ember'?'Cooled':rune.detail}{field?' · '+field.name+' '+tile?.ttl:''}</span>:
      mix?<span data-tip={mix.detail}>{mix.name} · mixed ground</span>:
@@ -218,11 +226,11 @@ export default function Arena({session,f,muted,speed,playing,end,onPhase}:Props)
   })}</div>:!unit||watch?<div className="x-play x-aid">
     {support?<><div><b>Send a shield</b><small>Block 2 this turn · once per room</small></div>
      {units.filter(u=>u.seat>=0).map(u=><button key={u.id} disabled={session.busy||!!b.aid?.some(a=>a.unit===u.id)} data-tip={run.seats[u.seat].name+' · '+u.name+' · '+u.hp+' / '+u.maxHp+' HP'} onPointerEnter={()=>inspect(u.id)} onPointerLeave={()=>inspect('')} onClick={()=>{inspect('');session.send({op:'aid',round:b.round,door:f.door.id,target:u.id})}}>
-       <Face id={nameOf(u)} size={40} still/><span>{run.seats[u.seat].name}<small>{u.hp} HP</small></span></button>)}</>:watch&&own?.sent?'Shield sent by '+run.seats[own.sent.by].name:guidance}
+       {u.weapon?<ArmedPreview size={Math.round(stature(u.hero).cell*.45)} still id={u.hero} weapon={u.weapon} facing={1}/>:<Face id={nameOf(u)} size={40} still/>}<span>{run.seats[u.seat].name}<small>{u.hp} HP</small></span></button>)}</>:watch&&own?.sent?'Shield sent by '+run.seats[own.sent.by].name:guidance}
    </div>:
   <section className="x-dock">
    <div className="x-spread x-help"><div className="x-line">
-    <strong>{unit.name}</strong><b className="x-ap" data-tip="Action points refresh each turn">{Math.max(0,4-when)} / 4 AP</b>
+    <strong>{unit.name}</strong>{unit.weapon&&<span className="x-grip" tabIndex={0} data-tip={weaponTip(unit.weapon)}><WeaponIcon weapon={unit.weapon} size={22}/>{cap(weapons[unit.weapon].element)} +1 reach</span>}<b className="x-ap" data-tip="Action points refresh each turn">{Math.max(0,4-when)} / 4 AP</b>
     {mine.length>1&&mine.filter(u=>u!==unit).map(u=><button key={u.id} disabled={blocked} className="x-text" onClick={()=>selectUnit(u)}>Switch · {u.name}</button>)}
    </div><span>{guidance}</span>
    <div className="x-line">{b.floor<3?<small>Rival plans visible</small>:<small data-tip={b.round===1&&exact.length?'Each extra room cleared reveals one opening plan. Further reports cost 1 AP.':'Spend 1 AP to reveal an exact plan for everyone.'}>{exact.length} / {enemy.length} scouted</small>}
@@ -233,20 +241,20 @@ export default function Arena({session,f,muted,speed,playing,end,onPhase}:Props)
     <div className="x-minis">
      <button aria-pressed={mode==='move'} disabled={blocked} onClick={()=>resetTool('move')} data-tip="M · Plan movement first. Uphill and water cost extra.">Move <i>1–2</i></button>
      <button aria-pressed={!!plan.guard} disabled={blocked||!plan.guard&&free<1} onClick={guard} data-tip="G · Protect yourself and nearby allies. Carry an element for a friend's Bend.">Guard <i>1</i></button>
-     <button aria-pressed={mode==='strike'} disabled={blocked||!validStrike.length} onClick={()=>resetTool('strike')} data-tip="S · Attack a rival adjacent to your destination">Strike <i>1</i></button>
+     <button aria-pressed={mode==='strike'} disabled={blocked||!validStrike.length} onClick={()=>resetTool('strike')} data-tip={unit.weapon?weaponTip(unit.weapon):"S · Attack a rival adjacent to your destination"}>{unit.weapon&&<WeaponIcon weapon={unit.weapon} size={21}/>}Strike <i>1</i></button>
      {b.floor>2&&<button aria-pressed={mode==='scout'} disabled={blocked||!unread.length||!free} onClick={()=>resetTool('scout')} data-tip="Spend 1 AP for a rival’s move and exact aim. Shared with allies.">Scout <i>1</i></button>}
     </div>
     <div className="x-book">{unit.spells.map((k,i)=>{
-     const s=spells[k],charging=s.signature&&unit.charge<3;
+     const s=spells[k],charging=s.signature&&unit.charge<3,bonus=!!affinity(unit,s.element)&&!!s.range;
      return <button key={k} className="x-ability" style={tone(s.element)} data-hex-spell={k} aria-pressed={k===spell||!spell&&plan.spell===k}
-      data-tip={spellTip(s)+(charging?'\nGuard or land a spell to charge.':'')} disabled={blocked||!canPay(s.ap)||charging} onClick={()=>useSpell(k)}>
-      <span><Glyph e={s.element} size={25}/><b>{s.name}</b><i>{s.ap}</i></span>
+      data-tip={spellTip(bonus?{...s,range:s.range+1}:s)+(bonus?'\n'+armament?.name+' · +1 reach':'')+(charging?'\nGuard or land a spell to charge.':'')} disabled={blocked||!canPay(s.ap)||charging} onClick={()=>useSpell(k)}>
+      <span><Glyph e={s.element} size={25}/><b>{s.name}{bonus&&<sup aria-label="Extra reach"> +1</sup>}</b><i>{s.ap}</i></span>
       <small>{charging?'Charge '+unit.charge+'/3':description(s)}</small>
      </button>
     })}{b.floor<3&&<div className="x-lesson">
      {clash?<><b>{clash.text}</b><span>{reaction(clash.elements!).detail} Try aiming beside the rival to avoid the collision.</span></>:b.floor===1?
       <><b>{plan.action?'Move → cast → impact':'Defeat the rival'}</b><span>{trial?.action?'Check the health change. Click to set your aim.':plan.action?'You can change your order until you end the turn.':'Spells land after everyone moves. The red line shows the rival’s plan.'}</span></>:
-      <><b>Bend · {price?'+1 AP':'Free'}</b><span>Choose a spell, then Bend. Aim around cover or pass through an element to borrow it.</span></>}
+      <><b>Bend · {price?'+1 AP':'Free'}</b><span>{b.find?'Finish on the glowing weapon to equip it. Bend a shot around cover.':'Bend around cover or pass through an element to borrow it.'}</span></>}
     </div>}</div>
     {canBend&&<div className="x-bend">
      <button aria-pressed={mode==='via'||!!via} disabled={blocked||!canPay(chosen.ap+price)} onClick={corner} data-tip="B · Take a corner around cover. Bend through a field or a guard to borrow its element.">Bend <i>{price?'+1':'Free'}</i></button>
