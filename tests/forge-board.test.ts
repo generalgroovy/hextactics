@@ -4,7 +4,7 @@ import {battle,doors} from '../lib/forge/world.ts';
 import {heroes} from '../lib/forge/content.ts';
 import {resolve} from '../lib/forge/engine.ts';
 import {key,type Beat,type Hex,type Tile} from '../lib/forge/model.ts';
-import {flightPoint,focus,frame,geometry,keyboardStep,panClamp,timeline,viewToWorld,world,zoomAt} from '../app/forge/projection.ts';
+import {cameraAt,flightPoint,focus,frame,geometry,keyboardStep,panClamp,stride,timeline,viewToWorld,world,zoomAt} from '../app/forge/projection.ts';
 
 const party=Object.values(heroes).slice(0,8).map((hero,seat)=>({seat,hero:hero.id,allies:[],kit:hero.kit,perks:[]}));
 const v={w:1366,h:572};
@@ -41,6 +41,29 @@ test('Arrow keys step to the nearest visible neighbor in the chosen direction',(
  assert.equal(key(keyboardStep(tiles,cell(0,0),1,0)!),key(cell(1,0)));
  assert.equal(key(keyboardStep(tiles,cell(0,0),0,-1)!),key(cell(1,-1)));
  assert.equal(keyboardStep(tiles,cell(-1,0),-1,0),undefined);
+});
+test('Zoom keeps the pointer anchored on every intermediate frame, including a reverse wheel tick',()=>{
+ const origin={x:171,y:94},a={x:18,y:-29,scale:.82},b=zoomAt(a,origin,v,1.94);
+ const spot=viewToWorld(a,origin,v);
+ for(const [from,to] of [[a,b],[cameraAt(a,b,.42,true),a]]){
+  for(let i=0;i<=30;i++){
+   const cam=cameraAt(from,to,i/30,true),p=viewToWorld(cam,origin,v);
+   assert.ok(Math.hypot(p.x-spot.x,p.y-spot.y)<1e-8);
+   assert.ok(cam.scale>=Math.min(from.scale,to.scale)&&cam.scale<=Math.max(from.scale,to.scale));
+  }
+ }
+ assert.equal(cameraAt(b,a,1.1),a);
+ assert.equal(cameraAt(a,b,0),a);
+ assert.ok(cameraAt(a,b,.02).scale-a.scale<.002);
+});
+test('The walk stays inside the corner hex, rounds a change of elevation and plants both endpoints',()=>{
+ const pts=[world(cell(-1,0)),world(cell(0,0),1),world(cell(0,1),2)];
+ assert.deepEqual(stride(pts,0,0),pts[0]);
+ assert.deepEqual(stride(pts,1,1),pts[2]);
+ const center=stride(pts,0,1),approach=stride(pts,0,.999),exit=stride(pts,1,.001);
+ assert.deepEqual(center,stride(pts,1,0));
+ assert.ok(Math.hypot(center.x,center.y+13)<10);
+ assert.ok(Math.hypot(2*center.x-approach.x-exit.x,2*center.y-approach.y-exit.y)<.001);
 });
 test('Animation clocks match a frontal Steam collision and retain the whole trajectory',()=>{
  const b=battle('FIRE',doors('FIRE',4)[1],party.slice(0,1));

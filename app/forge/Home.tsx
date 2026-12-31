@@ -1,6 +1,7 @@
-import {stature,identity} from '../../lib/forge/appearance';
+import {identity} from '../../lib/forge/appearance';
+import {Miniature,Showcase} from './AffinityHex';
 import {crossingGoal} from '../../lib/forge/crossing';
-import {useState,useSyncExternalStore} from 'react';
+import {useCallback,useState,useSyncExternalStore} from 'react';
 import {heroes,spells} from '../../lib/forge/content';
 import {liveSeats} from '../../lib/forge/run';
 import type {Sign} from '../../lib/forge/model';
@@ -78,8 +79,8 @@ function Gallery({id,pick}:{id:string;pick:(id:string)=>void}){
     next.focus();next.click();
    }} style={{'--portraits':Math.ceil(roster.length/3)} as React.CSSProperties}>
    {visible.map(h=><button key={h.id} style={tone(h.elements[0])} tabIndex={focus===h.id?0:-1}
-     aria-label={h.name} data-tip={h.name+' · '+h.race+' · '+h.hp+' HP\n'+h.passive} aria-pressed={id===h.id} onClick={()=>pick(h.id)}>
-     <Face id={h.id} size={64} still/>
+     aria-label={h.name} aria-description={h.elements.map(cap).join(', ')} data-tip={id===h.id?undefined:h.name+' · '+h.race+' · '+h.hp+' HP\n'+h.elements.map(cap).join(' · ')+'\n'+h.passive} aria-pressed={id===h.id} onClick={()=>pick(h.id)}>
+     <Miniature id={h.id}/>
      {!all&&starters[h.id]&&<span><b>{h.id==='treevor_mason'?'Treevor':h.name}</b><small>{starters[h.id]}</small></span>}
     </button>)}
   </div>
@@ -101,6 +102,7 @@ export function Home({session,guide}:{session:Session;guide:()=>void}){
  }
  const [seed,change]=useChoice(initial.seed),[nickname,name]=useChoice(initial.nickname),[invite,join]=useChoice(initial.invite);
  const [panel,set]=useChoice<Panel>(initial.panel),[press,cast]=useState(false),[returnTo,back]=useState<'join'|'host'>();
+ const settle=useCallback(()=>cast(false),[]);
  const hero=heroes[id],opener=spells[repertoire(id)[0]],race=heritage(id);
  const solo=local.view?.run;
  function launch(mode:'solo'|'host'|'join'|'resume',code=''){
@@ -120,10 +122,7 @@ export function Home({session,guide}:{session:Session;guide:()=>void}){
   </header>
   <div className="x-homewrap">
    <section className="x-showcase" style={tone(hero.elements[0])}>
-    <button className="x-spot" key={id} onClick={()=>{cast(true);window.setTimeout(()=>cast(false),960)}} aria-label={hero.name+' cast animation'}>
-     <span className="x-stone"/><span className="x-runes"/><span className="x-halo"/>
-     <span className="x-model" data-scale={stature(hero.id).label}><Portrait id={hero.id} casting={press}/></span>
-    </button>
+    <Showcase id={id} casting={press} onCast={()=>cast(true)} settle={settle}/>
     <div className="x-identity">
      <div className="x-line"><span data-tip={identity(id)+' · Every champion occupies one hex.'} tabIndex={0}>{hero.race}</span>
       <strong><Keywords text={hero.hp+' HP'}/></strong></div>
@@ -172,10 +171,6 @@ export function Home({session,guide}:{session:Session;guide:()=>void}){
   </Modal>}
   {panel==='tune'&&<ProfileBook hero={id} close={()=>set('solo')}/>}
  </div>
-}
-import ChampionFrames from '../components/ChampionFrames';
-function Portrait({id,casting}:{id:string;casting:boolean}){
- return <ChampionFrames key={id+Number(casting)} id={id} size={280} action={casting?'cast':'idle'}/>;
 }
 export function Lobby({session}:{session:Session}){
  const {run,seat,code}=session.view!;

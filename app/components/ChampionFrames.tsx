@@ -10,11 +10,12 @@ import './champion-frames.css';
 type Props={
  id:string;action?:FrameAction;facing?:number;size?:number;paused?:boolean;releaseMs?:number;
  frame?:number;duration?:number;companion?:{name:string;phase:number};className?:string;
+ idleRegistration?:readonly number[];
 };
 const portraitRows={idle:0,walk:8,cast:3,hit:6,defeat:7};
 /** Portraits retain the straight-on roster illustrations. Every combat action
  * and every direction of a given actor live in one continuously mounted sheet. */
-export default function ChampionFrames({id,action='idle',facing,size=128,paused=false,releaseMs=400,frame,duration,companion,className=''}:Props){
+export default function ChampionFrames({id,action='idle',facing,size=128,paused=false,releaseMs=400,frame,duration,companion,className='',idleRegistration}:Props){
  const directional=facing!==undefined;
  const view=turnView(facing??0);
  const [failed,setFailed]=useState('');
@@ -22,7 +23,8 @@ export default function ChampionFrames({id,action='idle',facing,size=128,paused=
  const art=directional?'/pixel/turns/'+id+'.webp?v='+(companion?'six2':'bare1'):closeUp?'/pixel/showcase/'+id+'.webp?v=bare1':'/pixel/pocket/'+id+'.png?v='+(companion?'folio2':'bare1');
  const rows=directional?TURN_ROWS:closeUp?2:11;
  const cell=closeUp?200:100;
- const timing=useMemo(()=>actorClock(id,action,releaseMs),[id,action,releaseMs]);
+ const offsets=closeUp&&size===200&&action==='idle'?idleRegistration:undefined;
+ const timing=useMemo(()=>actorClock(id,action,releaseMs,offsets),[id,action,releaseMs,offsets]);
  const [loaded,setLoaded]=useState('');
  const image=useRef<HTMLImageElement>(null);
  useEffect(()=>{

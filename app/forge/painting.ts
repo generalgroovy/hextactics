@@ -2,7 +2,7 @@ import {drawArmed,drawWeaponIcon} from './weapon-paint.ts';
 import {weapons} from '../../lib/forge/weapons';
 import type {BoardProps} from './Board';
 import {type Battle,type Tile,type Hex,type Fighter,type Element,type Beat,key,same} from '../../lib/forge/model.ts';
-import {clamp,corners,flight,flightPoint,lerp,lift,windup,type Point,type Camera,type Geometry,type Time,type Viewport} from './projection.ts';
+import {clamp,corners,ease,flight,flightPoint,lerp,lift,stride,windup,type Point,type Camera,type Geometry,type Time,type Viewport} from './projection.ts';
 import {turnRow,hexFacing,routePose} from '../../lib/turn-animation.ts';
 import {actorClock,routeGait} from '../../lib/actor-clock.ts';
 import {stature} from '../../lib/forge/appearance.ts';
@@ -82,10 +82,21 @@ function rim(c:Brush,p:Point,color:string,width=2,s=.96){
 function shadow(c:Brush,p:Point,w:number,h:number,fill:string){
  c.beginPath();c.ellipse(p.x,p.y,w,h,0,0,TAU);c.fillStyle=fill;c.fill();
 }
+// Fading a newly constructed gradient on the impact frame caused a long
+// first-use stall in WebView2. Keep the falloff fixed and scale the light.
+const lights=new Map<string,HTMLCanvasElement>();
 function glow(c:Brush,p:Point,r:number,color:string,power='75'){
- const f=c.createRadialGradient(p.x,p.y,0,p.x,p.y,r);
- f.addColorStop(0,color+power);f.addColorStop(1,color+'00');
- c.fillStyle=f;c.fillRect(p.x-r,p.y-r,2*r,2*r);
+ let light=lights.get(color);
+ if(!light){
+  light=document.createElement('canvas');light.width=light.height=96;
+  const mask=light.getContext('2d',{willReadFrequently:true})!;
+  const f=mask.createRadialGradient(48,48,0,48,48,48);
+  f.addColorStop(0,color);f.addColorStop(1,color+'00');
+  mask.fillStyle=f;mask.fillRect(0,0,96,96);
+  lights.set(color,light);
+ }
+ c.save();c.globalAlpha*=parseInt(power,16)/255;c.imageSmoothingEnabled=true;
+ c.drawImage(light,p.x-r,p.y-r,2*r,2*r);c.restore();
 }
 function surfaceColor(t:Tile,p:Palette){
  switch(t.ground){
@@ -314,7 +325,7 @@ function sprite(c:Brush,p:Point,id:string,rows:string[],colors:Record<string,str
   }));
   glyphs.set(id,img);
  }
- c.drawImage(img,p.x-Math.floor(img.width*unit*.5),p.y-Math.floor(img.height*unit*.5),img.width*unit,img.height*unit);
+ c.drawImage(img,p.x-img.width*unit*.5,p.y-img.height*unit*.5,img.width*unit,img.height*unit);
 }
 const firePalette={r:'#912923',f:'#f14715',c:'#ff9c20',l:'#ffe45e',w:'#fff8ca'};
 const flameFrames=[
@@ -336,7 +347,7 @@ function flecks(c:Brush,p:Point,es:Element[],now:number,n:number,occupied:boolea
   for(let i=0;i<3;i++){
    const k=(i/3+u)%1,a=x+Math.sin(k*TAU+n)*7;
    c.globalAlpha=opacity*Math.sin(k*Math.PI)**.45;
-   sprite(c,{x:a,y:y+11-39*k},'steam',vapour,vapourPalette,2+Math.floor(k*2));
+   sprite(c,{x:a,y:y+11-39*k},'steam',vapour,vapourPalette,1.8+1.6*ease(k));
   }
   c.globalAlpha=opacity;
  }else if(es.includes('fire')){
@@ -358,7 +369,7 @@ function flecks(c:Brush,p:Point,es:Element[],now:number,n:number,occupied:boolea
     c.globalAlpha=opacity*Math.sin(Math.PI*u);
     c.beginPath();c.ellipse(x,y-4,9+14*u,4+10*u,0,0,TAU);c.strokeStyle='#adf6ff';c.lineWidth=2;c.stroke();
     c.globalAlpha=opacity;
-    star(c,{x:x+7,y:y-9-5*u},'#b7f4ff',4);
+    star(c,{x:x+7,y:y-9-2.5*Math.sin(TAU*u)},'#b7f4ff',4);
    }
   }
  }else if(es.includes('earth')){
@@ -573,9 +584,10 @@ function perform(s:Scene,p:BoardProps,u:Fighter,now:number,time?:Time):Body{
   if(move){
    const path=[u,...(move.path?.length?move.path:[release])];
    const step=routePose(path,t,fallback);
-   body.pos=lerp(g.place(path[step.edge]),g.place(path[step.edge+1]),step.fraction);
+   body.pos=stride(path.map(g.place),step.edge,step.fraction);
    body.facing=step.facing;body.action='walk';
-   body.elapsed=step.travel/(path.length-1)*routeGait(id,path.length-1,time.duration).cycles;
+   const cycles=Math.min(routeGait(id,path.length-1,time.duration).cycles,Math.max(1,Math.round(time.duration/320)));
+   body.elapsed=step.travel/(path.length-1)*cycles;
   }else if(events.some(e=>e.actor===u.id&&e.kind==='bounce')){
    const at=events.find(e=>e.actor===u.id&&e.kind==='bounce')!;
    body.pos=lerp(g.place(u),g.place(at.to),Math.sin(t*Math.PI)*.17);
@@ -591,7 +603,7 @@ function perform(s:Scene,p:BoardProps,u:Fighter,now:number,time?:Time):Body{
    body.action='cast';body.elapsed=time.offset;
    if(cast.kind==='strike'){
     const k=clamp((time.offset-160)/245);
-    body.pos=lerp(body.pos,g.place(cast.to),Math.sin(k*Math.PI)*(u.weapon==='bow'?.035:u.weapon==='trident'?.12:.26));
+    body.pos=lerp(body.pos,g.place(cast.to),Math.sin(ease(k)*Math.PI)*(u.weapon==='bow'?.035:u.weapon==='trident'?.12:.26));
    }
   }
   if(events.some(e=>e.actor===u.id&&e.kind==='miss'))
@@ -607,7 +619,7 @@ function perform(s:Scene,p:BoardProps,u:Fighter,now:number,time?:Time):Body{
   if(n){
    const k=1-(1-clamp((offset-145)/330))**2;
    const i=Math.min(n-1,Math.floor(k*n));
-   body.pos=lerp(g.place(points[i]),g.place(points[i+1]),k*n-i);
+   body.pos=stride(points.map(g.place),i,k*n-i);
   }
  }else if(time.phase==='field'){
   body.pos=g.place(next);
@@ -800,7 +812,7 @@ function contact(c:Brush,s:Scene,e:Beat,elapsed:number){
  if(e.area){
   c.globalAlpha=1-t;edge(c,s,e.area,'#ecffff',2.4,'#b1e6ff3d');c.globalAlpha=1;
  }
- glow(c,p,85,'#d7faff','8d');
+ c.globalAlpha=1-ease(t);glow(c,p,80+24*t,'#d7faff','8d');c.globalAlpha=1;
  for(const [i,el] of els.entries())burst(c,s,{x:p.x+(i-(els.length-1)/2)*39,y:p.y+12},el,t*1.42,82);
  if(t>.18){
   const area=e.area??[e.to];
@@ -864,10 +876,10 @@ function playEffects(c:Brush,s:Scene,p:BoardProps,time:Time){
    if(e.kind==='clash')contact(c,s,e,time.offset+flight*(1-(e.time??1)));
    if(e.kind==='cast'&&e.area?.length){
     const el=e.elements?.[0]??'light',a=g.place(e.to),k=time.offset/510;
-    if(k>1)continue;
+    if(k>1.52)continue;
     const color=colours[el];
-    c.globalAlpha=clamp(1.05-k);edge(c,s,e.area,color,2.4,color+'44');c.globalAlpha=1;
-    glow(c,a,68,color);
+    c.globalAlpha=1-ease(clamp(k));edge(c,s,e.area,color,2.4,color+'44');
+    glow(c,a,60+20*k,color);c.globalAlpha=1;
     for(const [i,material] of (e.elements??[el]).entries()){
      burst(c,s,{x:a.x+15*i,y:a.y-6},material,k,98);
     }
@@ -875,7 +887,7 @@ function playEffects(c:Brush,s:Scene,p:BoardProps,time:Time){
      if(same(h,e.to))continue;
      const q=g.place(h),progress=k-Math.hypot(a.x-q.x,a.y-q.y)/864;
      if(progress<=0)continue;
-     c.globalAlpha=.72;burst(c,s,q,el,progress,50);c.globalAlpha=1;
+     c.globalAlpha=.72*(1-ease(clamp((progress-.65)/.35)));burst(c,s,q,el,progress,50);c.globalAlpha=1;
     }
    }
   }
@@ -903,9 +915,13 @@ function frameGlow(c:Brush,v:Viewport,now:number,s:Scene){
 export function paint(c:Brush,ratio:number,v:Viewport,cam:Camera,s:Scene,p:BoardProps,now:number,time?:Time){
  c.setTransform(ratio,0,0,ratio,0,0);
  c.fillStyle='#081824';c.fillRect(0,0,v.w,v.h);
- c.translate(v.w/2,v.h/2);c.scale(cam.scale,cam.scale);c.translate(-cam.x,-cam.y);c.imageSmoothingEnabled=false;
+ c.translate(v.w/2,v.h/2);c.scale(cam.scale,cam.scale);c.translate(-cam.x,-cam.y);
+ // Resample the baked high-resolution ground as a single layer. Otherwise
+ // tiny details flash on and off as the camera passes fractional pixels.
+ c.imageSmoothingEnabled=true;
  const b=s.g.bounds;
  c.drawImage(landscape(s),b.left-pad,b.top-pad,b.w+pad*2,b.h+pad*2);
+ c.imageSmoothingEnabled=false;
  c.lineJoin='round';s.marks.length=0;
  fields(c,s,time?.phase==='field'&&p.playback?p.playback.battle:p.battle,now);
  if(!time)planning(c,s,p,now);

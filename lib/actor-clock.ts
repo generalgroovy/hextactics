@@ -12,7 +12,7 @@ export function routeGait(id:string,tiles:number,moveMs:number){
  return {cycles,duration:moveMs/cycles,secondFoot:moveMs/(2*cycles)};
 }
 
-export function actorClock(id:string,action:FrameAction,releaseMs=360){
+export function actorClock(id:string,action:FrameAction,releaseMs=360,registration?:readonly number[]){
  const {duration:source,loop}=animationFrames(id,action,releaseMs);
  const {mass,voice,anticipation,release}=characterMotion(id);
  // Short anticipation, sharp contact and a readable recovery. Timing changes
@@ -37,7 +37,13 @@ export function actorClock(id:string,action:FrameAction,releaseMs=360){
    duration*loopBeat;
   return {at,position:i*100/(ACTOR_COLUMNS-1)};
  });
- const name='ink-'+id+'-'+action+'-'+Math.round(releaseMs);
- const css='@keyframes '+name+'{'+frames.map(f=>(100*f.at/duration).toFixed(5)+'%{background-position-x:'+f.position.toFixed(5)+'%}').join('')+'100%{background-position-x:'+(loop?0:100)+'%}}';
+ const name='ink-'+id+'-'+action+'-'+Math.round(releaseMs)+(registration?'-planted':'');
+ const css='@keyframes '+name+'{'+frames.map((f,i)=>{
+  const offset=registration?.[i],x=f.position.toFixed(5)+'%';
+  // Position and registration change in a single paint, avoiding a frame
+  // where the old drawing is shown at the new drawing's anchor.
+  const position=offset?'calc('+x+(offset>0?' - ':' + ')+Math.abs(offset)+'px)':x;
+  return (100*f.at/duration).toFixed(5)+'%{background-position-x:'+position+'}';
+ }).join('')+'100%{background-position-x:'+(loop?0:100)+'%}}';
  return {frames,name,duration,loop,css};
 }

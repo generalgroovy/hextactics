@@ -48,6 +48,26 @@ export function zoomAt(camera:Camera,p:Point,v:Viewport,scale:number):Camera{
  const a=viewToWorld(camera,p,v);
  return {x:a.x-(p.x-v.w/2)/scale,y:a.y-(p.y-v.h/2)/scale,scale};
 }
+/** A point under the cursor depends on world units per pixel. Interpolate
+ * that value so the same hex stays under the cursor throughout the zoom. */
+export function cameraAt(from:Camera,to:Camera,fraction:number,wheel=false):Camera{
+ if(fraction<=0)return from;
+ if(fraction>=1)return to;
+ const t=wheel?1-(1-fraction)**3:ease(fraction);
+ return {...lerp(from,to,t),scale:1/mix(1/from.scale,1/to.scale,t)};
+}
+
+/** Round the turn inside the hex. The approach and exit are tangent to
+ * the original route. Elevation is already included in the projected points. */
+export function stride(points:Point[],edge:number,fraction:number):Point{
+ const radius=.19;
+ const i=fraction<radius?edge:edge+1;
+ const d=edge+fraction-i;
+ if(i===0||i>=points.length-1||Math.abs(d)>=radius)return lerp(points[edge],points[edge+1],fraction);
+ const a=points[i],t=(d+radius)/(2*radius);
+ const entry=lerp(a,points[i-1],radius),exit=lerp(a,points[i+1],radius);
+ return lerp(lerp(entry,a,t),lerp(a,exit,t),t);
+}
 export const windup=330,flight=1040;
 export type Time={phase:Beat['phase'];offset:number;duration:number;flight:number};
 export function timeline(events:Beat[],ms:number):Time|undefined {

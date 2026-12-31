@@ -11,16 +11,18 @@
 .x-game .x-roster .x-filter {gap:4px}
 .x-game .x-filter button {padding:.37em .72em; font-size:.96em}
 .x-game .x-roster .x-all {grid-template-columns:repeat(var(--portraits),minmax(0,1fr))}
-.x-game .x-roster .x-all .pf-champion {transform:scale(min(1.05,calc(100vw / 1820px),calc(100vh / 775px)))}
-.x-game .x-roster .x-picks {grid-template-columns:repeat(4,minmax(0,1fr)); gap:clamp(6px,.65vw,12px)}
+.x-game .x-all .x-miniature {--base:min(3.18vw,8.4vh,61px)}
+.x-game .x-all .x-mini-pose {width:calc(var(--base)*var(--body)*1.14)}
+.x-game .x-roster .x-all {grid-auto-rows:minmax(0,1fr)}
+.x-game .x-miniature {overflow:clip; overflow-clip-margin:1px}
+.x-game .x-roster .x-picks {grid-template-columns:repeat(4,minmax(0,1fr)); gap:var(--gap)}
 .x-game .x-roster .x-picks button {
  display:flex; flex-direction:column; justify-content:center; text-align:center;
- height:clamp(96px,15.2vh,160px); max-height:none; gap:.25em;
+ height:var(--row); gap:.13em;
  padding:.1em; aspect-ratio:auto; line-height:1.13;
 }
-.x-game .x-roster .x-picks .pf-champion {position:relative!important; flex-shrink:0; transform:none; bottom:auto}
 .x-game .x-picks b {display:block; color:var(--accent); font-size:clamp(14px,1.14vw,20px)}
-.x-game .x-picks small {display:block; color:#c0d0d5; font-size:clamp(12.5px,1.01vw,17px); margin-top:.24em; font-weight:450}
+.x-game .x-picks small {display:block; color:#c0d0d5; font-size:clamp(12.5px,1.01vw,17px); margin-top:.12em; font-weight:450}
 .x-game .x-roster .x-opening,.x-game .x-roster .x-star-current {
  display:flex; align-items:center; gap:.8em; padding:.68em .86em;
  border:1px solid #2e4958; border-left:3px solid var(--accent); background:#0b1c28; border-radius:5px;
@@ -29,6 +31,7 @@
 .x-game .x-roster :is(.x-opening,.x-star-current) b {color:var(--accent); font-size:1.08em}
 .x-game .x-roster :is(.x-opening,.x-star-current) div>span {color:var(--faint)}
 .x-game .x-roster :is(.x-opening,.x-star-current) p {margin-top:.15em; line-height:1.22}
+.x-game .x-roster .x-star-current {min-height:5.54em; padding-block:.48em}
 .x-game .x-home .x-input label {display:flex; align-items:center; gap:.6em}
 .x-game .x-modal:has(.x-connect) {width:min(485px,90vw)}
 .x-game .x-lobby .x-people>div {max-width:155px}
@@ -107,8 +110,7 @@
 .x-game .x-trade-preview .x-comparison {padding-top:.48em; border-top:1px solid var(--edge)}
 .x-game .x-deal>button {padding:.28em .34em}
 @media(min-width:1560px) and (min-height:840px) {
- .x-game .x-roster .x-picks .pf-champion {transform:scale(1.14)}
- .x-game .x-roster .x-picks button {gap:.8em; padding-inline:.8em}
+ .x-game .x-roster .x-picks button {gap:.33em; padding-inline:.8em}
 }
 @media(max-height:760px),(max-width:1220px) {
  .x-game .x-guide {gap:1.3em}
@@ -117,11 +119,12 @@
  .x-game .x-guide nav button {padding:.44em .66em}
  .x-game .x-stars button {padding:.65em .5em; gap:.5em}
  .x-game .x-roster .x-picks button {gap:.2em; padding-inline:.28em}
- .x-game .x-roster .x-picks .pf-champion {transform:scale(.88)}
+ .x-game .x-roster .x-picks .x-miniature {--base:min(5.8vw,8.7vh)}
 }
 @media(max-height:670px) {
- .x-game .x-roster .x-picks button {height:84px;gap:0}
- .x-game .x-roster .x-picks .pf-champion {margin:-9px 0 -3px;transform:scale(.8)}
+ .x-game .x-roster .x-star-current {min-height:5.28em}
+ .x-game .x-roster .x-picks button {gap:0}
+ .x-game .x-roster .x-picks .x-miniature {--base:min(5.8vw,7.44vh)}
  .x-game .x-guide>section {gap:.5em}
  .x-game .x-guide .x-reference>div {padding:.35em 0}
  .x-game .x-guide .x-turn-demo li {padding:.5em 0}

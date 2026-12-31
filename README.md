@@ -190,6 +190,8 @@ Open [Field guide](docs/expedition/guide.png) → **Elements** to try adding or 
 
 Open **First picks** for eight ways to play, or **All 35** for the [full roster](docs/expedition-reference.md#champions). Every champion has a personal trait, one shared with their [race](docs/expedition-reference.md#ancestry) and a unique signature spell. Size changes the silhouette. Small Mifu, medium Spai Si Meetboll and large Pah Ulusz each occupy one hex.
 
+**Read the hex under a champion.** Each section shows one affinity, in the same order as the symbols under their name. Oh Tipi stands on Water and Fire. Treevor stands on Earth, Air and Fire. The spell beside the roster is the one you start with. Click the large champion to see their cast.
+
 | First pick | Race | A move to try |
 | --- | --- | --- |
 | [Oh Tipi](docs/expedition-reference.md#book-oh_tipi) | Seakin | Flood the lane. Start your next move in Water to go farther. |
@@ -204,7 +206,7 @@ Open **First picks** for eight ways to play, or **All 35** for the [full roster]
 <details>
 <summary>See the eight starters and their opening tactics</summary>
 
-![The eight First picks with a short tactic for each champion.](docs/expedition/roster.png)
+![The eight First picks stand on hexes split into their affinities. Oh Tipi has Water on the left and Fire on the right.](docs/expedition/roster.png)
 
 </details>
 
@@ -290,12 +292,15 @@ Point at a keyword or focus it with **Tab** for its meaning. Open **Field guide*
 
 | Task | Mouse or key |
 | --- | --- |
+| Browse champions | Select a portrait, then use the arrow keys. Click the large champion to preview a cast. |
 | Preview a hex, then pick it | Point and click, or focus the battlefield and use arrows and **Enter** |
 | Move · Guard · Strike · Bend | **M** · **G** · **S** · **B** |
 | Choose element · cycle spells · Blend · signature | **1–6** · **Q** · **E** · **R** |
 | Cancel aim · undo a draft edit | **Esc** · **Ctrl + Z**. Scouting stays revealed and spent. |
 | Ready or skip playback | **Space** |
 | Inspect the battlefield | Wheel to zoom, drag to pan, **Home** or **Fit map** to reset |
+
+During resolution the camera follows the action, then returns to your view. Dragging stops camera travel immediately. With reduced motion enabled in your system, the view changes without the zoom animation and the background stays still.
 
 ## Saves and recovery
 

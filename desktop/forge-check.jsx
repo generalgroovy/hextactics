@@ -33,16 +33,78 @@ async function shot(name){
  if(sc.scrollWidth>innerWidth+2||sc.scrollHeight>innerHeight+2)throw Error('Overflow '+name+' '+sc.scrollWidth+'×'+sc.scrollHeight);
  data.cameraFrame=name;while(data.cameraFrame)await delay(70);
 }
+// Render the real roster in one additional viewport, using the same assets
+// and fonts as the desktop profile. No game state is written in this frame.
+async function checkWidths(){
+ const iframe=document.createElement('iframe');
+ iframe.src='/index.html?roster-check';
+ iframe.style.cssText='position:fixed;top:0;left:0;border:0;pointer-events:none';
+ const loaded=new Promise(done=>iframe.onload=done);
+ document.body.append(iframe);await loaded;
+ const doc=iframe.contentDocument,find=s=>doc.querySelector(s);
+ await wait(()=>find('.x-model'));
+ await doc.fonts.ready;
+ const tick=()=>new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(done)));
+ const faults=[];
+ for(const [w,h] of [[1024,640],[1280,720],[1920,1080]]){
+  iframe.width=w;iframe.height=h;
+  find('.x-filter button').click();await tick();
+  const top=()=>find('.x-gallery').getBoundingClientRect().top,feet=()=>find('.x-model').getBoundingClientRect().top;
+  const y=top(),anchor=feet(),game=find('.x-game');
+  for(const card of doc.querySelectorAll('.x-picks button')){
+   if(card.scrollHeight>card.clientHeight+1||card.scrollWidth>card.clientWidth+1)faults.push([w,'starter',card.ariaLabel]);
+  }
+  find('.x-filter button:last-child').click();await tick();
+  const cards=[...doc.querySelectorAll('.x-all button')];
+  if(cards.length!==35)throw Error('Missing champions at '+w);
+  for(const card of cards){
+   card.click();await tick();
+   if(game.scrollHeight>h+1||game.scrollWidth>w+1||Math.abs(y-top())>1||Math.abs(anchor-feet())>1)
+    faults.push([w,card.ariaLabel,game.scrollWidth,game.scrollHeight,top()-y,feet()-anchor]);
+  }
+ }
+ iframe.remove();
+ record({widths:[1024,1280,1920],faults:faults.slice(0,7)});
+ if(faults.length)throw Error('Roster layout '+JSON.stringify(faults.slice(0,7)));
+}
 async function run(){
  history.replaceState(null,'','/tower?seed=FIRE');
  root.render(<><Forge/><GameHints/></>);
  await wait(()=>q('[data-hex-solo]'));await delay(570);await shot('roster');
  const first=Array.from(document.querySelectorAll('.x-picks button'));
+ const top=()=>q('.x-gallery').getBoundingClientRect().top;
+ const feet=()=>q('.x-model').getBoundingClientRect().top;
+ const galleryTop=top(),footLine=feet();
+ const markers=()=>[...document.querySelectorAll('.x-gallery button')].map(button=>{
+  const hero=Object.values(heroes).find(h=>h.name===button.getAttribute('aria-label'));
+  if(!hero||button.querySelector('[data-affinities]')?.dataset.affinities!==hero.elements.join(' '))throw Error('Incorrect miniature affinities');
+  return hero;
+ });
+ if(markers().length!==8)throw Error('Missing starter hex');
+ const sheet=q('.x-model img');
+ q('.x-spot').click();
+ await wait(()=>q('.x-spot[data-casting="true"]'));
+ await shot('affinity');
+ await wait(()=>q('.x-spot[data-casting="false"]'));
+ if(sheet!==q('.x-model img')||feet()!==footLine)throw Error('The cast replaced the sprite or moved its anchor');
  if(first.map(b=>b.getAttribute('aria-label')).join('|')!=="Oh Tipi|S. Wayne|The Red Baron|Steezo|Treevor the Mason|Oll' I|Waka Aren Si|Wa Bidi")throw Error('Missing first pick');
  for(const card of first)if(card.scrollWidth>card.clientWidth+1||card.scrollHeight>card.clientHeight+1)throw Error('Clipped starter '+card.getAttribute('aria-label'));
  first[0].dispatchEvent(new KeyboardEvent('keydown',{key:'ArrowDown',bubbles:true}));
  await wait(()=>q('.x-identity h2').textContent==='Treevor the Mason');
  await press(()=>q('.x-filter button:last-child'));await shot('all');
+ const all=markers(),buttons=[...document.querySelectorAll('.x-all button')];
+ if(all.length!==Object.keys(heroes).length)throw Error('Missing champion');
+ const drift=[];
+ for(const [i,h] of all.entries()){
+  buttons[i].click();
+  await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
+  if(q('.x-spot [data-affinities]')?.dataset.affinities!==h.elements.join(' ')||
+    q('.x-model .pf-champion')?.dataset.character!==h.id)throw Error('Incorrect hero hex '+h.id);
+  if(Math.abs(top()-galleryTop)>1||Math.abs(feet()-footLine)>1)drift.push([h.id,top()-galleryTop,feet()-footLine]);
+ }
+ record({checked:all.length,drift});
+ if(drift.length)throw Error('Selection jumps '+JSON.stringify(drift));
+ await checkWidths();
  for(const [name,scale,label] of [['Kirtap Reburg','Small','kirtap'],['Der Scheer','Medium','scheer'],['Sy Laas','Small','sy'],['Spai Si Meetboll','Medium','spai'],['Mifu','Small','mifu']]){
   await press(()=>q('.x-gallery button[aria-label="'+name+'"]'));
   await wait(()=>q('.x-model .pf-champion[data-animation-ready="true"]'));
@@ -219,4 +281,5 @@ async function run(){
  await wait(()=>q('.forge-field'));await delay(400);await shot('summit');
  data.cameraFrame='complete'
 }
-run().catch(fail);
+if(window.parent===window)run().catch(fail);
+else root.render(<Forge/>);

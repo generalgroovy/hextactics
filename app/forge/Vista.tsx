@@ -86,19 +86,22 @@ export default function Vista({dusk=false}:{dusk?:boolean}){
    }
    embers=Array.from({length:42},()=>[rand()*W,rand()*H,rand()*8]);
   };
-  const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const paint=()=>{
-   ctx.drawImage(layer,0,0);const t=reduce?0:performance.now()/900;
+  const reduce=matchMedia('(prefers-reduced-motion: reduce)');
+  let raf=0;
+  const paint=(ms:number)=>{
+   ctx.drawImage(layer,0,0);const t=ms/900;
    for(const [x,y,z] of embers){
     ctx.fillStyle='rgba(255,215,132,'+(.34+.31*Math.sin(t+z))+')';
-    ctx.fillRect(Math.round(x+Math.sin(t*.7+z)*3),Math.round((y+H-t*1.1%H)%H),1,1);
+    ctx.fillRect(x+Math.sin(t*.7+z)*3,(y+H-t*1.1%H)%H,1,1);
    }
    ctx.fillStyle='#ffda9577';
-   for(let i=0;i<12;i++)ctx.fillRect(Math.round(moon+Math.sin(i*9+t*.46)*19),horizon+i*4+1,3+i%5,1);
+   for(let i=0;i<12;i++)ctx.fillRect(moon+Math.sin(i*9+t*.46)*19,horizon+i*4+1,3+i%5,1);
+   if(!reduce.matches)raf=requestAnimationFrame(paint);
   };
-  const resize=new ResizeObserver(()=>{draw();paint()});resize.observe(canvas);
-  draw();paint();const id=reduce?0:window.setInterval(paint,125);
-  return ()=>{clearInterval(id);resize.disconnect()};
+  const reset=()=>{cancelAnimationFrame(raf);paint(reduce.matches?0:performance.now())};
+  const resize=new ResizeObserver(()=>{draw();reset()});resize.observe(canvas);
+  reduce.addEventListener('change',reset);
+  return ()=>{cancelAnimationFrame(raf);resize.disconnect();reduce.removeEventListener('change',reset)};
  },[dusk]);
  return <canvas aria-hidden className="x-vista" ref={ref}/>;
 }

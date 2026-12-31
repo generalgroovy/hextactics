@@ -1,7 +1,7 @@
 'use client';
 import {useEffect,useRef} from 'react';
 import {key,same,type Battle,type Hex,type Order,type Outcome} from '../../lib/forge/model.ts';
-import {clamp,ease,focus,frame,geometry,keyboardStep,lerp,mix,panClamp,timeline,viewToWorld,zoomAt,type Camera,type Point,type Viewport} from './projection.ts';
+import {cameraAt,clamp,focus,frame,geometry,keyboardStep,panClamp,timeline,viewToWorld,zoomAt,type Camera,type Point,type Viewport} from './projection.ts';
 import {paint,scene} from './painting.ts';
 import {battleSound} from './board-sound.ts';
 
@@ -28,26 +28,47 @@ export default function Board(props:BoardProps){
   let battle=latest.current.battle,view=geometry(battle);
   let art=scene(battle,view,()=>dirty=true),after:typeof art|undefined;
   let cam=frame(v,view.bounds);
-  let raf=0,lastPaint=-1,previous=0,elapsed=0;
-  let playing='',phase='',ended=false,start=cam,target=cam,returnTo=cam;
+  let raf=0,previous=0,elapsed=0,ambient=0,measure=true;
+  let playing='',phase='',ended=false,returnTo=cam;
+  let travel:{from:Camera;to:Camera;ms:number;duration:number;wheel:boolean}|undefined;
+  const go=(to:Camera,duration=255,wheel=false)=>{
+   dirty=true;
+   if(reduced.matches||!duration||cam.x===to.x&&cam.y===to.y&&cam.scale===to.scale){
+    cam=to;travel=undefined;return;
+   }
+   travel={from:cam,to,ms:0,duration,wheel};
+  };
   let trigger=latest.current.reset,lastPicked=latest.current.selected;
   let drag:{id:number;down:Point;cam:Camera;moved:boolean}|undefined;
-  const resize=()=>{
+  const resize=(p:BoardProps)=>{
+   measure=false;
    const r=canvas.getBoundingClientRect();
    if(r.width<2||r.height<2)return;
+   const old=v,oldFit=frame(v,view.bounds);
+   if(old.w===r.width&&old.h===r.height&&ratio===Math.min(2,window.devicePixelRatio||1))return;
    v={w:r.width,h:r.height};ratio=Math.min(2,window.devicePixelRatio||1);
    canvas.width=Math.round(v.w*ratio);canvas.height=Math.round(v.h*ratio);
-   cam=frame(v,view.bounds);start=target=returnTo=cam;dirty=true;
+   const fit=frame(v,view.bounds);
+   if(old.w===1){cam=returnTo=fit;return}
+   // The dock changes height on the planning / replay boundary. Keep
+   // the old scene in place while easing the new margins into view.
+   const adapt=(a:Camera)=>a.scale<=oldFit.scale+.0001?fit:panClamp({...a,scale:Math.max(fit.scale,a.scale)},view,v);
+   const dest=adapt(travel?.to??cam);
+   if(playing)returnTo=adapt(returnTo);
+   cam={...cam,y:cam.y+(v.h-old.h)/(2*cam.scale)};
+   if(p.playback&&!playing)returnTo=dest;
+   go(playing&&p.playback&&phase!=='field'?focus(view,v,p.playback.events):dest);
   };
-  const observer=new ResizeObserver(resize);observer.observe(canvas);resize();
-  const fit=()=>{cam=frame(v,view.bounds);dirty=true};
+  // Clear the backing buffer only in the same frame that repaints it.
+  const observer=new ResizeObserver(()=>{measure=dirty=true});observer.observe(canvas);
+  const fit=()=>go(frame(v,view.bounds));
   const local=(e:MouseEvent)=>{const a=canvas.getBoundingClientRect();return {x:e.clientX-a.left,y:e.clientY-a.top}};
   const pick=(at:Point)=>view.hit(viewToWorld(cam,at,v));
   // Guard, ready and keyboard orders can all be issued without touching the map.
   const wake=()=>{if(!latest.current.muted)sound.unlock()};
   const held=(e:PointerEvent)=>{
    if(latest.current.playback||e.button>1)return;
-   canvas.focus({preventScroll:true});
+   travel=undefined;canvas.focus({preventScroll:true});
    const down=local(e);drag={id:e.pointerId,down,cam,moved:false};canvas.setPointerCapture(e.pointerId);
   };
   const move=(e:PointerEvent)=>{
@@ -75,7 +96,8 @@ export default function Board(props:BoardProps){
   const leave=()=>{if(!drag)latest.current.onHover()};
   function zoom(p:Point,by:number){
    const min=frame(v,view.bounds).scale;
-   cam=panClamp(zoomAt(cam,p,v,clamp(cam.scale*by,min,Math.max(min*2.7,1.9))),view,v);dirty=true;
+   const scale=(travel?.wheel?travel.to:cam).scale;
+   go(panClamp(zoomAt(cam,p,v,clamp(scale*by,min,Math.max(min*2.7,1.9))),view,v),165,true);
   }
   const wheel=(e:WheelEvent)=>{
    e.preventDefault();if(latest.current.playback||drag)return;
@@ -89,7 +111,7 @@ export default function Board(props:BoardProps){
    if(dx||dy){
     const t=keyboardStep(battle.tiles,origin,dx,dy);if(t){
      const point=view.place(t);
-     if(Math.abs(point.x-cam.x)*cam.scale>v.w*.33||Math.abs(point.y-cam.y)*cam.scale>v.h*.38)cam=panClamp({...point,scale:cam.scale},view,v);
+     if(Math.abs(point.x-cam.x)*cam.scale>v.w*.33||Math.abs(point.y-cam.y)*cam.scale>v.h*.38)go(panClamp({...point,scale:cam.scale},view,v));
      p.onHover(t);
     }
    }else if(e.key==='Enter'&&p.hover){if(!p.muted)sound.unlock();p.onPick({q:origin.q,r:origin.r})}
@@ -101,52 +123,61 @@ export default function Board(props:BoardProps){
   function render(now:number){
    raf=requestAnimationFrame(render);
    const p=latest.current;
-   if(!dirty&&!p.playback&&now-lastPaint<(reduced.matches?225:38))return;
+   const dt=previous?clamp(now-previous,0,48):0;
+   previous=now;
+   if(!dirty&&!p.playback&&!travel&&reduced.matches)return;
    if(!dirty&&ended&&p.playback)return;
-   if(!dirty&&p.paused&&p.playback){previous=now;return}
-   dirty=false;lastPaint=now;
+   if(!dirty&&p.paused&&p.playback)return;
+   dirty=false;
+   if(measure)resize(p);
+   const ticking=!(p.paused&&p.playback);
+   if(ticking)ambient+=dt;
    if(p.battle!==battle){
     const fresh=p.battle.seed!==battle.seed||p.battle.floor!==battle.floor||p.battle.title!==battle.title;
     battle=p.battle;
     if(fresh||view.points.length!==battle.tiles.length||view.points.some(({tile},i)=>battle.tiles[i]!==tile)){
      view=geometry(battle);art=scene(battle,view,()=>dirty=true,after??art);
     }
-    if(fresh){fit();playing='';returnTo=cam}
+    if(fresh){go(frame(v,view.bounds),0);playing='';returnTo=cam}
    }
    if(trigger!==p.reset){trigger=p.reset;fit()}
    const outcome=p.playback;
    const id=outcome?[battle.seed,battle.floor,battle.title,battle.round,outcome.battle.round].join('/'):'';
    if(playing!==id){
     if(outcome){
-     drag=undefined;canvas.style.cursor='default';elapsed=0;previous=now;returnTo=cam;
-     target=reduced.matches?frame(v,view.bounds):focus(view,v,outcome.events);start=cam;
-    }else{cam=returnTo;canvas.style.cursor='grab'}
+     drag=undefined;canvas.style.cursor='default';elapsed=0;
+     returnTo=travel?.to??cam;
+     go(reduced.matches?frame(v,view.bounds):focus(view,v,outcome.events),290);
+    }else{
+     if(phase!=='field'||travel?.to!==returnTo)go(returnTo);
+     canvas.style.cursor='grab';
+    }
     phase='';playing=id;ended=false;after=undefined;
-   }
+   }else if(outcome&&ticking)elapsed+=dt*clamp(p.speed||1,.25,6);
    if(!p.playback&&lastPicked!==p.selected){
     lastPicked=p.selected;
     const u=battle.units.find(u=>u.id===lastPicked);
     if(u){
      const pos=view.place(u);
      if(Math.abs(pos.x-cam.x)*cam.scale>v.w*.5-160||Math.abs(pos.y-cam.y)*cam.scale>v.h*.5-44)
-      cam=panClamp({...pos,scale:cam.scale},view,v);
+      go(panClamp({...pos,scale:cam.scale},view,v));
     }
-   }
-   if(outcome){
-    if(!p.paused)elapsed+=Math.min(96,now-previous)*clamp(p.speed||1,.25,6);
-    previous=now;
-    const t=ease(clamp(elapsed/290));
-    cam={...lerp(start,target,t),scale:mix(start.scale,target.scale,t)};
    }
    const time=outcome?timeline(outcome.events,elapsed):undefined;
    if(outcome&&!time){if(!ended){ended=true;p.onEnd()}return}
    if(time&&phase!==time.phase){
     phase=time.phase;p.onPhase(phase);
+    if(phase==='field'&&!reduced.matches)go(returnTo,330);
     if(!p.muted)sound.cue(time.phase,outcome!.events,p.speed,p.selected);
+   }
+   if(travel&&ticking){
+    travel.ms+=dt;
+    cam=cameraAt(travel.from,travel.to,reduced.matches?1:travel.ms/travel.duration,travel.wheel);
+    if(cam===travel.to)travel=undefined;
    }
    if(p.muted||p.paused)sound.silence();
    if(time?.phase==='field'&&outcome&&!after)after=scene(outcome.battle,geometry(outcome.battle),()=>dirty=true,art);
-   paint(c!,ratio,v,cam,after??art,p,reduced.matches?0:now,time);
+   paint(c!,ratio,v,cam,after??art,p,reduced.matches?0:ambient,time);
   }
   window.addEventListener('pointerdown',wake,true);window.addEventListener('keydown',wake,true);
   canvas.addEventListener('pointerdown',held);
