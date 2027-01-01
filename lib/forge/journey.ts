@@ -1,4 +1,4 @@
-import type {Battle,Beat,Element} from './model.ts';
+import {elements,type Battle,type Beat,type Element} from './model.ts';
 import type {Run,Seat} from './run.ts';
 import {heroes} from './content.ts';
 import {rendezvous,splitBonus} from './crossing.ts';
@@ -24,8 +24,9 @@ export function swept(r:Run){
  const visited=new Set(r.seats.map(s=>s.routes.at(-1)));
  return doors(r.seed,r.floor-1,r.rules).filter(d=>visited.has(d.lane)&&d.kind!=='camp').length===3;
 }
+export const cleanSweep=(r:Run)=>!!r.craft&&r.cleanFloors?.at(-1)===r.floor-1&&swept(r);
 export function echoChoices(r:Run,s:Seat,party:Seat[]){
- const options:{element:Element;from:Seat}[]=[];
+ const options:{element:Element;from:Seat;wild?:true}[]=[];
  const last=s.routes.at(-1);
  if(!r.bonds||r.floor<3||last===undefined)return options;
  const others=party.filter(a=>!a.retired&&a.routes.at(-1)!==undefined&&a.routes.at(-1)!==last)
@@ -38,6 +39,9 @@ export function echoChoices(r:Run,s:Seat,party:Seat[]){
   add(a,w?weapons[w].element:heroes[a.hero].elements[0]);
  }
  if(others.length&&swept(r))for(const a of others)for(const e of heroes[a.hero].elements)add(a,e);
+ if(others.length&&cleanSweep(r))for(const element of elements){
+  if(!options.some(o=>o.element===element))options.push({from:others[0],element,wild:true});
+ }
  return options;
 }
 export function chosenEcho(r:Run,s:Seat,party:Seat[]){

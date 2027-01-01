@@ -1,0 +1,163 @@
+seed,leader,duoPartner,size,policy,sign,clear103,clear104,ko103,ko104,turns103,turns104,warnings104,protect104,shielded104,route103,route104,trails104,enemyTrails104,cleanSweeps104
+FIRE,oh_tipi,,1,centre,default,1,1,0,0,39,39,2,0,0,centre,centre,0,7,0
+FIRE,steezo,,1,centre,default,0,1,2,1,26,38,1,0,0,centre,centre,1,4,0
+FIRE,s_wayne,,1,centre,default,1,1,0,0,37,43,0,0,0,centre,centre,3,5,0
+FIRE,treevor_mason,,1,centre,default,1,1,1,1,42,42,2,0,0,centre,centre,2,4,0
+FIRE,oh_tipi,steezo,2,centre,default,1,1,1,1,41,42,0,0,0,centre,centre,3,3,0
+FIRE,steezo,steezo,2,centre,default,0,1,2,1,29,29,2,0,0,centre,centre,1,4,0
+FIRE,s_wayne,steezo,2,centre,default,1,1,0,0,40,40,1,1,3,centre,centre,0,3,0
+FIRE,treevor_mason,steezo,2,centre,default,1,1,1,0,39,41,0,0,0,centre,centre,5,4,0
+MOSS,oh_tipi,,1,centre,default,1,1,0,1,39,44,1,0,0,centre,centre,4,2,0
+MOSS,steezo,,1,centre,default,1,1,2,1,38,37,3,0,0,centre,centre,5,3,0
+MOSS,s_wayne,,1,centre,default,1,1,0,0,38,38,2,0,0,centre,centre,2,6,0
+MOSS,treevor_mason,,1,centre,default,1,1,0,1,37,44,3,0,0,centre,centre,2,3,0
+MOSS,oh_tipi,steezo,2,centre,default,1,1,1,1,38,47,3,0,0,centre,centre,3,3,0
+MOSS,steezo,steezo,2,centre,default,0,1,2,1,33,35,3,1,3,centre,centre,0,6,0
+MOSS,s_wayne,steezo,2,centre,default,1,1,2,0,51,33,3,0,0,centre,centre,5,2,0
+MOSS,treevor_mason,steezo,2,centre,default,1,1,0,1,41,41,2,0,0,centre,centre,3,7,0
+INK,oh_tipi,,1,centre,default,1,0,1,2,41,47,2,1,2,centre,centre,3,5,0
+INK,steezo,,1,centre,default,0,1,2,1,29,45,2,0,0,centre,centre,3,5,0
+INK,s_wayne,,1,centre,default,1,1,1,0,47,43,0,0,0,centre,centre,6,4,0
+INK,treevor_mason,,1,centre,default,1,1,0,1,45,50,3,0,0,centre,centre,4,5,0
+INK,oh_tipi,steezo,2,centre,default,1,1,1,1,41,37,2,0,0,centre,centre,2,6,0
+INK,steezo,steezo,2,centre,default,1,1,1,0,39,40,1,0,0,centre,centre,4,6,0
+INK,s_wayne,steezo,2,centre,default,1,1,0,0,35,32,0,0,0,centre,centre,0,7,0
+INK,treevor_mason,steezo,2,centre,default,0,1,2,0,37,52,2,0,0,centre,centre,6,9,0
+TIDE,oh_tipi,,1,centre,default,1,1,0,1,42,42,3,0,0,centre,centre,3,6,0
+TIDE,steezo,,1,centre,default,1,1,0,1,44,43,1,0,0,centre,centre,3,2,0
+TIDE,s_wayne,,1,centre,default,1,0,2,2,44,44,3,0,0,centre,centre,5,1,0
+TIDE,treevor_mason,,1,centre,default,1,1,1,1,42,41,2,0,0,centre,centre,1,4,0
+TIDE,oh_tipi,steezo,2,centre,default,1,1,0,0,47,49,1,0,0,centre,centre,2,6,0
+TIDE,steezo,steezo,2,centre,default,1,1,0,2,37,44,2,0,0,centre,centre,2,5,0
+TIDE,s_wayne,steezo,2,centre,default,1,1,1,1,44,45,4,0,0,centre,centre,4,6,0
+TIDE,treevor_mason,steezo,2,centre,default,1,1,0,0,41,38,2,0,0,centre,centre,5,7,0
+DEW,oh_tipi,,1,centre,default,1,1,0,0,42,49,2,0,0,centre,centre,1,4,0
+DEW,steezo,,1,centre,default,1,1,1,1,40,43,1,0,0,centre,centre,2,3,0
+DEW,s_wayne,,1,centre,default,1,1,1,0,48,50,2,0,0,centre,centre,4,7,0
+DEW,treevor_mason,,1,centre,default,1,1,1,1,52,47,3,0,0,centre,centre,4,5,0
+DEW,oh_tipi,steezo,2,centre,default,0,1,2,0,29,47,2,0,0,centre,centre,4,3,0
+DEW,steezo,steezo,2,centre,default,0,0,5,3,47,42,2,1,3,centre,centre,2,10,0
+DEW,s_wayne,steezo,2,centre,default,1,1,1,0,39,36,1,0,0,centre,centre,2,5,0
+DEW,treevor_mason,steezo,2,centre,default,1,1,1,3,41,35,2,0,0,centre,centre,2,5,0
+SALT,oh_tipi,,1,centre,default,1,1,0,1,53,45,0,0,0,centre,centre,1,2,0
+SALT,steezo,,1,centre,default,1,1,0,0,48,40,1,1,1,centre,centre,0,3,0
+SALT,s_wayne,,1,centre,default,1,1,0,0,42,39,3,0,0,centre,centre,3,4,0
+SALT,treevor_mason,,1,centre,default,1,1,0,1,47,48,3,0,0,centre,centre,1,6,0
+SALT,oh_tipi,steezo,2,centre,default,1,1,0,0,36,34,1,0,0,centre,centre,0,2,0
+SALT,steezo,steezo,2,centre,default,1,1,0,0,36,31,0,0,0,centre,centre,1,4,0
+SALT,s_wayne,steezo,2,centre,default,1,1,0,0,43,48,1,0,0,centre,centre,0,3,0
+SALT,treevor_mason,steezo,2,centre,default,1,1,0,1,37,37,2,0,0,centre,centre,1,5,0
+ASH,red_baron,oll_i,2,centre,default,1,1,1,1,34,36,2,0,0,centre,centre,2,4,0
+ASH,wa_bidi,oll_i,2,centre,default,1,1,1,1,34,36,2,0,0,centre,centre,2,0,0
+ASH,anh_kaah,oll_i,2,centre,default,1,1,0,1,39,45,4,0,0,centre,centre,1,3,0
+ASH,pah_ulusz,oll_i,2,centre,default,1,1,0,0,50,45,2,1,3,centre,centre,1,0,0
+FROST,red_baron,oll_i,2,centre,default,1,1,1,2,31,36,3,0,0,centre,centre,2,5,0
+FROST,wa_bidi,oll_i,2,centre,default,0,1,2,0,38,35,3,0,0,centre,centre,1,5,0
+FROST,anh_kaah,oll_i,2,centre,default,1,1,0,0,40,34,2,0,0,centre,centre,0,7,0
+FROST,pah_ulusz,oll_i,2,centre,default,1,1,0,1,37,37,1,0,0,centre,centre,3,7,0
+EMBER,red_baron,oll_i,2,centre,default,1,1,0,1,33,36,1,0,0,centre,centre,0,2,0
+EMBER,wa_bidi,oll_i,2,centre,default,1,1,0,0,33,32,1,0,0,centre,centre,1,2,0
+EMBER,anh_kaah,oll_i,2,centre,default,1,1,0,0,37,41,0,0,0,centre,centre,3,3,0
+EMBER,pah_ulusz,oll_i,2,centre,default,1,1,0,1,37,42,2,0,0,centre,centre,3,1,0
+BRINE,red_baron,oll_i,2,centre,default,1,1,1,0,40,38,1,0,0,centre,centre,3,4,0
+BRINE,wa_bidi,oll_i,2,centre,default,1,1,0,0,33,30,2,0,0,centre,centre,4,5,0
+BRINE,anh_kaah,oll_i,2,centre,default,1,1,0,1,41,37,2,0,0,centre,centre,2,5,0
+BRINE,pah_ulusz,oll_i,2,centre,default,1,1,0,1,44,43,1,1,2,centre,centre,4,5,0
+JADE,red_baron,oll_i,2,centre,default,1,1,0,0,41,38,0,0,0,centre,centre,3,4,0
+JADE,wa_bidi,oll_i,2,centre,default,1,1,0,0,39,38,0,0,0,centre,centre,2,3,0
+JADE,anh_kaah,oll_i,2,centre,default,0,1,2,0,29,40,0,0,0,centre,centre,3,8,0
+JADE,pah_ulusz,oll_i,2,centre,default,1,0,1,3,38,47,1,0,0,centre,centre,3,7,0
+PEARL,red_baron,oll_i,2,centre,default,1,1,1,0,35,28,1,0,0,centre,centre,4,7,0
+PEARL,wa_bidi,oll_i,2,centre,default,1,1,0,0,35,35,2,0,0,centre,centre,6,6,0
+PEARL,anh_kaah,oll_i,2,centre,default,1,1,0,0,35,45,1,0,0,centre,centre,4,5,0
+PEARL,pah_ulusz,oll_i,2,centre,default,1,1,0,0,33,40,1,0,0,centre,centre,2,11,0
+FIRE,oh_tipi,,3,relay,comet,1,1,0,3,36,40,1,0,0,battle-3 battle-3 ford-3 garden-3 forge-3 roost-3 mirror-3 gate-3 crown-3,battle-3 battle-3 ford-3 garden-3 forge-3 roost-3 mirror-3 gate-3 crown-3,4,2,0
+FIRE,oh_tipi,,4,relay,comet,1,1,1,1,52,52,3,0,0,battle-4 battle-4 ford-2+mirror-2 garden-4 forge-2+ford-2 roost-4 ford-2+mirror-2 gate-4 crown-4,battle-4 battle-4 ford-2+mirror-2 garden-4 forge-2+ford-2 roost-4 ford-2+mirror-2 gate-4 crown-4,1,6,0
+FIRE,oh_tipi,,5,relay,comet,1,1,0,0,43,44,2,0,0,battle-5 battle-5 ford-2+mirror-3 garden-5 forge-2+ford-3 roost-5 ford-3+mirror-2 gate-5 crown-5,battle-5 battle-5 ford-2+mirror-3 garden-5 forge-2+ford-3 roost-5 ford-3+mirror-2 gate-5 crown-5,5,2,0
+FIRE,oh_tipi,,6,relay,comet,1,1,0,0,48,43,1,0,0,battle-6 battle-6 ford-3+mirror-3 garden-6 forge-3+ford-3 roost-6 ford-3+mirror-3 gate-6 crown-6,battle-6 battle-6 ford-3+mirror-3 garden-6 forge-3+ford-3 roost-6 ford-3+mirror-3 gate-6 crown-6,6,1,0
+FIRE,oh_tipi,,7,relay,comet,1,1,0,0,40,41,1,0,0,battle-7 battle-7 ford-3+mirror-4 garden-7 forge-3+ford-4 roost-7 ford-4+mirror-3 gate-7 crown-7,battle-7 battle-7 ford-3+mirror-4 garden-7 forge-3+ford-4 roost-7 ford-4+mirror-3 gate-7 crown-7,8,2,0
+FIRE,oh_tipi,,8,relay,comet,1,1,0,0,38,39,0,0,0,battle-8 battle-8 ford-3+mirror-5 garden-8 forge-4+ford-4 roost-8 ford-4+mirror-4 gate-8 crown-8,battle-8 battle-8 ford-3+mirror-5 garden-8 forge-4+ford-4 roost-8 ford-4+mirror-4 gate-8 crown-8,4,3,0
+MOSS,oh_tipi,,3,relay,comet,1,1,1,1,33,32,1,0,0,battle-3 battle-3 ford-3 roost-3 mirror-3 gate-3 forge-3 garden-3 crown-3,battle-3 battle-3 ford-3 roost-3 mirror-3 gate-3 forge-3 garden-3 crown-3,2,1,0
+MOSS,oh_tipi,,4,relay,comet,1,1,1,0,63,46,1,0,0,battle-4 battle-4 mirror-2+ford-2 roost-4 forge-2+mirror-2 gate-4 forge-2+mirror-2 garden-4 crown-4,battle-4 battle-4 mirror-2+ford-2 roost-4 forge-2+mirror-2 gate-4 forge-2+mirror-2 garden-4 crown-4,2,1,0
+MOSS,oh_tipi,,5,relay,comet,1,1,0,0,46,46,1,0,0,battle-5 battle-5 mirror-3+ford-2 roost-5 forge-3+mirror-2 gate-5 forge-2+mirror-3 garden-5 crown-5,battle-5 battle-5 mirror-3+ford-2 roost-5 forge-3+mirror-2 gate-5 forge-2+mirror-3 garden-5 crown-5,4,0,0
+MOSS,oh_tipi,,6,relay,comet,1,1,0,0,39,46,0,0,0,battle-6 battle-6 mirror-3+ford-3 roost-6 forge-3+mirror-3 gate-6 forge-3+mirror-3 garden-6 crown-6,battle-6 battle-6 mirror-3+ford-3 roost-6 forge-3+mirror-3 gate-6 forge-3+mirror-3 garden-6 crown-6,8,3,0
+MOSS,oh_tipi,,7,relay,comet,1,1,0,0,43,41,0,0,0,battle-7 battle-7 mirror-4+ford-3 roost-7 forge-4+mirror-3 gate-7 forge-3+mirror-4 garden-7 crown-7,battle-7 battle-7 mirror-4+ford-3 roost-7 forge-4+mirror-3 gate-7 forge-3+mirror-4 garden-7 crown-7,3,1,0
+MOSS,oh_tipi,,8,relay,comet,1,1,0,0,34,37,0,0,0,battle-8 battle-8 mirror-5+ford-3 roost-8 forge-4+mirror-4 gate-8 forge-4+mirror-4 garden-8 crown-8,battle-8 battle-8 mirror-5+ford-3 roost-8 forge-4+mirror-4 gate-8 forge-4+mirror-4 garden-8 crown-8,3,0,0
+INK,oh_tipi,,3,relay,comet,1,1,0,1,30,36,1,0,0,battle-3 battle-3 ford-3 forge-3 mirror-3 gate-3 roost-3 garden-3 crown-3,battle-3 battle-3 ford-3 forge-3 mirror-3 gate-3 roost-3 garden-3 crown-3,5,6,0
+INK,oh_tipi,,4,relay,comet,1,1,0,0,46,53,1,0,0,battle-4 battle-4 mirror-2+ford-2 forge-4 roost-2+mirror-2 gate-4 ford-2+roost-2 garden-4 crown-4,battle-4 battle-4 mirror-2+ford-2 forge-4 roost-2+mirror-2 gate-4 ford-2+roost-2 garden-4 crown-4,6,4,0
+INK,oh_tipi,,5,relay,comet,1,1,0,0,44,47,0,0,0,battle-5 battle-5 mirror-3+ford-2 forge-5 roost-3+mirror-2 gate-5 ford-3+roost-2 garden-5 crown-5,battle-5 battle-5 mirror-3+ford-2 forge-5 roost-3+mirror-2 gate-5 ford-3+roost-2 garden-5 crown-5,8,3,0
+INK,oh_tipi,,6,relay,comet,1,1,0,0,41,44,0,0,0,battle-6 battle-6 mirror-3+ford-3 forge-6 roost-3+mirror-3 gate-6 ford-3+roost-3 garden-6 crown-6,battle-6 battle-6 mirror-3+ford-3 forge-6 roost-3+mirror-3 gate-6 ford-3+roost-3 garden-6 crown-6,8,4,0
+INK,oh_tipi,,7,relay,comet,1,1,0,0,36,39,0,0,0,battle-7 battle-7 mirror-4+ford-3 forge-7 roost-4+mirror-3 gate-7 ford-4+roost-3 garden-7 crown-7,battle-7 battle-7 mirror-4+ford-3 forge-7 roost-4+mirror-3 gate-7 ford-4+roost-3 garden-7 crown-7,8,1,0
+INK,oh_tipi,,8,relay,comet,1,1,2,0,36,43,0,0,0,battle-8 battle-8 mirror-5+ford-3 forge-8 roost-4+mirror-4 gate-8 ford-4+roost-4 garden-8 crown-8,battle-8 battle-8 mirror-5+ford-3 forge-8 roost-4+mirror-4 gate-8 ford-4+roost-4 garden-8 crown-8,5,0,0
+TIDE,oh_tipi,,3,relay,comet,1,1,2,3,43,39,1,0,0,battle-3 battle-3 gate-3 roost-3 garden-3 ford-3 mirror-3 forge-3 crown-3,battle-3 battle-3 gate-3 roost-3 garden-3 ford-3 mirror-3 forge-3 crown-3,3,4,0
+TIDE,oh_tipi,,4,relay,comet,1,1,0,0,48,56,1,0,0,battle-4 battle-4 garden-2+gate-2 roost-4 mirror-2+garden-2 ford-4 mirror-2+garden-2 forge-4 crown-4,battle-4 battle-4 garden-2+gate-2 roost-4 mirror-2+garden-2 ford-4 mirror-2+garden-2 forge-4 crown-4,4,6,0
+TIDE,oh_tipi,,5,relay,comet,1,1,0,0,47,50,0,0,0,battle-5 battle-5 garden-3+gate-2 roost-5 mirror-3+garden-2 ford-5 mirror-2+garden-3 forge-5 crown-5,battle-5 battle-5 garden-3+gate-2 roost-5 mirror-3+garden-2 ford-5 mirror-2+garden-3 forge-5 crown-5,6,0,0
+TIDE,oh_tipi,,6,relay,comet,1,1,0,0,49,48,0,0,0,battle-6 battle-6 garden-3+gate-3 roost-6 mirror-3+garden-3 ford-6 mirror-3+garden-3 forge-6 crown-6,battle-6 battle-6 garden-3+gate-3 roost-6 mirror-3+garden-3 ford-6 mirror-3+garden-3 forge-6 crown-6,6,0,0
+TIDE,oh_tipi,,7,relay,comet,1,1,0,0,47,44,1,0,0,battle-7 battle-7 garden-4+gate-3 roost-7 mirror-4+garden-3 ford-7 mirror-3+garden-4 forge-7 crown-7,battle-7 battle-7 garden-4+gate-3 roost-7 mirror-4+garden-3 ford-7 mirror-3+garden-4 forge-7 crown-7,9,1,0
+TIDE,oh_tipi,,8,relay,comet,1,1,0,0,38,40,0,0,0,battle-8 battle-8 garden-5+gate-3 roost-8 mirror-4+garden-4 ford-8 mirror-4+garden-4 forge-8 crown-8,battle-8 battle-8 garden-5+gate-3 roost-8 mirror-4+garden-4 ford-8 mirror-4+garden-4 forge-8 crown-8,12,2,0
+DEW,oh_tipi,,3,relay,comet,1,1,0,2,41,39,1,0,0,battle-3 battle-3 mirror-3 roost-3 gate-3 garden-3 ford-3 forge-3 crown-3,battle-3 battle-3 mirror-3 roost-3 gate-3 garden-3 ford-3 forge-3 crown-3,4,5,0
+DEW,oh_tipi,,4,relay,comet,1,1,0,0,50,48,1,0,0,battle-4 battle-4 mirror-2+ford-2 roost-4 ford-2+gate-2 garden-4 mirror-2+ford-2 forge-4 crown-4,battle-4 battle-4 mirror-2+ford-2 roost-4 ford-2+gate-2 garden-4 mirror-2+ford-2 forge-4 crown-4,9,4,0
+DEW,oh_tipi,,5,relay,comet,1,1,0,0,44,48,2,0,0,battle-5 battle-5 mirror-2+ford-3 roost-5 ford-3+gate-2 garden-5 mirror-3+ford-2 forge-5 crown-5,battle-5 battle-5 mirror-2+ford-3 roost-5 ford-3+gate-2 garden-5 mirror-3+ford-2 forge-5 crown-5,1,6,0
+DEW,oh_tipi,,6,relay,comet,1,1,0,0,44,40,2,0,0,battle-6 battle-6 mirror-3+ford-3 roost-6 ford-3+gate-3 garden-6 mirror-3+ford-3 forge-6 crown-6,battle-6 battle-6 mirror-3+ford-3 roost-6 ford-3+gate-3 garden-6 mirror-3+ford-3 forge-6 crown-6,5,2,0
+DEW,oh_tipi,,7,relay,comet,1,1,0,0,40,41,0,0,0,battle-7 battle-7 mirror-3+ford-4 roost-7 ford-4+gate-3 garden-7 mirror-4+ford-3 forge-7 crown-7,battle-7 battle-7 mirror-3+ford-4 roost-7 ford-4+gate-3 garden-7 mirror-4+ford-3 forge-7 crown-7,5,3,0
+DEW,oh_tipi,,8,relay,comet,1,1,0,0,42,39,1,0,0,battle-8 battle-8 mirror-3+ford-5 roost-8 ford-4+gate-4 garden-8 mirror-4+ford-4 forge-8 crown-8,battle-8 battle-8 mirror-3+ford-5 roost-8 ford-4+gate-4 garden-8 mirror-4+ford-4 forge-8 crown-8,8,0,0
+SALT,oh_tipi,,3,relay,comet,1,1,2,4,35,38,3,0,0,battle-3 battle-3 garden-3 gate-3 mirror-3 forge-3 ford-3 roost-3 crown-3,battle-3 battle-3 garden-3 gate-3 mirror-3 forge-3 ford-3 roost-3 crown-3,6,3,0
+SALT,oh_tipi,,4,relay,comet,0,1,2,1,23,47,2,0,0,battle-4 battle-4 mirror-2+garden-2 gate-4 ford-2+mirror-2,battle-4 battle-4 mirror-2+garden-2 gate-4 ford-2+mirror-2 forge-4 ford-2+mirror-2 roost-4 crown-4,2,4,0
+SALT,oh_tipi,,5,relay,comet,1,1,1,0,37,42,1,0,0,battle-5 battle-5 mirror-3+garden-2 gate-5 ford-3+mirror-2 forge-5 ford-2+mirror-3 roost-5 crown-5,battle-5 battle-5 mirror-3+garden-2 gate-5 ford-3+mirror-2 forge-5 ford-2+mirror-3 roost-5 crown-5,3,4,0
+SALT,oh_tipi,,6,relay,comet,1,1,0,1,34,39,2,0,0,battle-6 battle-6 mirror-3+garden-3 gate-6 ford-3+mirror-3 forge-6 ford-3+mirror-3 roost-6 crown-6,battle-6 battle-6 mirror-3+garden-3 gate-6 ford-3+mirror-3 forge-6 ford-3+mirror-3 roost-6 crown-6,2,1,0
+SALT,oh_tipi,,7,relay,comet,1,1,0,1,35,35,2,0,0,battle-7 battle-7 mirror-4+garden-3 gate-7 ford-4+mirror-3 forge-7 ford-3+mirror-4 roost-7 crown-7,battle-7 battle-7 mirror-4+garden-3 gate-7 ford-4+mirror-3 forge-7 ford-3+mirror-4 roost-7 crown-7,4,0,0
+SALT,oh_tipi,,8,relay,comet,1,1,1,0,37,37,2,0,0,battle-8 battle-8 mirror-5+garden-3 gate-8 ford-4+mirror-4 forge-8 ford-4+mirror-4 roost-8 crown-8,battle-8 battle-8 mirror-5+garden-3 gate-8 ford-4+mirror-4 forge-8 ford-4+mirror-4 roost-8 crown-8,6,2,0
+FIRE,anh_kaah,,4,scouted,default,1,1,0,0,42,46,0,0,0,battle-4 battle-2+battle-2 ford-4 garden-2+gate-2 forge-2+ford-2 camp-1+roost-3 mirror-4 gate-4 crown-4,battle-4 battle-2+battle-2 ford-4 garden-2+gate-2 forge-2+ford-2 camp-1+roost-3 mirror-4 gate-4 crown-4,3,0,0
+FIRE,anh_kaah,,6,scouted,default,1,1,0,0,43,45,0,0,0,battle-6 battle-3+battle-3 camp-2+ford-4 garden-3+gate-3 forge-3+ford-3 camp-2+roost-4 ford-3+mirror-3 gate-6 crown-6,battle-6 battle-3+battle-3 camp-2+ford-4 garden-3+gate-3 forge-3+ford-3 camp-2+roost-4 ford-3+mirror-3 gate-6 crown-6,3,4,0
+FIRE,anh_kaah,,8,scouted,default,1,1,0,0,54,55,0,0,0,battle-8 battle-4+battle-4 ford-4+mirror-4 roost-3+garden-3+gate-2 forge-4+ford-4 roost-4+garden-4 ford-4+mirror-4 gate-8 crown-8,battle-8 battle-4+battle-4 ford-4+mirror-4 roost-3+garden-3+gate-2 forge-4+ford-4 roost-4+garden-4 ford-4+mirror-4 gate-8 crown-8,14,2,1
+MOSS,anh_kaah,,4,scouted,default,1,1,0,0,37,34,0,0,0,battle-4 battle-2+battle-2 ford-4 gate-2+roost-2 forge-2+mirror-2 gate-3+camp-1 forge-4 garden-4 crown-4,battle-4 battle-2+battle-2 ford-4 gate-2+roost-2 forge-2+mirror-2 gate-3+camp-1 forge-4 garden-4 crown-4,0,0,0
+MOSS,anh_kaah,,6,scouted,default,1,1,0,0,41,36,1,0,0,battle-6 battle-3+battle-3 ford-4+camp-2 gate-3+roost-3 forge-3+mirror-3 gate-4+camp-2 forge-3+mirror-3 garden-6 crown-6,battle-6 battle-3+battle-3 ford-4+camp-2 gate-3+roost-3 forge-3+mirror-3 gate-4+camp-2 forge-3+mirror-3 garden-6 crown-6,4,1,0
+MOSS,anh_kaah,,8,scouted,default,1,1,0,0,52,51,0,0,0,battle-8 battle-4+battle-4 mirror-4+ford-4 gate-3+roost-2+garden-3 forge-4+mirror-4 garden-4+gate-4 forge-4+mirror-4 garden-8 crown-8,battle-8 battle-4+battle-4 mirror-4+ford-4 gate-3+roost-2+garden-3 forge-4+mirror-4 garden-4+gate-4 forge-4+mirror-4 garden-8 crown-8,12,5,1
+INK,anh_kaah,,4,scouted,default,1,1,0,0,42,39,1,0,0,battle-4 battle-2+battle-2 ford-4 gate-2+forge-2 roost-2+mirror-2 gate-3+camp-1 roost-4 garden-4 crown-4,battle-4 battle-2+battle-2 ford-4 gate-2+forge-2 roost-2+mirror-2 gate-3+camp-1 roost-4 garden-4 crown-4,4,3,0
+INK,anh_kaah,,6,scouted,default,1,1,0,0,44,45,0,0,0,battle-6 battle-3+battle-3 ford-4+camp-2 gate-3+forge-3 roost-3+mirror-3 gate-4+camp-2 ford-3+roost-3 garden-6 crown-6,battle-6 battle-3+battle-3 ford-4+camp-2 gate-3+forge-3 roost-3+mirror-3 gate-4+camp-2 ford-3+roost-3 garden-6 crown-6,11,2,0
+INK,anh_kaah,,8,scouted,default,1,1,0,0,56,55,0,0,0,battle-8 battle-4+battle-4 mirror-4+ford-4 gate-3+forge-2+garden-3 roost-4+mirror-4 garden-4+gate-4 ford-4+roost-4 garden-8 crown-8,battle-8 battle-4+battle-4 mirror-4+ford-4 gate-3+forge-2+garden-3 roost-4+mirror-4 garden-4+gate-4 ford-4+roost-4 garden-8 crown-8,8,2,1
+TIDE,anh_kaah,,4,scouted,default,1,1,0,0,42,43,0,0,0,battle-4 battle-2+battle-2 gate-4 roost-2+forge-2 mirror-2+garden-2 camp-1+ford-3 mirror-4 forge-4 crown-4,battle-4 battle-2+battle-2 gate-4 roost-2+forge-2 mirror-2+garden-2 camp-1+ford-3 mirror-4 forge-4 crown-4,6,1,0
+TIDE,anh_kaah,,6,scouted,default,1,1,0,0,49,43,1,0,0,battle-6 battle-3+battle-3 gate-4+camp-2 roost-3+forge-3 mirror-3+garden-3 camp-2+ford-4 mirror-3+garden-3 forge-6 crown-6,battle-6 battle-3+battle-3 gate-4+camp-2 roost-3+forge-3 mirror-3+garden-3 camp-2+ford-4 mirror-3+garden-3 forge-6 crown-6,11,3,0
+TIDE,anh_kaah,,8,scouted,default,1,1,0,0,51,55,0,0,0,battle-8 battle-4+battle-4 garden-4+gate-4 ford-3+roost-3+forge-2 mirror-4+garden-4 ford-4+roost-4 mirror-4+garden-4 forge-8 crown-8,battle-8 battle-4+battle-4 garden-4+gate-4 ford-3+roost-3+forge-2 mirror-4+garden-4 ford-4+roost-4 mirror-4+garden-4 forge-8 crown-8,7,2,1
+DEW,anh_kaah,,4,scouted,default,1,1,0,0,47,48,0,0,0,battle-4 battle-2+battle-2 mirror-4 roost-2+forge-2 ford-2+gate-2 camp-1+garden-3 ford-4 forge-4 crown-4,battle-4 battle-2+battle-2 mirror-4 roost-2+forge-2 ford-2+gate-2 camp-1+garden-3 ford-4 forge-4 crown-4,6,1,0
+DEW,anh_kaah,,6,scouted,default,1,1,0,0,43,40,2,0,0,battle-6 battle-3+battle-3 camp-2+mirror-4 roost-3+forge-3 ford-3+gate-3 camp-2+garden-4 mirror-3+ford-3 forge-6 crown-6,battle-6 battle-3+battle-3 camp-2+mirror-4 roost-3+forge-3 ford-3+gate-3 camp-2+garden-4 mirror-3+ford-3 forge-6 crown-6,7,2,0
+DEW,anh_kaah,,8,scouted,default,1,1,0,0,55,52,1,0,0,battle-8 battle-4+battle-4 mirror-4+ford-4 garden-3+roost-3+forge-2 ford-4+gate-4 garden-4+roost-4 mirror-4+ford-4 forge-8 crown-8,battle-8 battle-4+battle-4 mirror-4+ford-4 garden-3+roost-3+forge-2 ford-4+gate-4 garden-4+roost-4 mirror-4+ford-4 forge-8 crown-8,8,2,1
+SALT,anh_kaah,,4,scouted,default,1,1,0,1,45,44,1,0,0,battle-4 battle-2+battle-2 garden-4 forge-2+gate-2 ford-2+mirror-2 camp-1+forge-3 ford-4 roost-4 crown-4,battle-4 battle-2+battle-2 garden-4 forge-2+gate-2 ford-2+mirror-2 camp-1+forge-3 ford-4 roost-4 crown-4,1,4,0
+SALT,anh_kaah,,6,scouted,default,1,1,1,0,41,46,0,0,0,battle-6 battle-3+battle-3 garden-4+camp-2 forge-3+gate-3 ford-3+mirror-3 camp-2+forge-4 ford-3+mirror-3 roost-6 crown-6,battle-6 battle-3+battle-3 garden-4+camp-2 forge-3+gate-3 ford-3+mirror-3 camp-2+forge-4 ford-3+mirror-3 roost-6 crown-6,7,3,0
+SALT,anh_kaah,,8,scouted,default,1,1,0,0,50,46,0,0,0,battle-8 battle-4+battle-4 mirror-4+garden-4 forge-3+gate-2+roost-3 ford-4+mirror-4 forge-4+gate-4 ford-4+mirror-4 roost-8 crown-8,battle-8 battle-4+battle-4 mirror-4+garden-4 forge-3+gate-2+roost-3 ford-4+mirror-4 forge-4+gate-4 ford-4+mirror-4 roost-8 crown-8,3,2,1
+FIRE,oh_tipi,,6,free,comet,1,1,0,1,25,25,1,0,0,battle-6 battle-6 ford-6 garden-6 forge-6 roost-6 mirror-6 gate-6 crown-6,battle-6 battle-6 ford-6 garden-6 forge-6 roost-6 mirror-6 gate-6 crown-6,7,5,0
+FIRE,oh_tipi,,7,free,comet,1,1,7,0,30,26,0,0,0,battle-7 battle-7 ford-7 garden-7 forge-7 roost-7 mirror-7 gate-7 crown-7,battle-7 battle-7 ford-7 garden-7 forge-7 roost-7 mirror-7 gate-7 crown-7,10,3,0
+FIRE,oh_tipi,,8,free,comet,1,1,15,11,28,29,1,0,0,battle-8 battle-8 ford-8 garden-8 forge-8 roost-8 mirror-8 gate-8 crown-8,battle-8 battle-8 ford-8 garden-8 forge-8 roost-8 mirror-8 gate-8 crown-8,11,2,0
+MOSS,oh_tipi,,6,free,comet,1,1,0,0,29,25,1,0,0,battle-6 battle-6 ford-6 roost-6 mirror-6 gate-6 forge-6 garden-6 crown-6,battle-6 battle-6 ford-6 roost-6 mirror-6 gate-6 forge-6 garden-6 crown-6,5,1,0
+MOSS,oh_tipi,,7,free,comet,1,1,6,3,27,25,0,0,0,battle-7 battle-7 ford-7 roost-7 mirror-7 gate-7 forge-7 garden-7 crown-7,battle-7 battle-7 ford-7 roost-7 mirror-7 gate-7 forge-7 garden-7 crown-7,4,0,0
+MOSS,oh_tipi,,8,free,comet,0,1,13,8,25,25,0,0,0,battle-8 battle-8 ford-8 roost-8 mirror-8 gate-8 forge-8 garden-8 crown-8,battle-8 battle-8 ford-8 roost-8 mirror-8 gate-8 forge-8 garden-8 crown-8,8,0,0
+INK,oh_tipi,,6,free,comet,1,1,0,0,29,30,0,0,0,battle-6 battle-6 ford-6 forge-6 mirror-6 gate-6 roost-6 garden-6 crown-6,battle-6 battle-6 ford-6 forge-6 mirror-6 gate-6 roost-6 garden-6 crown-6,7,0,0
+INK,oh_tipi,,7,free,comet,1,1,0,2,27,33,1,0,0,battle-7 battle-7 ford-7 forge-7 mirror-7 gate-7 roost-7 garden-7 crown-7,battle-7 battle-7 ford-7 forge-7 mirror-7 gate-7 roost-7 garden-7 crown-7,10,0,0
+INK,oh_tipi,,8,free,comet,1,1,11,2,25,24,0,0,0,battle-8 battle-8 ford-8 forge-8 mirror-8 gate-8 roost-8 garden-8 crown-8,battle-8 battle-8 ford-8 forge-8 mirror-8 gate-8 roost-8 garden-8 crown-8,3,0,0
+TIDE,oh_tipi,,6,free,comet,1,1,1,0,27,28,2,0,0,battle-6 battle-6 gate-6 roost-6 garden-6 ford-6 mirror-6 forge-6 crown-6,battle-6 battle-6 gate-6 roost-6 garden-6 ford-6 mirror-6 forge-6 crown-6,7,0,0
+TIDE,oh_tipi,,7,free,comet,1,1,2,2,28,29,1,1,3,battle-7 battle-7 gate-7 roost-7 garden-7 ford-7 mirror-7 forge-7 crown-7,battle-7 battle-7 gate-7 roost-7 garden-7 ford-7 mirror-7 forge-7 crown-7,12,4,0
+TIDE,oh_tipi,,8,free,comet,1,1,12,7,27,29,0,0,0,battle-8 battle-8 gate-8 roost-8 garden-8 ford-8 mirror-8 forge-8 crown-8,battle-8 battle-8 gate-8 roost-8 garden-8 ford-8 mirror-8 forge-8 crown-8,16,5,0
+DEW,oh_tipi,,6,free,comet,1,1,3,2,31,27,1,0,0,battle-6 battle-6 mirror-6 roost-6 gate-6 garden-6 ford-6 forge-6 crown-6,battle-6 battle-6 mirror-6 roost-6 gate-6 garden-6 ford-6 forge-6 crown-6,6,0,0
+DEW,oh_tipi,,7,free,comet,1,1,0,3,28,26,2,1,3,battle-7 battle-7 mirror-7 roost-7 gate-7 garden-7 ford-7 forge-7 crown-7,battle-7 battle-7 mirror-7 roost-7 gate-7 garden-7 ford-7 forge-7 crown-7,6,2,0
+DEW,oh_tipi,,8,free,comet,1,1,7,5,30,26,0,0,0,battle-8 battle-8 mirror-8 roost-8 gate-8 garden-8 ford-8 forge-8 crown-8,battle-8 battle-8 mirror-8 roost-8 gate-8 garden-8 ford-8 forge-8 crown-8,4,0,0
+SALT,oh_tipi,,6,free,comet,1,1,0,2,24,26,1,0,0,battle-6 battle-6 garden-6 gate-6 mirror-6 forge-6 ford-6 roost-6 crown-6,battle-6 battle-6 garden-6 gate-6 mirror-6 forge-6 ford-6 roost-6 crown-6,8,1,0
+SALT,oh_tipi,,7,free,comet,1,1,4,1,29,24,1,0,0,battle-7 battle-7 garden-7 gate-7 mirror-7 forge-7 ford-7 roost-7 crown-7,battle-7 battle-7 garden-7 gate-7 mirror-7 forge-7 ford-7 roost-7 crown-7,5,2,0
+SALT,oh_tipi,,8,free,comet,1,1,3,0,28,27,1,0,0,battle-8 battle-8 garden-8 gate-8 mirror-8 forge-8 ford-8 roost-8 crown-8,battle-8 battle-8 garden-8 gate-8 mirror-8 forge-8 ford-8 roost-8 crown-8,13,2,0
+FIRE,oh_tipi,,6,wide,comet,1,1,0,0,48,43,1,0,0,battle-6 battle-6 ford-3+mirror-3 garden-6 forge-3+ford-3 roost-6 ford-3+mirror-3 gate-6 crown-6,battle-6 battle-6 ford-3+mirror-3 garden-6 forge-3+ford-3 roost-6 ford-3+mirror-3 gate-6 crown-6,6,1,0
+FIRE,oh_tipi,,7,wide,comet,1,1,0,1,52,64,4,0,0,battle-7 battle-7 ford-3+mirror-4 garden-7 forge-3+ford-4 roost-7 ford-2+mirror-2+forge-3 gate-7 crown-7,battle-7 battle-7 ford-3+mirror-4 garden-7 mirror-3+forge-2+ford-2 roost-7 ford-2+mirror-2+forge-3 gate-7 crown-7,5,5,1
+FIRE,oh_tipi,,8,wide,comet,0,1,4,0,45,54,1,0,0,battle-8 battle-8 ford-3+mirror-5 garden-8 mirror-3+forge-3+ford-2 roost-8 ford-2+mirror-3+forge-3,battle-8 battle-8 ford-3+mirror-5 garden-8 mirror-3+forge-3+ford-2 roost-8 ford-2+mirror-3+forge-3 gate-8 crown-8,10,4,2
+MOSS,oh_tipi,,6,wide,comet,1,1,0,0,39,46,0,0,0,battle-6 battle-6 mirror-3+ford-3 roost-6 forge-3+mirror-3 gate-6 forge-3+mirror-3 garden-6 crown-6,battle-6 battle-6 mirror-3+ford-3 roost-6 forge-3+mirror-3 gate-6 forge-3+mirror-3 garden-6 crown-6,8,3,0
+MOSS,oh_tipi,,7,wide,comet,0,1,2,1,40,50,5,0,0,battle-7 battle-7 mirror-4+ford-3 roost-7 forge-2+mirror-2+ford-3 gate-7 ford-3+forge-2+mirror-2,battle-7 battle-7 mirror-4+ford-3 roost-7 forge-2+mirror-2+ford-3 gate-7 ford-3+forge-2+mirror-2 garden-7 crown-7,8,5,1
+MOSS,oh_tipi,,8,wide,comet,1,1,0,1,52,43,1,0,0,battle-8 battle-8 mirror-5+ford-3 roost-8 forge-2+mirror-3+ford-3 gate-8 ford-3+forge-3+mirror-2 garden-8 crown-8,battle-8 battle-8 mirror-5+ford-3 roost-8 forge-2+mirror-3+ford-3 gate-8 forge-4+mirror-4 garden-8 crown-8,4,2,1
+INK,oh_tipi,,6,wide,comet,1,1,0,0,41,44,0,0,0,battle-6 battle-6 mirror-3+ford-3 forge-6 roost-3+mirror-3 gate-6 ford-3+roost-3 garden-6 crown-6,battle-6 battle-6 mirror-3+ford-3 forge-6 roost-3+mirror-3 gate-6 ford-3+roost-3 garden-6 crown-6,8,4,0
+INK,oh_tipi,,7,wide,comet,1,1,0,0,53,59,0,0,0,battle-7 battle-7 mirror-4+ford-3 forge-7 roost-2+mirror-2+ford-3 gate-7 ford-2+roost-2+mirror-3 garden-7 crown-7,battle-7 battle-7 mirror-4+ford-3 forge-7 roost-2+mirror-2+ford-3 gate-7 ford-2+roost-2+mirror-3 garden-7 crown-7,6,6,2
+INK,oh_tipi,,8,wide,comet,1,1,2,1,36,52,1,0,0,battle-8 battle-8 mirror-5+ford-3 forge-8 roost-4+mirror-4 gate-8 ford-4+roost-4 garden-8 crown-8,battle-8 battle-8 mirror-5+ford-3 forge-8 roost-4+mirror-4 gate-8 ford-2+roost-3+mirror-3 garden-8 crown-8,6,3,0
+TIDE,oh_tipi,,6,wide,comet,1,1,0,0,49,48,0,0,0,battle-6 battle-6 garden-3+gate-3 roost-6 mirror-3+garden-3 ford-6 mirror-3+garden-3 forge-6 crown-6,battle-6 battle-6 garden-3+gate-3 roost-6 mirror-3+garden-3 ford-6 mirror-3+garden-3 forge-6 crown-6,6,0,0
+TIDE,oh_tipi,,7,wide,comet,1,1,0,1,57,50,1,0,0,battle-7 battle-7 garden-4+gate-3 roost-7 mirror-4+garden-3 ford-7 gate-3+mirror-2+garden-2 forge-7 crown-7,battle-7 battle-7 garden-4+gate-3 roost-7 mirror-2+garden-2+gate-3 ford-7 mirror-3+garden-4 forge-7 crown-7,7,1,0
+TIDE,oh_tipi,,8,wide,comet,1,1,1,0,54,64,1,0,0,battle-8 battle-8 garden-5+gate-3 roost-8 mirror-2+garden-3+gate-3 ford-8 gate-3+mirror-3+garden-2 forge-8 crown-8,battle-8 battle-8 garden-5+gate-3 roost-8 mirror-2+garden-3+gate-3 ford-8 gate-3+mirror-3+garden-2 forge-8 crown-8,10,5,2
+DEW,oh_tipi,,6,wide,comet,1,1,0,0,44,40,2,0,0,battle-6 battle-6 mirror-3+ford-3 roost-6 ford-3+gate-3 garden-6 mirror-3+ford-3 forge-6 crown-6,battle-6 battle-6 mirror-3+ford-3 roost-6 ford-3+gate-3 garden-6 mirror-3+ford-3 forge-6 crown-6,5,2,0
+DEW,oh_tipi,,7,wide,comet,1,0,1,2,51,30,1,0,0,battle-7 battle-7 mirror-3+ford-4 roost-7 ford-2+gate-2+mirror-3 garden-7 mirror-4+ford-3 forge-7 crown-7,battle-7 battle-7 mirror-3+ford-4 roost-7 ford-2+gate-2+mirror-3,0,1,0
+DEW,oh_tipi,,8,wide,comet,0,1,3,0,44,52,1,0,0,battle-8 battle-8 mirror-3+ford-5 roost-8 ford-4+gate-4 garden-8 mirror-2+ford-3+gate-3,battle-8 battle-8 mirror-3+ford-5 roost-8 ford-2+gate-3+mirror-3 garden-8 mirror-2+ford-3+gate-3 forge-8 crown-8,11,5,2
+SALT,oh_tipi,,6,wide,comet,1,1,0,1,34,39,2,0,0,battle-6 battle-6 mirror-3+garden-3 gate-6 ford-3+mirror-3 forge-6 ford-3+mirror-3 roost-6 crown-6,battle-6 battle-6 mirror-3+garden-3 gate-6 ford-3+mirror-3 forge-6 ford-3+mirror-3 roost-6 crown-6,2,1,0
+SALT,oh_tipi,,7,wide,comet,1,0,0,2,43,28,2,0,0,battle-7 battle-7 mirror-4+garden-3 gate-7 ford-2+mirror-2+garden-3 forge-7 ford-3+mirror-4 roost-7 crown-7,battle-7 battle-7 mirror-4+garden-3 gate-7 ford-2+mirror-2+garden-3,2,1,0
+SALT,oh_tipi,,8,wide,comet,1,1,1,1,49,52,4,0,0,battle-8 battle-8 mirror-5+garden-3 gate-8 ford-2+mirror-3+garden-3 forge-8 garden-3+ford-3+mirror-2 roost-8 crown-8,battle-8 battle-8 mirror-5+garden-3 gate-8 ford-2+mirror-3+garden-3 forge-8 garden-3+ford-3+mirror-2 roost-8 crown-8,7,3,1

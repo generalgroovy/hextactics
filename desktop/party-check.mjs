@@ -87,6 +87,7 @@ const server=createServer(async(req,res)=>{
      assert(new Set([...results.values()].map(s=>s.digest)).size===1,'Divergent end states');
      assert(seats.every(s=>s.version===final.version&&s.floor===9&&s.phase==='won'&&s.picks===8&&s.shared&&s.boards&&s.seen.length===9),'Incomplete climb');
      assert(seats[7].rejoined&&overlap>1);
+     if(seed==='FIRE'&&route==='relay')assert(seats.some(s=>s.trails>0),'No trail seen in the climb');
      if(route==='relay'){
       if(seed==='FIRE'){
        assert(seats[0].guardTest===2&&seats[1].guardTest===2,'Protect preview or undo missing');

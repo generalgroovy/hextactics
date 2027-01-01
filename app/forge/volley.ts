@@ -47,10 +47,20 @@ export function arrivingFields(events:Beat[],time:Time){
    if(ms>=0)for(const h of e.area??[e.to])patches.set(key(h),{mix:e.elements,ms});
   }
   if(time.phase==='impact'){
+   // Landed spells are immediate. Ground beyond the splash arrives
+   // along the line. In a crossing, show the earliest visible arrival.
+   const delays=new Map<string,number>();
+   for(const e of events)if(e.kind==='wake'||e.kind==='ring'||e.kind==='cast'){
+    e.area?.forEach((h,i)=>{
+     const k=key(h);
+     delays.set(k,Math.min(delays.get(k)??Infinity,e.kind==='wake'?(i+1)*95:0));
+    });
+   }
    for(const e of events)if(e.kind==='field'&&e.elements?.length){
     for(const h of e.area??[e.to]){
      const k=key(h);
-     patches.set(k,{mix:e.elements,ms:patches.get(k)?.ms??time.offset});
+     const ms=patches.get(k)?.ms??time.offset-(delays.get(k)??0);
+     if(ms>=0)patches.set(k,{mix:e.elements,ms});
     }
    }
   }

@@ -24,7 +24,7 @@ window.addEventListener('error',e=>failed(e.error));
 window.addEventListener('unhandledrejection',e=>failed(e.reason));
 localStorage.setItem('hex.quiet','1');
 let seed,route,linkStage=0,checked=false,guardTest=0,echoPick='',echoUsed=false;
-const transmissions=new Set(),linkedTurns=new Set(),proposals=new Set(),wings=new Map(),restored=new Set(),aided=new Set(),early=new Set();
+const trails=new Set(),transmissions=new Set(),linkedTurns=new Set(),proposals=new Set(),wings=new Map(),restored=new Set(),aided=new Set(),early=new Set();
 function lane(floor,i){
  if(route==='relay')return wings.get(floor)?.[i]??1;
  if(route==='free'||floor<2||floor>7)return 1;
@@ -72,7 +72,7 @@ function Player(){
     if(!joined){await post('joined',{code,seat});joined=true;return}
     const {floor,phase}=r,me=r.seats[seat];
     if(phase==='won'||phase==='lost'){
-     const summary={guardTest,echoUsed,version,phase,floor,pairFloors:paired.size,turns:r.rounds,seen:[...seenFloor],resolved:casts.size,regroups:restored.size,rings:transmissions.size,linkedTurns:linkedTurns.size,proposed:[...proposals],aid:aided.size,early:early.size,
+     const summary={trails:trails.size,clean:r.cleanFloors?.length??0,guardTest,echoUsed,version,phase,floor,pairFloors:paired.size,turns:r.rounds,seen:[...seenFloor],resolved:casts.size,regroups:restored.size,rings:transmissions.size,linkedTurns:linkedTurns.size,proposed:[...proposals],aid:aided.size,early:early.size,
       boards:painted.size,otherRooms:observed.size,picks:acquired.size,locks:ready.size,shared:shared.size,rejoined:joinedAgain};
      // Verify the exact terminal snapshot on every profile without logging any private data.
      const bytes=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(JSON.stringify(r)));
@@ -203,6 +203,10 @@ function Player(){
      if(f.replay.events.some(e=>e.elements?.length>2))throw Error('Three-way event');
      if(!b.pairs||b.tiles.some(t=>t.field?.length>2))throw Error('Invalid field');
      const stamp=floor+'/'+f.replay.before.round;
+     for(const e of f.replay.events)if(e.kind==='wake'){
+      if(!e.from||!e.text||e.elements?.length!==2||!e.area?.length||e.area.length>3)throw Error('Invalid trail');
+      trails.add(stamp);
+     }
      if(f.replay.events.some(e=>e.kind==='ring'&&e.area?.length&&e.text))transmissions.add(stamp);
      if(f.replay.events.some(e=>e.kind==='ringCharge'&&b.units.find(u=>u.id===e.target)?.seat>=0))linkedTurns.add(stamp);
      if(!casts.has(stamp)){casts.add(stamp);screenTime=performance.now()}

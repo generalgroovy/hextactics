@@ -1,6 +1,6 @@
-import {at,key,same,dirs,dist,type Battle,type Fighter,type Hex,type Order,type Tile,type Spell} from './model.ts';
+import {at,key,same,dirs,dist,type Battle,type Fighter,type Hex,type Order,type Tile,type Spell,type Element} from './model.ts';
 import {spells} from './content.ts';
-import {terrain} from './reactions.ts';
+import {pair,terrain} from './reactions.ts';
 import {stepBonus,reachBonus} from './traits.ts';
 import {affinity,strikeReach} from './weapons.ts';
 
@@ -173,6 +173,56 @@ export function issue(b:Battle,o:Order,spent=0):string|undefined{
   if(!o.aim||!point(o.aim)||!eligibleTargets(b,o,u,o.aim).some(t=>same(t,o.aim!)))return o.action==='strike'?(strikeReach(u)>1?'Check Strike reach and sight':'Strike an adjacent rival'):'Check range and clear sight';
  }else if(o.aim!==undefined)return 'Choose an action first';
 }
+// The trace is taken against the board before the volley. A passing ray,
+// a splash, another wake or a collision cannot repeat it. A bend changes
+// the last leg, so the same pool can be used in six different directions.
+export function traceWake(tiles:Map<string,Tile>,from:Hex,aim:Tile,element:Element){
+ if(same(from,aim)||solid(aim))return;
+ const native=terrain(aim);
+ if(native.length!==1||native[0]===element)return;
+ const mix=pair(element,native[0]),dir=direction(from,aim);
+ const area:Hex[]=[];
+ let last=aim;
+ for(let i=0;i<3;i++){
+  const t=tiles.get(key(add(last,dir)));
+  if(!t||solid(t)||t.height>last.height||terrain(t).some(e=>!mix.includes(e)))break;
+  area.push(at(t));last=t;
+ }
+ if(area.length)return {area,elements:mix};
+}
+
+// An attacker on the other side of a bend can drive a field beyond
+// its normal splash. Evaluate only the few sources that might extend
+// the union. Use the same AP, sight and elevation tests as a real cast.
+function trailDanger(b:Battle,u:Fighter,book:Spell[],tiles:Map<string,Tile>,steps:{tile:Tile;cost:number}[],out:Set<Tile>){
+ if(!b.craft||b.floor<4||out.size===tiles.size)return;
+ const extra=bendPrice(b,u);
+ const exposed=(h:Hex)=>{const t=tiles.get(key(h));return t&&!out.has(t)};
+ for(const aim of b.tiles){
+  const supply=terrain(aim);
+  if(supply.length!==1||solid(aim))continue;
+  const attempts=book.filter(s=>s.element!==supply[0]);
+  if(!attempts.length)continue;
+  for(const d of dirs){
+   const behind={q:aim.q-d.q,r:aim.r-d.r};
+   const possible=attempts.map(s=>({s,trail:traceWake(tiles,behind,aim,s.element)}))
+    .filter(x=>x.trail?.area.some(exposed));
+   if(!possible.length)continue;
+   const lane=(t:Tile)=>!same(t,aim)&&same(direction(t,aim),d);
+   const corners=b.tiles.filter(m=>!solid(m)&&lane(m)&&sight(tiles,m,aim));
+   for(const {s,trail} of possible){
+    if(!trail?.area.some(exposed))continue;
+    const reachable=steps.some(({tile,cost})=>cost+s.ap<=4&&(
+     lane(tile)&&canCast(tiles,u,s,tile,aim)||
+     cost+s.ap+extra<=4&&corners.some(m=>{
+      const via=terrain(m);
+      return (via.length!==1||trail.elements.includes(via[0]))&&canCast(tiles,u,s,tile,aim,m);
+     })));
+    if(reachable)for(const h of trail.area)out.add(tiles.get(key(h))!);
+   }
+  }
+ }
+}
 /** Threat is a union of possible endpoints and splashes. A 3 AP attack
  * can bend from rest or follow a short move, but cannot do both. Keep
  * only the largest affordable footprint already proved at each centre. */
@@ -210,5 +260,6 @@ export function danger(b:Battle,id:string):Hex[]{
   if(!inlet||!outlet||solid(inlet)||solid(outlet)||!hits.has(inlet))continue;
   for(const z of b.tiles)if(!solid(z)&&dist(outlet,z)<=1)out.add(z);
  }
+ trailDanger(b,u,book,tiles,steps,out);
  return b.tiles.filter(t=>out.has(t)).map(at);
 }

@@ -73,6 +73,10 @@ function run(seed,size,style,id){
    f=frontOf(r,0);assert.equal(f.game.round,n+1);
    const {orders,events,before}=f.replay;
    for(const e of events)if(e.kind==='protect'){totals.protect=(totals.protect??0)+1;totals.shielded=(totals.shielded??0)+e.amount}
+   for(const e of events)if(e.kind==='wake'){
+    const k=before.units.find(u=>u.id===e.actor)?.seat>=0?'wakes':'rivalWakes';
+    totals[k]=(totals[k]??0)+1;
+   }
    for(const e of events)if(e.kind==='ring'||e.kind==='ringCharge'){
     const stat=e.kind==='ringCharge'?'linkCharges':before.units.find(u=>u.id===e.actor)?.seat>=0?'rings':'foeRings';
     totals[stat]=(totals[stat]??0)+1;

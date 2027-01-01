@@ -226,6 +226,11 @@
 .x-book{display:flex;gap:.47vw;flex:1;max-width:100%;min-width:0}
 .x-lesson{display:grid;align-content:center;gap:3px;padding:0 1.1em;color:#cee0df;flex:1.55;font-size:.98em}
 .x-lesson b{color:var(--gold)}
+.x-lesson .x-two-plans{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.x-game .x-lesson .x-two-plans button{display:grid;justify-items:start;gap:3px;align-content:center;text-align:left;background:#112c3c;border-color:#416073;padding:5px 10px;line-height:1.15;min-height:54px}
+.x-game .x-lesson .x-two-plans button:is(:hover,:focus-visible){border-color:var(--mint);background:#143f49}
+.x-lesson .x-two-plans button span{font-size:.92em;color:#e4edee}
+@media (max-width:1180px){.x-game .x-lesson .x-two-plans button{padding:4px}}
 .x-ledger>div{display:grid;grid-template-columns:42px 1.1fr 1.4fr 1.55fr 74px;gap:10px;align-items:center;padding:5px;border-top:1px solid #2e4655}
 .x-ledger strong{text-align:right}
 .x-cluster .x-flags{flex-wrap:wrap;justify-content:end}

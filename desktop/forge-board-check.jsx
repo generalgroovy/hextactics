@@ -266,6 +266,20 @@ async function run(){
   paint(c,1,v,frame(v,deck.g.bounds),deck,{...show,playback:heated},1400+offset,{phase:'impact',offset,flight:1,duration:775});
   await snapshot('ring-wave-'+offset);
  }
+ const windy=structuredClone(furnace);
+ windy.pairs=true;windy.craft=true;
+ const source=windy.tiles.find(t=>t.q===-1&&t.r===1);
+ Object.assign(source,{field:['fire'],remaining:{fire:2},ttl:2});
+ const water={...spray,aim:{q:-1,r:1}};
+ const extended=resolve(windy,[water]);
+ expect(extended.events.some(e=>e.kind==='wake'&&e.area.length===3&&e.text==='Steam'),'Missing Steam trail');
+ const steam={...show,battle:windy,orders:[water],forecast:extended};
+ const board=await load(windy);
+ paint(c,1,v,frame(v,board.g.bounds),board,steam,1100);await snapshot('trail-aim');
+ for(const offset of [105,240,420]){
+  paint(c,1,v,frame(v,board.g.bounds),board,{...steam,playback:extended},1400+offset,{phase:'impact',offset,flight:1,duration:775});
+  await snapshot('trail-'+offset);
+ }
  data.cameraFrame='complete';
 }
 run().catch(fail);

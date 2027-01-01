@@ -70,7 +70,7 @@ export function replan(b:Battle,current:Forecast,seen:Order[],seat:number,spent:
  const shot=mine.find(e=>e.kind==='cast');
  if(!blocked&&!extra&&(!shot||mine.some(e=>e.kind==='hit')))return;
  // Never redirect a deliberate intercept, relay, or blended shot.
- if(draft.echo||events.some(e=>e.kind==='ring'&&e.actors?.includes(id))||shot&&!shot.area?.length||events.some(e=>(e.kind==='clash'||e.kind==='relay')&&(e.actor===id||e.target===id)))return;
+ if(draft.echo||events.some(e=>e.kind==='ring'&&e.actors?.includes(id)||e.kind==='wake'&&e.actor===id)||shot&&!shot.area?.length||events.some(e=>(e.kind==='clash'||e.kind==='relay')&&(e.actor===id||e.target===id)))return;
  const changes:{order:Order;reason:Edit['reason'];target:string}[]=[];
  const budget=cost(b,draft);
  if(blocked&&draft.move){

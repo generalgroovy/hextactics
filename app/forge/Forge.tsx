@@ -81,7 +81,7 @@ export function Expedition({session,guide}:{session:Session;guide:()=>void}){
    end?<section className="x-centre"><div className="x-sheet"><div className="x-finish">{team.map(s=><Face key={s.seat} id={s.hero} size={team.length>4?75:124}/>)}</div>
     <h2>{r.phase==='won'?'Summit reached':'Defeated · '+(r.fronts.find(g=>g.game?.winner==='foes')?.door.title||'Floor '+r.floor)}</h2>
     {r.endurance&&<p className={r.falls?'':'plus'}>{r.falls?r.falls+(r.falls===1?' knockout':' knockouts'):r.phase==='won'?'Clean climb · no one went down':'No friendly knockouts'}</p>}
-    {r.trail&&team.length>1&&chart(r).extra>0&&<p className="x-return">{chart(r).extra} extra paths · {r.seats.reduce((n,s)=>n+(s.reunions??0),0)} reunion echoes · {r.seats.reduce((n,s)=>n+(s.shields??0),0)} shields sent</p>}
+    {r.trail&&team.length>1&&chart(r).extra>0&&<p className="x-return">{!!r.cleanFloors?.length&&<b data-tip="Three fights cleared without a knockout">{r.cleanFloors.length} clean {r.cleanFloors.length===1?'sweep':'sweeps'} · </b>}{chart(r).extra} extra paths · {r.seats.reduce((n,s)=>n+(s.reunions??0),0)} reunion echoes · {r.seats.reduce((n,s)=>n+(s.shields??0),0)} shields sent</p>}
     <p>{r.seed} · {r.rounds} turns across {team.length>1?r.trail?'all rooms':'all rooms · '+chart(r).extra+' extra paths cleared':'the climb'}</p><PowerList list={me.perks}/>
     <div className="x-line"><button onClick={leave}>Roster</button>{!code&&<button className="x-primary" onClick={()=>{const seed=r.seed;leave();history.replaceState(null,'','?seed='+seed)}}>Same seed</button>}</div>
    </div></section>:

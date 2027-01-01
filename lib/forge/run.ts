@@ -28,7 +28,7 @@ export type Front={
 type Trade={from:number;to:number;perk:string};
 export type Deal={from:number;to:number;weapon:WeaponId;want?:WeaponId};
 export type Run={
- rules?:2; pairs?:true; rings?:true;bonds?:true; trail?:true;guided?:true;relay?:true;fatigue?:true; endurance?:true; falls?:number;
+ craft?:true;cleanFloors?:number[];rules?:2; pairs?:true; rings?:true;bonds?:true; trail?:true;guided?:true;relay?:true;fatigue?:true; endurance?:true; falls?:number;
  format:'forge-1';seed:string;floor:number;phase:'lobby'|'map'|'rooms'|'won'|'lost';
  host?:number;linked?:boolean;proposal?:{seat:number;paths:2|3};
  seats:Seat[];fronts:Front[];scouts:Record<number,number[]>;rounds:number;offers:Trade[];deals?:Deal[];
@@ -81,7 +81,7 @@ export function begin(seed:string,build:Build,lobby=false):Run{
  check(typeof seed==='string'&&/^[A-Z0-9-]{1,14}$/.test(seed),'Use a 1–14 character seed with letters or numbers.');
  const leader=member(build,0);
  if(leader.sign)leader.rules=2;
- return {...(leader.rules?{rules:leader.rules,pairs:true as const,rings:true as const,bonds:true as const,...(lobby?{trail:true as const,guided:true as const,relay:true as const}:{})}:{}),format:'forge-1',seed,floor:1,phase:lobby?'lobby':'map',linked:lobby,seats:[leader],fronts:[],scouts:{},rounds:0,offers:[]};
+ return {...(leader.rules?{rules:leader.rules,craft:true as const,pairs:true as const,rings:true as const,bonds:true as const,...(lobby?{trail:true as const,guided:true as const,relay:true as const}:{})}:{}),format:'forge-1',seed,floor:1,phase:lobby?'lobby':'map',linked:lobby,seats:[leader],fronts:[],scouts:{},rounds:0,offers:[]};
 }
 export function enroll(run:Run,build:Build):Run{
  check(run.phase==='lobby','The climb has started.');
@@ -192,6 +192,7 @@ export function canRetune(r:Run,s:Seat){
 export function openingBattle(r:Run,door:Door,team:Seat[]){
  const game=battle(r.seed,door,team,!!r.rings);
  if(r.pairs)game.pairs=true;
+ if(r.craft&&game.floor>=3)game.craft=true;
  if(r.bonds&&game.floor>=3)game.protect=true;
  if(rendezvous(team))game.reunion=true;
  if(r.trail)arrive(r,game,team);
@@ -254,6 +255,12 @@ function claim(s:Seat,p:Prize,slot?:number){
 }
 function advance(r:Run){
  if(!liveSeats(r).every(s=>s.claimed))return;
+ // Everyone must bring their whole deployed squad home. Check the actual
+ // fights before throwing away the boards, never an announced route.
+ if(r.craft&&r.bonds&&r.fronts.length===3&&r.fronts.every(f=>
+  f.game?.winner==='party'&&f.game.units.every(u=>u.seat<0||u.hp>0))){
+  (r.cleanFloors??=[]).push(r.floor);
+ }
  for(const s of liveSeats(r)){
   const front=frontOf(r,s.seat)!,d=front.door;
   if(r.endurance)travel(s,front.game,front.strain,r.fatigue);

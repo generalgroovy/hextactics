@@ -4,6 +4,13 @@
 
 HEX Tactics is a simultaneous-turn game about predicting where people and spells will meet. An order describes an **intention**. A preview is the consequence of the information currently available. A replay explains what actually happened. Keep those three things separate when extending the game.
 
+## Expedition v104
+
+1. Start with [the matched board tests](tests/forge-craft.test.ts). Change only the rival ID. Look for differences in aim, closing distance and ally protection. [Habits](lib/forge/habits.ts) inform [the enemy planner](lib/forge/ai.ts). Only reported orders can enter a player's forecast.
+2. Follow `traceWake` in [geometry](lib/forge/geometry.ts) through [the landing check](lib/forge/wake.ts), [the resolver](lib/forge/resolve.ts) and [paint](lib/forge/terrain.ts). Try a Fire shot at a pool with a vent three steps past it. Move a wall into the line. Hover, resolve and replay should agree about which hexes were cooled.
+3. [First shot](lib/forge/first-shot.ts) and [the trail hint](lib/forge/trail-cue.ts) check real orders. Focus and hover must never change the draft. The desktop regression runs preview, commit and undo in an isolated profile.
+4. Force a three-room finish. Compare [clean sweep eligibility](lib/forge/run.ts) with a knockout, a camp or one of the lending players changing lanes. Check the [run report and fresh-player protocol](docs/expedition-v104.md).
+
 ## Expedition v103
 
 1. Read [Protect and reunion tests](tests/forge-protect.test.ts). Trace one AP from [cost](lib/forge/geometry.ts) through order validation in [run](lib/forge/run.ts), [Auto Guard](lib/forge/planning.ts) and the shared block calculation in [resolve](lib/forge/resolve.ts).

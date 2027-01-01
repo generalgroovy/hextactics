@@ -768,6 +768,44 @@ function drawRings(c:Brush,s:Scene,p:BoardProps,now:number,time?:Time){
   if(area.some(h=>same(h,hover)))trace(p.hover,hover,area);
  }
 }
+// The striped circle is spell damage. Two-colour chevrons beyond it
+// carry only ground. Resolve each corner on the real elevated surface.
+function drawTrails(c:Brush,s:Scene,p:BoardProps,now:number,time?:Time){
+ if(time&&time.phase!=='impact')return;
+ const events=(time?p.playback:p.forecast)?.events;
+ if(!events)return;
+ for(const e of events){
+  if(e.kind!=='wake'||!e.area||!e.from||!e.elements)continue;
+  const hostile=p.revealed.some(o=>o.unit===e.actor);
+  const own=e.actor===p.selected||e.actor===p.inspect||p.hover&&e.area.some(h=>same(p.hover!,h));
+  const hue=tint(e.elements,colours[e.elements[0]]);
+  const visible=time?e.area.slice(0,Math.floor(time.offset/95)):e.area;
+  c.save();
+  c.globalAlpha=time?1-clamp((time.offset-360)/310):own||hostile?1:.56;
+  if(visible.length)edge(c,s,visible,hostile?foe:hue,own?3:2,hue+(own?'3d':'22'));
+  let a=s.g.place(e.from);
+  for(const [i,tile] of e.area.entries()){
+   const z=s.g.place(tile);
+   const k=time?clamp(time.offset/95-i):.5;
+   if(k<=0)break;
+   const shift=now&&!time?Math.sin(now/220-i*.7)*.055:0;
+   const pos=time ? .52*k : .52+shift;
+   chevron(c,a,z,pos-.1,colours[e.elements[0]],7);
+   chevron(c,a,z,pos+.045,colours[e.elements[1]],7);
+   if(time&&k<1){
+    const head=lerp(a,z,k);
+    glow(c,head,24,hue,'c1');
+    star(c,head,'#fffada',6);
+    for(let n=0;n<6;n++){
+     const v=lerp(head,a,(n+1)*.075);
+     dot(c,{x:v.x+Math.sin(k*5+n*3)*6,y:v.y+Math.cos(k*5+n*2)*6},3-n*.32,colours[e.elements[n%2]]);
+    }
+   }
+   a=z;
+  }
+  c.restore();
+ }
+}
 function planning(c:Brush,s:Scene,p:BoardProps,now:number){
  const g=s.g;
  const selected=p.orders.find(o=>o.unit===p.selected),el=spells[selected?.spell??'']?.element;
@@ -1462,6 +1500,7 @@ export function paint(c:Brush,ratio:number,v:Viewport,cam:Camera,s:Scene,p:Board
  fields(c,s,time?.phase==='field'&&p.playback?p.playback.battle:p.battle,now,fresh);
  if(!time)planning(c,s,p,now);
  if(p.battle.rings)drawRings(c,s,p,now,time);
+ if(p.battle.craft)drawTrails(c,s,p,now,time);
  if(!time)forcePreview(c,s,p,now);
  const find=p.battle.find;
  if(find&&time?.phase!=='field'&&!p.battle.units.some(u=>u.hp>0&&same(u,find))){

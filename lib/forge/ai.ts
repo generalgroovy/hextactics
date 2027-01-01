@@ -1,13 +1,14 @@
 import {dist,at,key,same,type Battle,type Fighter,type Hex,type Order,type Tile,type Spell} from './model.ts';
 import {arrivalElement} from './traits.ts';
 import {nearestPatient,relaySchool} from './weapons.ts';
-import {canStrike} from './geometry.ts';
+import {canStrike,traceWake} from './geometry.ts';
 import {spells} from './content.ts';
 import {walks,tileMap,alive,canCast,active,issue,sight,solid,direction,add,guarding,bendPrice} from './geometry.ts';
 import {dusk,fieldRules,terrain,pair,pairOnTile} from './reactions.ts';
 import {attackBonus,pushBonus,guardBonus} from './traits.ts';
 import {pulseElements,ringArea} from './rings.ts';
 import {ventDamage} from './terrain.ts';
+import {habit,approachValue,preyValue} from './habits.ts';
 import {sentryOrders} from './encounters.ts';
 
 type Style='attack'|'control'|'defend'|'mixed';
@@ -59,6 +60,8 @@ export function* consider(b:Battle,side:'party'|'foes',style:Style='mixed',slice
   const inlet=cell(h),outlet=cell(b.rings[1-i]);
   if(!solid(inlet)&&!solid(outlet))links.set(key(h),{inlet,outlet,area:new Set(ringArea(b,outlet).map(key))});
  }
+ // Find real sources once for the whole volley.
+ const sources=b.craft&&b.floor>=4?b.tiles.filter(t=>!solid(t)&&terrain(t).length===1):[];
  const orders:Order[]=[];
  const pressureCount=new Map<string,number>();
  for(const u of friends){
@@ -87,12 +90,18 @@ export function* consider(b:Battle,side:'party'|'foes',style:Style='mixed',slice
   if(u.brain==='guard'&&b.round===1)return {unit:u.id,action:'guard'};
   const home=cell(u),book=active(u),turnCost=bendPrice(b,u);
   const enemy=side==='foes';
+  const role=b.craft&&enemy?habit(u)?.pattern:undefined;
+  const escorting=role==='keeper'||role==='medic';
+  const patient=escorting?friends.filter(a=>a!==u&&a.hp<a.maxHp&&a.brain!=='sentry')
+   .sort((a,c)=>a.hp/a.maxHp-c.hp/c.maxHp)[0]:undefined;
+  const patientAt=patient&&(orders.find(o=>o.unit===patient.id)?.move??patient);
+  const wants=role?new Map(enemies.map(v=>[v,preyValue(role,v,enemies)])):undefined;
   const formation=(b.round+friends.indexOf(u))%3;
-  const hunter=u.brain==='hunter',sniper=u.brain==='sniper';
+  const hunter=role?role==='brawler':u.brain==='hunter',sniper=role?role==='lookout':u.brain==='sniper';
   const defensiveness=style==='defend'?1.5:style==='attack' ? .45 : 1;
   const control=style==='control'?2:style==='attack' ? .25 : modern&&enemy&&u.brain==='support'?1.5:1;
   const night=dusk(b.round);
-  const setup=u.brain==='support'?1.32:1;
+  const setup=role==='medic'?1.85:u.brain==='support'?1.32:1;
   // Keep useful terrain unless another firing lane is worth the move.
   // Rotate approach priorities so a duel can break a head-on stalemate.
   const approach=(b.round+u.id.charCodeAt(u.id.length-1))%3;
@@ -124,6 +133,39 @@ export function* consider(b:Battle,side:'party'|'foes',style:Style='mixed',slice
    linkScores.set(code,score);
    return score;
   }
+  // Aiming at empty ground can still rescue a friend or catch a rival
+  // beyond normal reach. Only score occupants outside the direct splash.
+  const targetsInLine=[...friends,...enemies].filter(v=>v!==u).map(v=>{
+   const own=(u.seat>=0)===(v.seat>=0);
+   return {v,own,pos:own?orders.find(o=>o.unit===v.id)?.move??v:v};
+  });
+  const viable=sources.filter(t=>targetsInLine.some(({pos})=>dist(t,pos)<=3));
+  const wakeScores=new Map<string,number>();
+  function trailValue(spell:Spell,aim:Tile,start:Tile,via?:Tile){
+   if(!sources.length||spell.effect?.includes('wall')||terrain(aim).length!==1)return 0;
+   if(via){
+    const loan=escort.has(key(via))?relaySchool(escort.get(key(via))!):terrain(via).length===1?terrain(via)[0]:undefined;
+    if(loan&&loan!==spell.element&&!terrain(aim).includes(loan))return 0;
+   }
+   const code=spell.element+spell.radius+'/'+key(start)+'/'+key(via??start)+'/'+key(aim);
+   const cached=wakeScores.get(code);
+   if(cached!==undefined)return cached;
+   const trace=traceWake(tiles,via??start,aim,spell.element);
+   let score=0;
+   if(trace){
+    const f=fieldRules(trace.elements);
+    for(const {v,own,pos} of [...targetsInLine,{v:u,own:true,pos:start}]){
+     if(dist(aim,pos)<=spell.radius||!trace.area.some(h=>same(pos,h)))continue;
+     const t=cell(pos),old=fieldRules(terrain(t));
+     const heal=(night?0:Math.min(v.maxHp-v.hp,f.heal)-Math.min(v.maxHp-v.hp,old.heal));
+     const relief=(f.wet?ventDamage(t)+Number(!!v.status.burn):0);
+     const damage=f.harm-old.harm+(f.burn-old.burn)*.45+Number(f.blind)*.5;
+     score+=(own?1:-1)*(heal+relief+(f.cover-old.cover)*.42-damage-Math.min(v.charge,f.drain)*.54);
+    }
+   }
+   wakeScores.set(code,score);
+   return score;
+  }
   const all=[{tile:home,cost:0},...walks(b,u).values()];
   const positions=all.filter(p=>!taken.has(key(p.tile))).map(({tile,cost})=>{
    const range=Math.min(...enemies.map(v=>dist(tile,v)));
@@ -141,7 +183,9 @@ export function* consider(b:Battle,side:'party'|'foes',style:Style='mixed',slice
     const s=spells[o.spell],d=dist(tile,o.aim);
     if(d<=s.radius)risk+=Math.max(1,s.damage-d)+Number(!f.wet);
    }
-   const utility=pickup+ground+tile.height*.16+lane-cost*(commit?1.9:.13)-Math.max(0,range-gap)*(hunter ? .43 : .2)-Math.max(0,gap-range)*.09-risk*defensiveness;
+   const preference=role?approachValue(role,u,tile,range,patientAt?dist(tile,patientAt):Infinity,
+    (u.hero==='treevor_mason'||u.hero==='joh_haynes')&&b.tiles.some(t=>solid(t)&&dist(t,tile)===1)):0;
+   const utility=preference+pickup+ground+tile.height*.16+lane-cost*(commit?1.9:.13)-Math.max(0,range-gap)*(hunter ? .43 : .2)-Math.max(0,gap-range)*.09-risk*defensiveness;
    return {tile,cost,utility,range};
   });
   const shortlist=positions.sort((a,c)=>c.utility-a.utility).slice(0,7);
@@ -149,12 +193,13 @@ export function* consider(b:Battle,side:'party'|'foes',style:Style='mixed',slice
   for(const p of [closest,positions.find(p=>p.cost===0)])if(p&&!shortlist.includes(p))shortlist.push(p);
   let best=-Infinity,selected:Order={unit:u.id};
   const guard=(.49+guardBonus(u,b)*.24+(u.hp<=3 ? .35 : 0))*defensiveness;
-  const bends=b.floor>2&&(!enemy||formation===1);
+  const bends=b.floor>2&&(!enemy||formation===1||role==='bank');
   // A hunter advances to put pressure on a flank. A sniper plants their
   // feet between relocations. Alternate shield windows so opponents can
   // read the timing without peeking at the actual destination.
   const shieldLine=enemy&&b.formation==='guard'&&b.round===1&&u===friends[0];
-  const brace=shieldLine||!enemy||u.hp*2<=u.maxHp&&formation===0;
+  const shieldTurn=role==='keeper'&&!!patient&&b.round%2===0;
+  const brace=shieldLine||shieldTurn||!enemy||u.hp*2<=u.maxHp&&formation===0;
   // A staggered front makes a defeated enemy's absence count. One
   // supporting creature in a three-unit formation spends a visible
   // beat guarding a friend instead of adding another simultaneous shot.
@@ -173,7 +218,8 @@ export function* consider(b:Battle,side:'party'|'foes',style:Style='mixed',slice
    const accept=(potential:number,candidate:Order,ap:number)=>{
     const acts=brace&&available>ap&&candidate.action!=='guard';
     const protecting=shieldLine&&(acts||guarding(candidate))&&friends.some(v=>v!==u&&dist(v,start)===1);
-    const score=potential+utility+(acts?guard:0)+(protecting?1.1:0);
+    const help=shieldTurn&&patientAt&&dist(start,patientAt)===1&&(acts||guarding(candidate));
+    const score=potential+utility+(help?1.32:0)+(acts?guard:0)+(protecting?1.1:0);
     if(score>best){
      selected=acts?{...candidate,guard:true}:candidate;
      best=score;
@@ -189,7 +235,7 @@ export function* consider(b:Battle,side:'party'|'foes',style:Style='mixed',slice
      u.weapon==='saber'&&!v.status.burn&&!v.status.wet?1.3:
      u.weapon==='sickle'?Number(v.charge>0)+Number(!!v.status.ward):
      u.weapon==='maul'?1.1:u.weapon==='trident'&&dist(start,v)===2 ? .35 : 0;
-    accept((direct+bonus+(hunter?1.8:0)+urgency+.46)*worth,{...order,action:'strike',aim:at(v)},1);
+    accept((direct+bonus+(hunter?1.8:0)+urgency+.46+(wants?.get(v)??0))*worth,{...order,action:'strike',aim:at(v)},1);
    }
    const viaTiles=bends&&available>=2+turnCost?b.tiles.filter(z=>!solid(z)&&!same(start,z)&&dist(start,z)<=3&&sight(tiles,start,z)).sort((a,c)=>{
     const prior=(z:Tile)=>Number(escort.has(key(z)))*8+Number(!!z.field)*4+Number(z.r!==start.r);
@@ -228,6 +274,10 @@ export function* consider(b:Battle,side:'party'|'foes',style:Style='mixed',slice
      aims.set(key(t),t);
     }
     for(const {inlet} of links.values())if(linkValue(spell,inlet,start)>.25)aims.set(key(inlet),inlet);
+    if(!spell.effect?.includes('wall'))for(const t of viable){
+     if(aims.has(key(t))||dist(start,t)>spell.range+3||terrain(t)[0]===spell.element)continue;
+     if(trailValue(spell,t,start)>.65)aims.set(key(t),t);
+    }
     for(const aim of aims.values()){
      const straight=canCast(tiles,u,spell,start,aim);
      if(straight)scoreSpell(spell,aim);
@@ -241,8 +291,8 @@ export function* consider(b:Battle,side:'party'|'foes',style:Style='mixed',slice
       const borrowed=relay?relaySchool(relay):terrain(via).length===1?terrain(via)[0]:undefined;
       const changed=borrowed&&borrowed!==spell.element;
       const detour=dist(start,via)+dist(via,aim)>dist(start,aim);
-      if(straight&&!changed&&!(detour&&approach===1)&&(u.trait!=='steezo'&&!u.perks.some(p=>['lens','morrow','coal'].includes(p))))continue;
-      const bonus=(changed ? .36*control : 0)+(detour&&approach===1 ? .62 : 0)+(relay?.hp ? .16 : 0)-turnCost*.12;
+      if(straight&&role!=='bank'&&!changed&&!(detour&&approach===1)&&(u.trait!=='steezo'&&!u.perks.some(p=>['lens','morrow','coal'].includes(p))))continue;
+      const bonus=(role==='bank'&&changed?1.12:0)+(changed ? .36*control : 0)+(detour&&approach===1 ? .62 : 0)+(relay?.hp ? .16 : 0)-turnCost*.12;
       if(bonus>bestRoute){bestRoute=bonus;corner=via}
      }
      if(corner)scoreSpell(spell,aim,corner,bestRoute);
@@ -251,6 +301,7 @@ export function* consider(b:Battle,side:'party'|'foes',style:Style='mixed',slice
    function scoreSpell(spell:Spell,aim:Tile,via?:Tile,bonus=0,echo=false){
     if(!echo&&u.echo&&u.echo!==spell.element)scoreSpell(spell,aim,via,bonus-.1,true);
     let value=bonus+(links.size?linkValue(spell,aim,start):0);
+    if(!echo&&sources.length)value+=trailValue(spell,aim,start,via);
     const source={...u,...at(start)};
     if(spell.damage)for(const v of enemies){
      const ring=dist(aim,v);
@@ -278,6 +329,7 @@ export function* consider(b:Battle,side:'party'|'foes',style:Style='mixed',slice
        push=fieldRules(terrain(p)).harm*.8+ventDamage(p);
       }
      }
+     if(role==='driver'&&spell.push)push+=push>0?1.32:.44;
      const effect=Number(!!spell.effect?.match(/root|blind|burn/))*.55+f.burn*.6+Number(f.blind)*.3+f.drain*.15+Number(!!spell.effect?.includes('drain')&&u.hp<u.maxHp)*.5;
      if(modern&&enemy&&!capped){
       if(spell.effect?.includes('root')&&!v.status.root)value+=f.harm||range<=2?1.4:.6;
@@ -288,7 +340,7 @@ export function* consider(b:Battle,side:'party'|'foes',style:Style='mixed',slice
      const pressure=(v.hp-assigned<=harm&&v.hp>assigned?1.3:0)+Number(v.hp<v.maxHp)*.25;
      // Never spend a third hit purely for damage. An important push
      // can still justify giving the target a defensive response.
-     value+=capped?control*(push+effect)-1.5:(Math.max(.15,harm)+pressure+control*(push+effect))*(v.hp<=assigned ? .1 : 1);
+     value+=capped?control*(push+effect)-1.5:(Math.max(.15,harm)+pressure+(wants?.get(v)??0)+control*(push+effect))*(v.hp<=assigned ? .1 : 1);
     }
     if(spell.heal)for(const v of friends){
      const r=dist(v.id===u.id?start:v,aim);

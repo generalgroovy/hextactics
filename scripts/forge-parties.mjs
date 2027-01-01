@@ -140,6 +140,10 @@ function expedition(seed,size,route,id){
     stats.infused+=result.replay.orders.filter(o=>o.echo).length;
     for(const beat of result.replay.events){
      if(beat.kind==='protect'){stats.protect=(stats.protect??0)+1;stats.shielded=(stats.shielded??0)+beat.amount}
+     if(beat.kind==='wake'){
+      const k=b.units.find(u=>u.id===beat.actor)?.seat>=0?'wakes':'rivalWakes';
+      stats[k]=(stats[k]??0)+1;
+     }
      if(beat.kind==='ring'||beat.kind==='ringCharge'){
       const stat=beat.kind==='ringCharge'?'linkCharges':b.units.find(u=>u.id===beat.actor)?.seat>=0?'rings':'foeRings';
       stats[stat]=(stats[stat]??0)+1;
@@ -159,7 +163,7 @@ function expedition(seed,size,route,id){
  }
  assert.ok(['won','lost'].includes(r.phase));
  if(r.endurance)assert.equal(r.falls??0,stats.ko);
- console.log(JSON.stringify({...stats,clear:r.phase==='won',floor:r.floor,turns:r.rounds}));
+ console.log(JSON.stringify({...stats,cleanFloors:r.cleanFloors??[],clear:r.phase==='won',floor:r.floor,turns:r.rounds}));
 }
 for(const route of styles.split(','))for(const seed of seeds.split(','))for(const n of sizes.split(',').map(Number))
  for(const id of leads.split(','))expedition(seed,n,route,id);

@@ -1,3 +1,4 @@
+import {wake} from './wake.ts';
 import {ringWaves,pulseElements} from './rings.ts';
 import {spells} from './content.ts';
 import {arm,nearestPatient,relaySchool,weapons,type WeaponId} from './weapons.ts';
@@ -189,6 +190,16 @@ export function resolve(b:Battle,orders:Order[]):Outcome{
    }
   }
  }
+ if(battle.craft&&battle.floor>=4)for(const e of events){
+  if(e.kind!=='cast'||!e.area?.length)continue;
+  const u=actors.find(a=>a.id===e.actor)!;
+  const trail=wake(tiles,e,spells[action(u)!.spell!].element);
+  if(!trail)continue;
+  // Deposit only the line. Distance from the source determines lifetime,
+  // and a Vortex always pulls back toward that source.
+  paints.push({centre:trail.from!,area:trail.area,elements:trail.elements!,radius:3});
+  impacts.push(trail);
+ }
  // Only an actual landing can sound a ring. Splash, a passing ray, a
  // collision and the far wave itself must never retrigger the mechanism.
  const waves=ringWaves(battle,events),charged=new Map<string,string>();
@@ -218,6 +229,11 @@ export function resolve(b:Battle,orders:Order[]):Outcome{
  }
  delete battle.aid;
  const pulls=paint(battle,paints,fields);
+ for(const trail of impacts)if(trail.kind==='wake'){
+  // Another simultaneous landing may take precedence on part of the line.
+  // Show the actual result on each tile through the ordinary field beats.
+  trail.text=reaction(trail.elements!).name;
+ }
  for(const wave of waves){
   // The actual surface wins over any predicted pair, including two
   // simultaneous casts on the same endpoint or a field already there.

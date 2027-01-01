@@ -21,6 +21,10 @@ On character select, **Water + Fire → Steam** shows what happens when the two 
 3. You caught a **Fire echo**, a copy of the other spell’s element. Aim Water Jet at Cinder again. **Blend** adds the Fire for free. Compare both outcomes before committing.
 4. Finish the fight, take a perk and choose another door. On floor 2 you can turn a shot around a corner and pick up a weapon. After that fight you recruit a second champion.
 
+**Try the other opening.** When Water Jet is selected, hover **Intercept** and **Move + hit**. The first stops both spells. The second steps off the red ground and hits Cinder for 3. Click to draft either plan, then use **Undo** to try the other. The buttons disappear after the opening turn.
+
+![The broken teal line is the move. The blue ray leaves from the new hex after the move.](docs/expedition/step-preview.png)
+
 **Why save the echo?** In this opening a plain Water Jet leaves Cinder at **1 HP**. Blending Fire leaves Cinder at **2 HP** because Steam blocks 1 spell damage. That same trick can save a friend.
 
 <details>
@@ -105,6 +109,7 @@ In Crossings, count each occupied door once per floor. Camps count too. For a fo
 - **Fight separately** at your own pace. The whole party moves on once every room is clear and everyone has chosen a reward.
 - **Choose a borrowed element** when different options appear on reunion. Hover an icon for the lender and a spell pairing. Skip the choice to accept the highlighted one. If the lender changes routes, your echo comes from someone who actually joins you.
 - **Win three fights on one floor** to borrow any of your returning friends’ natural elements as well. A camp still counts toward Crossings. It cannot earn this bonus.
+- **Clean sweep** · Win those three fights with every deployed fighter standing, recruits included. Reunite on the next floor to choose any of the six elements for your one echo. A knockout costs the extra choice. Winning all three still earns the usual borrowing options.
 - **Reunite** with someone who came from another room. Each fighter can Bend for free on turn one, preserving Comet. From floor 3 you also start with an echo of a returning teammate’s weapon element or, if they are unarmed, their first element.
 
 ### Free climb
@@ -165,7 +170,12 @@ Every fighter starts each turn with **4 action points (AP)**. Unspent points exp
 | Teal destination, gold diamond, hatched area | Where you can move, where you may aim, where the splash reaches. |
 | HP bar and number | Current health and the projected change. At zero HP a fighter is out for this room. |
 | Stripes or **~** on a forecast | The result can change. Unscouted rivals are assumed to wait and friends can still edit orders. |
+| Two-colour arrows | A trail carries the ground reaction in this direction. The spell hits only inside its striped area. |
 | Dots on the ground | Turns until the next ingredient or temporary surface expires. Inspect a hex to see what remains. |
+
+### Read a rival
+
+From floor 3, hover a rival or focus their portrait. The hint explains what they favour and how to counter it. **Scout** reveals their actual order. A **Tracker** favours someone already hurt. A **Flanker** favours someone standing alone. Stepping up to Guard a wounded friend can frustrate both. [All eight habits and examples](docs/expedition-v104.md#read-a-rival).
 
 ### How the turn resolves
 
@@ -208,7 +218,12 @@ A **field** is magic left on a hex. A **status** stays with a fighter who moves 
 | **Blend** an echo | From launch. You can store one echo until you spend it or the fight ends. |
 | **Bend** through one element or a guarding ally | After the corner. A guarding ally takes priority over the ground. |
 | Land on an existing field or overlap a teammate’s splash | At impact, including native Water on water and ice or Light on a crystal. |
+| **Send a trail** from floor 4 | Land a different element on a single-element hex. The new pair travels up to three more hexes in the direction the spell arrived. |
 | Trigger an **imprint**, a perk that supplies an element | At the destination of a spell that makes it through. An earlier interception prevents it. |
+
+**Steer a trail.** Look for a single element already on the ground. Aim Water at a burning hex to send Steam through a firing lane. Land Fire on Earth for a line of Magma, or Light on Water for a Spring. **Bend** changes the direction. A rise, wall, tree or third element stops the line. The first step can last through the next turn. Farther away, the field acts this turn only. An intercepted spell never starts a trail.
+
+![Water Jet hits Fire. Blue and orange arrows carry Steam to the right, beyond the striped splash.](docs/expedition/trail-offer.png)
 
 **Plan a pair.** When a teammate lines up a spell, look for a button such as **Plan Steam with Robin**. Select it to draft your cast. Adjust the aim, undo it or press Ready. A split ring marks the aim and a single contour follows the shared hexes. The preview assumes unscouted foes wait. The result can change if someone moves or a shot gets intercepted.
 
@@ -449,4 +464,4 @@ Simulation measures the decisions of a particular automated player. Verify compr
 
 </details>
 
-[Protect, reunion choices and 162 comparisons](docs/expedition-v103.md) · [Gold rings and encounter tests](docs/expedition-v102.md) · [Turn planning and shared routes](docs/expedition-v101.md) · [Free climb and rescue checks](docs/expedition-v100.md) · [Pair rules and release checks](docs/expedition-v99.md) · [Earlier affinity, playback and eight-client checks](docs/expedition-v98.md) · [Battlefield and frame timing checks](docs/expedition-v97.md) · [Tower balance report](docs/expedition-v94.md) · [Results by party](docs/expedition-v94.csv) · [Previous sign comparison](docs/expedition-v93.md) · [Results by starter and sign](docs/expedition-signs.csv) · [Earlier Expedition measurements](docs/expedition-v92.md) · [Rebuild notes](docs/rebuild-v87.md) · [Operations](docs/handbook/DEVELOPMENT.md) · [Back to play](#first-climb)
+[Rival habits, trails and full climbs](docs/expedition-v104.md) · [Protect, reunion choices and 162 comparisons](docs/expedition-v103.md) · [Gold rings and encounter tests](docs/expedition-v102.md) · [Turn planning and shared routes](docs/expedition-v101.md) · [Free climb and rescue checks](docs/expedition-v100.md) · [Pair rules and release checks](docs/expedition-v99.md) · [Earlier affinity, playback and eight-client checks](docs/expedition-v98.md) · [Battlefield and frame timing checks](docs/expedition-v97.md) · [Tower balance report](docs/expedition-v94.md) · [Results by party](docs/expedition-v94.csv) · [Previous sign comparison](docs/expedition-v93.md) · [Results by starter and sign](docs/expedition-signs.csv) · [Earlier Expedition measurements](docs/expedition-v92.md) · [Rebuild notes](docs/rebuild-v87.md) · [Operations](docs/handbook/DEVELOPMENT.md) · [Back to play](#first-climb)

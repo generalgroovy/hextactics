@@ -98,6 +98,7 @@ function Effects(){
    ['Height','Cast downhill for +1 reach, uphill for −1. Tall ridges, trees and walls block sight. Fire clears trees.'],
    ['Ice','Slide to the far edge. Add Fire to melt it.'],
    ['Collision','Push into a wall, tree or map edge for 2 more damage. A blocked landing against another fighter costs 1.'],
+   ['Trails','From floor 4, land on a different single element. The pair travels up to 3 hexes ahead. Bend to steer. No extra hit.'],
    ['Gold rings','Aim at one. Its partner spreads the room element and yours nearby. A stopped shot never arrives.'],
    ...Object.values(runes).map((r):Row=>[r.name,r.detail,<span key={r.name} className="x-rune-dot" style={{background:r.color}}/>]),
   ],
