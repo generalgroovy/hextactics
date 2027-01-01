@@ -8,13 +8,14 @@ import {readyOrders} from './planning.ts';
 import {sentryOrders} from './encounters.ts';
 import {choose} from './ai.ts';
 import {arrive,echoChoices,travel,departureStrain,bankRally} from './journey.ts';
+import {travelMinimum} from './travel-health.ts';
 import {canLock,rendezvous,splitOptions} from './crossing.ts';
 
 export type Seat=Squad & {
  name:string; paths:number[]; lane?:number; locked:boolean; clues:number;
  claimed?:string; retired?:boolean; reserves:Record<string,string[]>; routes:number[];
  saved?:{floor:number;lane:number}[];
- reserveReady?:true;
+ reserveReady?:true;travelMin?:number;
  borrow?:Element;wounds?:Record<string,number>;fatigue?:Record<string,number>;reunions?:number;shields?:number;
 };
 type FreeRead={unit:string;target:string};
@@ -30,6 +31,7 @@ export type Front={
 type Trade={from:number;to:number;perk:string};
 export type Deal={from:number;to:number;weapon:WeaponId;want?:WeaponId};
 export type Run={
+ provisions?:true;
  rescues?:true;
  foresight?:true;
  currents?:true;
@@ -88,7 +90,7 @@ export function begin(seed:string,build:Build,lobby=false):Run{
  check(typeof seed==='string'&&/^[A-Z0-9-]{1,14}$/.test(seed),'Use a 1–14 character seed with letters or numbers.');
  const leader=member(build,0);
  if(leader.sign)leader.rules=2;
- return {...(leader.rules?{rules:leader.rules,foresight:true as const,currents:true as const,surges:true as const,partners:true as const,tides:true as const,craft:true as const,pairs:true as const,rings:true as const,bonds:true as const,...(lobby?{rescues:true as const,teamwork:true as const,trail:true as const,guided:true as const,relay:true as const}:{})}:{}),format:'forge-1',seed,floor:1,phase:lobby?'lobby':'map',linked:lobby,seats:[leader],fronts:[],scouts:{},rounds:0,offers:[]};
+ return {...(leader.rules?{rules:leader.rules,foresight:true as const,currents:true as const,surges:true as const,partners:true as const,tides:true as const,craft:true as const,pairs:true as const,rings:true as const,bonds:true as const,...(lobby?{provisions:true as const,rescues:true as const,teamwork:true as const,trail:true as const,guided:true as const,relay:true as const}:{})}:{}),format:'forge-1',seed,floor:1,phase:lobby?'lobby':'map',linked:lobby,seats:[leader],fronts:[],scouts:{},rounds:0,offers:[]};
 }
 export function enroll(run:Run,build:Build):Run{
  check(run.phase==='lobby','The climb has started.');
@@ -527,6 +529,10 @@ export function step(previous:Run,seat:number,m:Command):Run{
   if(!r.guided||!r.relay||liveSeats(r).length<4)delete r.rescues;
   if(r.trail&&!r.linked&&liveSeats(r).length>=3)r.endurance=true;
   if(r.guided&&r.endurance&&liveSeats(r).length>=6)r.fatigue=true;
+  // Fix travel rules once, before the first pick. Moving a player to a
+  // different room or losing a connection never changes a room's stats.
+  if(r.provisions&&r.fatigue)for(const member of liveSeats(r))member.travelMin=travelMinimum;
+  if(!r.rescues||!r.linked||liveSeats(r).length<7)delete r.provisions;
   if(!r.guided||!r.endurance||liveSeats(r).length<4)delete r.relay;
   r.phase='map';return r;
  }

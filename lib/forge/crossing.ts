@@ -2,6 +2,7 @@ import type {Run,Seat} from './run.ts';
 import type {Door} from './model.ts';
 import {heroes,spells} from './content.ts';
 import {doors} from './world.ts';
+import {points} from './points.ts';
 import {trailHealth,wideHealth} from './travel-health.ts';
 
 const count=(n:number)=>(n&1)+((n>>1)&1)+((n>>2)&1);
@@ -81,8 +82,14 @@ export function packedTogether(r:Run){
  const team=r.seats.filter(s=>!s.retired);
  return team.length>=3&&!rendezvous(team);
 }
+// Seven and eight have consecutive three-way crossings. The travelling
+// bonus follows the expedition's route, never the number inside a room.
+export function threePathBonus(r:Run){
+ if(r.provisions&&r.linked&&r.floor>=4&&r.floor<=7)return 3;
+ return packedTogether(r)?2:0;
+}
 export function splitBonus(r:Run){
- return packedTogether(r)&&new Set(r.seats.flatMap(s=>s.retired||s.lane===undefined?[]:[s.lane])).size===3?2:0;
+ return new Set(r.seats.flatMap(s=>s.retired||s.lane===undefined?[]:[s.lane])).size===3?threePathBonus(r):0;
 }
 export function routeOutlook(r:Run){
  const leg=crossing(r);
@@ -92,12 +99,13 @@ export function routeOutlook(r:Run){
   if(![0,2].every(l=>r.scouts[l]?.includes(1)))return 'Cover all three paths. Scout the sides before splitting.';
   return 'One at camp can heal a teammate. Regroup at the summit.';
  }
- if(leg.next&&leg.goal===6)return 'Cover all 3 paths on both floors.';
+ if(leg.next&&leg.goal===6)return threePathBonus(r)===3?'Cover all 3 paths on both floors · +30 HP each fight.':'Cover all 3 paths on both floors.';
  if(leg.next&&leg.goal>=4&&leg.planned>0&&leg.goal-leg.planned>=3){
   return leg.goal===4?'Stay together now → all 3 paths next floor.':'Cover 2 paths now → all 3 next floor.';
  }
  if(!leg.next&&leg.goal-leg.earned===3){
-  return packedTogether(r)?'All 3 paths · +20 HP each. Scout both sides before choosing.':'All 3 paths · scout both sides before choosing.';
+  const hp=threePathBonus(r);
+  return hp?'All 3 paths · +'+points(hp)+' HP each. Scout both sides.':'All 3 paths · scout both sides before choosing.';
  }
  if(leg.start===4){
   const target=earlyTarget(r,r.seats.filter(s=>!s.retired).length);
@@ -304,6 +312,9 @@ export function suggestions(r:Run):number[]|undefined{
  const bank=target&&(leg.next?leg.planned===3:leg.earned+leg.planned>=target);
  const need=bank?leg.planned:wait?2:leg.next?Math.ceil(leg.goal/2):Math.max(1,leg.goal-leg.earned);
  const reach=rooms.map(d=>d.paths);
+ // A late fork can consider thousands of assignments. Check each public
+ // spellbook once and only score support for revealed ordinary fights.
+ const healers=new Set(members.filter(s=>s.kit.some(k=>(spells[k].heal??0)>=2)).map(s=>s.seat));
  const occupied=[0,0,0],origins=[0,0,0],assignment:number[]=[];
  let best=Infinity,plan:number[]|undefined;
  // At most 3^8 small assignments. Cache the exit test by lane headcount.
@@ -367,8 +378,8 @@ export function suggestions(r:Run):number[]|undefined{
    }
    // If two friends must hold a path alone, pair a healer with a
    // different role. Keep scouts, explicit choices and safe numbers first.
-   if(leg!.start===8&&kind==='battle'&&n===2){
-    const support=members.filter(s=>assignment[s.seat]===lane&&s.kit.some(k=>(spells[k].heal??0)>=2)).length;
+   if((leg!.start===8||r.provisions&&leg!.start===6&&total===3)&&kind==='battle'&&n===2){
+    const support=members.filter(s=>assignment[s.seat]===lane&&healers.has(s.seat)).length;
     if(support!==1)cost+=2;
    }
    cost+=n*n*4+(lane===1?0:4)+(camp?0:10)+(count(origins[lane])>1&&!camp?0:3);
@@ -381,6 +392,8 @@ export function suggestions(r:Run):number[]|undefined{
 
 export type RouteAdvice={
  scout?:number;survey?:number;reinforce?:number;counts:number[];here:number[];
+ // Index by lane. Everyone sees the same volunteers, even after locking in.
+ scouts:(number|undefined)[];backup?:number;
  fighters:number[];projected:number[];
  reason?:'elite'|'camp'|'rejoin'|'pair'|'cover';
 };
@@ -397,25 +410,31 @@ export function routeAdvice(r:Run,seat:number,layout=suggestions(r)):RouteAdvice
  const deployed=(numbers:number[],pick:(s:Seat)=>number|undefined)=>numbers.map((n,l)=>
   n===1&&team.some(s=>pick(s)===l&&s.allies.some(a=>a!==s.hero))?2:n);
  const fighters=deployed(here,s=>s.lane),projected=deployed(counts,s=>layout?.[s.seat]);
- const hint:RouteAdvice={counts,here,fighters,projected};
- if(!me||me.locked||team.length<2||r.phase!=='map'||!r.guided||r.floor<3)return hint;
+ const hint:RouteAdvice={counts,here,fighters,projected,scouts:[undefined,undefined,undefined]};
+ if(team.length<2||r.phase!=='map'||!r.guided||r.floor<3)return hint;
  const rooms=doors(r.seed,r.floor,r.rules,!!r.tides);
  const chosen=layout?.[seat];
  const known=(lane:number)=>r.scouts[lane]?.includes(1);
- if(chosen!==undefined){
+ if(me&&!me.locked&&chosen!==undefined){
   const door=known(chosen)?rooms.find(d=>d.lane===chosen):undefined;
   const group=team.filter(s=>layout?.[s.seat]===chosen);
   hint.reason=door?.kind==='elite'?'elite':door?.kind==='camp'?'camp':
    rendezvous(group)?'rejoin':group.length===1&&me.allies.length?'pair':'cover';
-  if(door?.kind==='elite'&&me.lane!==chosen&&here[chosen]>0&&fighters[chosen]<door.enemies.length&&
-     projected[chosen]>=door.enemies.length){
-   // A recruit steps back when the second player joins. Use seat
-   // count for additional volunteers, combatants for the risk check.
-   const incoming=group.filter(s=>s.lane!==chosen).slice(0,door.enemies.length-here[chosen]);
-   if(incoming.includes(me))hint.reinforce=chosen;
-  }
  }
- if(!me.clues)return hint;
+ // A recruit steps back when a friend joins. Use seat count for the
+ // number needed, combatants for the warning. Name the same helper to
+ // everyone, preferring someone who has yet to commit to a path.
+ const risk=rooms.find(d=>known(d.lane)&&d.kind==='elite'&&here[d.lane]>0&&
+  fighters[d.lane]<d.enemies.length&&projected[d.lane]>=d.enemies.length);
+ if(risk){
+  const l=risk.lane;
+  const incoming=team.filter(s=>!s.locked&&layout?.[s.seat]===l&&s.lane!==l)
+   .sort((a,b)=>Number(a.lane!==undefined)-Number(b.lane!==undefined))
+   .slice(0,risk.enemies.length-here[l]);
+  // When several volunteers are needed, don't imply one would suffice.
+  if(incoming.length===1)hint.backup=incoming[0].seat;
+  if(me&&incoming.includes(me))hint.reinforce=l;
+ }
  const scouts=team.filter(s=>s.clues&&!s.locked);
  // Cover risky side doors before surveying. In Free climb the middle
  // fight is the anchor for comparing alternative routes.
@@ -430,10 +449,10 @@ export function routeAdvice(r:Run,seat:number,layout=suggestions(r)):RouteAdvice
   const rank=(s:Seat)=>s.paths.length-Number(s.lane===lane)*4-Number(layout?.[s.seat]===lane)*2;
   const lead=scouts.filter(s=>s.paths.includes(lane)).sort((a,b)=>rank(a)-rank(b)||a.seat-b.seat)[0];
   if(!lead)continue;
+  hint.scouts[lane]=lead.seat;
   if(lead===me){
    if(known(lane))hint.survey=lane;
    else hint.scout=lane;
-   break;
   }
   scouts.splice(scouts.indexOf(lead),1);
  }

@@ -72,6 +72,8 @@ test('Two combat routes heal wounds and restore two max HP once. Three or a rest
  travel(s,b,2,true,true);assert.deepEqual(trailHealth(s,id),leaving);
  assert.equal(s.fatigue![id],6);
  for(let i=0;i<5;i++)travel(s,b,3,true,true);
+ assert.equal(s.fatigue![id],base-4);
+ delete s.travelMin;travel(s,b,3,true,true);
  assert.equal(s.fatigue![id],base-2);
  bankRally(r,r.seats);assert.equal(s.fatigue,undefined);
 });

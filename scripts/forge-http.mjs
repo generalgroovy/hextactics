@@ -12,28 +12,30 @@ import {issue} from '../lib/forge/engine.ts';
 import {heroes} from '../lib/forge/content.ts';
 import {doors} from '../lib/forge/world.ts';
 import {entryHealth,finalSupport,bringsRally} from '../lib/forge/journey.ts';
-import {crossing,suggestions,splitBonus} from '../lib/forge/crossing.ts';
+import {crossing,suggestions,splitBonus,routeAdvice,splitOptions} from '../lib/forge/crossing.ts';
 
 const [base='http://127.0.0.1:8787',count='2',seed='FIRE',...flags]=process.argv.slice(2);
 const players=Number(count),url=new URL('/api/forge',base);
 const early=flags.includes('--early')||flags.includes('early');
 const guided=flags.includes('--guided')||flags.includes('guided');
 const late=flags.includes('--late');
-const relay=flags.includes('--relay');
-if(late)assert.equal(players,5);
+const wide=flags.includes('--wide');
+const relay=wide||flags.includes('--relay');
+if(wide)assert.ok(players>=7);
+if(late)assert.ok(players===5||players>=7);
 if(relay)assert.ok(players>=6);
 const split=late||guided||early||flags.includes('--split')||flags.includes('split');
 const smoke=flags.includes('--smoke')||flags.includes('smoke');
 assert.ok(Number.isInteger(players)&&players>=2&&players<=8,'Use 2 to 8 seats.');
 assert.ok(/^[A-Z0-9-]{1,14}$/.test(seed),'Use a seed of 1–14 capital letters, digits or hyphens.');
-assert.ok(flags.every(f=>/^(--)?(early|split|guided|late|relay|smoke|full|together|originals|recover)$/.test(f)),'Expected --early, --split, --together or --smoke.');
+assert.ok(flags.every(f=>/^(--)?(early|split|guided|late|relay|wide|smoke|full|together|originals|recover)$/.test(f)),'Expected --early, --split, --together or --smoke.');
 assert.ok(['http:','https:'].includes(url.protocol)&&!url.username&&!url.password);
 const seats=Array.from({length:players},(_,i)=>i);
 const roster=['oh_tipi','steezo','s_wayne','treevor_mason','red_baron','oll_i','wa_bidi','ha_rekt'];
 if(flags.includes('--originals'))roster.splice(0,2,'der_scheer','kirtap_reburg');
 const builds=seats.map(i=>({name:'Tester '+(i+1),hero:roster[i],sign:flags.includes('--originals')?['lantern','moth','owl'][i%3]:['comet','oak','owl'][i%3]}));
 const tokens=seats.map(()=>randomBytes(32).toString('hex'));
-const checks={early:0,lent:0,met:0,saves:0,surveys:0,shared:0,bonus:0,restored:0,forms:0,echoes:0,blends:0,orders:0,views:0,scouts:0,plans:0,concurrent:0,reads:0,observed:0,locks:0,claims:0,trades:0,shields:0,reunions:0,equips:0,weaponGifts:0,weaponSwaps:0};
+const checks={assignments:0,proposals:0,early:0,lent:0,met:0,saves:0,surveys:0,shared:0,bonus:0,restored:0,forms:0,echoes:0,blends:0,orders:0,views:0,scouts:0,plans:0,concurrent:0,reads:0,observed:0,locks:0,claims:0,trades:0,shields:0,reunions:0,equips:0,weaponGifts:0,weaponSwaps:0};
 const log=[],started=Date.now(),writes=[];
 let code,version=0,run;
 
@@ -212,7 +214,7 @@ async function travel(floor){
    const three=pass.next?pass.goal===6||early:pass.goal-pass.earned>=3;
    // Late scouts chose their own wing on five. Take one reachable
    // side on six and let the shared plan choose all three on seven.
-   if(late&&floor===6)return i===1?run.seats[i].paths.find(l=>l!==1):1;
+   if(late&&players===5&&floor===6)return i===1?run.seats[i].paths.find(l=>l!==1):1;
    const side=players<=6?0:campSide;
    return [1,side,three?2-side:1][i%3];
   }
@@ -240,6 +242,11 @@ async function travel(floor){
  const finalFork=run.linked&&run.currents&&floor===8&&players>=6;
  if((relay||late||guided&&players>2||duo||finalFork)&&floor>=3){
   const first=lanes[0],known=doors(seed,floor,run.rules);
+  // A second client sees the same volunteers before spending a scout.
+  const helpers=routeAdvice(run,0).scouts;
+  assert.deepEqual(helpers,routeAdvice(seen,1).scouts);
+  assert.equal(new Set(helpers.filter(Number.isInteger)).size,helpers.filter(Number.isInteger).length);
+  checks.assignments+=helpers.filter(Number.isInteger).length;
   assert.deepEqual(run.scouts[first],[1]);
   if(floor===3){
    // A stale click must not spend another player's second scout.
@@ -248,11 +255,29 @@ async function travel(floor){
   }
   if(floor<=8)for(const lane of [0,2]){
    if(run.scouts[lane]?.includes(1))continue;
-   const scouter=run.seats.find(s=>s.clues&&s.paths.includes(lane));
+   const volunteer=routeAdvice(run,0).scouts[lane];
+   const scouter=volunteer===undefined?run.seats.find(s=>s.clues&&s.paths.includes(lane)):run.seats[volunteer];
    if(!scouter)continue;
    await act(scouter.seat,{op:'scout',lane,seen:0});checks.scouts++;
   }
-  if(duo||finalFork||guided&&floor<=7||late&&[3,5,7].includes(floor)||relay&&floor<9){
+  if(late&&players>=7&&floor===4){
+   // Take two rooms here to force both late forks. The floor-three
+   // suggestions can put any seat on the opposite wing, so a fixed
+   // seat pattern cannot guarantee a connected path.
+   const wing=known.find(d=>d.lane!==1&&run.scouts[d.lane]?.includes(1)&&d.kind==='battle');
+   assert.ok(wing);
+   const party=run.seats.filter(s=>s.paths.includes(wing.lane)).slice(0,3);
+   assert.equal(party.length,3);
+   lanes.fill(1);
+   for(const s of party)lanes[s.seat]=wing.lane;
+  }
+  if(wide&&splitOptions(run)){
+   const pending=structuredClone(run.seats);
+   await act(1,{op:'propose',paths:3});checks.proposals++;
+   assert.deepEqual((await watch(2)).proposal,{seat:1,paths:3});
+   assert.deepEqual(run.seats,pending);
+  }
+  if(duo||finalFork||guided&&floor<=7||late&&([3,5,7].includes(floor)||players>=7&&floor===6)||relay&&floor<9){
    const plan=suggestions(run);
    if(!relay&&!duo)assert.ok(plan);
    assert.deepEqual(suggestions(await watch(1)),plan);
@@ -265,6 +290,7 @@ async function travel(floor){
    assert.deepEqual((await watch((scout.seat+1)%players)).scouts[seenFight.lane],[1,0,2]);checks.shared++;
   }
  }
+ for(const s of run.seats)assert.ok(s.paths.includes(lanes[s.seat]),'No path on floor '+floor+' for seat '+s.seat);
  const wear=run.seats.map(s=>s.fatigue?.[s.hero]??0);
  if(floor>=3)await exercisePack(lanes);
  if(floor<=2){
@@ -283,16 +309,27 @@ async function travel(floor){
    }
   }
  }
+ // Freeze the preview before the last lock banks any fatigue recovery.
+ const draft={...run,seats:run.seats.map(s=>({...s,lane:lanes[s.seat]}))};
  for(const seat of seats){
   await act(seat,{op:'lock',lane:lanes[seat]});
   if(seat<players-1)assert.equal(run.phase,'map');
  }
  assert.equal(run.phase,'rooms');
  assert.equal(run.fronts.length,new Set(lanes).size);
- if(late&&[3,5,7].includes(floor)){
+ for(const front of run.fronts)for(const u of front.game?.units??[]){
+  if(u.seat<0)continue;
+  const party=front.seats.map(i=>draft.seats[i]);
+  const view=entryHealth(draft,draft.seats[u.seat],u.hero,party);
+  assert.deepEqual([u.hp,u.maxHp],[view.hp,view.max],'Actual HP must match the route preview');
+ }
+ if(late&&players===5&&[3,5,7].includes(floor)){
   const expected=floor===7&&run.foresight?0:2;
   assert.equal(splitBonus(run),expected);
   if(expected)checks.bonus++;
+ }
+ if(run.provisions&&floor>=4&&floor<=7&&run.fronts.length===3){
+  assert.equal(splitBonus(run),3);checks.bonus++;
  }
  if(relay)checks.restored+=run.seats.filter(s=>wear[s.seat]&&!s.fatigue?.[s.hero]).length;
  for(const seat of seats)assert.equal(frontOf(run,seat).door.lane,lanes[seat]);
@@ -369,11 +406,9 @@ for(let floor=1;floor<=(smoke?3:9);floor++){
  await travel(floor);
  const entry={floor,rooms:run.fronts.map(f=>f.door.id),claims:[],assists:[]};
  if(floor>=8)for(const front of run.fronts){
-  const team=front.seats.map(i=>run.seats[i]);
   for(const u of front.game?.units??[]){
    if(u.seat<0)continue;
-   const who=run.seats[u.seat],view=entryHealth(run,who,u.hero,team);
-   assert.deepEqual([u.hp,u.maxHp],[view.hp,view.max],'Actual HP must match the route preview');
+   const who=run.seats[u.seat];
    (entry.health??=[]).push({seat:u.seat,hp:u.hp,max:u.maxHp,support:finalSupport(run,who,u.hero)});
   }
  }

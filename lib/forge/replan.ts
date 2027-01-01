@@ -2,7 +2,7 @@ import {at,dist,same,type Battle,type Order,type Outcome} from './model.ts';
 import {cost,issue,moves} from './geometry.ts';
 import {spells} from './content.ts';
 import {preview} from './planning.ts';
-import {departureStrain} from './journey.ts';
+import {departureCost,departureStrain} from './journey.ts';
 import type {Run} from './run.ts';
 
 type Forecast={submitted:Order[];outcome:Outcome};
@@ -25,7 +25,7 @@ export function holdFire(r:Run,strain:number,b:Battle,current:Forecast,seen:Orde
  const order:Order={unit:id,...(draft.move?{move:draft.move}:{}),guard:true};
  if(issue(b,order,spent[id]??0))return;
  const result=preview(b,submitted.map(o=>o.unit===id?order:o),seen,seat,spent,true);
- const gain=before-departureStrain(r,strain,b,result.outcome.events);
+ const gain=departureCost(r,b,departureStrain(r,strain,b,result.outcome.events),before);
  if(gain<=0)return;
  for(const v of outcome.battle.units){
   const next=result.outcome.battle.units.find(a=>a.id===v.id)!;

@@ -67,6 +67,22 @@ export const strainLimit=(r:Run)=>r.fatigue?(r.relay?3:2):maxStrain;
 export function departureStrain(r:Run,current:number,b:Battle,events:Beat[]){
  return r.endurance?Math.min(strainLimit(r),strainAfter(current,b,events,r.relay&&r.fatigue?1:2)):0;
 }
+// A tired fighter at the floor cannot lose another point of maximum HP.
+// Quote the largest actual loss across the group, including deployed recruits.
+// Keep the real strain counter independent of this presentation calculation.
+export function departureCost(r:Run,b:Battle,before:number,after:number){
+ if(after<=before)return 0;
+ if(!r.fatigue)return after-before;
+ let room=0;
+ for(const u of b.units){
+  if(u.seat<0)continue;
+  const s=r.seats[u.seat];
+  if(!s?.travelMin)return after-before;
+  const spare=baseHp(s,u.hero)-(s.fatigue?.[u.hero]??0)-s.travelMin;
+  room=Math.max(room,spare-before);
+ }
+ return Math.min(room,after-before);
+}
 export function travel(s:Seat,game?:Battle,strain=0,fatigue=false,partners=false){
  // Only deployed champions carry injury forward. Camp and reserve rest both.
  const carried=s.fatigue;
@@ -81,7 +97,7 @@ export function travel(s:Seat,game?:Battle,strain=0,fatigue=false,partners=false
    // cannot heal the deficit or charge it twice.
    const load=(carried?.[u.hero]??0)+Math.min(strain,3);
    // Beyond the visible floor there is no hidden debt to pay off later.
-   const debt=partners?Math.min(load,baseHp(s,u.hero)-strainFloor):load;
+   const debt=partners?Math.min(load,baseHp(s,u.hero)-(s.travelMin??strainFloor)):load;
    if(debt>0)(s.fatigue??={})[u.hero]=debt;
   }
  }

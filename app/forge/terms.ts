@@ -51,7 +51,7 @@ export const terms:Record<string,string>={
  Guard:'Spend 1 AP to block 20 damage and resist pushes and pulls. Adjacent allies without Guard block 10.',
  Strike:'Spend 1 AP for a close attack. Unarmed, hit an adjacent rival for 20 base damage. A weapon can change the reach and hit. Moving out of reach dodges it.',
  Survey:'Scout a known fight to reveal terrain, any weapon and one enemy plan. If all opening plans are visible, see one on turn 2 instead.',
- Scout:'On the map, uncover a room clue. From floor 3, spend 1 AP in battle to show everyone a rival’s plan. Owl gets one free scout per fight.',
+ Scout:'On the map, uncover a clue for everyone. One look per champion per floor. From floor 3, spend 1 AP in battle to show everyone a rival’s plan. Owl gets one free scout per fight.',
  Bend:'From floor 2, turn a damaging shot around a corner for 1 extra AP. Free on the turn friends reunite or once per fight with Comet.',
  Relay:'Bend through a guarding ally without an echo. Borrow their weapon or first element after the corner. They gain Ward.',
  Intercept:'Opposing shots that meet at the same time stop there and leave a patch of their elements.',
@@ -135,7 +135,7 @@ export const guideTerms:Record<string,string>={
  'Summit':'Floor 9. Wet a vent or push a sentry away from its post to silence it.',
  'Regroup':'Meet after separate paths for a free Bend on turn one. From floor 3 also borrow an echo.',
  'Elite':'A tougher room. Scout to see who is inside. A teammate can join your path before the group enters.',
- 'Fatigue':'In large Free climb groups, excess hits can lower maximum HP after combat. Rest that champion or visit camp to clear it.',
+ 'Fatigue':'In Free climb with 6–8 players, extra hits lower max HP after the fight. Rest a champion or visit camp to clear it.',
  'Wounded':'Once per fight, a hit that leaves a friend at half HP or less reveals the attacker’s next order.',
 };
 export function searchGuide<T extends [string,string,...unknown[]]>(entries:T[],input:string){

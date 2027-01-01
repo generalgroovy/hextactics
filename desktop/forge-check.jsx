@@ -244,6 +244,8 @@ async function run(){
  screen(5,<Trail key="early-bonus" session={{view:{run:fork,seat:0},send(){}}}/>);
  await wait(()=>q('.x-route-goal p')?.textContent.includes('1 fewer'));
  if(q('.x-door.seen'))throw Error('Coverage revealed a door');
+ const scoutLanes=[...document.querySelectorAll('.x-scout[data-scout-seat]')];
+ if(scoutLanes.length!==3||new Set(scoutLanes.map(el=>el.dataset.scoutSeat)).size!==3)throw Error('Missing or duplicated route volunteer');
  await shot('early-crossing');
  const bonusRun=begin('TIDE',build(heroes.oh_tipi));
  bonusRun.floor=8;
@@ -284,7 +286,8 @@ async function run(){
  const volunteers=wing.seats.filter(s=>routeAdvice(wing,s.seat,plan).reinforce===2);
  if(volunteers.length!==1)throw Error('Expected one volunteer, got '+volunteers.length);
  volunteer=volunteers[0].seat;
- drawWing();await wait(()=>q('[data-reinforce="2"]'));await shot('reinforce');
+ drawWing();await wait(()=>q('[data-reinforce="2"]'));if(!q('.x-matchup[data-under]')?.textContent.includes('2 vs 3'))throw Error('Missing public matchup');
+ await shot('reinforce');
  const before=wing.seats.map(s=>s.lane);
  await press(()=>q('[data-reinforce="2"]'));await wait(()=>!q('[data-reinforce]'));
  if(wing.seats[volunteer].lane!==2||wing.seats.some(s=>s.locked||s.seat!==volunteer&&s.lane!==before[s.seat]))throw Error('Reinforcement changed another seat');
@@ -295,7 +298,8 @@ async function run(){
  Object.assign(free.seats[0],{wounds:{oh_tipi:7},allies:['haara'],reserves:{haara:heroes.haara.kit}});
  free=step(free,1,{op:'pick',floor:6,lane:1});
  const journey=()=>screen(6,<Trail key="endurance" session={{view:{run:free,seat:0},send(m){free=step(free,0,{...m,floor:6});journey()}}}/>);
- journey();await wait(()=>q('.x-bio-link')?.textContent.includes('40/110 HP'));await shot('wounds');
+ journey();await wait(()=>q('.x-bio-link')?.textContent.includes('40/110 HP'));await wait(()=>q('[data-recovery-preview]')?.textContent.includes('40 → 110 HP'));
+ await shot('wounds');
  await press(()=>q('.x-door:nth-child(2) .x-pick'));
  await wait(()=>q('.x-bio-link')?.textContent.includes('110/110 HP')&&q('.x-return')?.textContent.includes('echo'));
  await shot('reunion');
@@ -379,6 +383,7 @@ async function run(){
  trek=structuredClone(trek);trek.seats[0].wounds.oh_tipi=2;
  drawTrail();await wait(()=>q('[data-wide-rest]'));await shot('hp-gate');
  if(q('[data-spread="3"]'))throw Error('Suggested a third fight at 50 HP');
+ if(!q('[data-rest-swap]'))throw Error('Missing swap to a rested recruit');
  trek=fresh;
  drawTrail();await wait(()=>q('.x-suggestion'));await shot('survey');
  if(!q('[data-spread="2"][aria-pressed="true"]'))throw Error('Third scout escalated risk');
@@ -754,7 +759,7 @@ async function run(){
  const getOrder=()=>cap.fronts[0].draft.find(o=>o.unit===last.id);
  watchCap();await delay(400);
  const guardOption=await wait(()=>q('[data-replan="rest"]'));
- guardOption.focus();await wait(()=>q('.x-float')?.textContent.includes('save 10 max HP'));
+ guardOption.focus();await wait(()=>q('.x-float')?.textContent.includes('save up to 10 max HP'));
  if(getOrder().action!=='strike')throw Error('Guard preview changed a plan');
  await shot('hold-fire');
  await press(()=>guardOption);await wait(()=>getOrder().guard&&!getOrder().action);

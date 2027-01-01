@@ -153,7 +153,8 @@ test('Recovery is per fighter. Camp and rest remove fatigue. Meeting after two f
  const f=frontOf(lock(swapped,Array(8).fill(1)),0)!;
  travel(swapped.seats[0],f.game,0,true);
  assert.equal(trailHealth(swapped.seats[0],s.hero).hp,base);
- s.fatigue[s.hero]=60;assert.equal(trailHealth(s,s.hero).max,2);
+ s.fatigue[s.hero]=60;assert.equal(trailHealth(s,s.hero).max,4);
+ delete s.travelMin;assert.equal(trailHealth(s,s.hero).max,2);
  travel(s);assert.equal(trailHealth(s,s.hero).max,base);
 });
 
