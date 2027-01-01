@@ -22,26 +22,26 @@ import {doors} from '../lib/forge/world.ts';
 const [seeds='FIRE,MOSS',sizes='3,4,5,6,7,8',styles='early,late,rotate,pairs,free',leads='oh_tipi,steezo,wa_bidi,s_wayne,haara',sign='comet']=process.argv.slice(2).filter(s=>!s.startsWith('--'));
 const roster=['steezo','s_wayne','treevor_mason','red_baron','oll_i','wa_bidi','ha_rekt'];
 const build=hero=>({hero,sign:sign==='default'?defaultSign(hero):sign,name:''});
-function laneFor(size,route,floor,i){
+function laneFor(size,route,floor,i,pass){
  if(route==='free'||floor<2||floor>7&&route!=='tour'||floor===9)return 1;
  // A voluntary split after recruitment and before the last two fights.
  if(route==='tour')return [3,6,8].includes(floor)?[1,0][i%2]:1;
  // The middle leg now needs four doors for four seats. Pair up twice.
  if(size===4&&(floor===4||floor===5))return (floor===4?[1,0,1,0]:[1,1,0,0])[i];
- // On floors 6–7, let the west group reach the centre and send
- // the east team from the centre. Both orders cover five rooms.
- if(size>=6&&(floor===6||floor===7)){
-  const three=route==='early'?floor===6:floor===7;
+ // Early crews bank the extra room on five. Late crews leave it
+ // until six or seven. Both use the same public crossing count.
+ if(pass?.start===6&&pass.goal>=5){
+  const three=pass.next?pass.goal===6||route==='early':pass.goal-pass.earned>=3;
+  if(size<=6&&route==='rotate'&&floor===6)return [0,1,1][i%3];
   return (three?[1,0,2]:[1,0,1])[i%3];
  }
  const rotate=route==='rotate'&&floor===5;
  const early=route==='early';
+ if(early&&size===5&&floor===5)return [1,0,1][i%3];
  if(size>=7){
-  // The five-room crossing needs two wings then three, or the reverse.
-  // Route the west wing to west or centre. Rotate the two centre
-  // detachments on floor five, keeping all prior picks identical.
+  // Rotate the two centre groups on floor five only.
   if(floor===4)return (early?[1,0,2]:[1,0,1])[i%3];
-  if(floor===5)return (early?[0,1,1]:rotate?[2,0,1]:[1,0,2])[i%3];
+  if(floor===5)return (rotate?[2,0,1]:[1,0,2])[i%3];
  }
  if(route==='pairs')return [1,0][(i+Math.floor(floor/2))%2];
  if(floor%2!==Number(!early))return 1;
@@ -103,7 +103,7 @@ function expedition(seed,size,route,id){
    advice=suggestions(r);
   }
   if(draft&&floor===6||route==='team'&&floor>=3){
-   if(draft)for(let i=0;i<size;i++)act(i,{op:'pick',lane:laneFor(size,'early',floor,i)});
+   if(draft)for(let i=0;i<size;i++)act(i,{op:'pick',lane:laneFor(size,'early',floor,i,pass)});
    // Follow each on-screen suggestion, re-reading the shared state
    // between clicks. Do not query door contents before paying a scout.
    for(let clicks=0;clicks<=2*size;clicks++){
@@ -132,7 +132,7 @@ function expedition(seed,size,route,id){
    const post=route==='flank'&&floor===7?(i===1?3:i===3?1:i):i;
    const follow=route==='lateScout'||route==='relay'||route==='wide'||route==='team'&&floor>=3;
    const lane=follow?advice?.[i]??1:route==='rest'?(i===size-1&&inn!==undefined?inn:1):
-    advice?.[i]??(i===6&&elite!==undefined?elite:laneFor(size,draft||route==='team'?'early':route,floor,post));
+    advice?.[i]??(i===6&&elite!==undefined?elite:laneFor(size,draft||route==='team'?'early':route,floor,post,pass));
    // A volunteer crossing from the west camp to east no longer has
    // a path straight back west. Rejoin through the connected centre.
    const rejoin=route==='volunteer'&&floor===7&&stats.volunteer===i&&!r.seats[i].paths.includes(lane);

@@ -1,13 +1,15 @@
 import {useEffect,useLayoutEffect,useMemo,useRef,useState} from 'react';
 import {readHabit} from '../../lib/forge/habits';
 import {trailCue} from '../../lib/forge/trail-cue';
+import {counterplay} from '../../lib/forge/counterplay';
+import {moveBill,moveTip} from './movement';
 import {countershot} from '../../lib/forge/countershot';
 import {firstShot} from '../../lib/forge/first-shot';
 import {preview,matchTargets,compareEcho,relayCredit} from '../../lib/forge/planning';
 import {matches,matchLabel} from '../../lib/forge/matches';
 import {chamber,otherRing} from '../../lib/forge/rings';
 import {spellGlints,nextPlay,pairAims,pairCorners} from '../../lib/forge/field-plays';
-import {protectBlock,terrainLoan} from '../../lib/forge/geometry';
+import {protectBlock,terrainLoan,walks,tileMap} from '../../lib/forge/geometry';
 import {guardLink,protectFriend,replan,holdFire} from '../../lib/forge/replan';
 import {healingAid} from '../../lib/forge/run';
 import {departureStrain,maxStrain} from '../../lib/forge/journey';
@@ -27,7 +29,7 @@ import {opportunity,sharedField,type Link} from './pairing';
 import {fieldCue,fieldDetail} from './terms';
 import {prepareOpening,publicPreview} from './intent-preview';
 import {frontOf,canAssist,alive,type Front} from '../../lib/forge/run';
-import {same,at,type Fighter,type Hex,type Order} from '../../lib/forge/model';
+import {same,at,key,type Fighter,type Hex,type Order} from '../../lib/forge/model';
 import type {Session} from './session';
 import {Face,Glyph,nameOf,Keywords,description,spellTip,tone,cap} from './Pieces';
 import Board,{type BoardProps} from './Board';
@@ -59,6 +61,7 @@ type Mode=BoardProps['mode'];
 type Props={session:Session;f:Front;muted:boolean;speed:number;playing:boolean;end:()=>void;onPhase:(name:string)=>void};
 const contains=(a:Hex[],v:Hex)=>a.some(t=>same(t,v));
 const aidTip=(heal?:boolean,reserve?:boolean)=>'Block up to 2 this turn'+(heal?' and heal 2 HP':'')+'.'+(reserve?' If it blocks nothing, gain Ward next turn.':'');
+const conditionTip=(u:Fighter,k:string)=>cap(k)+' · '+u.status[k]+(u.status[k]===1?' turn':' turns')+' · '+statusTips[k];
 const caption=(o?:Order)=>!o?'':[(o.move?'Move':''),(o.spell?spells[o.spell]?.name:o.action==='strike'?'Strike':''),o.protect?'Protect':o.guard||o.action==='guard'?'Guard':''].filter(Boolean).join(' + ')||'Wait';
 
 export default function Arena({session,f,muted,speed,playing,end,onPhase}:Props){
@@ -122,7 +125,13 @@ export default function Arena({session,f,muted,speed,playing,end,onPhase}:Props)
  const report=unit&&scoutCue(unit,unread.length),readCost=report?.cost??1;
  const strike:Order={...base,action:'strike'};
  const validStrike=canPay(1)?targets(b,strike):[];
- const options:Hex[]=!ready?[]:mode==='protect'?canShield:mode==='move'?moves(b,id,4-spent-Number(!!plan.guard||!!plan.protect)):
+ const ground=useMemo(()=>tileMap(b),[b]);
+ const home=unit&&ground.get(key(unit));
+ const reachable=useMemo(()=>ready&&mode==='move'?walks(b,unit,4-spent-Number(!!plan.guard||!!plan.protect)):undefined,
+  [b,id,ready,mode,spent,plan.guard,plan.protect]);
+ const destination=hover&&reachable?.get(key(hover));
+ const bill=home&&destination?moveBill(ground,home,destination):undefined;
+ const options:Hex[]=!ready?[]:mode==='protect'?canShield:mode==='move'?[...reachable!.values()].map(w=>({...at(w.tile),cost:w.cost})):
    mode==='via'?route:mode==='cast'?targets(b,shot):mode==='strike'?validStrike:mode==='scout'?unread:[];
  const stars=useMemo(()=>ready&&mode==='cast'?matchTargets(b,seat,shot,options,teammates,exact,f.spent):[],
   [b,ready,mode,id,spell,infused,via,seat,f.draft,draft,exact,f.spent]);
@@ -140,7 +149,7 @@ export default function Arena({session,f,muted,speed,playing,end,onPhase}:Props)
  const hovered=stage.units.find(u=>u.hp>0&&(peek?u.id===peek:hover&&same(u,hover)));
  const drop=b.find&&hover&&same(hover,b.find)?b.find:undefined;
  const find=drop&&weapons[drop.weapon];
- const tile=hover&&b.tiles.find(t=>same(t,hover));
+ const tile=hover&&ground.get(key(hover));
  const cornerTile=mode==='via'&&hover&&contains(options,hover)?tile:mode==='cast'&&via?b.tiles.find(h=>same(h,via)):undefined;
  const lenderAtCorner=cornerTile&&relays.find(z=>same(z.point,cornerTile));
  const borrow=chosen&&!infused&&cornerTile&&!lenderAtCorner&&terrainLoan(cornerTile,chosen.element,b.currents);
@@ -210,7 +219,13 @@ export default function Arena({session,f,muted,speed,playing,end,onPhase}:Props)
  const showCounter=!note&&!trial&&!shared&&!peek&&(!suggestion||counter?.before===0)?counter:undefined;
  const [checked,checkCounter]=useState<typeof counter>();
  const intercept=checked===showCounter?showCounter:undefined;
- const offer=!showCounter&&!receive&&!note&&!trial&&!shared&&(!peek||partner)?suggestion:undefined;
+ const terrainSave=useMemo(()=>!counter&&ready&&mode==='cast'&&!plan.action?
+  counterplay(b,seat,shot,options,teammates,exact,f.spent):undefined,
+  [b,ready,mode,seat,id,spell,infused,via,f.draft,draft,exact,f.spent,counter]);
+ const showSave=!note&&!trial&&!shared&&!peek&&(!suggestion||terrainSave?.before===0)?terrainSave:undefined;
+ const [saveHover,inspectSave]=useState<typeof terrainSave>();
+ const saved=saveHover===showSave?showSave:undefined;
+ const offer=!showCounter&&!showSave&&!receive&&!note&&!trial&&!shared&&(!peek||partner)?suggestion:undefined;
  const link=note||rescue?undefined:shared??offer;
  const [checkLink,showLink]=useState(false);
  const correction=useMemo(()=>ready&&(mode==='idle'||mode==='move'&&plan.action)&&result&&!link&&!trial&&!note&&!peek?
@@ -227,9 +242,9 @@ export default function Arena({session,f,muted,speed,playing,end,onPhase}:Props)
   trailCue(b,seat,shot,options,teammates,exact,f.spent):undefined,
   [b,ready,mode,id,spell,infused,via,seat,f.draft,draft,exact,f.spent]);
  const [checking,checkTrail]=useState<typeof extend>();
- const showTrail=extend&&!showCounter&&!note&&!trial&&!link&&!edit&&!peek?extend:undefined;
+ const showTrail=extend&&!showCounter&&!showSave&&!note&&!trial&&!link&&!edit&&!peek?extend:undefined;
  const pathPreview=checking===showTrail?showTrail:undefined;
- const inspectPlan=example??intercept??pathPreview??alternative;
+ const inspectPlan=example??intercept??saved??pathPreview??alternative;
  const visible=inspectPlan?.result.outcome??forecast;
  const previous=playing?f.replay!.events:f.replay?.events;
  const cueFor=(u:Fighter)=>signCue(stage,u,playing?previous:forecast?.events,playing?f.replay!.freeReads:f.freeReads,playing);
@@ -352,7 +367,7 @@ export default function Arena({session,f,muted,speed,playing,end,onPhase}:Props)
    o?.protect?'Protecting '+replayNames(o.protect):source?'Protected by '+replayNames(source.unit):undefined,
    cue?.tip,
    u.echo?(o?.echo?'Blending ':'')+cap(u.echo)+' echo':'',
-   u.weapon?weaponTip(u.weapon):'',...effects.map(k=>cap(k)+' · '+statusTips[k as keyof typeof statusTips]),...u.perks.map(k=>perks[k]?.detail),
+   u.weapon?weaponTip(u.weapon):'',...effects.map(k=>conditionTip(u,k)),...u.perks.map(k=>perks[k]?.detail),
    shield?'Shield from '+run.seats[shield.from].name+' · '+aidTip(shield.heal,shield.reserve):'',
    !playing&&o&&f.surveyReport===u.id?'Plan revealed by the party’s survey.':'',
    canRead?'Click to scout · '+report.price:''].filter(Boolean).join('\n');
@@ -361,7 +376,7 @@ export default function Arena({session,f,muted,speed,playing,end,onPhase}:Props)
    <Portrait id={nameOf(u)} number={numbered&&ally?u.seat+1:undefined} effects={shield||source?['shield',...effects]:effects}/><span><b>{ally&&owner.name!==heroes[owner.hero]?.name?owner.name:fieldNames[u.name]??u.name}</b>
     <strong>{u.hp}<small>/{u.maxHp}</small><span className="x-life" aria-hidden="true"><span style={{width:100*u.hp/u.maxHp+'%'}}/></span>{!!diff&&<em className={diff>0?'plus':'minus'}>{uncertain?'~':''}{diff>0?'+':''}{diff}</em>}</strong>
     <small aria-label={action} data-brief={brief}>{u.weapon&&<span className="x-in-hand"><WeaponIcon weapon={u.weapon} size={14}/></span>}{known&&<Glyph e={known} size={15}/>} {o?.echo&&u.echo&&<Glyph e={u.echo} size={15}/>}{ally&&f.ready.includes(u.seat)&&'✓ '}<span className="x-order-name">{action.replace('Move + ','→ ')}</span></small>
-    {shield&&<small className="plus">Shield +2{shield.heal?' · heal':''}</small>}{!!effects.length&&<small>{effects.map(cap).join(' · ')}</small>}</span>
+    {shield&&<small className="plus">Shield +2{shield.heal?' · heal':''}</small>}{!!effects.length&&<small>{effects.map((k,i)=><span key={k} data-tip={conditionTip(u,k)}>{i?' · ':''}{cap(k)}</span>)}</small>}</span>
   </button>
  }
  const progress=f.seats.filter(s=>alive(b,s).length&&!run.seats[s].retired);
@@ -372,6 +387,15 @@ export default function Arena({session,f,muted,speed,playing,end,onPhase}:Props)
  const next=tile&&nextField(tile);
  const rune=tile?.rune?runes[tile.rune]:undefined;
  const rings=b.rings&&chamber(b.form);
+ // Teach a counter when the player inspects the affected fighter, before
+ // they need to know which spell card to open. Never predict a secret aim.
+ const inspectedCell=hovered&&ground.get(key(hovered));
+ const learn=ready&&hovered&&hovered.seat>=0&&!plan.action&&!trial&&b.floor>=2&&(mode==='move'||mode==='idle')?
+  hovered.status.burn?'Water or Cleanse stops Burn before it hurts.':
+  inspectedCell?.rune==='ember'&&!terrain(inspectedCell).includes('water')?'Water cools the vent.':
+  inspectedCell&&terrain(inspectedCell).includes('fire')&&!terrain(inspectedCell).includes('water')?'Add Water to turn Fire into Steam.':
+  hovered.status.root?'Root stops movement. You can still cast.':
+  hovered.status.blind?'Blind cuts reach by 2. Try an adjacent target.':undefined:undefined;
  const reading=hovered&&!peek&&!trial?.action&&readHabit(stage,hovered);
  const trail=visible?.events.find(e=>e.kind==='wake'&&e.actor===id)??visible?.events.find(e=>e.kind==='wake'&&
   (e.actor===hovered?.id||hover&&e.area?.some(h=>same(h,hover))));
@@ -405,8 +429,8 @@ export default function Arena({session,f,muted,speed,playing,end,onPhase}:Props)
    mode==='cast'&&streams.length?'Twin marks · spread a pair forward':
    examples?'Aim at the rival or compare two plans':
    mode==='cast'?'Aim '+chosen!.name+' at a gold hex':mode==='strike'?(armament?'Strike · reach '+strikeReach(unit)+' · '+armament.detail:'Pick an adjacent rival'):
-   mode==='scout'?(unread.length?'Pick a rival · '+report.price:'All rival plans visible'):mode==='move'?(ringLabel??(b.form==='crown'&&b.round===1?f.door.hint:echo?echo.prompt:
-    !price&&b.floor>1?(b.reunion&&b.round===1?'Reunited · free Bend this turn':'Comet · first Bend is free'):b.form&&b.round===1?f.door.hint:'Move on teal or pick a spell')):left.length&&mine.length>1?'Choose '+left[0].name+' or let them guard':plan.protect?'Protecting '+replayNames(plan.protect)+' · block '+protectBlock:plan.action||plan.guard?'Ready to resolve':automatic?'Guard on Ready':'No AP for Guard');
+   mode==='scout'?(unread.length?'Pick a rival · '+report.price:'All rival plans visible'):mode==='move'?(unit.status.root?'Root · stay here and cast':ringLabel??(b.form==='crown'&&b.round===1?f.door.hint:echo?echo.prompt:
+    !price&&b.floor>1?(b.reunion&&b.round===1?'Reunited · free Bend this turn':'Comet · first Bend is free'):b.form&&b.round===1?f.door.hint:'Teal dots show AP cost · move or choose a spell')):left.length&&mine.length>1?'Choose '+left[0].name+' or let them guard':plan.protect?'Protecting '+replayNames(plan.protect)+' · block '+protectBlock:plan.action||plan.guard?'Ready to resolve':automatic?'Guard on Ready':'No AP for Guard');
  const warn=forecast?.events.find(e=>(e.kind==='miss'||e.kind==='bounce')&&e.actor===id);
  const when=unit?cost(b,inspectPlan?.order??shown)+spent:0;
  function replayNames(k:string){return stage.units.find(u=>u.id===k)?.name??run.seats[Number(k.slice(1))]?.name??'Ally'}
@@ -431,8 +455,10 @@ export default function Arena({session,f,muted,speed,playing,end,onPhase}:Props)
     {dusk(b.round)>0&&<b className="minus">Dusk · −{dusk(b.round)} HP · half healing</b>}
     {example?<span data-shot-preview={sample} className="plus">{example.loss?'Step out of red → '+example.loss+' damage':'Both shots stop'+(example.caught?' · keep '+cap(example.caught):'')}</span>:
      intercept?<span className="plus" data-counter-preview={intercept.enemy}>{intercept.elements.map(e=><Glyph key={e} e={e}/>)}<b>{intercept.mix}</b> · shots stop{intercept.caught?' · keep '+cap(intercept.caught):''}</span>:
+     saved?<span className="plus" data-save-preview={saved.label}>{saved.elements.map(e=><Glyph key={e} e={e}/>)}<b>{saved.mix}</b> · {saved.detail}</span>:
      alternative?<span className="plus">Preview · {alternative.reason==='rest'?'Guard instead · save '+alternative.gain+' max HP':alternative.reason==='protect'?alternative.name+' · prevent '+alternative.gain+' HP loss':alternative.reason==='guardLink'?'Guard with '+alternative.name+' · +1 charge each':alternative.reason==='collision'?'Your path is clear':'+'+alternative.gain+' damage'}</span>:caution?<span className="minus">{caution}</span>:extra?<span tabIndex={0} data-tip={'Only two direct hits count. Other shots still push and change the ground.'+(run.fatigue?(run.relay?' Each extra attacker costs 1 max HP on departure. Up to 3 per floor.':' Extra hits lower max HP by 2 once per floor. Rest, camp or reunite after separate fights.'):run.endurance?' Extra hits cost your room 2 HP on departure, up to '+maxStrain+' per floor.':'')}>{replayNames(extra.actor!)} · {penalty?<b className="minus">−{penalty} {run.fatigue?'max ':''}HP on departure · </b>:null}{replayNames(extra.target!)} gains Ward + charge. {!edit&&(enemy.some(v=>v.id!==extra.target)?'Switch targets':'Try Guard')}</span>:
      mode==='via'&&carried&&borrow?<span data-corner-mix={carried.name} tabIndex={0} data-tip={fieldDetail(carried.detail)}><Glyph e={chosen.element}/><Glyph e={borrow}/><b>{carried.name}</b> · borrow {cap(borrow)} here</span>:
+     learn&&hovered?<span data-inspect-counter={hovered.id}><b>{fieldNames[hovered.name]??hovered.name}</b> · {learn}</span>:
      reading?<span data-rival-habit={reading.name}><b>{reading.name}</b> · {reading.tip}</span>:
      aboutShield?<span className="plus" data-protecting={aboutShield.target} data-tip={shieldTip}>{replayNames(aboutShield.actor!)} protects {replayNames(aboutShield.target!)} · {aboutShield.amount?'block '+aboutShield.amount:unread.length?'up to '+protectBlock:'no hit blocked'}</span>:
      effect&&surge&&element?<span className="x-match-label" style={tone(element)} data-match={effect.name} tabIndex={0} data-tip={replayNames(surge.actor!)+' · '+effect.detail}><Glyph e={element}/><b>{effect.name}</b> · {effect.cue}</span>:
@@ -451,8 +477,8 @@ export default function Arena({session,f,muted,speed,playing,end,onPhase}:Props)
      mix?<span data-tip={fieldDetail(mix.detail)}><b>{mix.name}</b> · {follow?.kind==='trail'?fieldCue(landing!.elements!).split(' · ')[0]:fieldCue(landing!.elements!)}{follow?.kind==='trail'&&<b data-follow={follow.effect}> · Next turn · spread with {follow.spell}</b>}</span>:
      follow&&follow.kind==='star'?<span tabIndex={0} data-follow={follow.effect} data-tip={'This cast leaves '+follow.name+'. Aim '+follow.spell+' here next turn to trigger '+follow.effect+'.'}><b>{follow.name}</b> · Next turn · {follow.spell} here for <b>{follow.effect}</b></span>:
      tile?.ground==='ice'?<span data-ice="" tabIndex={0} data-tip="Cross the ice in one step. The slide stops at a bank, a body or a cliff. Fire melts it."><b>Ice{tile.surfaceTurns?' · '+tile.surfaceTurns+(tile.surfaceTurns===1?' turn':' turns'):''}</b> · Slide to the edge{tile.field?.includes('light')?' · Heal 2 HP':tile.field?.includes('dark')?' · Lose 1 charge':tile.field?.includes('earth')?' · Block 1 spell damage':tile.field?.includes('air')?' · Move here to heal 1 HP':''}</span>:
-     tile&&field?<span tabIndex={0} data-tip={fieldDetail(field.detail)+fieldHint}>{field.name}{tile.ttl?' · '+tile.ttl+(tile.ttl===1?' turn':' turns'):''}{next?' then '+next:''} · {fieldCue(terrain(tile))}</span>:
-     tile&&<span>{cap(tile.ground)} · height {tile.height}{mode==='move'&&trial?' · '+(cost(b,trial)-cost(b,{...trial,move:undefined}))+' AP':''}</span>}
+     tile&&field?<span tabIndex={0} data-tip={fieldDetail(field.detail)+fieldHint}>{field.name}{tile.ttl?' · '+tile.ttl+(tile.ttl===1?' turn':' turns'):''}{next?' then '+next:''} · {fieldCue(terrain(tile),!!bill)}</span>:
+     tile&&<span>{cap(tile.ground)} · height {tile.height}</span>}
     {forecast&&uncertain&&(orders.some(o=>o.move||o.aim)||forecast.events.some(e=>e.kind==='hit'))&&<span tabIndex={0} data-tip={hazard+' · striped health assumes unscouted rivals wait and teammates keep their plans.'} className="x-draft">~ {unread.length?'Estimate':'Team draft'}</span>}
    </div>}
   </div>
@@ -475,12 +501,18 @@ export default function Arena({session,f,muted,speed,playing,end,onPhase}:Props)
    <div className="x-spread x-help"><div className="x-line">
     <strong>{unit.name}</strong>{cue&&<span className={unit.signUsed?'x-used':cue.trigger?'x-trigger':''} tabIndex={0} aria-label={cue.tip} data-tip={cue.tip}><SignIcon id={cue.id} size={23}/></span>}{unit.weapon&&<span className="x-grip" tabIndex={0} data-tip={weaponTip(unit.weapon)}><WeaponIcon weapon={unit.weapon} size={22}/>{cap(weapons[unit.weapon].element)} +1 reach</span>}<b className="x-ap" tabIndex={0} data-tip={automatic?'1 action point goes to Guard if you end the turn without attacking. Select a spell to spend it instead.':'Each fighter gets 4 action points per turn.'}>{Math.max(0,4-when)} / 4 AP</b>
     {mine.length>1&&mine.filter(u=>u!==unit).map(u=><button key={u.id} disabled={blocked} className="x-text" onClick={()=>selectUnit(u)}>Switch · {u.name}</button>)}
-   </div>{showCounter?<button type="button" className="x-link-cue" data-countershot={showCounter.enemy}
+   </div>{bill&&!note?<span data-move-bill="" aria-live="polite" className="plus">{bill}</span>:showCounter?<button type="button" className="x-link-cue" data-countershot={showCounter.enemy}
     onPointerEnter={()=>checkCounter(showCounter)} onPointerLeave={()=>checkCounter(undefined)} onFocus={()=>checkCounter(showCounter)} onBlur={()=>checkCounter(undefined)}
     data-tip={chosen.name+' meets '+replayNames(showCounter.enemy)+'’s '+showCounter.incoming.name+'. Both shots stop.\n'+showCounter.mix+' · '+fieldDetail(reaction(showCounter.elements).detail)+'\n'+(uncertain?hazard+'. ':'')+'Click to aim. Undo before Ready.'}
     onClick={()=>{checkCounter(undefined);commit(showCounter.order)}}>
     <Glyph e={showCounter.incoming.element} size={18}/><b>Intercept</b><span>{showCounter.incoming.name}</span>
     <small>{replayNames(showCounter.defender)} · {uncertain?'~':''}{showCounter.before||'KO'} → {showCounter.after} HP</small>
+   </button>:showSave?<button type="button" className="x-link-cue" data-counterplay={showSave.label}
+    onPointerEnter={()=>inspectSave(showSave)} onPointerLeave={()=>inspectSave(undefined)} onFocus={()=>inspectSave(showSave)} onBlur={()=>inspectSave(undefined)}
+    data-tip={chosen.name+' · '+showSave.detail+'\n'+(uncertain?hazard+'. ':'')+'Click to aim. Undo before Ready.'}
+    onClick={()=>{inspectSave(undefined);commit(showSave.order)}}>
+    {showSave.elements.map(e=><Glyph key={e} e={e} size={18}/>)}<b>{showSave.label}</b>
+    <small>{replayNames(showSave.defender)} · {uncertain?'~':''}{showSave.before||'KO'} → {showSave.after} HP</small>
    </button>:showTrail?<button type="button" className="x-link-cue" data-trail-choice={showTrail.text}
     onPointerEnter={()=>checkTrail(showTrail)} onPointerLeave={()=>checkTrail(undefined)} onFocus={()=>checkTrail(showTrail)} onBlur={()=>checkTrail(undefined)}
     data-tip={(showTrail.repeat?'Aim either element at '+showTrail.text+' to spread it. ':'Aim at '+cap(showTrail.source)+' for a trail. ')+fieldDetail(reaction(showTrail.elements).detail)+' Click to plan. Undo before Ready.'}
@@ -495,7 +527,7 @@ export default function Arena({session,f,muted,speed,playing,end,onPhase}:Props)
    </div>
    <div className="x-commands">
     <div className="x-minis">
-     <button aria-pressed={mode==='move'} disabled={blocked} onClick={()=>resetTool('move')} data-tip="M · Plan movement first. Uphill and water cost extra.">Move <i>1–2</i></button>
+     <button aria-pressed={mode==='move'} disabled={blocked} onClick={()=>resetTool('move')} data-tip={home&&moveTip(unit,home)}>Move <i>{destination?.cost??'1–2'}</i></button>
      <div className="x-brace">
       <button aria-pressed={!!plan.guard} data-auto={automatic||undefined} disabled={blocked||!plan.guard&&!plan.protect&&free<1} onClick={guard} data-tip={"G · Block 2 for yourself and 1 for neighbours. Resist pushes. Carry an element for a friend's Bend."+(partners.length?' P · Protect a distant ally instead.':'')}>Guard <i>1</i></button>
       {partners.length>0&&<button type="button" className="x-protect" aria-label={plan.protect?'Cancel Protect':'Protect an ally · 1 AP'} aria-pressed={mode==='protect'||!!plan.protect} disabled={blocked||!plan.protect&&(!canShield.length||!plan.guard&&free<1)}

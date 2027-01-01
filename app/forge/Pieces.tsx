@@ -34,7 +34,7 @@ export function PowerList({list}:{list:string[]}){
 }
 export function Modal({close,children,label}:{close:()=>void;children:ReactNode;label:string}){
  const ref=useRef<HTMLDialogElement>(null);
- useEffect(()=>{const el=ref.current!;el.showModal();return ()=>el.close()},[]);
+ useEffect(()=>{const el=ref.current!;el.showModal();el.querySelector<HTMLInputElement>('[data-find]')?.focus();return ()=>el.close()},[]);
  return <dialog className="x-modal" ref={ref} aria-label={label} onCancel={e=>{e.preventDefault();close()}} onClick={e=>{if(e.target===ref.current)close()}}>
   <section><header><h2>{label}</h2><button className="x-quiet" onClick={close}>Close</button></header>{children}</section>
  </dialog>;

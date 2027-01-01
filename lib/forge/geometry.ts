@@ -16,28 +16,32 @@ export const active=(u:Fighter,book:Record<string,Spell>=spells)=>u.spells.map(i
 export const icy=(t:Tile)=>t.ground==='ice'||!!(t.field?.includes('water')&&t.field.includes('dark'));
 export const flooded=(t:Tile)=>!icy(t)&&!t.field?.includes('fire')&&(t.ground==='water'||!!t.field?.includes('water'));
 
-type Walk={tile:Tile;effort:number;cost:number;path:Hex[]};
+export type Walk={tile:Tile;effort:number;cost:number;path:Hex[]};
+export function stepLimits(u:Fighter,home:Tile){
+ const extra=stepBonus(u,home)+Number(!!u.status.haste);
+ return {short:2+extra,long:4+extra};
+}
+export const waterSteps=(t:Tile)=>flooded(t)?t.field?.includes('earth')?2:1:0;
 const living=(b:Battle,id:string)=>b.units.find(u=>u.id===id&&alive(u));
 export function walks(b:Battle,u:Fighter,budget=4):Map<string,Walk>{
  const reach=new Map<string,Walk>();
  if(budget<1||u.status.root||!alive(u))return reach;
  const tiles=tileMap(b),home=tiles.get(key(u));
  if(!home)return reach;
- const extra=stepBonus(u,home)+Number(!!u.status.haste);
+ const limit=stepLimits(u,home);
  const busy=new Set(b.units.filter(alive).map(key));
  const queue:Walk[]=[{tile:home,effort:0,cost:0,path:[]}];
  // Both UI and movement use this exact route. Slide over contiguous ice on
  // one step, stopping on the final icy hex before a bank, body or cliff.
  for(let i=0;i<queue.length;i++){
   const w=queue[i];
-  if(w.effort>=4+extra)continue;
+  if(w.effort>=limit.long)continue;
   for(const d of dirs){
    let tile=tiles.get(key(add(w.tile,d)));
    if(!tile||solid(tile)||busy.has(key(tile))||tile.height>w.tile.height+1)continue;
-   const effort=w.effort+1+Number(tile.height>w.tile.height)+Number(flooded(tile))+
-    Number(flooded(tile)&&!!tile.field?.includes('earth'));
-   const cost=effort<=2+extra?1:2;
-   if(effort>4+extra||cost>budget)continue;
+   const effort=w.effort+1+Number(tile.height>w.tile.height)+waterSteps(tile);
+   const cost=effort<=limit.short?1:2;
+   if(effort>limit.long||cost>budget)continue;
    const path=[...w.path,at(tile)];
    while(icy(tile)){
     const after:Tile|undefined=tiles.get(key(add(tile,d)));

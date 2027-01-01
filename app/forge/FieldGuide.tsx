@@ -8,7 +8,7 @@ import {matches} from '../../lib/forge/matches';
 import {MatchCard} from './MatchCard';
 import {weaponIds,weapons,keepsake} from '../../lib/forge/weapons';
 import {heritage} from '../../lib/forge/heritage';
-import {cap,description,fieldDetail,terms,wordTip} from './terms';
+import {cap,description,fieldDetail,guideTerms,searchGuide,terms,wordTip} from './terms';
 import {Glyph,Keywords,Modal,tone} from './Pieces';
 import {SignIcon,signColors} from './SignIcon';
 import {WeaponIcon} from './Weapon';
@@ -22,7 +22,7 @@ function List({rows}:{rows:Row[]}){
 }
 
 const actionRows:Row[]=[
- ['Move · 1–2','Choose a teal hex. Uphill and flooded steps cost extra. If two fighters pick the same landing, both stay put.'],
+ ['Move · 1–2',guideTerms.Move],
  ['Spell · 2–3','Pick an element and spell, then aim at a gold hex. The striped area shows the splash. Aim where rivals will land.'],
  ['Strike · 1',terms.Strike],
  ['Guard · 1',terms.Guard],
@@ -33,7 +33,7 @@ const actionRows:Row[]=[
 const keys:Row[]=[
  ['Move / Guard / Protect','M / G / P'],['Strike / Bend','S / B'],['Element','Number keys 1–6'],['Next spell','Q'],
  ['Blend / Signature','E / R'],['Cancel aim','Esc'],['Undo','Ctrl + Z'],['Ready / Skip','Space'],
- ['Zoom / Pan','Mouse wheel / Drag'],['Fit map','Home'],
+ ['Zoom / Pan','Mouse wheel / Drag'],['Fit map','Home'],['Find a term','/ or ?'],
 ];
 
 function Start({open}:{open:(p:Page)=>void}){
@@ -41,7 +41,7 @@ function Start({open}:{open:(p:Page)=>void}){
   <h3>Defeat the rival team</h3>
   <p>Each fighter gets 4 action points (<Keywords text="AP"/>) per turn. Try this plan.</p>
   <ol className="x-turn-demo">
-   <li><span>1</span><div><b>Move</b><p>Pick a nearby teal hex. Keep 3 points for your spell and shield.</p></div><i>1 AP</i></li>
+   <li><span>1</span><div><b>Move</b><p>Pick a teal hex with one dot. Keep 3 points for your spell and Guard.</p></div><i>1 AP</i></li>
    <li><span>2</span><div><b>Cast</b><p>Choose your spell. Point at the rival to preview the hit. Click to aim.</p></div><i>2 AP</i></li>
    <li><span>3</span><div><b>Guard</b><p>Use your last point to block 2 damage. You can still attack.</p></div><i>1 AP</i></li>
   </ol>
@@ -110,7 +110,7 @@ function Effects(){
    ['Intercept',terms.Intercept],['Echo',terms.Echo],['Blend',terms.Blend],
    ['Bend','Turn within 3 hexes. From floor 4, Bend Fire or Water through Steam to carry both. Works with every pair. A chosen echo takes priority.'],
    ['Relay',terms.Relay],
-   ['Intercept','Scout a cast, then choose a projectile. If a collision can save HP, point at Intercept to see where the spells meet. Click to aim.'],
+   ['Counterplay','Choose a spell. If it can save HP, point at the suggestion to compare plans. Intercept incoming shots, cool a vent with Water or put Earth under an ally for cover.'],
    ['Wounded','Once per room, a hit that leaves a friend at half HP or less reveals the attacker’s next order. Move, intercept or Protect.'],
    ['Guard link','Guard the far ring as a friend casts directly on its partner. Both gain 1 signature charge, once per turn.'],
    ['Focus fire','Only the two strongest direct hits count. A third gives the target Ward and charge. Aim elsewhere or Guard.'],
@@ -163,6 +163,7 @@ function Climb(){
   ['Help','A cleared room can send one shield to block 2 damage. If unused, it grants Ward next turn. Cover all three paths to heal 2 HP as well.'],
   ['Trade','Before you both ready up, share a path or have cleared the last room together. Open Weapons to offer a gift or swap.'],
   ['Regroup','Reunite for a free Bend and, from floor 3, a teammate’s echo. If you both fought with recruits on different paths, each lead gets +2 HP for this fight.'],
+  ['Floor 7',terms['Summit support']],
   ['Missing friend','Open Party → Check connection. After a minute without a reply, cover their turn or save their prize. They can rejoin.'],
  ];
  const solo:Row[]=[
@@ -172,6 +173,7 @@ function Climb(){
   ['Floor 3 onward','Use your full spellbook. At 3 charge you can cast your signature. Scout in battle to see hidden plans.'],
   ['Rewards','When you take a path alone, both champions share earned perks. Learned spells stay with their champion.'],
   ['Camp','Take a reward without a fight. On the next map, you can change your sign.'],
+  ['Floor 7',terms['Summit support']],
   ['Summit','Sentries fire at the sides on odd turns and the centre on even turns. Wet a vent or push a sentry off its post to silence it.'],
  ];
  return <>
@@ -181,15 +183,11 @@ function Climb(){
 }
 
 function index():Row[]{
- const entries:Row[]=Object.entries(terms);
- const recipes=elements.flatMap((e,i)=>elements.slice(i+1).map((other):Row=>{
-  const mix=reaction([e,other]);
-  return [mix.name+' mixture',cap(e)+' + '+cap(other)+' · '+fieldDetail(mix.detail)];
- }));
+ const entries:Row[]=Object.entries({...terms,...guideTerms});
  return [
-  ...entries,...recipes,
+  ...entries.filter(([n])=>!elements.some(e=>matches[e].name===n)),
   ...elements.map((e):Row=>[matches[e].name,spells[baseCast[e]].name+' on '+matches[e].field+' · '+matches[e].detail,<Glyph key={e} e={e}/>]),
-  ...actionRows.filter(([k])=>!wordTip(k.split(' · ')[0])),
+  ...actionRows.filter(([k])=>!wordTip(k.split(' · ')[0])&&!guideTerms[k.split(' · ')[0]]),
   ...Object.values(heroes).map((h):Row=>{
    const race=heritage(h.id),w=keepsake(h.id);
    return [h.name,h.race+' · '+h.passive+' '+race.detail+' '+weapons[w.weapon].name+' lends '+spells[w.spell].name+'.'];
@@ -205,10 +203,7 @@ function index():Row[]{
 }
 function Lookup({text}:{text:string}){
  const [entries]=useState(index),[page,turn]=useState(0);
- const query=text.trim().toLowerCase();
- const found=entries.filter(([n,d])=>(n+' '+d).toLowerCase().includes(query)||wordTip(query)===d);
- const rank=(name:string)=>name.toLowerCase()===query?0:name.toLowerCase().startsWith(query)?1:name.toLowerCase().includes(query)?2:3;
- found.sort(([a],[b])=>rank(a)-rank(b));
+ const found=searchGuide(entries,text);
  const count=5;
  if(!found.length)return <p>No matches. Try an element, spell or champion name.</p>;
  return <>
@@ -231,7 +226,7 @@ export function Guide({close}:{close:()=>void}){
  return <Modal label="Field guide" close={close}>
   <div className="x-guide">
    <nav aria-label="Field guide">
-    <input type="search" aria-label="Search field guide" value={query} placeholder="Find a term…" onChange={e=>search(e.target.value)}/>
+    <input type="search" data-find="" aria-label="Search field guide" value={query} placeholder="Find a term…  /" onChange={e=>search(e.target.value)}/>
     {topics.map(t=><button key={t} aria-pressed={!query.trim()&&topic===t} onClick={()=>{search('');open(t)}}>{t}</button>)}
    </nav>
    <section aria-label={query.trim()?'Search results':topic}>{query.trim()?<Lookup key={query} text={query}/>:contents[topic]}</section>

@@ -162,7 +162,7 @@ Reach is the base distance from your landing to the centre. Radius counts rings 
 | Push | Move a rival away from impact. A wall or tree collision costs them 2 HP. Guard stops the push. |
 | Pull | Drag a rival toward impact. A direct hit pulls toward the caster or the last corner. Guard stops the pull. |
 | Cleanse | Remove Burn, Blind and Root. |
-| Drain | The caster recovers 1 HP for each rival hit. |
+| Drain | A Drain spell heals the caster 1 HP per rival hit. Dark ground removes signature charge. |
 | Pierce | Ignore Guard, Protect, Ward and cover. |
 | Freeze | Turn wet ground into ice. Slide to the end of the ice. Fire melts it. |
 | Wall | Aim at an empty hex to raise a temporary obstacle. It blocks movement and sight. |
@@ -311,9 +311,9 @@ A new centre lasts three turns including impact. The first ring lasts two turns 
 | Element | Field | Effect |
 | --- | --- | --- |
 | Fire | Fire | Lose 1 HP at turn end. |
-| Water | Flood | Put out Burn. +1 effort to enter. |
+| Water | Flood | Put out Burn. Takes 2 steps to enter. |
 | Earth | Stone | Block 1 spell damage. |
-| Air | Wind | Gain Haste (+1 move). |
+| Air | Wind | Gain Haste (+1 step). |
 | Light | Light | Restore 1 HP at turn end. |
 | Dark | Dark | Lose 1 charge. |
 
@@ -321,18 +321,18 @@ A new centre lasts three turns including impact. The first ring lasts two turns 
 | --- | --- | --- |
 | Fire + Water | Steam | Block 1 spell damage. Put out Burn. |
 | Fire + Earth | Magma | Lose 2 HP at turn end. |
-| Water + Earth | Mud | Block 1 spell damage. Put out Burn. +2 effort to enter. |
-| Fire + Air | Firestorm | Lose 1 HP at turn end. Burn for 1 turn. Gain Haste (+1 move). |
-| Water + Air | Current | Put out Burn. +1 effort to enter. Gain Haste (+1 move). Move here to heal 1 HP. |
-| Earth + Air | Sandstorm | Gain Haste (+1 move). Blind for 1 turn. |
+| Water + Earth | Mud | Block 1 spell damage. Put out Burn. Takes 3 steps to enter. |
+| Fire + Air | Firestorm | Lose 1 HP at turn end. Burn for 1 turn. Gain Haste (+1 step). |
+| Water + Air | Current | Put out Burn. Takes 2 steps to enter. Gain Haste (+1 step). Move here to heal 1 HP. |
+| Earth + Air | Sandstorm | Gain Haste (+1 step). Blind for 1 turn. |
 | Fire + Light | Flare | Lose 1 HP at turn end. Restore 1 HP at turn end. Clear Burn, Blind and Root. |
-| Water + Light | Spring | Restore 2 HP at turn end. Put out Burn. +1 effort to enter. |
+| Water + Light | Spring | Restore 2 HP at turn end. Put out Burn. Takes 2 steps to enter. |
 | Earth + Light | Crystal | Block 1 spell damage. Restore 1 HP at turn end. Gain Ward. |
-| Air + Light | Refraction | Restore 1 HP at turn end. Gain Haste (+1 move). +1 spell reach. |
+| Air + Light | Refraction | Restore 1 HP at turn end. Gain Haste (+1 step). +1 spell reach. |
 | Fire + Dark | Hellfire | Lose 1 HP at turn end. Burn for 2 turns. Lose 1 charge. |
 | Water + Dark | Black Ice | Put out Burn. Slide to the ice edge. Lose 1 charge. |
 | Earth + Dark | Blight | Lose 1 HP at turn end. Lose 1 charge. |
-| Air + Dark | Vortex | Gain Haste (+1 move). Lose 1 charge. Pull toward the impact. |
+| Air + Dark | Vortex | Gain Haste (+1 step). Lose 1 charge. Pull toward the impact. |
 | Light + Dark | Eclipse | Lose 2 charge. |
 
 ## Battlefields
@@ -503,7 +503,7 @@ Each partner lends the other a perk from their first element. With friends, your
 | <a name="perk-bell"></a>Bronze bell | Reward | Strike deals 1 more to an injured rival. |
 | <a name="perk-lantern"></a>Night glass | Reward | Cast 1 farther from high ground. |
 | <a name="perk-net"></a>Fishing net | Reward | Guard blocks 1 more when standing in a field. |
-| <a name="perk-helm"></a>Wasp helm | Reward | Gain 1 more movement from any elemental field. |
+| <a name="perk-helm"></a>Wasp helm | Reward | Move 1 extra step from any elemental field. |
 | <a name="perk-lens"></a>Split lens | Reward | Bent shots from a field deal 1 more. |
 | <a name="perk-mail"></a>Old chain | Reward | Guard blocks 1 more when a rival is next to you. |
 | <a name="perk-satchel"></a>Lunch for two | Reward | Start each battle with 2 more health. |

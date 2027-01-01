@@ -3,7 +3,7 @@ import type {Run,Seat} from './run.ts';
 import {heroes} from './content.ts';
 import {rendezvous,splitBonus} from './crossing.ts';
 import {doors} from './world.ts';
-import {weapons} from './weapons.ts';
+import {carrying,stockBonus,weapons} from './weapons.ts';
 import {baseHp,strainFloor,trailHealth} from './travel-health.ts';
 export {strainFloor,trailHealth} from './travel-health.ts';
 
@@ -128,10 +128,24 @@ export function departureHealth(r:Run,s:Seat,game:Battle,strain=0){
  travel(copy,game,strain,r.fatigue,r.partners);
  return trailHealth(copy,copy.hero);
 }
+// Floor seven has three battles and no camp. Count everyone who took the
+// path then, even if they later left the climb. Only armed heroes benefit.
+export function ownPath(r:Run,s:Seat){
+ const lane=s.routes[6];
+ return !!r.foresight&&r.floor>=8&&r.floor<=9&&!s.retired&&lane!==undefined&&
+  !r.seats.some(a=>a.seat!==s.seat&&a.routes[6]===lane);
+}
+export function finalSupport(r:Run,s:Seat,id=s.hero){
+ const weapon=s.hands?.[id];
+ return weapon&&ownPath(r,s)&&carrying(s,weapon)?stockBonus(s):0;
+}
+function arrivalBonus(r:Run,s:Seat,id:string,team:Seat[]){
+ return Math.max(splitBonus(r),reserveBonus(r,s,team),finalSupport(r,s,id));
+}
 // Use exactly the projected party in the preview and the actual locked party
 // on arrival. Route bonuses never read the contents of a destination.
 export function entryHealth(r:Run,s:Seat,id:string,team:Seat[],camp=false){
- const bonus=camp?0:Math.max(splitBonus(r),reserveBonus(r,s,team));
+ const bonus=camp?0:arrivalBonus(r,s,id,team);
  return projectedHealth(r,s,id,rendezvous(team),meeting(r,team),bonus,camp);
 }
 function projectedHealth(r:Run,s:Seat,id:string,joined:boolean,rest:Meeting,bonus:number,camp=false){
@@ -148,11 +162,11 @@ export function reserveBonus(r:Run,s:Seat,team:Seat[]){
  return team.some(a=>a.seat!==s.seat&&!a.retired&&a.reserveReady&&a.routes.at(-1)!==origin)?2:0;
 }
 export function arrive(r:Run,game:Battle,team:Seat[]){
- const join=rendezvous(team),rest=meeting(r,team),split=splitBonus(r);
+ const join=rendezvous(team),rest=meeting(r,team);
  for(const u of game.units){
   if(u.seat<0)continue;
   const seat=r.seats[u.seat];
-  const bonus=Math.max(split,reserveBonus(r,seat,team));
+  const bonus=arrivalBonus(r,seat,u.hero,team);
   if(r.endurance){
    const view=projectedHealth(r,seat,u.hero,join,rest,bonus);
    u.maxHp=view.max;u.hp=view.hp;

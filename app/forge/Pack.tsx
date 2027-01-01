@@ -1,5 +1,7 @@
 import {useState} from 'react';
 import {heroes,spells} from '../../lib/forge/content';
+import {ownPath} from '../../lib/forge/journey';
+import {terms} from './terms';
 import {stature} from '../../lib/forge/appearance';
 import {together,liveSeats,type Deal,type Seat} from '../../lib/forge/run';
 import {weapons,stockBonus,carrying,wielder,weaponTip,keepsake,type WeaponId} from '../../lib/forge/weapons';
@@ -133,6 +135,6 @@ export function Pack({session,close,initial}:{session:Session;close:()=>void;ini
     </div>
    </div>}
   </div>
-  <p className="x-stock" data-tip="The bonus applies at the start of each fight. A swap keeps your count. A gift can change it.">{stockBonus(me)?'Arsenal · +2 HP for each equipped champion next fight':'Collect 3 different weapons for +2 HP per equipped champion · '+bag.length+'/3'}</p>
+  <p className="x-stock" tabIndex={0} data-tip={'A swap keeps your count. A gift can change it.'+(run.foresight?'\n'+terms['Summit support']:'')}>{stockBonus(me)?(ownPath(run,me)?'Summit support · +4 HP total per armed champion':'3 weapons · +2 HP per armed champion'):'Collect 3 different weapons for +'+(ownPath(run,me)?4:2)+' HP per armed champion · '+bag.length+'/3'}</p>
  </Modal>
 }

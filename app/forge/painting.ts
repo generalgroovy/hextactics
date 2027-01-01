@@ -865,7 +865,10 @@ function planning(c:Brush,s:Scene,p:BoardProps,now:number){
    const t=g.cells.get(key(h));
    // Leave the field icon readable when the square itself is hazardous.
    if(t?.field?.length||t?.ground==='crystal'||t?.rune)q.y+=21;
-   if(moving){dot(c,q,2.35,'#c7fff5bc',ink+'72')}
+   if(moving){
+    const far='cost' in h&&h.cost===2;
+    for(const dx of far?[-4,4]:[0])dot(c,{x:q.x+dx,y:q.y},2.55,'#c7fff5dc',ink+'a0');
+   }
    else{
     c.save();c.translate(q.x,q.y);c.rotate(Math.PI/4);c.fillStyle=ink+'8d';c.fillRect(-3.7,-3.7,7.4,7.4);
     c.fillStyle=color;c.fillRect(-2.1,-2.1,4.2,4.2);c.restore();

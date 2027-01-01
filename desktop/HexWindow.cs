@@ -214,14 +214,21 @@ internal sealed class HexWindow : Form {
             if(check=="camera") {
                 // In the isolated QA build, the game waits for each capture before
                 // dispatching the next gesture. The normal entry point has no fixture.
-                for (int i=0; i<700; i++) {
+                // Wait for progress per capture. A fixed number of polls for
+                // the entire gallery used to cut off the last Undo assertion.
+                int idle=0, captures=0;
+                while (true) {
                     string value=await core.ExecuteScriptAsync("document.body.dataset.cameraFrame || ''");
                     string frame=value.Trim('"');
                     if(frame=="complete") break;
-                    if(frame=="failed" || i==699) { Environment.ExitCode=3; break; }
+                    if(frame=="failed") { Environment.ExitCode=3; break; }
+                    if(frame.Length==0 && ++idle>=300)
+                        throw new TimeoutException("No camera progress after "+captures+" frames.");
                     // QA frame names become basenames. Only allow slugs from
                     // the isolated check build so a new scene cannot silently hang.
                     if(frame.Length>0) {
+                        idle=0;
+                        if(++captures>200) throw new Exception("Unexpected camera loop.");
                         if(!System.Text.RegularExpressions.Regex.IsMatch(frame,@"\A[a-z0-9][a-z0-9-]{0,47}\z"))
                             throw new Exception("Invalid camera frame name");
                         using(var f=File.Create(scratch+"-"+frame+".png")) await core.CapturePreviewAsync(CoreWebView2CapturePreviewImageFormat.Png,f);

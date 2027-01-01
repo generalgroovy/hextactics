@@ -1,0 +1,85 @@
+# Expedition 113 · Save a friend with Water Jet
+
+[Play TIDE](https://hex.iffyotp.chatgpt.site/tower?seed=TIDE) · [Host a party](https://hex.iffyotp.chatgpt.site/tower?play=friends) · [All 288 run records](expedition-v113.csv) · [Previous runs](expedition-v112.csv)
+
+## What to try
+
+**Steezo has 1 HP and is burning.** Point at him to see what stops Burn. Select Water Jet, then point at **Put out Burn**. It shows where the spell will land and compares Steezo’s health with ending the turn now. You can save him with an attack spell even if you have no healing spell.
+
+![Water Jet lands on Steezo, preventing a knockout.](expedition/save-friend.png)
+
+| What you see | Try | Why it can help |
+| --- | --- | --- |
+| Burn | Water or Cleanse | Clears Burn before its damage. |
+| A hot vent | Water | Cools the vent before it can deal 2 damage. |
+| Fire on the ground | Water | Steam stops the fire damage and blocks 1 spell damage. |
+| An incoming spell | Earth under a friend | Cover reduces an ordinary spell hit by 1. Pierce gets through. |
+| A wounded friend on Light | Water | Spring heals 2 HP at turn end. |
+| A friend moving onto Water | Air | Current heals a fighter who moved and gives Haste. |
+
+These are examples, not permanent shortcuts. From floor 2, the game checks up to three promising legal aims for the selected spell. The comparison includes automatic Guard. A terrain suggestion requires better forecast health for someone, no ally losing health relative to the original forecast, and no loss of a confirmed friendly hit. A useful intercept or a teammate’s plan can take the same space. Hidden actions can still change the result. Point or focus to inspect, click to draft, then Undo to change your mind.
+
+## What does a move cost?
+
+One teal dot costs **1 AP**, two cost **2 AP**. Ordinarily those buy up to two or four steps. Water takes two steps, Mud takes three, uphill adds one, and contiguous ice takes just one. The total shown for the route includes those changes. Point at Move to see your champion’s limits. Press **/** to look up a word, including the old term “effort”.
+
+![Two AP for three steps, including the extra step for Flood.](expedition/move-cost.png)
+
+## When should we split?
+
+- **Solo or a separate path on floor 7** · Keep three different weapons in your inventory. On floors 8 and 9 each armed champion gets the normal 2 HP plus 2 more for winning their own path. The second bonus shares a cap with the reunion benefit. A recruit is welcome on your path. Trading away your third weapon can change the next fight.
+- **Five players in Crossings** · Cover five rooms on floors 4–5 to need only four across floors 6–7. Cover four early and you need five later. Camp counts.
+- **Seven or eight** · Cover all six rooms on floors 4–5 to need five on 6–7. Cover five early and you need six later. The map checks reachable paths when someone leaves.
+- **Six** · The existing five-room goal on 6–7 stays in place. Six already had the narrowest margin at the last fork. For six to eight players, cover reachable paths on floor 8 and reunite on 9.
+
+[Preview an early split on the map](expedition/early-crossing.png) · [See the combined HP bonus](expedition/summit-support.png)
+
+These changes apply to new climbs. Old saves keep their route and HP rules. Free climb keeps open path choice. Team size never changes the enemies, map or loot within a room.
+
+## Matched full climbs
+
+The comparison uses identical seeds, lead champions, default signs, combat decision rules and reward policy. The team pilot follows the in-game route advice. Different paths can change the fights, loot and later decisions. A clean win means no champion, including a recruit, was knocked out. The following 204 runs plus 48 Free climbs match the previous release.
+
+| Players | Wins before → now | Clean wins before → now | Knockouts before → now |
+| --- | --- | --- | --- |
+| 1 | 60 → 65 of 78 | 24 → 31 | 90 → 71 |
+| 2 | 14 → 16 of 18 | 10 → 11 | 13 → 10 |
+| 3 | 18 → 18 of 18 | 14 → 14 | 4 → 4 |
+| 4 | 18 → 18 of 18 | 14 → 14 | 4 → 4 |
+| 5 | 18 → 18 of 18 | 18 → 13 | 0 → 5 |
+| 6 | 17 → 17 of 18 | 6 → 6 | 17 → 17 |
+| 7 | 18 → 17 of 18 | 16 → 14 | 2 → 6 |
+| 8 | 18 → 18 of 18 | 15 → 5 | 3 → 13 |
+
+**Solo** covered all 39 starters on FIRE and TIDE. Eight of the thirteen losses were on floor 8. **Duos** reached floor 9 in 17 runs on both builds. Summit wins rose from 14 to 16. The remaining losses were Oh Tipi on TIDE floor 7 and Juul I Yaina on CRAG floor 9. **Groups of three to eight** had two losses, six players on INK floor 8 and seven on FIRE floor 7. The latter was a previously successful route. Eight-player teams still won consistently, but only five of eighteen kept everyone standing.
+
+**Free climb** used five to eight players, one lead and six seeds. Staying together and splitting then reuniting each won 24/24 on both builds. The first strategy took 63 knockouts and the second 8. Nobody in these groups took their own path on floor 7.
+
+**36 additional route trials** used Oh Tipi with five, seven and eight players. The early split pilot won 17/18 with 12 knockouts. The late pilot won 15/18 with 25 knockouts. All three late losses came on FIRE floor 7. These pilots use different assignments throughout the climb. The sample compares strategies, and cannot isolate one room or generalize to human teams.
+
+## Multiplayer checks
+
+Two additional TIDE climbs used the local HTTP service and separate seat credentials. Both reached and won floor 9. The duo cleared different fights on floor 7 and met for the last two floors. The server and preview agreed on both characters’ HP, including 2 extra HP each through the summit. The eight-seat party used all three paths on 7 and 8, then shared the last fight. All seven surveys were visible from another seat. These are protocol tests with automated players.
+
+| Seats | Rounds across rooms | Commands | Prizes claimed | Cross-room shields |
+| --- | --- | --- | --- | --- |
+| 2 | 48 | 191 | 16 | 3 |
+| 8 | 64 | 511 | 64 | 11 |
+
+## Reproduce with Node 24
+
+Each command writes a JSON record per climb. The last four columns in the CSV count rooms visited on floors 4–7, including camp. Blank cells mean the run ended earlier.
+
+```sh
+node --experimental-strip-types scripts/forge-climbs.mjs FIRE,TIDE 1 mixed draft '*' 111111111 steezo default
+node --experimental-strip-types scripts/forge-parties.mjs FIRE,MOSS,INK,TIDE,CRAG,GALE 2,3,4,5,6,7,8 team juul_i_yaina,oh_tipi,fimu_yashiha default
+node --experimental-strip-types scripts/forge-parties.mjs FIRE,MOSS,INK,TIDE,CRAG,GALE 5,6,7,8 free,relay oh_tipi default
+node --experimental-strip-types scripts/forge-parties.mjs FIRE,MOSS,INK,TIDE,CRAG,GALE 5,7,8 early,late oh_tipi default
+```
+
+With a local development server on port 5173, run the two service checks separately.
+
+```sh
+node --experimental-strip-types scripts/forge-http.mjs http://127.0.0.1:5173 2 TIDE --split
+node --experimental-strip-types scripts/forge-http.mjs http://127.0.0.1:5173 8 TIDE --guided
+```

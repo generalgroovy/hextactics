@@ -50,8 +50,10 @@ async function narrowParty(run){
  const portraits=buttons.length;
  const positions=()=>buttons.map(b=>b.getBoundingClientRect().y);
  const before=positions();
- const focus=buttons[3];focus.focus();
- await wait(()=>focus.matches('[data-inspect]'));
+ const focus=buttons[3];
+ host.focus({preventScroll:true});
+ focus.focus({preventScroll:true});
+ await wait(()=>doc.activeElement===focus&&focus.matches('[data-inspect]'));
  await delay(110);
  if(!focus.matches('[data-inspect]')||positions().some((y,i)=>Math.abs(y-before[i])>1))throw Error('Focus moved a player card '+JSON.stringify({before,after:positions(),focus:focus.matches('[data-inspect]')}));
  focus.blur();
@@ -178,6 +180,18 @@ async function run(){
  await press(()=>btn('Field guide'));await shot('guide');await press(()=>btn('Elements'));await shot('elements');await press(()=>btn('Spells'));await wait(()=>q('.x-match-book'));
  if(!q('.x-match-book').textContent.includes('Ice Run'))throw Error('No matching field technique in book');
  await shot('matches');await press(()=>btn('Close'));
+ window.dispatchEvent(new KeyboardEvent('keydown',{key:'/',bubbles:true,cancelable:true}));
+ const search=await wait(()=>q('[data-find]'));
+ await wait(()=>document.activeElement===search);
+ const query=async (term,match)=>{
+  Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(search,term);
+  search.dispatchEvent(new Event('input',{bubbles:true}));
+  await wait(()=>q('.x-guide dt')?.textContent===match);
+ };
+ await query('effort','Steps');await shot('steps');
+ await query('AP','AP');await query('steam','Steam');
+ await press(()=>btn('Close'));
+ record('Field guide shortcut, focus, old movement term, AP and Steam OK');
  await press(()=>q('[data-hex-spell]'));
  await wait(()=>q('[data-shot="hit"]'));
  await shot('two-plans');
@@ -223,6 +237,23 @@ async function run(){
  }
  for(const i of [1,2,3])scout=step(scout,i,{op:'lock',lane:scout.seats[i].lane,floor:4});
  const screen=(floor,child)=>root.render(<main className="x-game"><div className="x-stage"><header className="x-top">Floor {floor}</header>{child}</div></main>);
+ // A hidden door stays hidden even while the party is weighing the early split.
+ const fork=step(run,0,{op:'start',floor:1});
+ fork.floor=5;
+ for(const s of fork.seats){s.routes=[1,1,1,s.seat%3];s.clues=2}
+ screen(5,<Trail key="early-bonus" session={{view:{run:fork,seat:0},send(){}}}/>);
+ await wait(()=>q('.x-route-goal p')?.textContent.includes('1 fewer'));
+ if(q('.x-door.seen'))throw Error('Coverage revealed a door');
+ await shot('early-crossing');
+ const bonusRun=begin('TIDE',build(heroes.oh_tipi));
+ bonusRun.floor=8;
+ Object.assign(bonusRun.seats[0],{routes:[1,1,1,1,1,1,1],weapons:['trident','bow','maul'],hands:{oh_tipi:'trident'}});
+ screen(8,<Trail key="support-stats" session={{view:{run:bonusRun,seat:0},send(){}}}/>);
+ await wait(()=>q('[data-summit-support="2"]')?.textContent==='+4 HP');
+ await shot('summit-support');
+ await press(()=>q('.x-open-pack'));await wait(()=>q('.x-stock')?.textContent.includes('+4 HP'));
+ await press(()=>btn('Close'));
+ record('Optional crossing, concealed doors and summit HP in inventory OK');
  const five=structuredClone(run);five.seats=five.seats.slice(0,5);
  let split=step(five,0,{op:'start',floor:1});
  split.floor=5;
@@ -523,9 +554,14 @@ async function run(){
  // Start with a fresh actor so this case tests pointer aim before any commitment.
  screen(5,<Arena key="match" session={{view:{run:pulse,seat:0},send(){}}} f={pulse.fronts[0]} muted speed={1} playing={false} end={()=>{}} onPhase={()=>{}}/>);
  await wait(()=>q('[data-hex-spell="jet"][data-glint="star"]'));
- await delay(500);await press(()=>q('[data-hex-spell="jet"]'));
+ await delay(500);
  const canvas=q('.forge-field'),box=canvas.getBoundingClientRect(),fieldLayout=geometry(basin),
   camera=frame({w:box.width,h:box.height},fieldLayout.bounds),point=fieldLayout.place(pool);
+ const movePointer=()=>canvas.dispatchEvent(new PointerEvent('pointermove',{clientX:box.left+box.width/2+(point.x-camera.x)*camera.scale,clientY:box.top+box.height/2+(point.y-camera.y)*camera.scale}));
+ movePointer();await wait(()=>q('[data-move-bill]')?.textContent.includes('3 steps · 1 extra for Flood'));
+ if(!q('[data-move-bill]').textContent.startsWith('2 AP')||pulse.fronts[0].draft.length)throw Error('Incorrect Flood cost or draft changed');
+ await shot('move-cost');canvas.dispatchEvent(new PointerEvent('pointerleave'));
+ await press(()=>q('[data-hex-spell="jet"]'));
  await wait(()=>q('[data-match-ready="Ice Run"]'));
  canvas.dispatchEvent(new PointerEvent('pointermove',{clientX:box.left+box.width/2+(point.x-camera.x)*camera.scale,clientY:box.top+box.height/2+(point.y-camera.y)*camera.scale}));
  await wait(()=>q('[data-match="Ice Run"]'));await shot('ice-plan');
@@ -573,6 +609,29 @@ async function run(){
  await press(()=>btn('Undo'));
  if(pulse.fronts[0].draft.length)throw Error('Intercept remains');
  record('Shared report, Steam intercept and undo OK');
+ pulse=chamberRun(5);
+ {
+ const rescue=pulse.fronts[0].game;
+ for(const t of rescue.tiles)Object.assign(t,{ground:'grass',height:0,rune:undefined,field:undefined,ttl:undefined,remaining:undefined});
+ Object.assign(rescue.units.find(u=>u.id==='p0'),{q:-3,r:0});
+ Object.assign(rescue.units.find(u=>u.id==='p1'),{q:-1,r:0,status:{burn:2},hp:1});
+ pulse.fronts[0].reports=[];
+ rings();await delay(400);
+ const inspectFriend=q('[data-side="ally"]');
+ inspectFriend.focus();await wait(()=>q('[data-inspect-counter="p1"]'));
+ if(!inspectFriend.querySelector('[data-tip*="2 turns"]'))throw Error('Missing Burn duration');
+ inspectFriend.blur();await delay(90);
+ await press(()=>q('[data-hex-spell="jet"]'));
+ const save=await wait(()=>q('[data-counterplay="Put out Burn"]'));
+ if(!save.textContent.includes('KO → 1 HP'))throw Error('Incorrect Burn prediction');
+ save.focus();await wait(()=>q('[data-save-preview]'));
+ if(pulse.fronts[0].draft.length)throw Error('Preview cast a spell');
+ await shot('save-friend');await press(()=>save);
+ if(pulse.fronts[0].draft[0]?.spell!=='jet')throw Error('Missing Water draft');
+ await press(()=>btn('Undo'));
+ if(pulse.fronts[0].draft.length)throw Error('Water rescue not reversible');
+ record('Real movement cost, counterplay preview and reversible rescue OK');
+ }
  // A Light bolt can safely activate the far ring without igniting the receiver's tile.
  pulse=chamberRun(8,heroes.nico_lai);
  const shotRing={unit:'p1',spell:'bolt',aim:pulse.fronts[0].game.rings[1],action:'cast'};
@@ -651,6 +710,7 @@ async function run(){
  await shot('hold-fire');
  await press(()=>guardOption);await wait(()=>getOrder().guard&&!getOrder().action);
  await press(()=>btn('Undo'));await wait(()=>getOrder().action==='strike');
+ record('Final Guard preview and Undo OK');
  }
  data.cameraFrame='complete'
 }

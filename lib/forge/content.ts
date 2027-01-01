@@ -153,7 +153,7 @@ export const perks:Record<string,{name:string;detail:string}>={
   'bell':{name:'Bronze bell',detail:'Strike deals 1 more to an injured rival.'},
   'lantern':{name:'Night glass',detail:'Cast 1 farther from high ground.'},
   'net':{name:'Fishing net',detail:'Guard blocks 1 more when standing in a field.'},
-  'helm':{name:'Wasp helm',detail:'Gain 1 more movement from any elemental field.'},
+  'helm':{name:'Wasp helm',detail:'Move 1 extra step from any elemental field.'},
   'lens':{name:'Split lens',detail:'Bent shots from a field deal 1 more.'},
   'mail':{name:'Old chain',detail:'Guard blocks 1 more when a rival is next to you.'},
   'satchel':{name:'Lunch for two',detail:'Start each battle with 2 more health.'},

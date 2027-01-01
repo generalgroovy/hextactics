@@ -15,6 +15,13 @@ export function crossingGoal(n:number,first=2,trail=false,partners=false){
  return n>=5||trail&&n===4&&first===4?4:3;
 }
 type Pass={start:number;goal:number;earned:number;planned:number;next:boolean;remaining:number};
+const covered=(r:Run,floor:number)=>new Set(r.seats.flatMap(s=>s.routes[floor-1]===undefined?[]:[s.routes[floor-1]])).size;
+// A party can put its extra split before or after the fifth floor. Only
+// completed rooms count. Current proposals and abandoned picks never do.
+// Six already covers five late rooms with a smaller margin than seven.
+function earlyTarget(r:Run,n:number){
+ if(r.foresight&&r.trail&&r.partners&&(n===5||n>=7))return crossingGoal(n,4,true,true)+1;
+}
 // Paired crossings let the party choose when to split. Just before the
 // summit large crews cover the last fork, then reunite for the boss.
 // The goal uses visible connections only. If the sole player with a route
@@ -30,10 +37,13 @@ export function crossing(r:Run):Pass|undefined{
   return {start:8,next:false,earned:0,planned,goal,remaining:Math.max(0,goal-planned)};
  }
  const start=r.floor-r.floor%2,next=r.floor===start;
- const earned=next?0:new Set(r.seats.flatMap(s=>s.routes[start-1]===undefined?[]:[s.routes[start-1]])).size;
+ const earned=next?0:covered(r,start);
+ const target=start===6&&earlyTarget(r,party.length);
+ const extra=target&&covered(r,4)+covered(r,5)===target-1?1:0;
  // If an entire wing retires mid-fight, don't demand an unreachable
  // door from the surviving wing. The centre always links all three.
- const goal=Math.min(crossingGoal(party.length,start,r.trail,r.partners),next?6:earned+new Set(party.flatMap(s=>s.paths)).size);
+ const available=new Set(party.flatMap(s=>s.paths)).size;
+ const goal=Math.min(crossingGoal(party.length,start,r.trail,r.partners)+extra,next?available+3:earned+available);
  return {start,next,earned,goal,planned,remaining:Math.max(0,goal-earned-planned)};
 }
 // Each bit is one path. For every possible occupied set, add the paths
@@ -41,7 +51,9 @@ export function crossing(r:Run):Pass|undefined{
 // On the first floor also prove the next floor can finish the crossing.
 export function canLock(r:Run,seat:number,lane:number):boolean{
  const leg=crossing(r);
- if(!leg)return true;
+ return !leg||canCover(r,leg,seat,lane);
+}
+function canCover(r:Run,leg:Pass,seat:number,lane:number){
  const members=r.seats.filter(s=>!s.retired);
  if(seat>=0&&!members.some(s=>s.seat===seat&&s.paths.includes(lane)))return false;
  const options=(s:Seat)=>s.seat===seat?[lane]:s.locked?[s.lane!]:s.paths;
@@ -80,11 +92,20 @@ export function routeOutlook(r:Run){
   if(![0,2].every(l=>r.scouts[l]?.includes(1)))return 'Cover all three paths. Scout the sides before splitting.';
   return 'One at camp can heal a teammate. Regroup at the summit.';
  }
+ if(leg.next&&leg.goal===6)return 'Cover all 3 paths on both floors.';
  if(leg.next&&leg.goal>=4&&leg.planned>0&&leg.goal-leg.planned>=3){
   return leg.goal===4?'Stay together now → all 3 paths next floor.':'Cover 2 paths now → all 3 next floor.';
  }
  if(!leg.next&&leg.goal-leg.earned===3){
   return packedTogether(r)?'All 3 paths · +2 HP each. Scout both sides before choosing.':'All 3 paths · scout both sides before choosing.';
+ }
+ if(leg.start===4){
+  const target=earlyTarget(r,r.seats.filter(s=>!s.retired).length);
+  if(!target||!canCover(r,{...leg,goal:target},-1,-1))return;
+  if(leg.next){
+   if(!leg.planned||leg.planned===3)return target+' rooms across floors 4–5 → 1 fewer on 6–7.';
+  }else if(leg.earned+leg.planned>=target)return 'Extra path covered → 1 fewer room on floors 6–7.';
+  else return (target-leg.earned)+' paths here → 1 fewer room on floors 6–7.';
  }
 }
 
@@ -271,7 +292,17 @@ export function suggestions(r:Run):number[]|undefined{
  // scouted camp and an actual visit at the preceding rest stop count.
  const lastCamp=leg.start===8&&kinds.includes('camp')?
   doors(r.seed,6,r.rules,!!r.tides).find(d=>d.kind==='camp')?.lane:undefined;
- const need=leg.next?Math.ceil(leg.goal/2):Math.max(1,leg.goal-leg.earned);
+ // Five can keep three players in the centre with a choice of either
+ // wing next floor. If a revealed elite is out of reach for three,
+ // postpone the three-way split instead of stranding a weak pair.
+ const flexibleFive=r.foresight&&members.length===5;
+ const holdCentre=flexibleFive&&r.floor===5&&leg.earned===2;
+ const wait=flexibleFive&&r.floor===6&&leg.goal===5&&kinds.some((kind,lane)=>
+  kind==='elite'&&members.filter(s=>s.locked?s.lane===lane:s.paths.includes(lane)).length<3);
+ // Don't advise regrouping after players volunteer for the early split.
+ const target=leg.start===4&&earlyTarget(r,members.length);
+ const bank=target&&(leg.next?leg.planned===3:leg.earned+leg.planned>=target);
+ const need=bank?leg.planned:wait?2:leg.next?Math.ceil(leg.goal/2):Math.max(1,leg.goal-leg.earned);
  const reach=rooms.map(d=>d.paths);
  const occupied=[0,0,0],origins=[0,0,0],assignment:number[]=[];
  let best=Infinity,plan:number[]|undefined;
@@ -308,6 +339,7 @@ export function suggestions(r:Run):number[]|undefined{
   const total=Number(!!occupied[0])+Number(!!occupied[1])+Number(!!occupied[2]);
   if(total+leg!.earned<leg!.goal&&!leg!.next||!viable(total))return;
   cost+=Math.abs(total-need)*350;
+  if(holdCentre&&total===2&&occupied[1]<3)cost+=5;
   for(let lane=0;lane<3;lane++){
    const n=occupied[lane];
    if(!n)continue;

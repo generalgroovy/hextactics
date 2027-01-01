@@ -11,7 +11,8 @@ import {choose} from '../lib/forge/ai.ts';
 import {issue} from '../lib/forge/engine.ts';
 import {heroes} from '../lib/forge/content.ts';
 import {doors} from '../lib/forge/world.ts';
-import {suggestions,splitBonus} from '../lib/forge/crossing.ts';
+import {entryHealth,finalSupport} from '../lib/forge/journey.ts';
+import {crossing,suggestions,splitBonus} from '../lib/forge/crossing.ts';
 
 const [base='http://127.0.0.1:8787',count='2',seed='FIRE',...flags]=process.argv.slice(2);
 const players=Number(count),url=new URL('/api/forge',base);
@@ -197,16 +198,23 @@ async function travel(floor){
  // take the third-floor camp and watch the other battle before regrouping.
  const camp=doors(seed,floor,run.rules).find(d=>d.kind==='camp');
  const campSide=doors(seed,3,run.rules).find(d=>d.kind==='camp').lane;
+ const pass=crossing(run);
  const lanes=seats.map(i=>{
   if(!split)return 1;
   if(floor===1)return 2*(i%2);
   if(floor===3)return [1,camp.lane,2-camp.lane][i%(players>=5?3:2)];
-  // Enter the centre on the first half after a three-way split only
-  // if everyone can reach all the next exits. A west/east wing cannot
-  // cross directly into its opposite on the same step.
-  if(run.partners&&players>=6&&(floor===6||floor===7)){
-   const three=early?floor===6:floor===7;
-   return (three?[1,campSide,2-campSide]:[1,campSide,1])[i%3];
+  // The early route pays the extra room on five. Otherwise use the
+  // visible crossing count to decide when all three paths are required.
+  if(early&&run.foresight&&(players===5||players>=7)&&pass?.start===4){
+   return [1,campSide,players===5&&floor===5?1:2-campSide][i%3];
+  }
+  if(pass?.start===6&&pass.goal>=5){
+   const three=pass.next?pass.goal===6||early:pass.goal-pass.earned>=3;
+   // Late scouts chose their own wing on five. Take one reachable
+   // side on six and let the shared plan choose all three on seven.
+   if(late&&floor===6)return i===1?run.seats[i].paths.find(l=>l!==1):1;
+   const side=players<=6?0:campSide;
+   return [1,side,three?2-side:1][i%3];
   }
   if(early&&players>=7){
    if(floor===4||floor===6)return [1,campSide,2-campSide][i%3];
@@ -226,8 +234,11 @@ async function travel(floor){
  const seen=await watch(1);
  assert.equal(seen.scouts[lanes[0]].length,1);assert.equal(seen.seats[1].clues,1+seen.seats[1].allies.length);
  checks.scouts++;
+ // A pair can scout the last fork before a joint finish. Keep their
+ // fallback when suggestions cannot find two safe paths.
+ const duo=players===2&&floor===7&&split;
  const finalFork=run.linked&&run.currents&&floor===8&&players>=6;
- if((relay||late||guided||finalFork)&&floor>=3){
+ if((relay||late||guided&&players>2||duo||finalFork)&&floor>=3){
   const first=lanes[0],known=doors(seed,floor,run.rules);
   assert.deepEqual(run.scouts[first],[1]);
   if(floor===3){
@@ -241,9 +252,9 @@ async function travel(floor){
    if(!scouter)continue;
    await act(scouter.seat,{op:'scout',lane,seen:0});checks.scouts++;
   }
-  if(finalFork||guided&&floor<=7||late&&[3,5,7].includes(floor)||relay&&floor<9){
+  if(duo||finalFork||guided&&floor<=7||late&&[3,5,7].includes(floor)||relay&&floor<9){
    const plan=suggestions(run);
-   if(!relay)assert.ok(plan);
+   if(!relay&&!duo)assert.ok(plan);
    assert.deepEqual(suggestions(await watch(1)),plan);
    if(plan)lanes.splice(0,lanes.length,...plan);
   }
@@ -279,7 +290,9 @@ async function travel(floor){
  assert.equal(run.phase,'rooms');
  assert.equal(run.fronts.length,new Set(lanes).size);
  if(late&&[3,5,7].includes(floor)){
-  assert.equal(splitBonus(run),2);checks.bonus++;
+  const expected=floor===7&&run.foresight?0:2;
+  assert.equal(splitBonus(run),expected);
+  if(expected)checks.bonus++;
  }
  if(relay)checks.restored+=run.seats.filter(s=>wear[s.seat]&&!s.fatigue?.[s.hero]).length;
  for(const seat of seats)assert.equal(frontOf(run,seat).door.lane,lanes[seat]);
@@ -350,6 +363,15 @@ async function round(lane){
 for(let floor=1;floor<=(smoke?3:9);floor++){
  await travel(floor);
  const entry={floor,rooms:run.fronts.map(f=>f.door.id),claims:[]};
+ if(floor>=8)for(const front of run.fronts){
+  const team=front.seats.map(i=>run.seats[i]);
+  for(const u of front.game?.units??[]){
+   if(u.seat<0)continue;
+   const who=run.seats[u.seat],view=entryHealth(run,who,u.hero,team);
+   assert.deepEqual([u.hp,u.maxHp],[view.hp,view.max],'Actual HP must match the route preview');
+   (entry.health??=[]).push({seat:u.seat,hp:u.hp,max:u.maxHp,support:finalSupport(run,who,u.hero)});
+  }
+ }
  log.push(entry);
  checks.reunions+=run.fronts.filter(f=>f.game?.reunion).length;
  // Resolve one turn per occupied room, including early prizes. A completed
@@ -409,7 +431,7 @@ if(run.phase!=='lost'){
  assert.ok(checks.locks&&checks.plans&&checks.scouts&&checks.claims&&checks.concurrent);
  assert.ok(checks.equips&&checks.weaponGifts);
  if(split)assert.ok(checks.observed&&checks.shields&&checks.reunions);
- if(relay||guided||late)assert.ok(checks.surveys&&checks.surveys===checks.shared);
+ if(relay||guided&&players>2||late)assert.ok(checks.surveys&&checks.surveys===checks.shared);
 }
 console.log(JSON.stringify({players,seed,split,smoke,outcome:run.phase==='map'?'smoke':run.phase,
  floor:run.floor,rounds:run.rounds,version,checks,log,ms:Date.now()-started}));

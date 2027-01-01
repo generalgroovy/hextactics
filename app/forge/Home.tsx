@@ -182,7 +182,7 @@ export function Home({session,guide}:{session:Session;guide:()=>void}){
    <div className="x-line">{solo&&<button className="x-quiet" onClick={resume}>Resume · {solo.floor}/9</button>}
     {local.recent&&<button onClick={()=>launch('resume',local.recent!)} disabled={busy}>Rejoin {local.recent}</button>}
     <button className="x-quiet" onClick={()=>set('modes')}>More modes</button>
-    <button onClick={guide}>Field guide</button></div>
+    <button onClick={guide} aria-keyshortcuts="/ ?" data-tip="/ · Find a term, spell or champion">Field guide</button></div>
   </header>
   <div className="x-homewrap">
    <section className="x-showcase" style={tone(hero.elements[0])}>

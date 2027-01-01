@@ -12,6 +12,8 @@
 
 **Choose a path → defeat the rivals → take one reward → repeat.** The whole party wins by clearing floor 9. Losing a fight in any room ends the climb.
 
+**Need a word explained?** Point at an underlined word, or press **/** to search the field guide. Try `steps`, `Steam` or the name of a champion. **Esc** returns you to the same plan.
+
 On character select, **Water + Fire → Steam** shows what happens when the two elements meet. Select **Steam** to read the effect. Three affinities give three possible pairs.
 
 **With friends**, select a portrait in the lobby. The first recipe shows your earliest shared play. Choose a different pair to see the spells and when both unlock. **Change champion** lets you compare the whole roster before you commit.
@@ -95,9 +97,13 @@ When you start with **three or more players**, the host chooses a rule in the lo
 | --- | --- | --- | --- |
 | 3 | 3 rooms | 3 rooms | 3 rooms |
 | 4 | 3 rooms | 4 rooms | 3 rooms |
-| 5 | 4 rooms | 4 rooms | 4 rooms |
+| 5 | 4 rooms | 4 rooms | 5 rooms, or 4 if you covered 5 on floors 4–5 |
 | 6 | 4 rooms | 4 rooms | 5 rooms |
-| 7–8 | 4 rooms | 5 rooms | 5 rooms |
+| 7–8 | 4 rooms | 5 rooms | 6 rooms, or 5 if you covered 6 on floors 4–5 |
+
+**When to split.** In a group of five, you can take three paths on floor 4 and two on floor 5. That lets you send two stronger teams on both 6 and 7. Alternatively, keep two teams together early and cover an extra path later, when camp can count. Seven or eight players make the same choice with one more room in each crossing.
+
+**Floor 7 · Summit support.** Win a path without another player. Your recruit can fight alongside you. On floors 8 and 9, hold three different weapons to give each armed champion **+4 HP in total**. That includes the usual +2 from weapons. Reunion HP cannot add to it. Solo players qualify automatically by clearing floor 7. The weapon count is checked at each fight, so look at the HP preview before giving one away.
 
 **Floor 8 · Crossings with 6–8 players.** Cover every reachable path before the summit. Scout the sides to find camp and the elite fight. Send one player to camp to watch both rooms and shield a friend. With six players that usually leaves two for Centre and three for the elite. The suggested split tries to put a healer with a different partner in a two-person fight. Everyone chooses their own path. Reunite on floor 9.
 
@@ -166,7 +172,7 @@ Every fighter starts each turn with **4 action points (AP)**. Unspent points exp
 
 | Action | AP | What to expect |
 | --- | ---: | --- |
-| Move | 1–2 | A short move covers two flat steps, a long move four. Uphill and flooded hexes each cost an extra step. |
+| Move | 1–2 | One dot costs 1 AP, two dots cost 2. Normally those buy up to 2 or 4 steps. Flood takes 2 steps, Mud takes 3, climbing adds 1. Cross connected ice in a single step. |
 | Spell | 2–3 | Pick an element, a spell and a target hex. It lands there even if the rival moves away. Attack spells hurt rivals. Healing helps allies. The resulting ground can affect everyone. |
 | Strike | 1 | Hit an adjacent rival for 2 base damage. A weapon can extend reach. Strike follows the chosen rival and misses if they move out of reach or sight. |
 | Guard | 1 | Block 2 damage and resist pushes and pulls. Adjacent allies without Guard block 1. Guard works alongside an attack. |
@@ -177,6 +183,16 @@ Every fighter starts each turn with **4 action points (AP)**. Unspent points exp
 | Signature | 3 | From floor 3, spend three charge on your champion’s special spell. This uses the turn’s cast. |
 
 **Three ways to spend 4 AP** · Move short + cast for 2 + Guard. Move long + cast for 2. Scout + cast for 2 + Bend. A fighter that ends planning without a spell, Strike or Protect automatically guards if it can pay.
+
+**Point at a destination** to see how much it will cost. The displayed step total already includes everything along the route. Point at Move to see how your champion’s bonuses affect the distance.
+
+[See a two-hex route through water](docs/expedition/move-cost.png)
+
+**Turn an attack into a rescue.** From floor 2, select a spell and look for a suggestion beside your champion’s name. Water can put out Burn before it takes your friend’s last HP. It can also cool a vent, soften a spell with Steam or make a healing Spring on Light. Earth can put cover under a teammate. Try Air on Water where an ally is going to land.
+
+[Preview a rescue with Water Jet](docs/expedition/save-friend.png)
+
+Point at the suggestion to compare health and see the aim. Click to plan it. Undo works until you are ready. The preview compares against ending the turn with your current orders, including any automatic Guard. A **~** marks uncertainty.
 
 ### Read the board
 
@@ -423,6 +439,7 @@ Point at a keyword or focus it with **Tab** for its meaning. Open **Field guide*
 | Preview a hex, then pick it | Point and click, or focus the battlefield and use arrows and **Enter** |
 | Move · Guard · Protect · Strike · Bend | **M** · **G** · **P** · **S** · **B** |
 | Choose element · cycle spells · Blend · signature | **1–6** · **Q** · **E** · **R** |
+| Search the field guide | **/** or **?** · close with **Esc** |
 | Cancel aim · undo a draft edit | **Esc** · **Ctrl + Z**. Scouting stays revealed and spent. |
 | Ready or skip playback | **Space** |
 | Inspect the battlefield | Wheel to zoom, drag to pan, **Home** or **Fit map** to reset |
@@ -534,4 +551,4 @@ Simulation measures the decisions of a particular automated player. Verify compr
 
 </details>
 
-[Reusing pairs and the final crossing](docs/expedition-v112.md) · [Split decisions and tower trials](docs/expedition-v110.md) · [Affinity groups, combat scale and tower results](docs/expedition-v109.md) · [Seakin, spirits and SpriteGen](docs/spritegen.md) · [Partners, recovery and the six-seed comparison](docs/expedition-v106.md) · [New champions, spirit gifts and climb results](docs/expedition-v105.md) · [Rival habits, trails and full climbs](docs/expedition-v104.md) · [Protect, reunion choices and 162 comparisons](docs/expedition-v103.md) · [Gold rings and encounter tests](docs/expedition-v102.md) · [Turn planning and shared routes](docs/expedition-v101.md) · [Free climb and rescue checks](docs/expedition-v100.md) · [Pair rules and release checks](docs/expedition-v99.md) · [Earlier affinity, playback and eight-client checks](docs/expedition-v98.md) · [Battlefield and frame timing checks](docs/expedition-v97.md) · [Tower balance report](docs/expedition-v94.md) · [Results by party](docs/expedition-v94.csv) · [Previous sign comparison](docs/expedition-v93.md) · [Results by starter and sign](docs/expedition-signs.csv) · [Earlier Expedition measurements](docs/expedition-v92.md) · [Rebuild notes](docs/rebuild-v87.md) · [Operations](docs/handbook/DEVELOPMENT.md) · [Back to play](#first-climb)
+[Counterplay, summit support and 252 matched climbs](docs/expedition-v113.md) · [Reusing pairs and the final crossing](docs/expedition-v112.md) · [Split decisions and tower trials](docs/expedition-v110.md) · [Affinity groups, combat scale and tower results](docs/expedition-v109.md) · [Seakin, spirits and SpriteGen](docs/spritegen.md) · [Partners, recovery and the six-seed comparison](docs/expedition-v106.md) · [New champions, spirit gifts and climb results](docs/expedition-v105.md) · [Rival habits, trails and full climbs](docs/expedition-v104.md) · [Protect, reunion choices and 162 comparisons](docs/expedition-v103.md) · [Gold rings and encounter tests](docs/expedition-v102.md) · [Turn planning and shared routes](docs/expedition-v101.md) · [Free climb and rescue checks](docs/expedition-v100.md) · [Pair rules and release checks](docs/expedition-v99.md) · [Earlier affinity, playback and eight-client checks](docs/expedition-v98.md) · [Battlefield and frame timing checks](docs/expedition-v97.md) · [Tower balance report](docs/expedition-v94.md) · [Results by party](docs/expedition-v94.csv) · [Previous sign comparison](docs/expedition-v93.md) · [Results by starter and sign](docs/expedition-signs.csv) · [Earlier Expedition measurements](docs/expedition-v92.md) · [Rebuild notes](docs/rebuild-v87.md) · [Operations](docs/handbook/DEVELOPMENT.md) · [Back to play](#first-climb)

@@ -21,6 +21,15 @@ export default function Forge(){
  const session=useSession();
  const [guide,show]=useState(false);
  const help=()=>show(true);
+ useEffect(()=>{
+  const lookup=(e:KeyboardEvent)=>{
+   if((e.key!=='/'&&e.key!=='?')||e.ctrlKey||e.altKey||e.metaKey||e.repeat||e.defaultPrevented||
+    document.querySelector('dialog[open]')||e.target instanceof HTMLElement&&
+    (e.target.isContentEditable||e.target.matches('input,textarea,select')))return;
+   e.preventDefault();show(true);
+  };
+  window.addEventListener('keydown',lookup);return ()=>window.removeEventListener('keydown',lookup);
+ },[]);
  return <main className="x-game">
   {session.view?<Expedition session={session} guide={help}/>:<Home session={session} guide={help}/>}
   {guide&&<Guide close={()=>show(false)}/>}
@@ -72,7 +81,7 @@ export function Expedition({session,guide}:{session:Session;guide:()=>void}){
     {playing&&<button onClick={skip}>Skip</button>}
     {battle&&<button onClick={()=>rate(speed===1?1.6:speed===1.6?0.65:1)} className="x-quiet" data-tip="Playback speed">{speed}×</button>}
     <button className="x-quiet" onClick={()=>{try{localStorage.setItem('hex.quiet',muted?'0':'1')}catch{}mute(!muted)}}>{muted?'Unmute':'Sound on'}</button>
-    <button className="x-quiet" onClick={guide}>Field guide</button>
+    <button className="x-quiet" onClick={guide} aria-keyshortcuts="/ ?" data-tip="/ · Find a term, spell or champion">Field guide</button>
     <button onClick={()=>pause(true)}>Menu</button>
    </div>
   </header>

@@ -1,12 +1,12 @@
 import {elements,type Element,type Tile} from './model.ts';
 
 export const statusTips:Record<string,string>={
- burn:'Lose 1 HP after casting. Wet or Cleanse ends it.',
- wet:'Quenches Burn.',
+ burn:'Lose 1 HP after spells land each turn. Water or Cleanse stops it first.',
+ wet:'Puts out Burn. Some champions move or cast farther while Wet.',
  root:'No voluntary movement. You may still cast.',
  blind:'Lose 2 reach on spells and weapon strikes. Adjacent targets stay in reach.',
- ward:'Block 1 damage from the next volley each turn.',
- haste:'One extra hex of movement effort.',
+ ward:'Block 1 direct damage this turn. Guard blocks 2 more.',
+ haste:'Move one extra step for the same AP.',
 };
 export const dusk=(round:number)=>Math.max(0,round-8);
 export const ordered=(es:readonly Element[])=>elements.filter(e=>es.includes(e));
@@ -73,9 +73,9 @@ export function reaction(es:Element[]):{name:string;detail:string}{
   f.burn&&!f.cleanse&&('Burn for '+f.burn+' turn'+(f.burn===1?'':'s')+'.'),
   f.heal&&('Restore '+f.heal+' HP at turn end.'),
   f.ice&&f.cleanse&&'Slide to the ice edge.',
-  f.wet&&!f.cleanse&&(f.ice?'Quench Burn. Slide to the ice edge.':f.mud?'Quench Burn. +2 effort to enter.':
-   f.steam?'Quench Burn.':'Quench Burn. +1 effort to enter.'),
-  f.haste&&'Gain Haste (+1 move).',
+  f.wet&&!f.cleanse&&(f.ice?'Quench Burn. Slide to the ice edge.':f.mud?'Quench Burn. Takes 3 steps to enter.':
+   f.steam?'Quench Burn.':'Quench Burn. Takes 2 steps to enter.'),
+  f.haste&&'Gain Haste (+1 step).',
   f.lift&&'Move here to heal 1 HP.',
   f.prism&&'+1 spell reach.',
   f.drain&&('Lose '+f.drain+' charge.'),

@@ -15,7 +15,8 @@ import {approach} from '../../lib/forge/encounters';
 import {forms,runes} from '../../lib/forge/forms';
 import {reaction} from '../../lib/forge/reactions';
 import {trailHealth,wideHealth} from '../../lib/forge/travel-health';
-import {reserveBonus,chosenEcho,echoChoices,swept,cleanSweep,entryHealth,foughtApart,partialRally,departureHealth,recovery} from '../../lib/forge/journey';
+import {terms} from './terms';
+import {ownPath,finalSupport,reserveBonus,chosenEcho,echoChoices,swept,cleanSweep,entryHealth,foughtApart,partialRally,departureHealth,recovery} from '../../lib/forge/journey';
 import {canLock,crossing,rendezvous,suggestions,routeAdvice,splitOptions,packedTogether,splitBonus,routeOutlook} from '../../lib/forge/crossing';
 import type {Door} from '../../lib/forge/model';
 import {StarChoice,ProfileBook} from './Traditions';
@@ -102,7 +103,9 @@ export function Trail({session}:{session:Session}){
  const routePlan=now.filter(d=>counts[d.lane]).map(d=>laneName[d.lane]+' '+counts[d.lane]).join(' · ');
  const groupAt=(lane:number)=>active.filter(a=>a.lane===lane||a===me||r.floor===9);
  const gift=r.trail&&r.floor>=3&&choice>=0?chosenEcho(r,me,groupAt(choice)):undefined;
- const extraHp=gift&&reserveBonus(r,me,groupAt(choice)),shield=extraHp?' · +'+extraHp+' HP':'';
+ const supportHP=finalSupport(r,me);
+ const pathTip=!!r.foresight&&(r.floor===7||ownPath(r,me));
+ const extraHp=!supportHP&&gift&&reserveBonus(r,me,groupAt(choice)),shield=extraHp?' · +'+extraHp+' HP':'';
  const reserveTip=extraHp?' Both recruits fought last floor. Each returning lead gets +2 HP for this fight.':'';
  const echoes=gift?echoChoices(r,me,groupAt(choice)):[];
  const sweep=gift&&swept(r),clean=r.trail&&cleanSweep(r);
@@ -155,7 +158,7 @@ export function Trail({session}:{session:Session}){
   bonus?'Three paths · +2 HP each this fight. Shields also heal.':allThree&&sideSeen&&active.length>=5&&now.some(d=>d.kind==='elite'&&d.enemies.length===3&&r.scouts[d.lane]?.includes(1))?
   (packedTogether(r)?'Split bonus · +2 HP each. ':'')+'Send three to the elite. Lone players bring their recruit.':outlook;
  const hint=warning||(clean&&preview)||status||preview||(new Set(active.map(a=>a.lane).filter(l=>l!==undefined)).size===3&&r.trail?'Three paths · shields also heal 2 HP.':'')||(!leg?'':leg.next?
-  (leg.goal===5?'Clear three rooms now and two next, or the reverse.':
+  (leg.goal===6?'Cover all three paths on both floors.':leg.goal===5?'Clear three rooms now and two next, or the reverse.':
    leg.goal===4?'Two rooms per floor, or three now and reunite.':'Split now or next floor. Reunite for a free Bend.'):
   leg.remaining?'Choose '+leg.remaining+' more '+(leg.remaining===1?'path':'paths')+' on this floor.':'Covered. Join a friend or explore another door.');
  const nextClues=Math.max(0,new Set(active.flatMap(s=>s.lane===undefined?[]:[s.lane])).size-1);
@@ -272,11 +275,11 @@ export function Trail({session}:{session:Session}){
     </div>
    })}</div>
    <div className="x-line x-party">{equipped?<ArmedPreview id={me.hero} weapon={equipped} size={62} facing={1}/>:<Face id={me.hero} size={54} still/>} {me.sign?<><button className="x-text x-bio-link" onClick={()=>read(true)} data-tip="Spells, traits and keepsake">
-     <b>{heroes[me.hero].name}</b>{(bonus>0||r.endurance&&r.floor>3)&&<span className={health.hp<=health.max/2?'minus':'plus'}> {health.hp}/{health.max} HP{health.missing>0&&<em className="x-fatigue" data-tip={lasting?recoveryTip:'Rest this fighter or reunite after two separate fights to recover max HP.'}> −{health.missing} max</em>}</span>}<Badges list={chapters(learned(me.kit,r.floor)).map(g=>g.element)}/></button>
+     <b>{heroes[me.hero].name}</b>{(bonus>0||supportHP>0&&!knownCamp(choice)||r.endurance&&r.floor>3)&&<span className={health.hp<=health.max/2?'minus':'plus'}> {health.hp}/{health.max} HP{health.missing>0&&<em className="x-fatigue" data-tip={lasting?recoveryTip:'Rest this fighter or reunite after two separate fights to recover max HP.'}> −{health.missing} max</em>}</span>}<Badges list={chapters(learned(me.kit,r.floor)).map(g=>g.element)}/></button>
      {camp?<button className="x-retune" disabled={busy} onClick={()=>see(true)} data-tip="You rested at camp. Choose a new sign before entering."><SignIcon id={me.sign} size={24}/>Change sign</button>:<span tabIndex={0} data-tip={signs[me.sign].name+' · '+signs[me.sign].detail}><SignIcon id={me.sign} size={28}/></span>}
     </>:<div><b>{heroes[me.hero].name}</b><KitRow ids={r.floor<3?me.kit.slice(0,r.floor):me.kit}/></div>}
-    {!!me.weapons?.length&&<button className="x-open-pack" disabled={busy} onClick={()=>toggle(true)} data-tip={equipped?weaponTip(equipped)+'\nEquip or trade before ready.':'Equip or trade before ready.'}>
-     {equipped&&<WeaponIcon weapon={equipped} size={24}/>}Weapons · {me.weapons.length}{equipped&&me.weapons.length>=3&&<small className="plus">+2 HP</small>}</button>}
+    {!!me.weapons?.length&&<button className="x-open-pack" disabled={busy} onClick={()=>toggle(true)} data-tip={(equipped?weaponTip(equipped)+'\n':'')+(pathTip?terms['Summit support']:'Equip or trade before ready.')}>
+     {equipped&&<WeaponIcon weapon={equipped} size={24}/>}Weapons · {me.weapons.length}{equipped&&me.weapons.length>=3?<small className="plus" data-summit-support={supportHP||undefined}>{supportHP?'+4 HP':pathTip&&r.floor===7?friends?'Own path → +4 HP':'Next floor → +4 HP':'+2 HP'}</small>:pathTip&&me.weapons.length<3?<small>3 → +4 HP</small>:null}</button>}
     {upgrade&&<button className="x-fav" disabled={busy} onClick={()=>toggle('bond')} data-tip={'Equip '+weapons[bond.weapon].name+' to borrow '+spells[bond.spell].name+'. Compare your current weapon before switching.'}>Borrow {spells[bond.spell].name}</button>}
     {reserve&&<button className="x-swap" disabled={busy} data-tip={'Swap with '+heroes[reserve].name+(r.partners?'\nFights beside you when alone. Lends ':'\nFights beside you when alone. In a group, lends ')+support.name+' · '+support.detail} onClick={()=>session.send({op:'switch'})}><Face id={reserve} size={40}/>Swap{r.endurance&&r.floor>3?' · '+entryHealth(r,me,reserve,groupAt(choice),knownCamp(choice)).hp+' HP':''}</button>}</div>
    <PowerList list={me.perks}/>
