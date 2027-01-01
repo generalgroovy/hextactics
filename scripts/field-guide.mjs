@@ -25,12 +25,15 @@ import { towerHeroStart, towerCreature } from '../lib/tower-v23.ts';
 
 const dir = new URL('../docs/field-guide/', import.meta.url);
 const check = process.argv.includes('--check');
+const portraitsOnly = process.argv.includes('--portraits-only');
 const stale = [];
 async function output(file, content) {
+  if (portraitsOnly && !file.startsWith('portraits/')) return;
   const url = new URL(file, dir);
-  if (!check) return writeFile(url, content);
   const old = await readFile(url).catch(error => { if (error.code !== 'ENOENT') throw error; });
-  if (!old || !(typeof content === 'string' ? old.toString().replaceAll('\r\n', '\n') === content : old.equals(content))) stale.push(file);
+  if (old && (typeof content === 'string' ? old.toString().replaceAll('\r\n', '\n') === content : old.equals(content))) return;
+  if (!check) return writeFile(url, content);
+  stale.push(file);
 }
 
 const cap = s => s[0].toUpperCase() + s.slice(1);
@@ -263,4 +266,5 @@ for (const actor of [...heroes, ...CREATURES]) {
 }
 for (const path of paths) await access(new URL(path, dir));
 assert(!stale.length, 'Stale or missing field guide files: ' + stale.join(', '));
-console.log(`${check ? 'Checked' : 'Built'} ${chapters.size} chapters, ${heroes.length + CREATURES.length} portraits, ${spells.length} spells and ${COMBINATIONS.length} fields.`);
+if (portraitsOnly) console.log(`Matched ${heroes.length + CREATURES.length} field guide portraits to their idle frames.`);
+else console.log(`${check ? 'Checked' : 'Built'} ${chapters.size} chapters, ${heroes.length + CREATURES.length} portraits, ${spells.length} spells and ${COMBINATIONS.length} fields.`);

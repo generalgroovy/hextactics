@@ -12,8 +12,8 @@ for(const arg of args)if(!['--check','--expedition'].includes(arg)&&!champions.s
 if(requested.length&&args.includes('--expedition'))throw Error('Choose a list of champions or --expedition');
 const mode=args.includes('--check')?['--check']:[];
 const ids=args.includes('--expedition')?newcomers:requested;
-for(const stage of ['showcase','turns','folio-actors','weapon-grips','forge-roster','field-cells']){
- const subset=['showcase','turns','folio-actors'].includes(stage)?ids:[];
+for(const stage of ['showcase','turns','folio-actors','weapon-grips','forge-roster','field-cells','field-guide']){
+ const subset=stage==='field-guide'?['--portraits-only']:['showcase','turns','folio-actors'].includes(stage)?ids:[];
  const result=spawnSync(process.execPath,['--experimental-strip-types','scripts/'+stage+'.mjs',...mode,...subset],{cwd:root,stdio:'inherit'});
  if(result.error)throw result.error;
  if(result.status!==0)throw Error('SpriteGen failed during '+stage);
