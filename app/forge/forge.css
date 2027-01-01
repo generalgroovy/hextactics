@@ -267,6 +267,7 @@
  .x-game .x-dock{padding:3px 6px}
 }
 .x-headcount{position:absolute;right:-5px;bottom:-3px;border:2px solid #0b1b29;border-radius:50%;min-width:1.55em;line-height:1.33em;background:var(--mint);color:#082129;font-size:.81em}
+.x-ring-sketch{display:inline-flex;flex-shrink:0;align-items:center}
 .x-sketch{width:clamp(44px,4.2vw,66px);height:auto;flex-shrink:0}
 .x-game .x-door .x-pick{min-width:0}
 .x-door-info{flex:1;min-width:0}

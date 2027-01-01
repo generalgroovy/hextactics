@@ -252,6 +252,16 @@ async function run(){
   paint(c,1,v,cam,assets,{...combined,playback:volley},2100,{phase,offset,flight:phase==='cast'?.38:1,duration:phase==='cast'?1370:775});
   await snapshot('team-'+phase);
  }
+ const furnace=battle('FIRE',doors('FIRE',5,2)[1],roster),deck=await load(furnace);
+ const spray={unit:'p0',action:'cast',spell:'jet',aim:furnace.rings[0]};
+ const heated=resolve(furnace,[spray]),blast=heated.events.find(e=>e.kind==='ring');
+ expect(blast?.text==='Steam'&&blast.area.length,'Missing distant Steam');
+ const show={...base(furnace),mode:'idle',options:[],orders:[spray],forecast:heated};
+ paint(c,1,v,frame(v,deck.g.bounds),deck,show,1100);await snapshot('ring-aim');
+ for(const offset of [155,375]){
+  paint(c,1,v,frame(v,deck.g.bounds),deck,{...show,playback:heated},1400+offset,{phase:'impact',offset,flight:1,duration:775});
+  await snapshot('ring-wave-'+offset);
+ }
  data.cameraFrame='complete';
 }
 run().catch(fail);

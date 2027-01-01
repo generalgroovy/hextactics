@@ -3,7 +3,8 @@ import {opening} from './traits.ts';
 import {learned,repertoire} from './schools.ts';
 import {arm,weaponIds,dropSpot,bySchool,stockBonus,type WeaponId} from './weapons.ts';
 import {formFor,forms} from './forms.ts';
-import {crossfireTip} from './encounters.ts';
+import {ringPair} from './rings.ts';
+import {deployRivals,crossfireTip} from './encounters.ts';
 import {mapFor,shore,enemyPosts} from './landscape.ts';
 import {at,type Hex,type Element,type Squad,type Door,type Prize,type Battle,type Fighter} from './model.ts';
 
@@ -184,7 +185,7 @@ function rival(door:Door,id:string,index:number,p:Hex):Fighter{
 }
 
 type TravellingSquad=Squad&{reserves?:Record<string,string[]>};
-export function battle(seed:string,door:Door,squads:TravellingSquad[]):Battle{
+export function battle(seed:string,door:Door,squads:TravellingSquad[],rings=door.rules===2):Battle{
   if(door.kind==='camp'||!door.enemies.length)throw Error('There is no fight at camp.');
   if(!squads.length||squads.length>8||new Set(squads.map(s=>s.seat)).size!==squads.length)throw Error('Choose a party.');
   const seats=squads.slice().sort((a,b)=>a.seat-b.seat),party:Fighter[]=[];
@@ -218,7 +219,12 @@ export function battle(seed:string,door:Door,squads:TravellingSquad[]):Battle{
   const weapon=cache(seed,door);
   const spot=weapon&&dropSpot(tiles,[...posts,...sentries],posts[0],stream(seed+'/'+door.id+'/drop')());
   const find=weapon&&spot?{...at(spot),weapon,ineligible:seats.filter(s=>s.weapons?.includes(weapon)).map(s=>s.seat)}:undefined;
-  return {seed,floor:door.floor,round:1,theme:door.theme,title:door.title,...(door.form?{form:door.form}:{}),...(door.rules===2?{rules:door.rules}:{}),tiles,units:[...party,...foes],...(find&&find.ineligible.length<seats.length?{find}:{})};
+  const game:Battle={seed,floor:door.floor,round:1,theme:door.theme,title:door.title,...(door.form?{form:door.form}:{}),...(door.rules===2?{rules:door.rules}:{}),tiles,units:[...party,...foes],...(find&&find.ineligible.length<seats.length?{find}:{})};
+  if(rings&&door.rules===2){
+    const ends=ringPair(game);
+    if(ends){game.pairs=true;game.rings=ends;deployRivals(game,door)}
+  }
+  return game;
 }
 
 function companionChoices(seed:string,squad:Squad):Prize[]{

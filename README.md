@@ -56,6 +56,8 @@ Each player controls one champion in a shared room. You can see teammates’ com
 | Set up a relay | One player uses **Guard**. Another picks a damaging spell and uses **Relay** or **Bend** through the guard’s landing. The shot borrows their weapon’s element, or their first element if unarmed. The guard gains Ward next turn if the shot passes them. |
 | Stop a dangerous cast | Reveal the rival’s plan. Send a shot across its flight at the same time. Your friend can now move into the threatened area. Check where the new field will land. |
 | Avoid wasting a third hit | Only the two strongest direct hits on a fighter deal damage. A third gives that target Ward and one charge. Aim elsewhere, lend an element or push the target onto a hazard. |
+| Reach across cover | From floor three, cast at the centre of one **gold ring**. Its partner spreads a field. In the Furnace, Water Jet can turn the distant vent into Steam. |
+| Help a friend charge a signature | **Guard** on the receiving ring. A friendly spell reaching the other end gives both champions 1 charge, up to three. Moving onto the ring and letting Auto Guard take over works too. |
 | Fix a conflict | **Sidestep** separates two fighters heading to the same hex. **Aim ahead** aims where a revealed rival lands. **Target** moves a wasted third hit to another rival. Hover or focus to preview, click to use, then **Undo** to go back. |
 | Help another room | Use **Watch** to see a friend’s fight. Each room can send one shield. It blocks up to 2 damage that turn. A three-way split adds 2 healing, or 1 after dusk. In [Free climb](#free-climb), groups of four or more can earn a healing shield while both fights are still going. |
 
@@ -273,16 +275,20 @@ The [sign table](docs/expedition-reference.md#signs) gives exact triggers and su
 <details>
 <summary>Six battlefield layouts and the summit</summary>
 
+In new climbs, one rival shows a ring shot on floor three. Follow the dashed gold line to the far ring. You can intercept the spell, move away or use the field it creates. A solid arrow shows a forced landing after pushes, pulls and slides.
+
+**A direct cast** sends the spell’s base element through the rings. The far ring adds the room element and paints open ground within one hex. The normal two-element limit and field timers apply. A splash, a stopped shot or a blocked outlet cannot trigger another wave. Both sides can use the rings. Check the preview before offering a heal to a rival.
+
 Finish your move on a rune and stay there through the pushes and pulls. Both teams can use these marks. A rival about to land on one is a good target for displacement.
 
-| Battlefield | Plan around |
-| --- | --- |
-| Split river | Two bridges grant Haste. Intercept a shot over the crossing to change the ground beneath the next arrival. |
-| Twin peaks | Beacons on the ridges give 1 charge. High ground also extends your reach. |
-| Furnace | Vents deal 2 damage. Push a rival onto one or wet it before a friend lands. |
-| Sunken pools | Springs heal 2 HP. Move someone off the mark before healing resolves. |
-| Shield gate | Bulwarks grant Ward for next turn. Approach the central bridge from protection. |
-| Ice run | The end of each slide grants Haste. Check the landing before picking a direction. |
+| Battlefield | Standing on the mark | Casting on a gold ring |
+| --- | --- | --- |
+| Split river | Bridge grants Haste | Air pushes neighbours away from the far bridge. Dark can reverse the gust into a Vortex. |
+| Twin peaks | Beacon grants 1 charge | Dark drains charge. Aim before a rival can use a signature. |
+| Furnace | Hot vent costs 2 HP | Fire ignites the far vent. Water cools it with Steam. |
+| Sunken pools | Spring heals 2 HP | Light heals around the far spring. Dark turns it into Eclipse. |
+| Shield gate | Bulwark grants Ward | Earth can protect the far approach. Fire turns that cover into Magma. |
+| Ice run | Landing grants Haste | Water floods the far end of the marked lane. Dark lays Black Ice. |
 
 **Sky throne** · Both rival champions start one charge away from their signatures. The sentries aim Flare at the wings on odd turns and the centre on even turns. Their plans are visible. Wet a vent, intercept a Flare or shove a sentry away from its post to buy time. The central crystal is a tempting charge source just before the fire switches lanes.
 
@@ -435,4 +441,4 @@ Simulation measures the decisions of a particular automated player. Verify compr
 
 </details>
 
-[Turn planning and shared routes](docs/expedition-v101.md) · [Free climb and rescue checks](docs/expedition-v100.md) · [Pair rules and release checks](docs/expedition-v99.md) · [Earlier affinity, playback and eight-client checks](docs/expedition-v98.md) · [Battlefield and frame timing checks](docs/expedition-v97.md) · [Tower balance report](docs/expedition-v94.md) · [Results by party](docs/expedition-v94.csv) · [Previous sign comparison](docs/expedition-v93.md) · [Results by starter and sign](docs/expedition-signs.csv) · [Earlier Expedition measurements](docs/expedition-v92.md) · [Rebuild notes](docs/rebuild-v87.md) · [Operations](docs/handbook/DEVELOPMENT.md) · [Back to play](#first-climb)
+[Gold rings and encounter tests](docs/expedition-v102.md) · [Turn planning and shared routes](docs/expedition-v101.md) · [Free climb and rescue checks](docs/expedition-v100.md) · [Pair rules and release checks](docs/expedition-v99.md) · [Earlier affinity, playback and eight-client checks](docs/expedition-v98.md) · [Battlefield and frame timing checks](docs/expedition-v97.md) · [Tower balance report](docs/expedition-v94.md) · [Results by party](docs/expedition-v94.csv) · [Previous sign comparison](docs/expedition-v93.md) · [Results by starter and sign](docs/expedition-signs.csv) · [Earlier Expedition measurements](docs/expedition-v92.md) · [Rebuild notes](docs/rebuild-v87.md) · [Operations](docs/handbook/DEVELOPMENT.md) · [Back to play](#first-climb)

@@ -39,6 +39,8 @@ export function battleSound(){
    sweep(290,110,.13,.43);sweep(730,170,.15,.48,.155*rate,true);
   }else if(phase==='field'&&events.some(e=>e.kind==='pickup')){
    sweep(1280,3480,.13,.31,0,true);sweep(620,1140,.2,.3,.04);
+  }else if(phase==='field'&&events.some(e=>e.kind==='ringCharge')){
+   sweep(510,1320,.18,.27);sweep(840,1740,.11,.21,.08*rate);
   }else if(phase==='field'&&events.some(e=>e.kind==='echo')){
    sweep(320,1480,.19,.19,0,true);sweep(500,1340,.21,.17,.025);
   }else if(phase==='cast'){
@@ -62,6 +64,9 @@ export function battleSound(){
     sweep(144,48,.19,.82,t);sweep(3400,640,.31,1,t,true);
    }
   }else if(phase==='impact'){
+   if(events.some(e=>e.kind==='ring')){
+    sweep(360,165,.16,.22,0,true);sweep(475,1030,.19,.26,.17*rate);
+   }
    if(events.some(e=>e.kind==='hit'||e.kind==='strike')){
     sweep(214,49,.24,.85);sweep(1640,180,.21,.87,0,true);
    }

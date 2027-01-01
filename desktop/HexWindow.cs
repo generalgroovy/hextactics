@@ -46,7 +46,9 @@ internal sealed class HexWindow : Form {
             // first board blit, missing several hundred ms of input and frames.
             // Keep the software path local to this WebView and cache the terrain.
             AdditionalBrowserArguments = "--disable-gpu",
-            UserDataFolder = check == null ? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"HexTacticsProfile") : scratch
+            // Windows can reuse a PID. Keep the predictable capture path
+            // while giving each automated launch a fresh WebView profile.
+            UserDataFolder = check == null ? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"HexTacticsProfile") : scratch+"-"+Guid.NewGuid().ToString("N")
         };
         Controls.Add(game);
         Shown += Boot;

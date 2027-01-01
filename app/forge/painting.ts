@@ -14,6 +14,7 @@ import {turnRow,hexFacing,routePose} from '../../lib/turn-animation.ts';
 import {actorClock,routeGait} from '../../lib/actor-clock.ts';
 import {stature} from '../../lib/forge/appearance.ts';
 import type {FrameAction} from '../../lib/character-animation.ts';
+import {otherRing,ringArea} from '../../lib/forge/rings.ts';
 import {runes} from '../../lib/forge/forms.ts';
 import {ventDamage} from '../../lib/forge/terrain.ts';
 import {heroes,spells} from '../../lib/forge/content.ts';
@@ -591,6 +592,111 @@ function ray(c:Brush,arr:Point[],color:string,power:number,now:number,dashed=fal
 function landing(c:Brush,p:Point,color:string){
  ring(c,p,color,11);dot(c,p,3,color);
 }
+function chevron(c:Brush,a:Point,z:Point,t:number,tone:string,size:number){
+ const theta=Math.atan2(z.y-a.y,z.x-a.x),co=Math.cos(theta),si=Math.sin(theta);
+ const p=lerp(a,z,t);
+ const points=[-1,0,1].map(n=>({x:p.x+size*(co*(n?-1:0)-n*.78*si),y:p.y+size*(si*(n?-1:0)+n*.78*co)}));
+ polyline(c,points,ink,6);polyline(c,points,tone,3);
+}
+// A declared destination and an involuntary landing can be different.
+// Show the final displacement after forces cancel, Guard and ice resolve.
+function forcePreview(c:Brush,s:Scene,p:BoardProps,now:number){
+ const events=p.forecast?.events;
+ if(!events)return;
+ const priority=(e:Beat)=>e.target===p.inspect||p.hover&&same(p.hover,e.from!)?3:
+  e.target===p.selected||e.actor===p.selected?2:1;
+ const steps=events.filter(e=>e.kind==='push'&&e.from).sort((a,z)=>priority(z)-priority(a));
+ for(const e of steps.slice(0,3)){
+  const a=s.g.place(e.from!),z=s.g.place(e.to);
+  const ownTarget=p.battle.units.some(v=>v.id===e.target&&v.seat>=0);
+  const crash=events.some(x=>x.target===e.target&&x.kind==='hit'&&x.text?.startsWith('Impact'));
+  const tone=ownTarget||crash?foe:gold;
+  const start=lerp(a,z,.26),end=lerp(a,z,.83);
+  polyline(c,[start,end],ink,6);polyline(c,[start,end],tone,3);
+  chevron(c,a,z,.87+(now ? .035*Math.sin(now/190):0),tone,10);
+  if(crash){
+   for(const sign of [-1,1]){
+    const slash=[{x:z.x-6,y:z.y+6*sign},{x:z.x+6,y:z.y-6*sign}];
+    polyline(c,slash,ink,6);polyline(c,slash,tone,3);
+   }
+  }else dot(c,z,4,tone,ink);
+ }
+}
+
+// The same two gold arcs identify the endpoints whether a tile is bare,
+// occupied or under a lingering field. No permanent line across the board.
+function drawRings(c:Brush,s:Scene,p:BoardProps,now:number,time?:Time){
+ const b=p.battle;
+ if(!b.rings)return;
+ const hover=!time&&p.hover&&otherRing(b,p.hover);
+ const events=time?p.playback?.events:p.forecast?.events;
+ const active=events?.filter(e=>e.kind==='ring')??[];
+ const inspect=hover||p.mode==='cast'&&!time;
+ const lit=!!inspect||!!active.length;
+ const phase=now?Math.sin(now/340):0;
+ for(const h of b.rings){
+  const t=s.g.cells.get(key(h));
+  if(!t||t.ground==='wall')continue;
+  const centre=s.g.place(h);
+  const occupied=b.units.some(u=>u.hp&&same(u,h));
+  const radius=occupied||t.field?.length?34:22;
+  const bright=lit||b.round===1;
+  c.save();
+  c.lineCap='round';
+  for(let n=0;n<2;n++){
+   c.beginPath();c.arc(centre.x,centre.y,radius,Math.PI*(n+.06),Math.PI*(n+.94));
+   c.lineWidth=bright?6:5;c.strokeStyle=ink;c.stroke();
+   c.lineWidth=bright?3:2;c.strokeStyle=bright?'#ffdc77':'#d7ad50';c.stroke();
+   const tip={x:centre.x+(n?-radius:radius),y:centre.y};
+   if(bright)star(c,tip,gold,4+phase);
+  }
+  c.restore();
+ }
+ if(time&&time.phase!=='impact')return;
+ // Read the resolved footprint so walls, interceptions and natural water
+ // agree with the preview. A dashed trace is a field, never a second shot.
+ const trace=(start:Hex,end:Hex,area:Hex[],wave?:Beat)=>{
+  const a=s.g.place(start),z=s.g.place(end);
+  const es=wave?.elements;
+  const tone=es?.length?tint(es,colours[es[0]]):gold;
+  const hostile=wave?.actors?.some(id=>p.revealed.some(o=>o.unit===id));
+  const focus=wave?.actors?.some(id=>id===p.selected||id===p.inspect);
+  const strength=focus||hostile||hover||!wave;
+  c.save();
+  const t=time?clamp(time.offset/260):now/1080%1;
+  if(time)c.globalAlpha=1-clamp((time.offset-235)/245);
+  else if(!strength)c.globalAlpha=.72;
+  ray(c,[a,z],gold,2.4,0,true);
+  if(!time)chevron(c,a,z,.6,gold,9);
+  for(let n=0;n<3;n++){
+   const k=time?clamp(t-n*.11):(t+n/3)%1;
+   const q=lerp(a,z,.13+.74*k);
+   dot(c,q,3.8,ink);star(c,q,n?gold:'#fffce3',time?6:4);
+  }
+  c.restore();
+  if(!time){
+   edge(c,s,area,hostile?foe:tone,strength?3:2,tone+(strength?'36':'19'));
+   if(wave&&strength&&wave.text)s.marks.push({t:wave.text,at:{x:z.x,y:z.y-34},fill:tone,priority:3});
+   return;
+  }
+  if(!wave||!es?.length||time.offset<150)return;
+  const u=clamp((time.offset-150)/560);
+  c.save();c.globalAlpha=1-ease(u);
+  edge(c,s,area,tone,3,tone+'32');
+  ring(c,z,tone,17+80*ease(u));
+  for(let i=0;i<12;i++){
+   const ang=i*TAU/12,r=22+u*(52+(i%3)*16);
+   star(c,{x:z.x+Math.cos(ang)*r,y:z.y+Math.sin(ang)*r},colours[es[i%es.length]],5-u*2);
+  }
+  c.restore();
+  if(u<.88&&active.length<2&&es.length===1)s.marks.push({t:wave.text!,at:{x:z.x,y:z.y-34-u*15},fill:tone,priority:3});
+ };
+ for(const wave of active)trace(wave.from!,wave.to,wave.area!,wave);
+ if(hover&&p.hover&&!active.length&&!events?.some(e=>e.kind==='clash'&&(e.actor===p.selected||e.target===p.selected))){
+  const area=ringArea(b,hover);
+  if(area.some(h=>same(h,hover)))trace(p.hover,hover,area);
+ }
+}
 function planning(c:Brush,s:Scene,p:BoardProps,now:number){
  const g=s.g;
  const selected=p.orders.find(o=>o.unit===p.selected),el=spells[selected?.spell??'']?.element;
@@ -695,7 +801,7 @@ function planning(c:Brush,s:Scene,p:BoardProps,now:number){
  // current cast would create. Other players' target rings stay quiet.
  let preview:{distance:number;tiles:Hex[];at:Point;mix:Element[]}|undefined;
  for(const w of waves(planEvents)){
-  if(w.mix.length<2)continue;
+  if(w.mix.length<2||w.casts.some(e=>e.kind==='ring'&&e.text===w.event.text))continue;
   const h=primaryMix(w,p.selected,p.hover);
   if(!h)continue;
   const at=g.place(h),aim=selected?.aim&&g.place(selected.aim);
@@ -846,7 +952,7 @@ function perform(s:Scene,p:BoardProps,u:Fighter,now:number,time?:Time):Body{
  }else if(body.delta<0){
   body.action='hit';body.elapsed=offset;
  }else if(!body.delta&&time.phase==='field'){
-  const tag=reports.find(e=>e.kind==='relay'||e.kind==='aid'||e.kind==='rune'||e.kind==='echo'||e.kind==='sign'||e.kind==='status'||e.kind==='steal')?.text;
+  const tag=reports.find(e=>e.kind==='ringCharge')?.text??reports.find(e=>e.kind==='relay'||e.kind==='aid'||e.kind==='rune'||e.kind==='echo'||e.kind==='sign'||e.kind==='status'||e.kind==='steal')?.text;
   if(tag)s.marks.push({at:{x:body.pos.x,y:body.pos.y-31},fill:'#ffeab1',t:tag,priority:1});
  }
  return body;
@@ -1148,10 +1254,11 @@ function playEffects(c:Brush,s:Scene,p:BoardProps,time:Time){
     c.globalAlpha=1-ease(k);edge(c,s,w.tiles,tone,2.6,tone+'43');c.globalAlpha=1;
    }
    if(w.mix.length>1){
-    const to=primaryMix(w,p.selected)??w.centres[0]??w.tiles[0];
+    const ring=w.casts.find(e=>e.kind==='ring'&&e.text===w.event.text);
+    const to=ring?.to??primaryMix(w,p.selected)??w.centres[0]??w.tiles[0];
     const label=w===ownMix||labelled<(ownMix?1:2);
     if(label)labelled++;
-    contact(c,s,{...w.event,to},time.offset,events,label);
+    contact(c,s,{...w.event,to},time.offset-(ring?150:0),events,label);
    }
    for(const h of w.tiles){
     const centre=w.centres.some(t=>same(t,h));
@@ -1250,6 +1357,8 @@ export function paint(c:Brush,ratio:number,v:Viewport,cam:Camera,s:Scene,p:Board
  const fresh=time&&p.playback&&(time.phase==='cast'||time.phase==='impact')?arrivingFields(p.playback.events,time):undefined;
  fields(c,s,time?.phase==='field'&&p.playback?p.playback.battle:p.battle,now,fresh);
  if(!time)planning(c,s,p,now);
+ if(p.battle.rings)drawRings(c,s,p,now,time);
+ if(!time)forcePreview(c,s,p,now);
  const find=p.battle.find;
  if(find&&time?.phase!=='field'&&!p.battle.units.some(u=>u.hp>0&&same(u,find))){
   const at=s.g.place(find),hue=colours[weapons[find.weapon].element],owned=find.ineligible.includes(p.seat);

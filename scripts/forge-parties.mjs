@@ -1,12 +1,12 @@
 // Usage: node --experimental-strip-types scripts/forge-parties.mjs FIRE,MOSS 3,4,5,6,7,8 early,late,rotate,pairs,free
-// lateScout keeps everyone together on 2, 4 and 6. Only the assignments on
-// the mandatory three-way splits change. relay uses the optional Free climb advice.
+// lateScout postpones the split where possible. Seven or eight players
+// need at least two doors on floor four. relay uses Free climb advice.
 // wide explicitly proposes three fights whenever both splits are available.
 // Matched late split: ... FIRE,MOSS,INK,TIDE 7 reinforce,flank
 // The same pilot, founders, seats and prize policy for every route.
 import assert from 'node:assert/strict';
 import {begin,enroll,step,frontOf,alive,rewards,canClaim,rescueTarget,healingAid} from '../lib/forge/run.ts';
-import {suggestions,splitBonus,splitOptions} from '../lib/forge/crossing.ts';
+import {suggestions,splitBonus,splitOptions,crossing} from '../lib/forge/crossing.ts';
 import {defaultSign} from '../lib/forge/schools.ts';
 import {heroes} from '../lib/forge/content.ts';
 import {choose} from '../lib/forge/ai.ts';
@@ -70,7 +70,8 @@ function expedition(seed,size,route,id){
    }
    assert.notEqual(inn,undefined);
   }
-  if(route==='scouted'&&floor>=2&&floor<=7||route==='lateScout'&&[3,5,7].includes(floor)){
+  const pass=crossing(r);
+  if(pass&&(route==='scouted'||route==='lateScout'&&(!pass.next||pass.goal>4))){
    // Buy only public clues, using the same seats and costs as the game.
    for(const lane of [0,2])for(let n=0;n<3&&!r.scouts[lane]?.includes(1);n++){
     const scout=r.seats.find(s=>s.clues&&s.paths.includes(lane));
@@ -137,6 +138,10 @@ function expedition(seed,size,route,id){
     stats.peak=Math.max(stats.peak,e.turns);
     stats.infused+=result.replay.orders.filter(o=>o.echo).length;
     for(const beat of result.replay.events){
+     if(beat.kind==='ring'||beat.kind==='ringCharge'){
+      const stat=beat.kind==='ringCharge'?'linkCharges':b.units.find(u=>u.id===beat.actor)?.seat>=0?'rings':'foeRings';
+      stats[stat]=(stats[stat]??0)+1;
+     }
      if(beat.kind==='echo')stats.echoes++;
      if(beat.kind==='pickup')stats.pickups++;
      if(beat.kind==='strike'&&beat.elements?.length&&b.units.find(u=>u.id===beat.actor)?.seat>=0)stats.armedStrikes++;

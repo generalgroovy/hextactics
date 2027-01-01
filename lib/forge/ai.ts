@@ -6,6 +6,7 @@ import {spells} from './content.ts';
 import {walks,tileMap,alive,canCast,active,issue,sight,solid,direction,add,guarding,bendPrice} from './geometry.ts';
 import {dusk,fieldRules,terrain,pair,pairOnTile} from './reactions.ts';
 import {attackBonus,pushBonus,guardBonus} from './traits.ts';
+import {pulseElements,ringArea} from './rings.ts';
 import {ventDamage} from './terrain.ts';
 import {sentryOrders} from './encounters.ts';
 
@@ -53,6 +54,11 @@ export function* consider(b:Battle,side:'party'|'foes',style:Style='mixed',slice
  const tiles=tileMap(b),cell=(p:Hex)=>tiles.get(key(p))!;
  const taken=new Set<string>(),focus=new Map<string,number>(),escort=new Map<string,Fighter>();
  if(side==='foes')for(const s of salvos)if(s.move)taken.add(key(s.move));
+ const links=new Map<string,{inlet:Tile;outlet:Tile;area:Set<string>}>();
+ if(b.rings)for(const [i,h] of b.rings.entries()){
+  const inlet=cell(h),outlet=cell(b.rings[1-i]);
+  if(!solid(inlet)&&!solid(outlet))links.set(key(h),{inlet,outlet,area:new Set(ringArea(b,outlet).map(key))});
+ }
  const orders:Order[]=[];
  const pressureCount=new Map<string,number>();
  for(const u of friends){
@@ -75,7 +81,8 @@ export function* consider(b:Battle,side:'party'|'foes',style:Style='mixed',slice
  }
  return orders;
  function* pick(u:Fighter):Generator<void,Order>{
-  if(u.brain==='sentry')return salvos.find(o=>o.unit===u.id)??{unit:u.id};
+  const announced=salvos.find(o=>o.unit===u.id);
+  if(announced||u.brain==='sentry')return announced??{unit:u.id};
   if(u.brain==='training')return training(b,u,enemies,taken);
   if(u.brain==='guard'&&b.round===1)return {unit:u.id,action:'guard'};
   const home=cell(u),book=active(u),turnCost=bendPrice(b,u);
@@ -89,6 +96,34 @@ export function* consider(b:Battle,side:'party'|'foes',style:Style='mixed',slice
   // Keep useful terrain unless another firing lane is worth the move.
   // Rotate approach priorities so a duel can break a head-on stalemate.
   const approach=(b.round+u.id.charCodeAt(u.id.length-1))%3;
+  // Evaluate the receiving end as terrain, not another direct hit. Use
+  // our earlier teammates' decisions and opponents' public positions only.
+  const linkScores=new Map<string,number>();
+  function linkValue(spell:Spell,aim:Tile,start:Tile){
+   const link=links.get(key(aim));
+   if(!link)return 0;
+   const code=key(aim)+'/'+spell.element+'/'+key(start);
+   if(linkScores.has(code))return linkScores.get(code)!;
+   let score=0;
+   const elements=pulseElements(b,spell.element);
+   for(const v of [...friends,...enemies]){
+    const own=(u.seat>=0)===(v.seat>=0);
+    const pos=v===u?start:own?orders.find(o=>o.unit===v.id)?.move??v:v;
+    if(!link.area.has(key(pos)))continue;
+    const t=cell(pos),old=fieldRules(terrain(t));
+    const f=fieldRules(pairOnTile(t,elements));
+    const aid=Math.min(v.maxHp-v.hp,f.heal)-Math.min(v.maxHp-v.hp,old.heal);
+    const ward=(f.cover-old.cover)*.42+Number(f.ward)*.3;
+    const harm=f.harm-old.harm+(f.burn-old.burn)*.45+Number(f.blind)*.3;
+    const drain=Math.min(v.charge,f.drain)*.54;
+    const charge=own&&same(pos,link.outlet)&&escort.has(key(pos))&&v.charge<3 ? .82 : 0;
+    const vent=t.rune==='ember'&&f.wet?ventDamage(t):0;
+    score+=(own?1:-1)*((night?0:aid)+ward-harm-drain+charge+vent);
+   }
+   if(orders.some(o=>o.action==='cast'&&o.aim&&same(o.aim,aim)))score=Math.min(score,0);
+   linkScores.set(code,score);
+   return score;
+  }
   const all=[{tile:home,cost:0},...walks(b,u).values()];
   const positions=all.filter(p=>!taken.has(key(p.tile))).map(({tile,cost})=>{
    const range=Math.min(...enemies.map(v=>dist(tile,v)));
@@ -118,7 +153,8 @@ export function* consider(b:Battle,side:'party'|'foes',style:Style='mixed',slice
   // A hunter advances to put pressure on a flank. A sniper plants their
   // feet between relocations. Alternate shield windows so opponents can
   // read the timing without peeking at the actual destination.
-  const brace=!enemy||u.hp*2<=u.maxHp&&formation===0;
+  const shieldLine=enemy&&b.formation==='guard'&&b.round===1&&u===friends[0];
+  const brace=shieldLine||!enemy||u.hp*2<=u.maxHp&&formation===0;
   // A staggered front makes a defeated enemy's absence count. One
   // supporting creature in a three-unit formation spends a visible
   // beat guarding a friend instead of adding another simultaneous shot.
@@ -136,7 +172,8 @@ export function* consider(b:Battle,side:'party'|'foes',style:Style='mixed',slice
    const order:Order={unit:u.id,...(cost?{move:at(start)}:{})};
    const accept=(potential:number,candidate:Order,ap:number)=>{
     const acts=brace&&available>ap&&candidate.action!=='guard';
-    const score=potential+utility+(acts?guard:0);
+    const protecting=shieldLine&&(acts||guarding(candidate))&&friends.some(v=>v!==u&&dist(v,start)===1);
+    const score=potential+utility+(acts?guard:0)+(protecting?1.1:0);
     if(score>best){
      selected=acts?{...candidate,guard:true}:candidate;
      best=score;
@@ -190,6 +227,7 @@ export function* consider(b:Battle,side:'party'|'foes',style:Style='mixed',slice
      const t=ally===u?start:cell(ally);
      aims.set(key(t),t);
     }
+    for(const {inlet} of links.values())if(linkValue(spell,inlet,start)>.25)aims.set(key(inlet),inlet);
     for(const aim of aims.values()){
      const straight=canCast(tiles,u,spell,start,aim);
      if(straight)scoreSpell(spell,aim);
@@ -212,7 +250,7 @@ export function* consider(b:Battle,side:'party'|'foes',style:Style='mixed',slice
    }
    function scoreSpell(spell:Spell,aim:Tile,via?:Tile,bonus=0,echo=false){
     if(!echo&&u.echo&&u.echo!==spell.element)scoreSpell(spell,aim,via,bonus-.1,true);
-    let value=bonus;
+    let value=bonus+(links.size?linkValue(spell,aim,start):0);
     const source={...u,...at(start)};
     if(spell.damage)for(const v of enemies){
      const ring=dist(aim,v);

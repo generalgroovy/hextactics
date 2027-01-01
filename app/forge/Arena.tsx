@@ -1,6 +1,7 @@
 import {useEffect,useLayoutEffect,useMemo,useRef,useState} from 'react';
 import {preview,compareEcho,relayCredit} from '../../lib/forge/planning';
-import {replan} from '../../lib/forge/replan';
+import {chamber,otherRing} from '../../lib/forge/rings';
+import {guardLink,replan} from '../../lib/forge/replan';
 import {healingAid} from '../../lib/forge/run';
 import {departureStrain,maxStrain} from '../../lib/forge/journey';
 import {nextField} from '../../lib/forge/terrain';
@@ -163,11 +164,14 @@ export default function Arena({session,f,muted,speed,playing,end,onPhase}:Props)
   if(!b.pairs||!ready||f.seats.length<2||plan.action&&mode!=='cast'||!['cast','move','idle'].includes(mode))return;
   return opportunity(b,teammates,exact,seat,f.spent,mode==='cast'?shot:base,partner);
  },[b,ready,f.draft,draft,mode,spell,infused,via,id,exact,seat,f.spent,partner]);
- const offer=!note&&!trial&&!shared&&(!peek||partner)?suggestion:undefined;
+ const receive=useMemo(()=>ready&&result&&b.rings&&!note&&!trial&&!shared&&!peek&&(mode==='move'||mode==='idle')?
+  guardLink(b,result,exact,seat,f.spent,plan):undefined,[b,id,ready,result,exact,seat,f.spent,mode,!!trial,!!shared,note,peek]);
+ const offer=!receive&&!note&&!trial&&!shared&&(!peek||partner)?suggestion:undefined;
  const link=note?undefined:shared??offer;
  const [checkLink,showLink]=useState(false);
- const edit=useMemo(()=>ready&&mode==='idle'&&result&&!link&&!trial&&!note?
+ const correction=useMemo(()=>ready&&mode==='idle'&&result&&!link&&!trial&&!note?
   replan(b,result,exact,seat,f.spent,plan):undefined,[ready,mode,result,id,!!link,!!trial,note,plan]);
+ const edit=receive??correction;
  const [inspected,inspectEdit]=useState<typeof edit>();
  const alternative=edit&&inspected===edit?edit:undefined;
  const visible=alternative?.result.outcome??forecast;
@@ -265,7 +269,7 @@ export default function Arena({session,f,muted,speed,playing,end,onPhase}:Props)
   const ally=u.seat>=0,owner=run.seats[u.seat];
   const o=(ally?orders:revealed).find(a=>a.unit===u.id),hint=hints.find(h=>h.unit===u.id);
   const known=o?.spell?spells[o.spell].element:hint?.element;
-  const action=o?(!playing&&ally&&u.seat===seat&&o.guard&&!o.action&&!draft.find(v=>v.unit===u.id)?.guard&&!locked?(o.move?'Move + ':'')+'Auto Guard':caption(o)):ally?owner.retired?'Auto':f.ready.includes(u.seat)?'Ready':'Planning':hint?.element?cap(hint.element):hint?.action==='strike'?'Strike':hint?.move?'Move':'Guard';
+  const action=o?(!playing&&ally&&u.seat===seat&&o.guard&&!o.action&&!alternative?.order.guard&&!draft.find(v=>v.unit===u.id)?.guard&&!locked?(o.move?'Move + ':'')+'Auto Guard':caption(o)):ally?owner.retired?'Auto':f.ready.includes(u.seat)?'Ready':'Planning':hint?.element?cap(hint.element):hint?.action==='strike'?'Strike':hint?.move?'Move':'Guard';
   const brief=action.replace(/^Move \+ /,'› ').replace('Auto Guard','Guard');
   const after=visible?.battle.units.find(a=>a.id===u.id),diff=after?after.hp-u.hp:0;
   const effects=Object.keys(u.status);
@@ -291,6 +295,13 @@ export default function Arena({session,f,muted,speed,playing,end,onPhase}:Props)
  const field=tile&&terrain(tile).length?reaction(terrain(tile)):undefined;
  const next=tile&&nextField(tile);
  const rune=tile?.rune?runes[tile.rune]:undefined;
+ const rings=b.rings&&chamber(b.form);
+ const paired=rings&&otherRing(b,hover);
+ const pulse=visible?.events.find(e=>e.kind==='ring'&&(e.actors?.includes(id)||!!hover&&(same(e.to,hover)||!!e.from&&same(e.from,hover))));
+ const linked=visible?.events.find(e=>e.kind==='ringCharge'&&e.target===id);
+ const ringTip=rings?'Centre a spell on either gold ring. The other spreads '+cap(rings.element)+' and your spell’s element. Both sides can use it. Guard the far ring for an ally to gain 1 charge each.':'';
+ const demonstration=b.floor===3&&b.round===1&&visible?.events.find(e=>e.kind==='ring'&&e.actors?.some(w=>exact.some(o=>o.unit===w)));
+ const ringLabel=rings&&b.round===1?(demonstration?'Aim at one gold ring to reach the other':'Cast on a ring · '+rings.action):undefined;
  const relay=forecast?.events.find(e=>e.kind==='relay'&&e.actor===id);
  const extra=forecast?.events.find(e=>e.kind==='excess'&&e.actor===id)??forecast?.events.find(e=>e.kind==='excess'&&orders.some(o=>o.unit===e.actor));
  const penalty=run.endurance&&forecast?departureStrain(run,f.strain??0,b,forecast.events)-(f.strain??0):0;
@@ -303,8 +314,8 @@ export default function Arena({session,f,muted,speed,playing,end,onPhase}:Props)
    mode==='cast'&&cornerAlly&&recipe&&!via?'Relay via '+cornerAlly.u.name+' → '+recipe.name:
    mode==='cast'&&infused&&unit?.echo?'Blend · '+reaction([unit.echo,chosen.element]).name+' · aim at gold':
    mode==='cast'?'Aim '+chosen!.name+' at a gold hex':mode==='strike'?(armament?'Strike · reach '+strikeReach(unit)+' · '+armament.detail:'Pick an adjacent rival'):
-   mode==='scout'?(unread.length?'Pick a rival · '+report.price:'All rival plans visible'):mode==='move'?(b.form==='crown'&&b.round===1?f.door.hint:echo?echo.prompt:
-    !price&&b.floor>1?(b.reunion&&b.round===1?'Reunited · free Bend this turn':'Comet · first Bend is free'):b.form&&b.round===1?f.door.hint:'Move on teal or pick a spell'):left.length&&mine.length>1?'Choose '+left[0].name+' or let them guard':plan.action||plan.guard?'Ready to resolve':automatic?'Guard on Ready':'No AP for Guard');
+   mode==='scout'?(unread.length?'Pick a rival · '+report.price:'All rival plans visible'):mode==='move'?(ringLabel??(b.form==='crown'&&b.round===1?f.door.hint:echo?echo.prompt:
+    !price&&b.floor>1?(b.reunion&&b.round===1?'Reunited · free Bend this turn':'Comet · first Bend is free'):b.form&&b.round===1?f.door.hint:'Move on teal or pick a spell')):left.length&&mine.length>1?'Choose '+left[0].name+' or let them guard':plan.action||plan.guard?'Ready to resolve':automatic?'Guard on Ready':'No AP for Guard');
  const warn=forecast?.events.find(e=>(e.kind==='miss'||e.kind==='bounce')&&e.actor===id);
  const when=unit?cost(b,alternative?.order??shown)+spent:0;
  const replayNames=(k:string)=>stage.units.find(u=>u.id===k)?.name??run.seats[Number(k.slice(1))]?.name??'Ally';
@@ -327,11 +338,15 @@ export default function Arena({session,f,muted,speed,playing,end,onPhase}:Props)
     {!playing&&<button className="x-fit" onClick={()=>fit(reset+1)} data-tip="Wheel to zoom · drag to pan · Home to reset">Fit map</button>}</aside>
    {!playing&&<div className="x-float" aria-live="polite">
     {dusk(b.round)>0&&<b className="minus">Dusk · −{dusk(b.round)} HP · half healing</b>}
-    {alternative?<span className="plus">Preview · {alternative.reason==='collision'?'Your path is clear':'+'+alternative.gain+' damage'}</span>:caution?<span className="minus">{caution}</span>:extra?<span tabIndex={0} data-tip={'Only two direct hits count. Other shots still push and change the ground.'+(run.fatigue?(run.relay?' Each extra attacker costs 1 max HP on departure. Up to 3 per floor.':' Extra hits lower max HP by 2 once per floor. Rest, camp or reunite after separate fights.'):run.endurance?' Extra hits cost your room 2 HP on departure, up to '+maxStrain+' per floor.':'')}>{replayNames(extra.actor!)} · {penalty?<b className="minus">−{penalty} {run.fatigue?'max ':''}HP on departure · </b>:null}{replayNames(extra.target!)} gains Ward + charge. {!edit&&(enemy.some(v=>v.id!==extra.target)?'Switch targets':'Try Guard')}</span>:
+    {alternative?<span className="plus">Preview · {alternative.reason==='guardLink'?'Guard with '+alternative.name+' · +1 charge each':alternative.reason==='collision'?'Your path is clear':'+'+alternative.gain+' damage'}</span>:caution?<span className="minus">{caution}</span>:extra?<span tabIndex={0} data-tip={'Only two direct hits count. Other shots still push and change the ground.'+(run.fatigue?(run.relay?' Each extra attacker costs 1 max HP on departure. Up to 3 per floor.':' Extra hits lower max HP by 2 once per floor. Rest, camp or reunite after separate fights.'):run.endurance?' Extra hits cost your room 2 HP on departure, up to '+maxStrain+' per floor.':'')}>{replayNames(extra.actor!)} · {penalty?<b className="minus">−{penalty} {run.fatigue?'max ':''}HP on departure · </b>:null}{replayNames(extra.target!)} gains Ward + charge. {!edit&&(enemy.some(v=>v.id!==extra.target)?'Switch targets':'Try Guard')}</span>:
+     linked?<span className="plus" data-ring-linked="" data-tip={ringTip}>Guard link · +1 charge</span>:
+     pulse?.elements?.length?<span tabIndex={0} data-ring-wave={pulse.text} data-tip={ringTip+' '+fieldDetail(reaction(pulse.elements).detail)}>Far ring {pulse.elements.map(e=><Glyph key={e} e={e}/>)}<b>{pulse.text}</b> · {b.form==='ford'&&pulse.text!=='Vortex'?'Push 1 · ':''}{fieldCue(pulse.elements).split(' · ')[0]}</span>:
+     demonstration&&demonstration.elements&&!hover?<span tabIndex={0} data-tip={ringTip}>Rival’s shot → <b>{demonstration.text}</b> · {b.form==='ford'&&demonstration.text!=='Vortex'?'Push 1':fieldCue(demonstration.elements).split(' · ')[0]}</span>:
      compare&&(!shared||compare.score!==0)?<span tabIndex={0} data-tip={compare.detail} data-echo-compare=""><b>{compare.target}</b> Plain {compare.plain} · <strong className={compare.score<0?'minus':compare.score>0?'plus':''}>Blend {compare.blend}</strong></span>:
      drop&&find?<span data-tip={weaponTip(drop.weapon)}><WeaponIcon weapon={drop.weapon}/><b>{find.name} · +1 {cap(find.element)}</b> {drop.ineligible.includes(seat)?'Already owned':unit?.weapon?'Finish here to pack':'Finish here to equip'} · {find.detail}</span>:
      clash?<span tabIndex={0} data-tip={'Both shots stop. '+fieldDetail(reaction(clash.elements!).detail)}>{clash.elements!.map(e=><Glyph key={e} e={e}/>)}<b>{clash.text}</b> · shots stop</span>:
      relay?<span data-tip="The shot borrows the guard’s element. The guard gains Ward next turn."><Glyph e={relay.elements![0]}/>{b.units.find(u=>u.id===relay.target)?.name} · Ward{mix?' · '+mix.name:''}</span>:
+     paired&&rune?<span tabIndex={0} data-tip={ringTip} data-ring-inspect=""><b style={{color:rune.color}}>{rune.name}</b> · {rune.detail} Guard here for a partner’s cast.</span>:
      rune?<span><b style={{color:rune.color}}>{rune.name}</b> {tile?.field?.includes('water')&&tile.rune==='ember'?'Cooled':rune.detail}{field?' · '+field.name+' '+tile?.ttl:''}</span>:
      shared?null:
      mix?<span data-tip={fieldDetail(mix.detail)}><b>{mix.name}</b> · {fieldCue(landing!.elements!)}</span>:
@@ -360,8 +375,8 @@ export default function Arena({session,f,muted,speed,playing,end,onPhase}:Props)
     {mine.length>1&&mine.filter(u=>u!==unit).map(u=><button key={u.id} disabled={blocked} className="x-text" onClick={()=>selectUnit(u)}>Switch · {u.name}</button>)}
    </div>{edit?<button className="x-link-cue" type="button" data-replan={edit.reason}
      onPointerEnter={()=>inspectEdit(edit)} onPointerLeave={()=>inspectEdit(undefined)} onFocus={()=>inspectEdit(edit)} onBlur={()=>inspectEdit(undefined)}
-     data-tip={(edit.reason==='collision'?'Step one hex to the side.':edit.reason==='lead'?'Aim where the rival lands.':'Only two direct hits count. Aim at another rival instead.')+' Same action, no extra AP. Click to change your plan. Undo before Ready.'}
-     onClick={()=>{inspectEdit(undefined);commit(edit.order)}}>{edit.reason==='collision'?'Sidestep':<>{edit.reason==='lead'?'Aim ahead ·':'Target'} <b>{edit.name}</b></>}{!!edit.gain&&<small>+{edit.gain} damage</small>}</button>:link?<LinkCue link={link} friend={run.seats[link.mate].name} inspect={showLink} apply={offer?()=>{showLink(false);commit(offer.order)}:undefined}/>:<span><Keywords text={guidance}/></span>}
+     data-tip={edit.reason==='guardLink'?'Move and Guard on the far ring for '+edit.name+'’s spell. Both gain 1 signature charge. Click to plan, Undo to restore.':(edit.reason==='collision'?'Step one hex to the side.':edit.reason==='lead'?'Aim where the rival lands.':'Only two direct hits count. Aim at another rival instead.')+' Same action, no extra AP. Click to change your plan. Undo before Ready.'}
+     onClick={()=>{inspectEdit(undefined);commit(edit.order)}}>{edit.reason==='guardLink'?<>Guard for <b>{edit.name}</b> · {cost(b,edit.order)} AP<small>+1 charge each</small></>:edit.reason==='collision'?'Sidestep':<>{edit.reason==='lead'?'Aim ahead ·':'Target'} <b>{edit.name}</b></>}{!!edit.gain&&<small>+{edit.gain} damage</small>}</button>:link?<LinkCue link={link} friend={run.seats[link.mate].name} inspect={showLink} apply={offer?()=>{showLink(false);commit(offer.order)}:undefined}/>:<span data-tip={guidance===ringLabel?ringTip:undefined}><Keywords text={guidance}/></span>}
    <div className="x-line">{b.floor<3?<small>Rival plans visible</small>:<small tabIndex={0} data-tip={report.tip}>{exact.length} / {enemy.length} revealed</small>}
     <button className="x-text" disabled={blocked||!draft.length&&!undo.length} onClick={back} data-tip="Undo last order · Ctrl Z. Scouting is final.">Undo</button>
     <button className="x-text" disabled={blocked} onClick={()=>{stack([...undo,draft]);write(draft.filter(o=>o.unit!==id));resetTool('move')}}>Clear</button></div>

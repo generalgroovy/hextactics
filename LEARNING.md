@@ -4,6 +4,13 @@
 
 HEX Tactics is a simultaneous-turn game about predicting where people and spells will meet. An order describes an **intention**. A preview is the consequence of the information currently available. A replay explains what actually happened. Keep those three things separate when extending the game.
 
+## Expedition v102
+
+1. Read [forms](lib/forge/forms.ts), [rings](lib/forge/rings.ts) and [encounters](lib/forge/encounters.ts) in that order. The door determines the board, deployment and paired marks. Old runs without the rings flag keep their previous rules.
+2. Follow a successful cast in [resolve](lib/forge/resolve.ts) through the terrain deposit, combined forces, Guard and the charge cap. The same events drive live suggestions, the board and replay. [Guard link](lib/forge/replan.ts) uses only public orders.
+3. Try adding a second ally’s shot to [the tests](tests/forge-rings.test.ts). Reverse submission order and require the same field, a single wave per end, no third element and at most one bonus charge per fighter.
+4. Compare the [matched tower runs](docs/expedition-v102.md). Compare party size, route and roster separately before changing enemy strength.
+
 ## Expedition v101
 
 - Follow a draft from [Arena](app/forge/Arena.tsx) through [preview](lib/forge/planning.ts) and [replan](lib/forge/replan.ts). The second forecast changes only the local view. Run [the correction tests](tests/forge-replan.test.ts) to check the submitted AP budget, fog of war, and the two-hit cap.

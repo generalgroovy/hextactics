@@ -8,6 +8,8 @@ import {Pack,Pending,Found} from './Pack';
 import {WeaponIcon,ArmedPreview} from './Weapon';
 import {weaponTip,weapons,keepsake,wielder} from '../../lib/forge/weapons';
 import {doors,cache} from '../../lib/forge/world';
+import {chamber} from '../../lib/forge/rings';
+import {approach} from '../../lib/forge/encounters';
 import {forms,runes} from '../../lib/forge/forms';
 import {reunionGift,entryHealth,foughtApart} from '../../lib/forge/journey';
 import {canLock,crossing,rendezvous,suggestions,splitOptions,packedTogether,splitBonus,routeOutlook} from '../../lib/forge/crossing';
@@ -178,10 +180,13 @@ export function Trail({session}:{session:Session}){
     const suggested=advised===d.lane&&choice!==d.lane&&!me.locked&&open.includes(d.lane);
     const help=survey?'Reveal the layout and any weapon.'+(gain?' See an extra opening move.':' All opening moves are already known.'):intel?
       'Reveal rivals or camp for everyone. One scout per champion.':'Reveal one clue to everyone. Each champion can scout once per floor.';
-    const tip=seen?[checked?d.title+' · '+d.hint:'',d.kind==='camp'?'Both champions recover. You can change sign next floor.':threat+' · '+detail,checked&&gain?'One extra opening plan revealed.':''].filter(Boolean).join('\n'):undefined;
+    const ring=r.rings&&known&&chamber(d.form);
+    const stance=ring&&approach(r.seed,d);
+    const hint=ring?(stance==='wings'?'Rivals on both flanks. ':stance==='guard'?'Rivals open in cover. ':d.floor===3?'One rival aims at a ring. ':'')+'Cast on a gold ring · '+ring.action+'.':'';
+    const tip=seen?[checked?d.title+' · '+d.hint:'',hint,d.kind==='camp'?'Both champions recover. You can change sign next floor.':threat+' · '+detail,checked&&gain?'One extra opening plan revealed.':''].filter(Boolean).join('\n'):undefined;
     return <div key={d.id} className={'x-door '+(choice===d.lane?'chosen ':'')+(!allowed?'closed ':'')+(suggested?'advised ':'')+(seen?'seen '+d.kind:'')}>
      <button className="x-pick" aria-pressed={choice===d.lane} disabled={!allowed||busy} data-tip={tip} onClick={()=>session.send({op:'pick',lane:d.lane})}>
-      {known?<Sketch door={d}/>:seen?<Signal door={d}/>:null}{find&&<span data-tip={weaponTip(find)} aria-label={weapons[find].name}><WeaponIcon weapon={find} size={29}/></span>}
+      {known?<span className="x-ring-sketch" data-tip={hint||d.hint}><Sketch door={d}/></span>:seen?<Signal door={d}/>:null}{find&&<span data-tip={weaponTip(find)} aria-label={weapons[find].name}><WeaponIcon weapon={find} size={29}/></span>}
       <span className="x-door-info"><b>{laneName[d.lane]}{seen?<span className="x-risk"> · {threat}</span>:known?' · '+known.name:scouts.includes(0)?' · '+d.title:''}{suggested&&<em className="x-suggestion">For you</em>}{checked&&gain&&<em className="x-suggestion">+1 plan</em>}</b>
       <small><Keywords inline text={detail}/></small></span>
       {friends&&!!group.length&&<span className="x-cluster"><Banners members={group}/><small>{!group.includes(me)&&allowed?(joins?'Reunite · ':'Join · '):''}{group.length<=2?group.map(m=>m.seat===seat?'You':m.name).join(' · '):group.filter(m=>m.locked).length+' of '+group.length+' ready'}{group.includes(me)&&joins?' · Reunited':''}</small></span>}

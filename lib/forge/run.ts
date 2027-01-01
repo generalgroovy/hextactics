@@ -27,7 +27,7 @@ export type Front={
 type Trade={from:number;to:number;perk:string};
 export type Deal={from:number;to:number;weapon:WeaponId;want?:WeaponId};
 export type Run={
- rules?:2; pairs?:true; trail?:true;guided?:true;relay?:true;fatigue?:true; endurance?:true; falls?:number;
+ rules?:2; pairs?:true; rings?:true; trail?:true;guided?:true;relay?:true;fatigue?:true; endurance?:true; falls?:number;
  format:'forge-1';seed:string;floor:number;phase:'lobby'|'map'|'rooms'|'won'|'lost';
  host?:number;linked?:boolean;proposal?:{seat:number;paths:2|3};
  seats:Seat[];fronts:Front[];scouts:Record<number,number[]>;rounds:number;offers:Trade[];deals?:Deal[];
@@ -79,7 +79,7 @@ export function begin(seed:string,build:Build,lobby=false):Run{
  check(typeof seed==='string'&&/^[A-Z0-9-]{1,14}$/.test(seed),'Use a 1–14 character seed with letters or numbers.');
  const leader=member(build,0);
  if(leader.sign)leader.rules=2;
- return {...(leader.rules?{rules:leader.rules,pairs:true as const,...(lobby?{trail:true as const,guided:true as const,relay:true as const}:{})}:{}),format:'forge-1',seed,floor:1,phase:lobby?'lobby':'map',linked:lobby,seats:[leader],fronts:[],scouts:{},rounds:0,offers:[]};
+ return {...(leader.rules?{rules:leader.rules,pairs:true as const,rings:true as const,...(lobby?{trail:true as const,guided:true as const,relay:true as const}:{})}:{}),format:'forge-1',seed,floor:1,phase:lobby?'lobby':'map',linked:lobby,seats:[leader],fronts:[],scouts:{},rounds:0,offers:[]};
 }
 export function enroll(run:Run,build:Build):Run{
  check(run.phase==='lobby','The climb has started.');
@@ -164,7 +164,7 @@ export function surveyed(r:Run,lane:number){
 // offer the remaining layout information without promising a duplicate.
 export function surveyGain(r:Run,d:Door){
  if(!sharedScouting(r)||!r.scouts[d.lane]?.includes(1)||d.kind==='camp')return false;
- const free=(d.form==='crown'?2:0)+Math.max(0,(chart(r).completed.at(-1)?.size??1)-1);
+ const free=(d.form==='crown'?2:r.rings&&d.floor===3?1:0)+Math.max(0,(chart(r).completed.at(-1)?.size??1)-1);
  return free<d.enemies.length;
 }
 function inspect(r:Run,s:Seat,lane:number){
@@ -188,7 +188,7 @@ export function canRetune(r:Run,s:Seat){
 // Prepare the actual arrival without changing the saved party. The same
 // projector is safe to use while a route is still being decided.
 export function openingBattle(r:Run,door:Door,team:Seat[]){
- const game=battle(r.seed,door,team);
+ const game=battle(r.seed,door,team,!!r.rings);
  if(r.pairs)game.pairs=true;
  if(rendezvous(team))game.reunion=true;
  if(r.trail)arrive(r,game,team);

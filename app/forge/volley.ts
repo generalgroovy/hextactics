@@ -9,7 +9,7 @@ const prepared=new WeakMap<Beat[],Wave[]>();
 export function waves(events:Beat[]){
  const cached=prepared.get(events);
  if(cached)return cached;
- const shots=events.filter(e=>e.kind==='cast'&&e.area?.length);
+ const shots=events.filter(e=>(e.kind==='cast'||e.kind==='ring')&&e.area?.length);
  const reached=new Map<string,Beat[]>();
  for(const shot of shots)for(const h of shot.area!){
   const k=key(h);

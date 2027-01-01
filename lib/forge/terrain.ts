@@ -4,7 +4,7 @@ import {dusk,fieldRules,terrain,ordered,reaction,pairOnTile} from './reactions.t
 import {runes} from './forms.ts';
 export const ventDamage=(tile:Tile)=>tile.rune==='ember'&&!terrain(tile).includes('water')?2:0;
 
-export type Imprint={centre:Hex;elements:Element[];radius:number;freeze?:boolean;wall?:boolean};
+export type Imprint={area?:Hex[];centre:Hex;elements:Element[];radius:number;freeze?:boolean;wall?:boolean};
 type Timers=Partial<Record<Element,number>>;
 type Deposit={life:Timers;iceTurns:number;elements:Element[];ttl:number;freeze:boolean;wall:boolean;centre:Hex};
 function change(t:Tile,kind:'wall'|'ice'){
@@ -15,7 +15,7 @@ export function paint(b:Battle,prints:Imprint[],events:Beat[]){
  const marks=new Map<string,Deposit>();
  for(const p of prints)for(const t of b.tiles){
   const ring=dist(p.centre,t);
-  if(ring>p.radius)continue;
+  if(ring>p.radius||p.area&&!p.area.some(h=>same(h,t)))continue;
   const k=key(t);
   const mark:Deposit=marks.get(k)??{life:{},iceTurns:0,elements:[],ttl:0,freeze:false,wall:false,centre:p.centre};
   mark.elements=ordered([...mark.elements,...p.elements]);

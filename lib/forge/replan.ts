@@ -4,7 +4,31 @@ import {spells} from './content.ts';
 import {preview} from './planning.ts';
 
 type Forecast={submitted:Order[];outcome:Outcome};
-type Edit={order:Order;result:Forecast;reason:'collision'|'lead'|'spread';name:string;gain:number};
+type Edit={order:Order;result:Forecast;reason:'collision'|'lead'|'spread'|'guardLink';name:string;gain:number};
+
+// An invitation for an uncommitted fighter. Verify the destination after
+// movement, a live ally's actual cast and both charge gains. A dangerous
+// receiving end or a leaked enemy decision must never drive this shortcut.
+export function guardLink(b:Battle,current:Forecast,seen:Order[],seat:number,spent:Record<string,number>,draft:Order):Edit|undefined{
+ if(!b.rings||draft.move||draft.action||draft.guard)return;
+ const u=b.units.find(v=>v.seat===seat&&v.id===draft.unit&&v.hp);
+ if(!u||u.charge>=3)return;
+ for(const wave of current.outcome.events){
+  if(wave.kind!=='ring'||same(u,wave.to))continue;
+  const mate=b.units.find(v=>v.seat>=0&&v.id!==u.id&&wave.actors?.includes(v.id)&&v.charge<3);
+  if(!mate)continue;
+  const order={unit:u.id,move:at(wave.to),guard:true};
+  if(issue(b,order,spent[u.id]??0))continue;
+  const others=current.submitted.filter(o=>o.unit!==u.id);
+  if(others.some(o=>o.move&&same(o.move,wave.to)))continue;
+  const result=preview(b,[...others,order],seen,seat,spent,true);
+  const next=result.outcome;
+  const linked=(id:string)=>next.events.some(e=>e.kind==='ringCharge'&&e.target===id);
+  if(!linked(mate.id)||!linked(u.id))continue;
+  if(!current.outcome.battle.units.every(v=>v.seat<0||next.battle.units.find(a=>a.id===v.id)!.hp>=v.hp))continue;
+  return {order,reason:'guardLink',name:mate.name,result,gain:0};
+ }
+}
 
 // A small public counterfactual, never an AI turn. Preserve the chosen action,
 // AP budget and allies' plans. The input order is the draft, before Auto Guard.
@@ -18,7 +42,7 @@ export function replan(b:Battle,current:Forecast,seen:Order[],seat:number,spent:
  const shot=mine.find(e=>e.kind==='cast');
  if(!blocked&&!extra&&(!shot||mine.some(e=>e.kind==='hit')))return;
  // Never redirect a deliberate intercept, relay, or blended shot.
- if(draft.echo||shot&&!shot.area?.length||events.some(e=>(e.kind==='clash'||e.kind==='relay')&&(e.actor===id||e.target===id)))return;
+ if(draft.echo||events.some(e=>e.kind==='ring'&&e.actors?.includes(id))||shot&&!shot.area?.length||events.some(e=>(e.kind==='clash'||e.kind==='relay')&&(e.actor===id||e.target===id)))return;
  const changes:{order:Order;reason:Edit['reason'];target:string}[]=[];
  const budget=cost(b,draft);
  if(blocked&&draft.move){

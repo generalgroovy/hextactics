@@ -398,6 +398,34 @@ async function run(){
  await press(()=>btn('Undo'));
  if(!same(ownMove(),destination))throw Error('Undo did not restore the blocked order');
  record('Preview, sidestep and undo OK');
+ const chamberRun=floor=>{
+  let r=enroll(begin('FIRE',build(heroes.oh_tipi),true),build(heroes.steezo));
+  r=step(r,0,{op:'start',floor:1});r.floor=floor;
+  for(const seat of [0,1])r=step(r,seat,{op:'lock',floor,lane:1});
+  return r;
+ };
+ let pulse=chamberRun(3);
+ const rings=()=>screen(pulse.floor,<Arena key={'rings-'+pulse.floor} session={{view:{run:pulse,seat:0},send(m){pulse=step(pulse,0,{...m,floor:pulse.floor});rings()}}} f={pulse.fronts[0]} muted speed={1} playing={false} end={()=>{}} onPhase={()=>{}}/>);
+ rings();await delay(590);
+ await shot('ring-opener');
+ pulse=chamberRun(8);
+ const shotRing={unit:'p1',spell:'bolt',aim:pulse.fronts[0].game.rings[1],action:'cast'};
+ const invite=orders=>{pulse=step(pulse,1,{op:'plan',floor:8,round:1,orders});rings()};
+ invite([shotRing]);
+ const acceptRing=await wait(()=>q('[data-replan="guardLink"]'));
+ await shot('guard-offer');
+ acceptRing.focus();await wait(()=>q('.x-float')?.textContent.includes('Guard with'));
+ await shot('guard-preview');
+ if(pulse.fronts[0].draft.length!==1)throw Error('Focus sent a move');
+ await press(()=>acceptRing);
+ if(!pulse.fronts[0].draft.find(o=>o.unit==='p0'&&o.move&&o.guard))throw Error('Guard link did not commit');
+ await wait(()=>q('[data-ring-linked]'));
+ await shot('guard-linked');
+ await press(()=>btn('Undo'));
+ await wait(()=>q('[data-replan="guardLink"]'));
+ invite([]);await wait(()=>!q('[data-replan="guardLink"]'));
+ if(pulse.fronts[0].draft.length)throw Error('Guard link did not clear');
+ record('Ring opener, link preview, Guard, Undo and withdrawal OK');
  data.cameraFrame='complete'
 }
 if(window.parent===window)run().catch(fail);

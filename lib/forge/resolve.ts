@@ -1,3 +1,4 @@
+import {ringWaves,pulseElements} from './rings.ts';
 import {spells} from './content.ts';
 import {arm,nearestPatient,relaySchool,weapons,type WeaponId} from './weapons.ts';
 import {canStrike} from './geometry.ts';
@@ -177,6 +178,21 @@ export function resolve(b:Battle,orders:Order[]):Outcome{
    }
   }
  }
+ // Only an actual landing can sound a ring. Splash, a passing ray, a
+ // collision and the far wave itself must never retrigger the mechanism.
+ const waves=ringWaves(battle,events),charged=new Map<string,string>();
+ for(const wave of waves){
+  const guard=actors.find(a=>same(a,wave.to)&&guards.has(a.id));
+  for(const id of wave.actors!){
+   const u=actors.find(a=>a.id===id)!;
+   const elements=pulseElements(battle,spells[action(u)!.spell!].element);
+   paints.push({centre:wave.to,elements,radius:1,area:wave.area});
+   if(guard&&u!==guard&&!hostile(u,guard)){
+    charged.set(u.id,guard.id);charged.set(guard.id,u.id);
+   }
+  }
+  impacts.push(wave);
+ }
  // Compute cover from the shared landing and old board, before impacts
  // or any health changes. Every target spends its protection only once.
  const cover=new Map<string,number>();
@@ -191,6 +207,17 @@ export function resolve(b:Battle,orders:Order[]):Outcome{
  }
  delete battle.aid;
  const pulls=paint(battle,paints,fields);
+ for(const wave of waves){
+  // The actual surface wins over any predicted pair, including two
+  // simultaneous casts on the same endpoint or a field already there.
+  wave.elements=terrain(cell(wave.to));
+  wave.text=reaction(wave.elements).name;
+  // Dark can reverse a bridge gust. Let the actual Vortex pull act
+  // once instead of silently cancelling it with the outward gust.
+  if(battle.form==='ford')for(const v of actors){
+   if(wave.area!.some(h=>same(h,v))&&!pulls.has(key(v)))shove(force,v,wave.to,1);
+  }
+ }
  const losses=new Map<string,number>(),chargeDelta=new Map<string,number>(),drained=new Map<string,number>();
  const change=(u:Fighter,n:number)=>chargeDelta.set(u.id,(chargeDelta.get(u.id)??0)+n);
  for(const u of actors){
@@ -302,6 +329,10 @@ export function resolve(b:Battle,orders:Order[]):Outcome{
    const amount=Math.min(u.maxHp-u.hp,dusk(b.round)?1:2);
    u.hp+=amount;
    fields.push({phase:'field',kind:'heal',actor:u.id,target:u.id,to:at(u),amount,elements:['water'],text:'+'+amount});
+  }
+  if(alive(u)&&charged.has(u.id)&&u.charge<3){
+   u.charge++;
+   fields.push({phase:'field',kind:'ringCharge',actor:charged.get(u.id),target:u.id,to:at(u),amount:1,text:'Guard link · +1 charge'});
   }
   if(!alive(u)){
    fields.push({phase:'field',kind:'defeat',target:u.id,to:at(u),text:u.name+' down'});

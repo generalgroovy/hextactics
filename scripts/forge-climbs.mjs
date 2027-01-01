@@ -70,6 +70,10 @@ function run(seed,size,style,id){
    }
    f=frontOf(r,0);assert.equal(f.game.round,n+1);
    const {orders,events,before}=f.replay;
+   for(const e of events)if(e.kind==='ring'||e.kind==='ringCharge'){
+    const stat=e.kind==='ringCharge'?'linkCharges':before.units.find(u=>u.id===e.actor)?.seat>=0?'rings':'foeRings';
+    totals[stat]=(totals[stat]??0)+1;
+   }
    signUses+=events.filter(e=>e.kind==='sign'&&e.actor==='p0').length;
    companionUses+=events.filter(e=>e.kind==='sign'&&e.actor==='a0').length;
    totals.echoes+=events.filter(e=>e.kind==='echo').length;
