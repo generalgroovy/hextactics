@@ -14,7 +14,7 @@ import {strip} from '../app/forge/stage-art.ts';
 test('Entry poses and face badges include every directional sprite with no empty cells',async()=>{
  const ids=(await readdir('public/pixel/turns')).filter(n=>n.endsWith('.webp')).map(n=>n.slice(0,-5)).sort();
  assert.deepEqual(cells,ids);
- assert.equal(cells.length,128);
+ assert.equal(cells.length,132);
  for(const id of Object.keys(heroes)){
   assert.ok(cells.includes(id));assert.match(strip(id),/bare1$/);
   if(shifts[id]){
@@ -25,7 +25,7 @@ test('Entry poses and face badges include every directional sprite with no empty
  for(const [name,side,count] of [['portraits',64,1],['entry',100,2]] as const){
   const {data,info}=await sharp('public/pixel/field/'+name+'.webp').ensureAlpha().raw().toBuffer({resolveWithObject:true});
   assert.equal(info.width,16*side);
-  assert.equal(info.height,count*side*8);
+  assert.equal(info.height,side*Math.ceil(cells.length*count/16));
   for(let i=0;i<cells.length*count;i++){
    let size=0;
    for(let y=0;y<side;y++)for(let x=0;x<side;x++){

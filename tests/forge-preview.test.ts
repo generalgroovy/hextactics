@@ -33,7 +33,7 @@ test('all 630 idle openings match the authoritative Ready result, including auto
   assert.deepEqual(submitted,[{unit:'p0',guard:true}]);
   count++;
  }
- assert.equal(count,35*6*3);
+ assert.equal(count,39*6*3);
 });
 
 test('movement, automatic Guard, lethal aftermath and expiring fields use the real turn boundary',()=>{

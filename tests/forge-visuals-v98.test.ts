@@ -29,7 +29,8 @@ test('All pair and trio recipe labels are distinct and independent of roster ord
  }
  assert.equal(names.size,35);
  for(const h of Object.values(heroes))assert.ok(names.has(reaction(h.elements).name),h.name);
- assert.equal(fieldCue(heroes.oh_tipi.elements),'Block 1 spell damage · Put out Burn');
+ assert.equal(fieldCue(heroes.ler_ahh.elements),'Block 1 spell damage · Put out Burn');
+ assert.equal(reaction(heroes.oh_tipi.elements).name,'Current');
  assert.equal(reaction(heroes.treevor_mason.elements).name,'Ashstorm');
 });
 test('Impact and planning use actual shared imprints, including water under a flame',()=>{

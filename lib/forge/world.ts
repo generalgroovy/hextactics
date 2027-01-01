@@ -37,6 +37,9 @@ export function cache(seed:string,door:Door):WeaponId|undefined{
  return deck[(door.floor-2+2*door.lane)%deck.length];
 }
 
+// Keep the pre-tide draws stable for saved games. The new faces
+// enter only their own province deck or the summit's champion deck.
+const coast:Record<string,string>={dash_kins:'tide',ler_ahh:'tide',maar_ihk:'crag',din_ihs:'sun'};
 type Region={school:Element;heroes:string[];places:string[]};
 const regions:Record<string,Region>={
   tide:{school:'water',heroes:['oh_tipi','ha_rekt','crokeh_taas','juul_i_yaina','hesus_christo'],places:['Tideglass Quay','Oyster Flats','The Broken Jetty']},
@@ -46,7 +49,7 @@ const regions:Record<string,Region>={
   crag:{school:'earth',heroes:['dr_apex','h_le_ne','ba_djoh','joh_haynes','oll_i'],places:['Split Quarry','Horn Pass','The Stoneborn Gate']},
   dusk:{school:'dark',heroes:['red_baron','djonah_thaan','pah_ulusz','luuh_i_zeh','s_wayne'],places:['Baron’s Barrow','Moon Fen','The Wolf Road']},
   sun:{school:'light',heroes:['haara','faab_i_yaina','jan_wicked','spai_si'],places:['Lantern Court','Sun Chapel','Firefly Gardens']},
-  crown:{school:'dark',heroes:Object.keys(heroes),places:['Sky Throne','Crown of Glass','The Last Gate']},
+  crown:{school:'dark',heroes:Object.keys(heroes).filter(id=>!coast[id]),places:['Sky Throne','Crown of Glass','The Last Gate']},
 };
 const fauna:Record<Element,[string,string,string,string,string,string]>={
   fire:['cinder','wicktail','ashwing','hearthback','kilnhorn','sunmane'],
@@ -81,7 +84,7 @@ const hints=[
 ];
 const landscapes=Object.keys(regions).filter(k=>k!=='crown');
 const newcomers:Record<string,string>={kirtap_reburg:'dusk',der_scheer:'kiln'};
-export function doors(seed:string,floor:number,rules?:2):Door[]{
+export function doors(seed:string,floor:number,rules?:2,tides=rules===2):Door[]{
   if(!Number.isInteger(floor)||floor<1||floor>9)return [];
   // A central player visits every ordinary province once before the
   // final ascent. Side trails sample two different neighbouring schools.
@@ -101,6 +104,12 @@ export function doors(seed:string,floor:number,rules?:2):Door[]{
     const roster=rules===2?[...region.heroes,...Object.keys(newcomers).filter(id=>heroes[id]&&newcomers[id]===theme)]:
       theme==='crown'?region.heroes.filter(id=>!newcomers[id]):region.heroes;
     const locals=draw(roster,random);
+    if(tides&&rules===2&&floor>=3){
+      const insert=stream(seed+'/locals/'+floor+'/'+lane);
+      for(const [id,place] of Object.entries(coast))if(theme==='crown'||place===theme){
+        locals.splice(Math.floor(insert()*(locals.length+1)),0,id);
+      }
+    }
     const kind:Door['kind']=floor===9?'boss':lane===rest?'camp':lane===elite?'elite':'battle';
     const title=kind==='camp'?['Geyser Inn','Windbreak','Moss Market'][Math.floor(random()*3)]:draw(region.places,random)[0];
     const school=region.school;
@@ -227,11 +236,17 @@ export function battle(seed:string,door:Door,squads:TravellingSquad[],rings=door
   return game;
 }
 
-function companionChoices(seed:string,squad:Squad):Prize[]{
+function companionChoices(seed:string,squad:Squad,tides:boolean):Prize[]{
   const founder=heroes[squad.hero];
   const start=spells[squad.kit[0]].element;
-  const alternatives=draw(Object.values(heroes).filter(c=>c.id!==founder.id&&spells[c.kit[0]].element!==start&&
+  const alternatives=draw(Object.values(heroes).filter(c=>!coast[c.id]&&c.id!==founder.id&&spells[c.kit[0]].element!==start&&
     (squad.rules===2||!newcomers[c.id])),stream(seed));
+  if(tides){
+   const insert=stream(seed+'/coast');
+   for(const id of Object.keys(coast))if(id!==founder.id&&spells[heroes[id].kit[0]].element!==start){
+    alternatives.splice(Math.floor(insert()*(alternatives.length+1)),0,heroes[id]);
+   }
+  }
   const offered:Prize[]=[];
   const schools=new Set<Element>();
   for(const c of alternatives){
@@ -243,10 +258,10 @@ function companionChoices(seed:string,squad:Squad):Prize[]{
   }
   return offered;
 }
-export function prizes(seed:string,door:Door,squad:Squad):Prize[]{
+export function prizes(seed:string,door:Door,squad:Squad,tides=squad.rules===2):Prize[]{
   if(door.floor===9)return [];
   const salt=seed+'/'+door.id+'/'+squad.hero+'/prize';
-  if(door.floor===2)return companionChoices(salt,squad);
+  if(door.floor===2)return companionChoices(salt,squad,tides);
   const rng=stream(salt);
   const c=heroes[squad.hero],reserve=squad.allies.find(id=>id!==c.id);
   const blocked=[...squad.perks,...(reserve?[supportPerk(reserve)]:[])];
@@ -255,6 +270,7 @@ export function prizes(seed:string,door:Door,squad:Squad):Prize[]{
   const useful=(id:string)=>!blocked.includes(id)&&(!['hook','drum'].includes(id)||canPush)
     &&(!imprints.includes(id)||door.floor>1&&!squad.perks.some(p=>imprints.includes(p)));
   const standard=draw(Object.keys(perks).filter(useful),rng);
+  if(door.floor===1&&tides&&squad.gift&&standard.indexOf(squad.gift)>2)standard[1]=squad.gift;
   const owned=new Set(squad.kit);
   const spellsLeft=draw(Object.values(spells).filter(s=>!s.signature&&!owned.has(s.id)&&c.elements.includes(s.element)),rng);
   const gear=(id:string):Prize=>({id:'perk-'+id,kind:'perk',value:id,...perks[id]});

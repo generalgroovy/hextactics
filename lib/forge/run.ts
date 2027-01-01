@@ -1,5 +1,5 @@
 import type {Battle,Beat,Door,Element,Hex,Order,Squad,Prize,Sign} from './model.ts';
-import {heroes,spells,options} from './content.ts';
+import {heroes,spells,options,isGift,type SummitGift} from './content.ts';
 import {isSign,repertoire,scoutPrice} from './schools.ts';
 import {battle,doors,prizes,face,cache} from './world.ts';
 import {carrying,disarm,isWeapon,storeWeapon,wielder,type WeaponId} from './weapons.ts';
@@ -28,12 +28,12 @@ export type Front={
 type Trade={from:number;to:number;perk:string};
 export type Deal={from:number;to:number;weapon:WeaponId;want?:WeaponId};
 export type Run={
- craft?:true;cleanFloors?:number[];rules?:2; pairs?:true; rings?:true;bonds?:true; trail?:true;guided?:true;relay?:true;fatigue?:true; endurance?:true; falls?:number;
+ tides?:true;craft?:true;cleanFloors?:number[];rules?:2; pairs?:true; rings?:true;bonds?:true; trail?:true;guided?:true;relay?:true;fatigue?:true; endurance?:true; falls?:number;
  format:'forge-1';seed:string;floor:number;phase:'lobby'|'map'|'rooms'|'won'|'lost';
  host?:number;linked?:boolean;proposal?:{seat:number;paths:2|3};
  seats:Seat[];fronts:Front[];scouts:Record<number,number[]>;rounds:number;offers:Trade[];deals?:Deal[];
 };
-export type Build={name:string;hero:string}&({sign:Sign;kit?:never}|{sign?:never;kit:string[]});
+export type Build={gift?:SummitGift;name:string;hero:string}&({sign:Sign;kit?:never}|{sign?:never;kit:string[]});
 export type Move=
  | {op:'mode';linked:boolean}
  | {op:'champion';hero:string;sign:Sign}
@@ -74,14 +74,14 @@ function member(input:Build,seat:number):Seat{
  else check(playableKit(input.hero,input.kit),'Choose a valid spellbook.');
  const title=typeof input.name==='string'?input.name.trim():'';
  check(title.length<=16&&!/[<>\u0000-\u001f]/.test(title),'Use a name of up to 16 characters.');
- return {seat,name:title||heroes[input.hero].name,hero:input.hero,kit:modern?repertoire(input.hero):[...input.kit],...(modern?{sign:input.sign}:{}),allies:[],perks:[],
+ return {seat,...(modern&&isGift(input.gift)?{gift:input.gift}:{}),name:title||heroes[input.hero].name,hero:input.hero,kit:modern?repertoire(input.hero):[...input.kit],...(modern?{sign:input.sign}:{}),allies:[],perks:[],
   reserves:{},paths:[0,1,2],routes:[],clues:1,locked:false};
 }
 export function begin(seed:string,build:Build,lobby=false):Run{
  check(typeof seed==='string'&&/^[A-Z0-9-]{1,14}$/.test(seed),'Use a 1–14 character seed with letters or numbers.');
  const leader=member(build,0);
  if(leader.sign)leader.rules=2;
- return {...(leader.rules?{rules:leader.rules,craft:true as const,pairs:true as const,rings:true as const,bonds:true as const,...(lobby?{trail:true as const,guided:true as const,relay:true as const}:{})}:{}),format:'forge-1',seed,floor:1,phase:lobby?'lobby':'map',linked:lobby,seats:[leader],fronts:[],scouts:{},rounds:0,offers:[]};
+ return {...(leader.rules?{rules:leader.rules,tides:true as const,craft:true as const,pairs:true as const,rings:true as const,bonds:true as const,...(lobby?{trail:true as const,guided:true as const,relay:true as const}:{})}:{}),format:'forge-1',seed,floor:1,phase:lobby?'lobby':'map',linked:lobby,seats:[leader],fronts:[],scouts:{},rounds:0,offers:[]};
 }
 export function enroll(run:Run,build:Build):Run{
  check(run.phase==='lobby','The climb has started.');
@@ -142,10 +142,10 @@ export function canClaim(f:Front){return !f.game||f.game.winner==='party'}
 export function savedReward(r:Run,s:Seat){
  const oldest=s.saved?.[0];
  if(!oldest||s.retired||r.phase!=='map'&&!(r.phase==='rooms'&&canClaim(frontOf(r,s.seat)!)))return;
- return doors(r.seed,oldest.floor,r.rules).find(d=>d.lane===oldest.lane);
+ return doors(r.seed,oldest.floor,r.rules,!!r.tides).find(d=>d.lane===oldest.lane);
 }
-export const rewards=(r:Run,s:Seat)=>prizes(r.seed,savedReward(r,s)??frontOf(r,s.seat)!.door,s);
-const possible=(r:Run,s:Seat,lane:number)=>s.paths.includes(lane)&&doors(r.seed,r.floor,r.rules).some(d=>d.lane===lane);
+export const rewards=(r:Run,s:Seat)=>prizes(r.seed,savedReward(r,s)??frontOf(r,s.seat)!.door,s,!!r.tides);
+const possible=(r:Run,s:Seat,lane:number)=>s.paths.includes(lane)&&doors(r.seed,r.floor,r.rules,!!r.tides).some(d=>d.lane===lane);
 export function facts(d:Door):string[]{
  const foes=d.enemies.map(id=>face(id).name).join(' · ');
  return [d.title,d.kind==='camp'?'Rest · choose a reward':(d.kind==='elite'?'Elite · ':d.kind==='boss'?'Final battle · ':'Rivals · ')+foes,d.hint];
@@ -173,7 +173,7 @@ function inspect(r:Run,s:Seat,lane:number){
  check(s.clues>0&&possible(r,s,lane),'No scout available here.');
  const clues=r.scouts[lane]??=[];
  if(sharedScouting(r)){
-  const door=doors(r.seed,r.floor,r.rules).find(d=>d.lane===lane)!;
+  const door=doors(r.seed,r.floor,r.rules,!!r.tides).find(d=>d.lane===lane)!;
   check(scoutSteps(r,door)>0,'This room is fully scouted.');
   if(!clues.includes(1))clues.push(1);
   else clues.push(0,2);
@@ -202,7 +202,7 @@ function launch(r:Run){
  const active=liveSeats(r);
  if(!active.length||!active.every(s=>s.locked))return;
  r.phase='rooms';r.offers=[];delete r.deals;delete r.proposal;
- r.fronts=doors(r.seed,r.floor,r.rules).flatMap(door=>{
+ r.fronts=doors(r.seed,r.floor,r.rules,!!r.tides).flatMap(door=>{
   const team=active.filter(s=>s.lane===door.lane);
   if(!team.length)return [];
   const game=door.kind==='camp'?undefined:openingBattle(r,door,team);
@@ -456,7 +456,7 @@ export function step(previous:Run,seat:number,m:Command):Run{
   if(m.op==='champion'){
    check(r.pairs&&s.sign&&isSign(m.sign),'Choose a champion before the climb.');
    const name=s.name===heroes[s.hero].name?'':s.name;
-   r.seats[seat]={...member({hero:m.hero,name,sign:m.sign},seat),rules:s.rules};
+   r.seats[seat]={...member({hero:m.hero,name,sign:m.sign,gift:s.gift},seat),rules:s.rules};
    return r;
   }
   check(seat===(r.host??0),'Only the host can set the route or start the climb.');

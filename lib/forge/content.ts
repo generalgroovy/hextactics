@@ -51,8 +51,8 @@ function hero(id:string,name:string,race:string,elements:Element[],role:string,h
 
 // Affinities are ordered with the champion's native school first. Keeping
 // the roster data here lets a new battle run without importing old resolvers.
-hero('oh_tipi','Oh Tipi','Seakin',['water','fire'],'Tide rider',11,
-  'Move 1 farther from Water.',['jet','ember','current','tide'],['Current Anchor',5,2,4,'wet',-2,1]);
+hero('oh_tipi','Oh Tipi','Seakin',['water','air'],'Tide rider',11,
+  'Move 1 farther from Water.',['jet','gust','current','slipstream'],['Current Anchor',5,2,4,'wet',-2,1]);
 hero('s_wayne','S. Wayne','Hobbit',['dark','light'],'Collector',10,
   'Deal 1 more to rivals with a harmful mark.',['shade','bolt','drain','mend'],['Shadow Budget',5,2,4,'drain blind']);
 hero('red_baron','The Red Baron','Undead',['fire','water'],'Fire warden',11,
@@ -123,6 +123,15 @@ hero('kirtap_reburg','Kirtap Reburg','Hobbit',['dark','water'],'Lockkeeper',10,
 hero('der_scheer','Der Scheer','Angel',['fire','air'],'Dawn herald',10,
   'Deal 1 more to rivals standing on Wind.',['ember','gust','gale','ash'],['Scarlet Wing',5,2,4,'burn haste',2]);
 
+hero('dash_kins','Dash Kins','Merfolk',['water','earth'],'Reef guard',11,
+  'Guard blocks 1 more beside Water or ice.',['jet','stone','current','roots'],['Undershelf',5,1,4,'root wet',-1]);
+hero('ler_ahh','Ler Ahh','Merfolk',['water','fire'],'Mist weaver',10,
+  'Cast 1 farther from Steam.',['jet','ember','ash','tide'],['Boiling Point',5,2,4,'cleanse',1,1]);
+hero('maar_ihk','Maar Ihk','Werewolf',['earth','fire'],'Cliff hunter',12,
+  'Deal 1 more to rivals beside a wall or tree.',['stone','ember','ash','wall'],['Fault Fang',4,1,4,'burn',2]);
+hero('din_ihs','Din Ihs','Frogfolk',['water','light'],'Pond keeper',10,
+  'Healing spells restore 1 more to Wet allies.',['jet','bolt','tide','flash'],['Lily Lantern',5,2,3,'cleanse ward',0,2]);
+
 export function options(heroId:string):string[]{
   const champion=heroes[heroId];
   if(!champion)return [];
@@ -155,6 +164,10 @@ export const perks:Record<string,{name:string;detail:string}>={
   'halo':{name:'Sun mirror',detail:'While shielded, your spells add Light at impact.'},
   'fang':{name:'Wolf fang',detail:'At half health or less, add Dark at impact.'},
 };
+// Mah Mah guarantees one ordinary choice. This never grants an extra perk.
+export const summitGifts=['star','lantern','net'] as const;
+export type SummitGift=typeof summitGifts[number];
+export const isGift=(id:unknown):id is SummitGift=>summitGifts.some(k=>k===id);
 export const imprints=['quill','bottle','drum','coal','halo','fang'];
 export const bonds:Record<Element,string>={fire:'cinder',water:'brookling',earth:'pebble',air:'pip',light:'wick',dark:'morrow'};
 export function supportPerk(heroId:string){return bonds[heroes[heroId].elements[0]];}

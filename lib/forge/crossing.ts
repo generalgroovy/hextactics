@@ -30,7 +30,7 @@ export function canLock(r:Run,seat:number,lane:number):boolean{
  const members=r.seats.filter(s=>!s.retired);
  if(seat>=0&&!members.some(s=>s.seat===seat&&s.paths.includes(lane)))return false;
  const options=(s:Seat)=>s.seat===seat?[lane]:s.locked?[s.lane!]:s.paths;
- const exits=doors(r.seed,r.floor,r.rules);
+ const exits=doors(r.seed,r.floor,r.rules,!!r.tides);
  // Low three bits describe this floor, high three describe the next.
  let masks=new Set([0]);
  for(const s of members){
@@ -74,7 +74,7 @@ function freePlan(r:Run,team:Seat[],wide=false){
  if(!r.guided||!r.endurance||r.floor<3||team.length<2)return;
  const plan:number[]=[];
  const canGo=(s:Seat,l:number)=>s.locked?s.lane===l:s.paths.includes(l);
- const visible=doors(r.seed,r.floor,r.rules).filter(d=>r.scouts[d.lane]?.includes(1));
+ const visible=doors(r.seed,r.floor,r.rules,!!r.tides).filter(d=>r.scouts[d.lane]?.includes(1));
  if(rendezvous(team)){
   const meet=[1,0,2].filter(l=>team.every(s=>canGo(s,l)))
    .sort((a,b)=>team.filter(s=>s.lane===b).length-team.filter(s=>s.lane===a).length)[0];
@@ -150,7 +150,7 @@ export function suggestions(r:Run):number[]|undefined{
   if(r.proposal?.paths===3)return freePlan(r,members,true)??freePlan(r,members);
   return freePlan(r,members)??(r.relay&&members.length>=7?freePlan(r,members,true):undefined);
  }
- const rooms=doors(r.seed,r.floor,r.rules);
+ const rooms=doors(r.seed,r.floor,r.rules,!!r.tides);
  const kinds=rooms.map(d=>r.scouts[d.lane]?.includes(1)?d.kind:undefined);
  const need=leg.next?Math.ceil(leg.goal/2):Math.max(1,leg.goal-leg.earned);
  const reach=rooms.map(d=>d.paths);

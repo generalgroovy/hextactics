@@ -31,6 +31,8 @@ const races:Readonly<Record<string,Rule>>={
     guard:(u,_,b)=>b.tiles.some(t=>t.ground==='tree'&&dist(u,t)===1)},
   Human:{name:'Focus',detail:'Cast 1 farther at full charge.',
     cast:u=>u.charge>=3},
+  Merfolk:{name:'Undercurrent',detail:'Push or pull 1 farther while Wet.',
+    shove:u=>!!u.status.wet},
   Minotaur:{name:'Stand fast',detail:'Guard blocks 1 more beside two or more rivals.',
     guard:(u,_,b)=>b.units.filter(v=>v.hp>0&&v.seat<0&&dist(u,v)===1).length>=2},
   Nymph:{name:'Ripple',detail:'Guard blocks 1 more on Water.',

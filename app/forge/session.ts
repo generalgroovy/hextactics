@@ -1,7 +1,8 @@
+import {exchange} from '../../lib/forge/transport';
 import {useCallback,useEffect,useRef,useState} from 'react';
 import {begin,step,type Build,type Run,type Move} from '../../lib/forge/run';
 import type {Checks,RecoveryMove} from '../../lib/forge/recovery';
-import {heroes} from '../../lib/forge/content';
+import {heroes,isGift,type SummitGift} from '../../lib/forge/content';
 
 const STORE='hex.expedition.1';
 export type View={run:Run;seat:number;code:string;version:number;recovery?:{checks:Checks;now:number;received?:number}};
@@ -24,16 +25,19 @@ function previous():Local{
 function randomToken(){
  return Array.from(crypto.getRandomValues(new Uint8Array(32)),v=>v.toString(16).padStart(2,'0')).join('');
 }
-async function request(code:string,token:string,body?:object,version=-1):Promise<View|undefined>{
+async function request(code:string,token:string,body?:object,version=-1,live=()=>true):Promise<View|undefined>{
  const path='/api/forge'+(!body?'?code='+encodeURIComponent(code)+'&version='+version:'');
- const res=await fetch(path,{method:body?'POST':'GET',cache:'no-store',signal:AbortSignal.timeout(18000),
+ const bytes=body&&JSON.stringify({...body,code});
+ const data=await exchange<View>(()=>fetch(path,{method:body?'POST':'GET',cache:'no-store',signal:AbortSignal.timeout(18000),
   headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},
-  body:body&&JSON.stringify({...body,code})});
- if(res.status===304)return;
- const data=await res.json() as View&{error?:string};
- if(!res.ok)throw Error(data.error||'Try reconnecting.');
+  body:bytes}),body,live);
+ if(!data)return;
  if(data.recovery)data.recovery.received=Date.now();
  return data;
+}
+const giftKey=STORE+'.mah';
+export function keepGift(gift:SummitGift){
+ return save(giftKey,gift);
 }
 export function useSession(){
  const [local,setLocal]=useState<Local>({});
@@ -58,15 +62,20 @@ export function useSession(){
   const gen=++epoch.current;
   setBusy(true);setError('');
   try{
-   if(mode==='solo'){accept({run:begin(seed,build),seat:0,version:1,code:''});return}
+   const gift=stored(giftKey);
+   if(mode!=='resume'&&isGift(gift)&&build.sign)build={...build,gift};
+   const consume=(v:View)=>{
+    if(v.run.phase!=='won'&&v.run.phase!=='lost'&&v.run.seats[v.seat]?.gift===gift&&stored(giftKey)===gift)save(giftKey,'');
+   };
+   if(mode==='solo'){const game={run:begin(seed,build),seat:0,version:1,code:''};accept(game);consume(game);return}
    const saved=invite&&stored(STORE+'.'+invite);
    key.current=saved||randomToken();
-   const v=await request(invite,key.current,mode==='resume'?undefined:{op:mode==='host'?'create':'join',build,seed});
+   const v=await request(invite,key.current,mode==='resume'?undefined:{op:mode==='host'?'create':'join',build,seed},-1,()=>gen===epoch.current);
    if(!v||epoch.current!==gen)return;
    if(!save(STORE+'.'+v.code,key.current))setError('Rejoin unavailable. Keep this window open.');
    save(STORE+'.last',v.code);
    window.history.replaceState(null,'','/tower?join='+v.code);
-   accept(v);
+   accept(v);if(mode!=='resume')consume(v);
   }catch(e){if(epoch.current===gen)setError((e as Error).message)}
   finally{if(epoch.current===gen)setBusy(false)}
  }
@@ -102,7 +111,7 @@ export function useSession(){
   queue.current=queue.current.then(async()=>{
    if(gen!==epoch.current)return;
    try{
-    const reply=await request(v.code,key.current,{op:'apply',command,nonce});
+    const reply=await request(v.code,key.current,{op:'apply',command,nonce},-1,()=>gen===epoch.current);
     if(gen===epoch.current&&reply&&reply.version>(current.current?.version??0))accept(reply);
    }catch(e){
     if(gen===epoch.current)setError((e as Error).message);

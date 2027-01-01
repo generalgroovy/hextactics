@@ -52,12 +52,15 @@ export function attackBonus(u:Fighter,target:Fighter,b:Battle,spell:Spell|undefi
       case 'h_le_ne':return !!spell?.effect?.includes('pierce');
       case 'crokeh_taas':return !!mark.blind;
       case 'der_scheer':return !!foe?.field?.includes('air');
+      case 'maar_ihk':return cover(target,b);
       case 'pah_ulusz':return hurt(target);
       default:return false;
     }
   }
   return bonus+Number(affinity());
 }
+
+export const healingBonus=(caster:Fighter,target:Fighter)=>Number(caster.trait==='din_ihs'&&!!target.status.wet);
 
 export function stepBonus(u:Fighter,on:Tile):number{
   const source=water(on)?Number(u.trait==='oh_tipi')+Number(has(u,'brookling')):0;
@@ -68,7 +71,7 @@ export function stepBonus(u:Fighter,on:Tile):number{
 }
 
 export function reachBonus(u:Fighter,on:Tile):number{
-  const skill=u.trait==='nico_lai'&&on.ground==='crystal'||u.trait==='leaf_hidden'&&on.ground==='grass'
+  const skill=u.trait==='ler_ahh'&&water(on)&&!!on.field?.includes('fire')||u.trait==='nico_lai'&&on.ground==='crystal'||u.trait==='leaf_hidden'&&on.ground==='grass'
     ||u.trait==='luuh_i_zeh'&&!!on.field?.includes('dark')||u.trait==='faab_i_yaina'&&hurt(u)
     ||u.trait==='sai_laas'&&!!on.field?.includes('air');
   return Number(!!raceRule(u)?.cast?.(u,on))+Number(skill)+Number(has(u,'wick')&&!!u.status.ward)+Number(has(u,'lantern')&&on.height>0)
@@ -78,6 +81,7 @@ export function reachBonus(u:Fighter,on:Tile):number{
 export function guardBonus(u:Fighter,b:Battle):number{
   const tile=cell(b,u);
   const skill=u.trait==='red_baron'&&b.tiles.some(t=>t.field?.includes('fire')&&dist(u,t)<=1)
+    ||u.trait==='dash_kins'&&b.tiles.some(t=>dist(u,t)===1&&(water(t)||t.ground==='ice'))
     ||u.trait==='treevor_mason'&&cover(u,b)||u.trait==='grimm_bow'&&hurt(u)
     ||u.trait==='urzh'&&(tile?.ground==='stone'||!!tile?.field?.includes('earth'))
     ||u.trait==='donnok'&&!isolated(u,b)||u.trait==='fimu_yashiha'&&!!u.status.wet;

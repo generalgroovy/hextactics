@@ -48,7 +48,7 @@ function Portrait({id,number,effects}:{id:string;number?:number;effects?:string[
  const at=cells.indexOf(id);
  if(at<0)return <Face id={id} size={38} still/>;
  return <span className="x-portrait" aria-hidden="true" style={{
-  backgroundImage:'url('+portraits+')',
+  backgroundImage:'url('+portraits+')',backgroundSize:'1600% '+(Math.ceil(cells.length/16)*100)+'%',
   backgroundPosition:(at%16)*100/15+'% '+Math.floor(at/16)*100/(Math.ceil(cells.length/16)-1)+'%'
  }}>{number&&<i>{number}</i>}{!!effects?.length&&<span className="x-condition">{effects.map(k=><i key={k} style={{background:statusHues[k]??'#fff'}}/>)}</span>}</span>;
 }

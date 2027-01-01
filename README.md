@@ -239,9 +239,20 @@ Open [Field guide](docs/expedition/elements-v99.png) → **Elements** to try a p
 
 ## Champions
 
-Open **First picks** for eight ways to play, or **All 35** for the [full roster](docs/expedition-reference.md#champions). Every champion has a personal trait, one shared with their [race](docs/expedition-reference.md#ancestry) and a unique signature spell. Size changes the silhouette. Small Mifu, medium Spai Si Meetboll and large Pah Ulusz each occupy one hex.
+Open **First picks** for eight ways to play, or **All 39** for the [full roster](docs/expedition-reference.md#champions). Every champion has a personal trait, one shared with their [race](docs/expedition-reference.md#ancestry) and a unique signature spell. Size changes the silhouette. Small Mifu, medium Spai Si Meetboll and large Pah Ulusz each occupy one hex.
 
-**Read the hex under a champion.** Each section shows one affinity, in the same order as the symbols under their name. Oh Tipi stands on Water and Fire. Treevor stands on Earth, Air and Fire. The spell beside the roster is the one you start with. Click the large champion to see their cast.
+**Read the hex under a champion.** Each section shows one affinity, in the same order as the symbols under their name. Oh Tipi stands on Water and Air. Treevor stands on Earth, Air and Fire. The spell beside the roster is the one you start with. Click the large champion to see their cast.
+
+**New in All 39** · Both small Merfolk can push or pull one hex farther while Wet. Try them with Oh Tipi. His Water Jet sets up a wet lane, then he can choose between Gust and Undertow from floor two.
+
+| Champion | Affinities | Try this |
+| --- | --- | --- |
+| [Dash Kins](docs/expedition-reference.md#book-dash_kins) | Water + Earth | Guard beside water or ice to block one more. Pull a rival into the mud. |
+| [Ler Ahh](docs/expedition-reference.md#book-ler_ahh) | Water + Fire | Stand in Steam to cast one hex farther. |
+| [Maar Ihk](docs/expedition-reference.md#book-maar_ihk) | Earth + Fire | Corner a rival beside a wall or tree for one more damage. |
+| [Din Ihs](docs/expedition-reference.md#book-din_ihs) | Water + Light | Heal a Wet ally for one extra HP. |
+
+**Spirit gifts** · Ohp Ah and Ohm Ah offer ordinary perks. Mah Mah offers the elite picks. After the final boss, pick **Spare spark**, **Night glass** or **Fishing net** to reserve one of the three options at the first reward of your next climb. You can still take either alternative. Each friend chooses separately. Start the next climb in the same browser profile or desktop installation.
 
 | First pick | Race | A move to try |
 | --- | --- | --- |
@@ -257,7 +268,7 @@ Open **First picks** for eight ways to play, or **All 35** for the [full roster]
 <details>
 <summary>See the eight starters and their opening tactics</summary>
 
-![The eight First picks stand on hexes split into their affinities. Oh Tipi has Water on the left and Fire on the right.](docs/expedition/roster.png)
+![The eight First picks stand on hexes split into their affinities. Oh Tipi has Water on the left and Air on the right.](docs/expedition/roster.png)
 
 </details>
 
@@ -464,4 +475,4 @@ Simulation measures the decisions of a particular automated player. Verify compr
 
 </details>
 
-[Rival habits, trails and full climbs](docs/expedition-v104.md) · [Protect, reunion choices and 162 comparisons](docs/expedition-v103.md) · [Gold rings and encounter tests](docs/expedition-v102.md) · [Turn planning and shared routes](docs/expedition-v101.md) · [Free climb and rescue checks](docs/expedition-v100.md) · [Pair rules and release checks](docs/expedition-v99.md) · [Earlier affinity, playback and eight-client checks](docs/expedition-v98.md) · [Battlefield and frame timing checks](docs/expedition-v97.md) · [Tower balance report](docs/expedition-v94.md) · [Results by party](docs/expedition-v94.csv) · [Previous sign comparison](docs/expedition-v93.md) · [Results by starter and sign](docs/expedition-signs.csv) · [Earlier Expedition measurements](docs/expedition-v92.md) · [Rebuild notes](docs/rebuild-v87.md) · [Operations](docs/handbook/DEVELOPMENT.md) · [Back to play](#first-climb)
+[New champions, spirit gifts and climb results](docs/expedition-v105.md) · [Rival habits, trails and full climbs](docs/expedition-v104.md) · [Protect, reunion choices and 162 comparisons](docs/expedition-v103.md) · [Gold rings and encounter tests](docs/expedition-v102.md) · [Turn planning and shared routes](docs/expedition-v101.md) · [Free climb and rescue checks](docs/expedition-v100.md) · [Pair rules and release checks](docs/expedition-v99.md) · [Earlier affinity, playback and eight-client checks](docs/expedition-v98.md) · [Battlefield and frame timing checks](docs/expedition-v97.md) · [Tower balance report](docs/expedition-v94.md) · [Results by party](docs/expedition-v94.csv) · [Previous sign comparison](docs/expedition-v93.md) · [Results by starter and sign](docs/expedition-signs.csv) · [Earlier Expedition measurements](docs/expedition-v92.md) · [Rebuild notes](docs/rebuild-v87.md) · [Operations](docs/handbook/DEVELOPMENT.md) · [Back to play](#first-climb)

@@ -1,6 +1,6 @@
 // Image.complete can be true before the pixels are available. In a crowded
 // room that made the very first draw wait for a dozen 1600 × 3000 decodes.
-export const entrance='/pixel/field/entry.webp',portraits='/pixel/field/portraits.webp';
+export const entrance='/pixel/field/entry.webp?v=tides',portraits='/pixel/field/portraits.webp?v=tides';
 export const strip=(id:string)=>'/pixel/turns/'+id+'.webp?v='+(id.startsWith('creature-')?'six2':'bare1');
 export type Packed={cells:Uint32Array;pixels:Uint8ClampedArray};
 export type AssetImage=HTMLImageElement|ImageBitmap;

@@ -45,7 +45,7 @@ test('The opening comparison is earned by the visible shot. Both plans execute a
  assert.deepEqual(b,original);
 });
 
-test('All 35 starters can compare a catch and a safe hit on six opening boards',()=>{
+test('All 39 starters can compare a catch and a safe hit on six opening boards',()=>{
  for(const seed of ['FIRE','INK','SALT','TIDE','DEW','MOSS'])for(const hero in heroes){
   const r=play(begin(seed,build(hero)),0,{op:'lock',lane:1});
   const b=r.fronts[0].game!,u=b.units[0];

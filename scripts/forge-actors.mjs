@@ -1,4 +1,4 @@
-// Directional pixel puppets for the two Expedition originals. Draw in game
+// Directional pixel puppets for the Expedition originals. Draw in game
 // coordinates so the same wrist drives the weapon and the anatomy on every cel.
 // node scripts/forge-actors.mjs [--check]
 import sharp from 'sharp';
@@ -18,7 +18,8 @@ const gold=palette('341b16 794319 b97222 e7a934 ffdb71 fffac5'),
  pearl=palette('17152a 212341 39467a 5b91bd 9ce5f4 fffeed'),
  ink=0x130f19ff;
 const clamp=(v,a,b)=>Math.max(a,Math.min(v,b));
-export const originals=['kirtap_reburg','der_scheer'];
+const coastal=['dash_kins','ler_ahh','maar_ihk','din_ihs'];
+export const originals=['kirtap_reburg','der_scheer',...coastal];
 // SE, E, NE, NW, W, SW, portrait. Offset the eyes, chest and lead fist
 // independently. The sash, part, brooch and key stay on the same anatomical side.
 const views=[
@@ -62,6 +63,229 @@ export function actor(id,d,a,i,poseOnly=false){
   line(x1,y1,x2,y2,pal[0],w+1);line(x1,y1,x2,y2,pal[2],w);
   if(w>1)line(x1-1,y1-1,x2-1,y2-1,pal[3],w-1);
   line(x1-1,y1-w+1,x2-1,y2-w+1,pal[4]);
+ }
+ // Tidal cast. Silhouettes, profile features and contact points share the battle rig.
+ if(coastal.includes(id)||id==='ohp_ah'||id==='ohm_ah'||id==='mah_mah'){
+  const jade=palette('071929 093639 0e5c57 109079 4ac593 b0f6ca');
+  const sea=palette('101728 102748 194777 217dad 54c5de cffeff');
+  const iris=palette('201635 37234f 564488 7864b8 b4a7fd f9eaff');
+  const ashen=palette('100f19 232031 3c3948 675e67 b2a09d ede2ce');
+  const cream=palette('281928 654044 976f5c dcb78a ffe5aa fffbdb');
+  const sun=palette('321622 90211a da4515 ff811e ffd052 fff499');
+  const ler=id==='ler_ahh',wolf=id==='maar_ihk',frog=id==='din_ihs';
+  const arc=Math.sin(t+.3*d)*(a===1?4:1.55)*(1-fall);
+  function blade(bx,by,tx,ty,w,col,light=0){
+   const dx=tx-bx,dy=ty-by,n=Math.hypot(dx,dy)||1;
+   for(let j=0;j<=Math.ceil(n*2);j++){
+    const u=j/Math.ceil(n*2),r=w*(1-u)*(.83+Math.sin(Math.PI*u)*.58);
+    for(let k=-Math.ceil(r);k<=Math.ceil(r);k+=.5){
+     dot(bx+u*dx-k*dy/n,by+u*dy+k*dx/n,col[Math.abs(k)>=r-.55||j<1||j>2*n-1?0:clamp((k<0?2:3)+(Math.abs(k)<1||u>.65?1:0)+light,1,5)]);
+    }
+   }
+  }
+  function star(cx,cy,col){
+   line(cx-4,cy,cx+4,cy,col[3]);line(cx,cy-5,cx,cy+5,col[3]);gem(cx,cy,2,2,col,1);dot(cx,cy,col[5]);
+  }
+  const both=[-1,1];
+  if(!coastal.includes(id)){
+   const ma=id==='mah_mah',pa=id==='ohp_ah',robe=ma?sea:pa?jade:iris,trim=ma||pa?gold:pearl;
+   const v=hy+idle*1.6-1;
+   // Smoke, stitched mantle and floating votive.
+   for(let k=17;k>=0;k--){
+    const r=16-Math.floor(k*.85),u=.34*k-t;
+    gem(x+Math.sin(u)*k*.7,v+22+k*1.95,r,Math.max(2,r-2),k>12?trim:robe,k>9?1:-.3);
+   }
+   for(const s of both){
+    blade(x+14*s,v+19,x+s*(30+arc),v+39,10,robe);
+    strip(x+9*s,v+13,x+22*s,v+22,4,trim);
+    gem(x+17*s,v+24,6,6,robe);
+    gem(x+20*s,v+20,4,4,skin);
+    if(ma){
+     blade(x+14*s,v-2,x+26*s+arc,v+26,10,gold,1);
+     gem(x+13*s,v-5,8,13,gold,1);
+     blade(x+19*s,v-9,x+27*s,v-20,5,ivory,1);
+     gem(x+s*16,v+6,3,4,pearl,1);
+    }else if(!pa){
+     gem(x+15*s,v-11,9,10,pearl,1);
+     gem(x+s*15,v-10,6,7,ivory,1);
+     strip(x+s*10,v-7,x+s*18,v-6,1,gold);
+     gem(x+s*20,v+4,2,6,gold);
+    }
+    star(x+s*31,v+5+s*arc*3,trim);
+   }
+   gem(x,v+17,7,9,trim);gem(x,v+16,4,6,robe,1);
+   gem(x,v-1,17,17,ma?gold:pearl,ma?1:.4);gem(x,v+2,14,13,skin,.4);
+   if(pa){
+    for(let k=-2;k<=2;k++)blade(x+k*4,v+11,x+3*k+arc,v+36-5*Math.abs(k),6,pearl,1);
+   }else if(ma){
+    for(let j=-1;j<2;j++)blade(x+j*8,v-10,x+j*12,v-26+Math.abs(j)*6,5,gold,1);
+    gem(x-5,v-10,11,7,gold,1);gem(x+8,v-10,8,7,gold,1);
+    strip(x-12,v-10,x+12,v-10,1,ivory);gem(x,v-9,4,5,sea,1);
+   }else{
+    gem(x-5,v-10,11,7,ivory,1);gem(x+8,v-10,8,7,pearl,1);
+    gem(x,v-9,3,4,gold);
+   }
+   for(const s of both){
+    const u=x+6*s;
+    if(!pa&&!ma){gem(u,v+3,5,5,gold);gem(u,v+3,4,4,iris,1);dot(u-2,v+2,ivory[5]);}
+    if(ma){gem(u,v+2,3,4,blue);dot(u-1,v+1,pearl[5]);line(u-3,v-2,u+2,v-3,gold[2]);continue}
+    line(u-2,v+3,u+1,v+2,ink,1);line(u-2,v+5,u+2,v+5,skin[2]);
+    strip(u-s*3,v-1,u+s*4,v-3,pa?2:1,pearl);
+    if(pa)blade(x+s*3,v+8,x+s*16,v+15+arc,4,ivory,1);
+   }
+   if(pa){
+    blade(x,v-12,x-4,v-29,17,jade);
+    strip(x-21,v-7,x,v-12,3,trim);strip(x,v-12,x+21,v-7,3,trim);
+    gem(x,v-11,4,5,gold);gem(x,v-11,2,3,jade,1);
+   }else{line(x-3,v+9,x+2,v+10,red[1]);dot(x+3,v+9,ink)}
+   gem(x,v+6,3,2,skin,1);
+   star(x+20,v+12+arc,trim);
+   return raw;
+  }
+  const [wx,wy]=wrist,coat=wolf?ashen:frog?jade:ler?sea:jade,trim=wolf?ember:ler?sun:gold;
+  const tip=hx+turn*(wolf?6:3),v=hy+(wolf?-2:frog?4:0)+Math.abs(walk)*(wolf?1:-1);
+  function arm(s,lead){
+   const px=lead?wx:x+s*(wolf?24:frog?22:19)+walk*2,py=lead?wy:y+14+walk*4+lift*3;
+   const bx=x+s*(profile&&!lead?5:wolf?15:11),by=y+5+s*raise;
+   strip(bx,by,px-s*3,py-2,wolf?6:4,coat);
+   gem(bx,by,wolf?10:7,wolf?9:6,wolf?steel:trim,wolf?-.9:-.3);
+   if(wolf){
+    for(let k=0;k<3;k++)blade(bx+s*k*3,by-4+k,bx+s*(5+k*5),by-16+4*k,3,k===1?ember:steel);
+    line(bx-5,by+2,bx+4,by+3,ember[3],1);
+   }else{gem(bx,by,4,4,coat);dot(bx-1,by-1,pearl[5]);}
+   gem(px-s*4,py-1,wolf?6:4,wolf?7:5,gold);
+   gem(px,py,wolf?7:5,wolf?7:5,wolf?ashen:frog?jade:ler?skin:sea,.3);
+   if(wolf)for(let k=-1;k<=1;k++)blade(px+k*4,py+3,px+k*4+s*2,py+10-Math.abs(k),2,ivory);
+   else line(px-3,py+1,px-1,py-1,coat[1]);
+  }
+  if(profile||back)arm(-dir,false);
+  if(wolf||frog){
+   if(wolf){
+    const tx=x-dir*(29+walk*3),ty=waist+6+arc;
+    strip(x-dir*6,waist,tx,ty,5,ashen);
+    blade(tx,ty,tx-dir*9,ty-13+arc,6,ember);
+   }
+   for(const s of both){
+    const k=profile?7:frog?15:11,bx=x+s*k+walk*s*6,by=78-Math.max(0,walk*s)*6+raise*s;
+    strip(x+s*6,waist,bx,by-3,wolf?7:6,coat);
+    gem(bx,by-8,wolf?7:9,wolf?6:8,wolf?steel:jade);
+    strip(bx-5,by-5,bx+5,by-5,1,trim);
+    gem(bx+2*turn,by,9,5,coat);
+    for(let k=-1;k<=1;k++)gem(bx+turn*5+k*4,by+2,2,3,wolf?ivory:gold);
+   }
+  }else{
+   const side=d===6?(ler?1:-1):-dir;
+   const fx=x+side*(24+arc),fy=70+Math.sin(t+.8)*3-6*lift;
+   for(let k=0;k<3;k++)blade(fx,fy,fx+side*(4+k*5),fy-17+7*k+arc,5,ler?sun:sea);
+   for(let j=15;j>=0;j--){
+    const u=j/15,r=11-Math.floor(7*u);
+    const cx=x+(fx-x)*(1-Math.cos(u*Math.PI/2)),cy=waist+(fy-waist)*u+Math.sin(Math.PI*u)*(11-fall*6);
+    gem(cx,cy,r,r,coat);
+    if(j%3===0){line(cx-3,cy+2,cx,cy+4,coat[1]);line(cx,cy+4,cx+3,cy+2,coat[4]);}
+   }
+   for(let j=0;j<4;j++){
+    const u=j/4,bx=x+side*(2+j*3),by=waist+6+j*3;
+    for(let k=-1;k<=1;k++){
+     const px=bx+(1-u*.6)*k*5,py=by+Math.abs(k)*1.5;
+     line(px-2,py,px,py+1,coat[2]);line(px,py+1,px+2,py,coat[j===1?4:3]);
+     if(k===-side&&j<3)dot(px,py,coat[5]);
+    }
+   }
+  }
+  gem(x,waist,13,9,coat,-.55);
+  gem(x,y+9,wolf?17:14,wolf?15:13,coat);
+  if(frog)gem(x+turn*5,y+14,11,11,cream);
+  if(!frog)strip(x-11,waist,x+11,waist,2,gold);
+  if(!back){
+   for(const s of both)strip(x+s*10,y+3,x+turn*6,y+14,wolf?2:1,trim);
+   gem(x+turn*5,y+13,5,5,gold);gem(x+turn*5,y+13,3,3,wolf?sun:ler?ember:sea,1);
+  }else for(let k=0;k<3;k++)blade(x,y+k*5,x-6*dir,y+14+k*4,6,trim);
+  if(!profile&&!back)arm(-dir,false);
+  if(!profile)arm(dir,true);
+  const closed=hit>.4||fall>.5||a===0&&i===12;
+  function eye(u,z,col){
+   line(u-3,z-2,u+2,z-2,ink,1);
+   if(!closed){
+    gem(u,z+1,3,4,coal,-1);line(u-1,z+2,u+1,z+2,col[4],1);
+    dot(u+turn,z+1,ink);dot(u-1,z,ivory[5]);
+   }
+  }
+  if(wolf){
+   for(const s of both){
+    const u=hx+s*(profile?10:14),z=v+s*raise;
+    blade(u,z-5,u+s*7,z-24+arc,8,ashen);
+    blade(u,z-7,u+s*5,z-19+arc,4,ember);
+    for(let k=0;k<4;k++)blade(u,z-4+k*5,u+s*(12-k*1.6)-turn*4,z-6+k*9,8,k===1?ember:ashen);
+   }
+   gem(hx,v,17,15,ashen);
+   if(!back){
+    for(const s of both)if(!profile||s===-dir){
+     const u=tip+s*(profile?1:7);
+     eye(u,v,sun);line(u-4*s,v-3,u+5*s,v-6,ink,1);line(u-3*s,v-4,u+4*s,v-7,ember[3]);
+    }
+    const u=tip+turn*10;
+    gem(u,v+9,10,7,ashen,-1);
+    line(u-7,v+9,u+6,v+9,ink,2);
+    for(const s of both)blade(u+s*6,v+8,u+s*5,v+14,2,ivory,1);
+    gem(u,v+6,10,5,steel);gem(u+3*turn,v+4,6,4,coal,-1);line(u-2,v+2,u+1,v+2,steel[4]);
+   }
+   for(let k=-1;k<=1;k++)blade(hx+k*6,v-10,hx+k*10-turn*9,v-25+5*Math.abs(k)+arc,5,k?ashen:ember);
+  }else if(frog){
+   strip(x-13,y+4,x+13,y+5,4,ember);gem(x-dir*10,y+6,4,4,gold);
+   blade(x-dir*13,y+6,x-dir*24,y+18+arc,4,red);
+   gem(hx,v,19,13,jade);
+   gem(hx+turn*6,v+5,16,8,back?jade:cream);
+   if(!back)line(tip-11+turn*3,v+4,tip+11+turn*3,v+4,ink);
+   for(const s of both)if(!profile||s===dir){
+    const u=tip+s*(profile?3:11),z=v-7+raise*s;
+    gem(u,z,9,10,jade);gem(u,z,7,8,back?sea:gold);
+    if(!back){
+     if(!closed){gem(u+turn*3,z+1,4,6,coal,-2);line(u-1+turn*3,z-2,u+turn*3,z-3,ivory[5],1)}
+     else line(u-4,z,u+4,z,ink,1);
+    }
+    dot(u-3,z+11,skin[2]);dot(u,z+10,skin[3]);
+   }
+   gem(hx,v-18,15,5,jade);gem(hx-4,v-19,9,3,jade,1);
+   const u=hx-8*(back?-1:1);
+   for(const s of [-1,0,1])blade(u,v-19,u+s*6,v-27+Math.abs(s)*3+idle,3,ivory,1);
+   gem(u,v-20,3,2,sun);
+  }else{
+   const hair=ler?red:blue,face=ler?skin:sea;
+   for(const s of both){
+    const u=hx+s*12,z=v+raise*s;
+    if(ler)blade(u,z-5,u+s*12-turn*7,z-21+arc,7,ember);
+    for(let k=0;k<3;k++)blade(u,z+k*3,u+s*(13-k*3)-turn*4,z-11+8*k+arc*.6,5,ler?sun:jade);
+    gem(u+s*3,z+8,2,4,gold);
+   }
+   if(!ler){
+    const u=hx-8*(back?-1:1),z=v-17;
+    gem(u,z,10,9,blue);gem(u,z-1,7,6,sea);
+    strip(u-8,z+5,u+6,z+5,1,gold);
+    blade(u-2,z+2,u-18+arc,z-7,4,sea);
+   }
+   gem(hx,v-3,16,15,hair);
+   gem(tip,v+1,14,13,back?hair:face,.7);
+   if(!back){
+    for(const s of both)if(!profile||s===-dir){
+     const u=tip+s*(profile?1:6)+turn*4,z=v+2+raise*s;
+     eye(u,z,ler?gold:jade);line(u-3,z-4,u+3,z-5,ink);
+     dot(u+3*s,z+5,ivory[4]);dot(u+5*s,z+4,ivory[4]);
+    }
+    line(tip-2+turn*7,v+9,tip+2+turn*7,v+8,hair[1]);
+   }
+   for(let k=-2;k<=2;k++){
+    const u=hx+k*5,z=v-10+raise;
+    blade(u,z,u-4+turn*4+k*2,z+7+Math.abs(k)*2+(back?12+arc:0),5,ler?k===-1?ivory:ember:blue,k===1?.4:0);
+   }
+   for(const s of both)strip(hx+s*12,v-10,tip,v-6,1,gold);
+   gem(tip,v-6,4,5,gold);gem(tip,v-6,2,3,ler?sun:jade,1);
+  }
+  if(profile)arm(dir,true);
+  if(a===2&&i>=4&&i<13)for(let k=0;k<4;k++){
+   const q=k*1.57+t;
+   star(wx+Math.cos(q)*(9+wind*3),wy+Math.sin(q)*10,k%2?trim:coat);
+  }
+  return raw;
  }
  function plume(s,big){
   const open=(1-fall)*(wing?lift*5+idle*1.1:0),extend=(big?1:.5)*(1-fall*.55);
@@ -247,4 +471,17 @@ async function bake(id){
  await sheet('showcase',2,(r,i)=>actor(id,6,r*2,i),2);
  console.log(id+' · 480 battle poses and both portrait sheets '+(check?'verified':'baked'));
 }
-if(process.argv[1]&&pathToFileURL(process.argv[1]).href===import.meta.url)for(const id of originals)await bake(id);
+async function spirits(){
+ const ids=['ohp_ah','ohm_ah','mah_mah'],width=1600,height=ids.length*100,data=Buffer.alloc(width*height*4);
+ const dest=fileURLToPath(new URL('../public/pixel/field/sages.webp',import.meta.url));
+ for(const [row,id] of ids.entries())for(let f=0;f<16;f++){
+  const cel=actor(id,6,0,f);
+  for(let y=0;y<100;y++)cel.copy(data,((100*row+y)*width+100*f)*4,400*y,400*(y+1));
+ }
+ if(process.argv.includes('--check'))assert((await sharp(dest).ensureAlpha().raw().toBuffer()).equals(data),'Changed sage portraits');
+ else await sharp(data,{raw:{width,height,channels:4}}).webp({lossless:true,effort:3}).toFile(dest);
+}
+if(process.argv[1]&&pathToFileURL(process.argv[1]).href===import.meta.url){
+ if(!process.argv.includes('--spirits'))for(const id of originals)await bake(id);
+ await spirits();
+}

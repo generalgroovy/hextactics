@@ -24,6 +24,6 @@ export type Beat={actors?:string[];phase:'move'|'cast'|'impact'|'field';kind:str
 export type Outcome={battle:Battle;events:Beat[]};
 // One profile per seat. A solo player can recruit a second champion.
 // When two or more people share a fight each deploys their active champion.
-export type Squad={rules?:2;sign?:Sign;seat:number;hero:string;allies:string[];kit:string[];perks:string[];weapons?:WeaponId[];hands?:Record<string,WeaponId>};
+export type Squad={gift?:import('./content.ts').SummitGift;rules?:2;sign?:Sign;seat:number;hero:string;allies:string[];kit:string[];perks:string[];weapons?:WeaponId[];hands?:Record<string,WeaponId>};
 export type Door={rules?:2;id:string;floor:number;lane:number;title:string;theme:string;hint:string;kind:'battle'|'elite'|'camp'|'boss';paths:number[];enemies:string[];form?:Form};
 export type Prize={id:string;name:string;detail:string;kind:'perk'|'hero'|'spell';value:string};

@@ -6,7 +6,7 @@ Select a champion’s name to see when their spells open. Select a spell for its
 
 | Look up | Where to start |
 | --- | --- |
-| Build a champion | [35 champions](#champions) · [22 races](#ancestry) · [Starting spells](#spellbooks) · [12 signs](#signs) |
+| Build a champion | [39 champions](#champions) · [23 races](#ancestry) · [Starting spells](#spellbooks) · [12 signs](#signs) |
 | Plan an attack | [Rivals](#rivals) · [Fire](#fire-spells) · [Water](#water-spells) · [Earth](#earth-spells) · [Air](#air-spells) · [Light](#light-spells) · [Dark](#dark-spells) |
 | Read a tile | [21 fields](#fields) · [Statuses](#statuses) · [Spell effects](#spell-effects) · [Battlefields](#battlefields) · [Runes](#runes) |
 | Choose a reward | [Weapons](#weapons) · [Keepsakes](#keepsakes) · [Perks and bonds](#perks-and-bonds) |
@@ -20,7 +20,9 @@ HP is starting health before perks and equipment. All sizes occupy one hex and r
 | <a name="hero-ba_djoh"></a>[Ba Djoh](#book-ba_djoh)<br>Line breaker | [Minotaur](#race-Minotaur) | Large | 12 | [Earth](#earth-spells), [Fire](#fire-spells), [Water](#water-spells) | [Ram](#sign-ram) | Push or pull a rival at full health 1 farther. |
 | <a name="hero-biggy_bob"></a>[Biggy Bob](#book-biggy_bob)<br>Artillerist | [Dwarf](#race-Dwarf) | Medium | 11 | [Earth](#earth-spells), [Fire](#fire-spells), [Light](#light-spells) | [Sun](#sign-sun) | Deal 1 more to a rooted rival. |
 | <a name="hero-crokeh_taas"></a>[Crokeh Taas](#book-crokeh_taas)<br>Lantern keeper | [Frogfolk](#race-Frogfolk) | Small | 10 | [Light](#light-spells), [Fire](#fire-spells) | [Sun](#sign-sun) | Deal 1 more to a Blind rival. |
+| <a name="hero-dash_kins"></a>[Dash Kins](#book-dash_kins)<br>Reef guard | [Merfolk](#race-Merfolk) | Small · she/her | 11 | [Water](#water-spells), [Earth](#earth-spells) | [Anchor](#sign-anchor) | Guard blocks 1 more beside Water or ice. |
 | <a name="hero-der_scheer"></a>[Der Scheer](#book-der_scheer)<br>Dawn herald | [Angel](#race-Angel) | Medium · he/him | 10 | [Fire](#fire-spells), [Air](#air-spells) | [Lantern](#sign-lantern) | Deal 1 more to rivals standing on Wind. |
+| <a name="hero-din_ihs"></a>[Din Ihs](#book-din_ihs)<br>Pond keeper | [Frogfolk](#race-Frogfolk) | Medium · he/him | 10 | [Water](#water-spells), [Light](#light-spells) | [Spring](#sign-spring) | Healing spells restore 1 more to Wet allies. |
 | <a name="hero-djonah_thaan"></a>[Djonah Thaan](#book-djonah_thaan)<br>Night hunter | [Vampire](#race-Vampire) | Medium | 10 | [Fire](#fire-spells), [Dark](#dark-spells) | [Spring](#sign-spring) | Deal 1 more on half health or less. |
 | <a name="hero-donnok"></a>[Don Doko Don](#book-donnok)<br>Smith | [Dwarf](#race-Dwarf) | Medium | 11 | [Earth](#earth-spells), [Fire](#fire-spells), [Water](#water-spells) | [Anchor](#sign-anchor) | Guard blocks 1 more beside an ally. |
 | <a name="hero-dr_apex"></a>[Dr. Apex](#book-dr_apex)<br>Disruptor | [Stoneborn](#race-Stoneborn) | Large | 12 | [Earth](#earth-spells), [Light](#light-spells), [Water](#water-spells) | [Sun](#sign-sun) | Deal 1 more to rivals with Ward or on Earth. |
@@ -37,10 +39,12 @@ HP is starting health before perks and equipment. All sizes occupy one hex and r
 | <a name="hero-juul_i_yaina"></a>[Juul I Yaina](#book-juul_i_yaina)<br>Wave dancer | [Demon](#race-Demon) | Small | 10 | [Water](#water-spells), [Air](#air-spells) | [Hare](#sign-hare) | Push or pull Wet rivals 1 farther. |
 | <a name="hero-kirtap_reburg"></a>[Kirtap Reburg](#book-kirtap_reburg)<br>Lockkeeper | [Hobbit](#race-Hobbit) | Small | 10 | [Dark](#dark-spells), [Water](#water-spells) | [Moth](#sign-moth) | Push and pull 1 farther from higher ground. |
 | <a name="hero-leaf_hidden"></a>[Leaf the Hidden](#book-leaf_hidden)<br>Shelterer | [Treefolk](#race-Treefolk) | Medium | 11 | [Water](#water-spells), [Earth](#earth-spells), [Light](#light-spells) | [Owl](#sign-owl) | Cast 1 farther from grass. |
+| <a name="hero-ler_ahh"></a>[Ler Ahh](#book-ler_ahh)<br>Mist weaver | [Merfolk](#race-Merfolk) | Small · she/her | 10 | [Water](#water-spells), [Fire](#fire-spells) | [Mirror](#sign-mirror) | Cast 1 farther from Steam. |
 | <a name="hero-luuh_i_zeh"></a>[Luuh I Zeh](#book-luuh_i_zeh)<br>Trapper | [Spiderkin](#race-Spiderkin) | Small | 10 | [Dark](#dark-spells), [Water](#water-spells) | [Moth](#sign-moth) | Cast 1 farther from shadow. |
+| <a name="hero-maar_ihk"></a>[Maar Ihk](#book-maar_ihk)<br>Cliff hunter | [Werewolf](#race-Werewolf) | Large · he/him | 12 | [Earth](#earth-spells), [Fire](#fire-spells) | [Ram](#sign-ram) | Deal 1 more to rivals beside a wall or tree. |
 | <a name="hero-fimu_yashiha"></a>[Mifu](#book-fimu_yashiha)<br>Rainkeeper | [Treefolk](#race-Treefolk) | Small · she/her | 11 | [Water](#water-spells), [Air](#air-spells), [Light](#light-spells) | [Spring](#sign-spring) | Guard blocks 1 more while Wet. |
 | <a name="hero-anh_kaah"></a>[Muun Sheyn](#book-anh_kaah)<br>Moon keeper | [Sylph](#race-Sylph) | Small | 10 | [Earth](#earth-spells), [Light](#light-spells), [Air](#air-spells) | [Mirror](#sign-mirror) | Move 1 farther while shielded. |
-| <a name="hero-oh_tipi"></a>[Oh Tipi](#book-oh_tipi)<br>Tide rider | [Seakin](#race-Seakin) | Medium | 11 | [Water](#water-spells), [Fire](#fire-spells) | [Comet](#sign-comet) | Move 1 farther from Water. |
+| <a name="hero-oh_tipi"></a>[Oh Tipi](#book-oh_tipi)<br>Tide rider | [Seakin](#race-Seakin) | Medium | 11 | [Water](#water-spells), [Air](#air-spells) | [Comet](#sign-comet) | Move 1 farther from Water. |
 | <a name="hero-oll_i"></a>[Oll' I](#book-oll_i)<br>Brawler | [Werewolf](#race-Werewolf) | Large | 12 | [Earth](#earth-spells), [Fire](#fire-spells), [Light](#light-spells) | [Ram](#sign-ram) | Strike deals 1 more. |
 | <a name="hero-pah_ulusz"></a>[Pah Ulusz](#book-pah_ulusz)<br>Tracker | [Werewolf](#race-Werewolf) | Large | 11 | [Dark](#dark-spells), [Earth](#earth-spells) | [Wolf](#sign-wolf) | Deal 1 more to rivals at half health or less. |
 | <a name="hero-s_wayne"></a>[S. Wayne](#book-s_wayne)<br>Collector | [Hobbit](#race-Hobbit) | Small | 10 | [Dark](#dark-spells), [Light](#light-spells) | [Owl](#sign-owl) | Deal 1 more to rivals with a harmful mark. |
@@ -68,6 +72,7 @@ Movement checks the starting hex. Casting and Guard check the landing after move
 | <a name="race-Goblin"></a>Goblin | Hotfoot | Move 1 farther from Fire. |
 | <a name="race-Hobbit"></a>Hobbit | Hedgerow | Guard blocks 1 more beside a tree. |
 | <a name="race-Human"></a>Human | Focus | Cast 1 farther at full charge. |
+| <a name="race-Merfolk"></a>Merfolk | Undercurrent | Push or pull 1 farther while Wet. |
 | <a name="race-Minotaur"></a>Minotaur | Stand fast | Guard blocks 1 more beside two or more rivals. |
 | <a name="race-Nymph"></a>Nymph | Ripple | Guard blocks 1 more on Water. |
 | <a name="race-Orc"></a>Orc | Second wind | Move 1 farther at half HP or less. |
@@ -91,7 +96,9 @@ Each column shows what opens on that floor. Earlier spells stay available. The f
 | <a name="book-ba_djoh"></a>[Ba Djoh](#hero-ba_djoh) | [Stone](#spell-stone) | [Ember](#spell-ember) | [Water Jet](#spell-jet), [Undertow](#spell-current) | [Open-Lane Charge](#spell-art_ba_djoh) | [Pebble](#perk-pebble) |
 | <a name="book-biggy_bob"></a>[Biggy Bob](#hero-biggy_bob) | [Stone](#spell-stone) | [Ember](#spell-ember), [Briar Grip](#spell-roots) | [Radiant Bolt](#spell-bolt) | [Low Bellows](#spell-art_biggy_bob) | [Pebble](#perk-pebble) |
 | <a name="book-crokeh_taas"></a>[Crokeh Taas](#hero-crokeh_taas) | [Radiant Bolt](#spell-bolt) | [Ember](#spell-ember), [Sunspot](#spell-flash) | — | [Firefly Flash](#spell-art_crokeh_taas) | [Wick](#perk-wick) |
+| <a name="book-dash_kins"></a>[Dash Kins](#hero-dash_kins) | [Water Jet](#spell-jet) | [Stone](#spell-stone), [Undertow](#spell-current) | — | [Undershelf](#spell-art_dash_kins) | [Brookling](#perk-brookling) |
 | <a name="book-der_scheer"></a>[Der Scheer](#hero-der_scheer) | [Ember](#spell-ember) | [Gust](#spell-gust), [Squall](#spell-gale) | — | [Scarlet Wing](#spell-art_der_scheer) | [Cinder](#perk-cinder) |
+| <a name="book-din_ihs"></a>[Din Ihs](#hero-din_ihs) | [Water Jet](#spell-jet) | [Radiant Bolt](#spell-bolt), [Warm Tide](#spell-tide) | — | [Lily Lantern](#spell-art_din_ihs) | [Brookling](#perk-brookling) |
 | <a name="book-djonah_thaan"></a>[Djonah Thaan](#hero-djonah_thaan) | [Ember](#spell-ember) | [Night Thorn](#spell-shade), [Siphon](#spell-drain) | — | [Retreating Hunger](#spell-art_djonah_thaan) | [Cinder](#perk-cinder) |
 | <a name="book-donnok"></a>[Don Doko Don](#hero-donnok) | [Stone](#spell-stone) | [Ember](#spell-ember) | [Water Jet](#spell-jet), [Warm Tide](#spell-tide) | [Set the Anvil](#spell-art_donnok) | [Pebble](#perk-pebble) |
 | <a name="book-dr_apex"></a>[Dr. Apex](#hero-dr_apex) | [Stone](#spell-stone) | [Water Jet](#spell-jet), [Undertow](#spell-current) | [Radiant Bolt](#spell-bolt) | [Counterweight](#spell-art_dr_apex) | [Pebble](#perk-pebble) |
@@ -108,10 +115,12 @@ Each column shows what opens on that floor. Earlier spells stay available. The f
 | <a name="book-juul_i_yaina"></a>[Juul I Yaina](#hero-juul_i_yaina) | [Water Jet](#spell-jet) | [Gust](#spell-gust), [Undertow](#spell-current) | — | [Last Ember Step](#spell-art_juul_i_yaina) | [Brookling](#perk-brookling) |
 | <a name="book-kirtap_reburg"></a>[Kirtap Reburg](#hero-kirtap_reburg) | [Night Thorn](#spell-shade) | [Water Jet](#spell-jet), [Undertow](#spell-current) | — | [Undersluice](#spell-art_kirtap_reburg) | [Morrow](#perk-morrow) |
 | <a name="book-leaf_hidden"></a>[Leaf the Hidden](#hero-leaf_hidden) | [Water Jet](#spell-jet) | [Radiant Bolt](#spell-bolt) | [Stone](#spell-stone), [Briar Grip](#spell-roots) | [Sheltered Sap](#spell-art_leaf_hidden) | [Brookling](#perk-brookling) |
+| <a name="book-ler_ahh"></a>[Ler Ahh](#hero-ler_ahh) | [Water Jet](#spell-jet) | [Ember](#spell-ember), [Cinderkick](#spell-ash) | — | [Boiling Point](#spell-art_ler_ahh) | [Brookling](#perk-brookling) |
 | <a name="book-luuh_i_zeh"></a>[Luuh I Zeh](#hero-luuh_i_zeh) | [Night Thorn](#spell-shade) | [Water Jet](#spell-jet), [Nightweb](#spell-snare) | — | [Wall Thread](#spell-art_luuh_i_zeh) | [Morrow](#perk-morrow) |
+| <a name="book-maar_ihk"></a>[Maar Ihk](#hero-maar_ihk) | [Stone](#spell-stone) | [Ember](#spell-ember), [Cinderkick](#spell-ash) | — | [Fault Fang](#spell-art_maar_ihk) | [Pebble](#perk-pebble) |
 | <a name="book-fimu_yashiha"></a>[Mifu](#hero-fimu_yashiha) | [Water Jet](#spell-jet) | [Gust](#spell-gust), [Warm Tide](#spell-tide) | [Radiant Bolt](#spell-bolt) | [Landing Dew](#spell-art_fimu_yashiha) | [Brookling](#perk-brookling) |
 | <a name="book-anh_kaah"></a>[Muun Sheyn](#hero-anh_kaah) | [Stone](#spell-stone) | [Radiant Bolt](#spell-bolt), [River Clay](#spell-rampart) | [Gust](#spell-gust) | [Moonveil](#spell-art_anh_kaah) | [Pebble](#perk-pebble) |
-| <a name="book-oh_tipi"></a>[Oh Tipi](#hero-oh_tipi) | [Water Jet](#spell-jet) | [Ember](#spell-ember), [Undertow](#spell-current) | — | [Current Anchor](#spell-art_oh_tipi) | [Brookling](#perk-brookling) |
+| <a name="book-oh_tipi"></a>[Oh Tipi](#hero-oh_tipi) | [Water Jet](#spell-jet) | [Gust](#spell-gust), [Undertow](#spell-current) | — | [Current Anchor](#spell-art_oh_tipi) | [Brookling](#perk-brookling) |
 | <a name="book-oll_i"></a>[Oll' I](#hero-oll_i) | [Stone](#spell-stone) | [Ember](#spell-ember), [Cinderkick](#spell-ash) | [Radiant Bolt](#spell-bolt) | [Cornered Bound](#spell-art_oll_i) | [Pebble](#perk-pebble) |
 | <a name="book-pah_ulusz"></a>[Pah Ulusz](#hero-pah_ulusz) | [Night Thorn](#spell-shade) | [Stone](#spell-stone), [Siphon](#spell-drain) | — | [Moon Snare](#spell-art_pah_ulusz) | [Morrow](#perk-morrow) |
 | <a name="book-s_wayne"></a>[S. Wayne](#hero-s_wayne) | [Night Thorn](#spell-shade) | [Radiant Bolt](#spell-bolt), [Siphon](#spell-drain) | — | [Shadow Budget](#spell-art_s_wayne) | [Morrow](#perk-morrow) |
@@ -136,12 +145,12 @@ Each deployed champion can trigger your chosen sign once per fight. Your recruit
 | <a name="sign-oak"></a>Oak | Your first Guard gives you and adjacent allies Ward next turn. | [The Red Baron](#hero-red_baron), [Treevor the Mason](#hero-treevor_mason), [Urzh](#hero-urzh) |
 | <a name="sign-owl"></a>Owl | Scout one rival for free each fight from floor three. | [Leaf the Hidden](#hero-leaf_hidden), [S. Wayne](#hero-s_wayne), [Sy Laas](#hero-sai_laas), [Waka Aren Si](#hero-nico_lai) |
 | <a name="sign-hare"></a>Hare | Your first move reaches 2 steps farther. | [Grace Riva](#hero-grace_reava), [H. Lenee](#hero-h_le_ne), [Haara](#hero-haara), [Juul I Yaina](#hero-juul_i_yaina) |
-| <a name="sign-ram"></a>Ram | Your first Strike to get past protection deals 2 extra damage and pushes 1 hex. | [Ba Djoh](#hero-ba_djoh), [Oll' I](#hero-oll_i), [Wa Bidi](#hero-wa_bidi) |
-| <a name="sign-mirror"></a>Mirror | Intercept an enemy spell to gain Ward and 1 extra charge, once per fight. | [Fluup](#hero-fluup), [Muun Sheyn](#hero-anh_kaah) |
+| <a name="sign-ram"></a>Ram | Your first Strike to get past protection deals 2 extra damage and pushes 1 hex. | [Ba Djoh](#hero-ba_djoh), [Maar Ihk](#hero-maar_ihk), [Oll' I](#hero-oll_i), [Wa Bidi](#hero-wa_bidi) |
+| <a name="sign-mirror"></a>Mirror | Intercept an enemy spell to gain Ward and 1 extra charge, once per fight. | [Fluup](#hero-fluup), [Ler Ahh](#hero-ler_ahh), [Muun Sheyn](#hero-anh_kaah) |
 | <a name="sign-sun"></a>Sun | Deal 1 extra damage on your first unblocked spell hit at the centre. | [Biggy Bob](#hero-biggy_bob), [Crokeh Taas](#hero-crokeh_taas), [Dr. Apex](#hero-dr_apex) |
 | <a name="sign-lantern"></a>Lantern | Reach up to 2 hexes farther once. Short casts save Lantern. | [Der Scheer](#hero-der_scheer), [Ha Rekt](#hero-ha_rekt), [Spai Si Meetboll](#hero-spai_si) |
-| <a name="sign-spring"></a>Spring | The first turn you finish at half health or less, recover 2 HP if still standing. | [Djonah Thaan](#hero-djonah_thaan), [Grimm Bow](#hero-grimm_bow), [Mifu](#hero-fimu_yashiha) |
-| <a name="sign-anchor"></a>Anchor | Ignore the first push or pull that gets past Guard and gain Ward. | [Don Doko Don](#hero-donnok), [Joh Haynes](#hero-joh_haynes) |
+| <a name="sign-spring"></a>Spring | The first turn you finish at half health or less, recover 2 HP if still standing. | [Din Ihs](#hero-din_ihs), [Djonah Thaan](#hero-djonah_thaan), [Grimm Bow](#hero-grimm_bow), [Mifu](#hero-fimu_yashiha) |
+| <a name="sign-anchor"></a>Anchor | Ignore the first push or pull that gets past Guard and gain Ward. | [Dash Kins](#hero-dash_kins), [Don Doko Don](#hero-donnok), [Joh Haynes](#hero-joh_haynes) |
 | <a name="sign-wolf"></a>Wolf | Hit a wounded rival with a spell to heal 2 HP. Saves the heal at full HP. | [Faab I Yaina](#hero-faab_i_yaina), [Jan Wicked](#hero-jan_wicked), [Pah Ulusz](#hero-pah_ulusz) |
 | <a name="sign-moth"></a>Moth | Keep the first echo you blend and gain 1 charge. | [Hesus Christo](#hero-hesus_christo), [Kirtap Reburg](#hero-kirtap_reburg), [Luuh I Zeh](#hero-luuh_i_zeh) |
 
@@ -169,7 +178,7 @@ Reach is the base distance from your landing to the centre. Radius counts rings 
 | Bend | From floor 2, turn a damaging shot around a corner for 1 extra AP. Free on the turn friends reunite or once per fight with Comet. |
 | Relay | Bend through a guarding ally without an echo. Borrow their weapon or first element after the corner. They gain Ward. |
 
-The tables contain 24 common spells and 35 signatures. A dash means no direct damage or healing. Each spell also leaves its element on the affected ground. A signature belongs to the champion named in the final column.
+The tables contain 24 common spells and 39 signatures. A dash means no direct damage or healing. Each spell also leaves its element on the affected ground. A signature belongs to the champion named in the final column.
 
 ## Fire spells
 
@@ -202,6 +211,9 @@ The tables contain 24 common spells and 35 signatures. A dash means no direct da
 | <a name="spell-art_jan_wicked"></a>Measured Exit | 3 | 5 | 2 | 4 | — | Push 2, Wet, Ward | [Jan Wicked](#hero-jan_wicked) |
 | <a name="spell-art_juul_i_yaina"></a>Last Ember Step | 3 | 5 | 2 | 4 | 1 | Push 2, Haste, Wet | [Juul I Yaina](#hero-juul_i_yaina) |
 | <a name="spell-art_fimu_yashiha"></a>Landing Dew | 3 | 5 | 2 | 3 | 3 | Haste, Cleanse | [Mifu](#hero-fimu_yashiha) |
+| <a name="spell-art_dash_kins"></a>Undershelf | 3 | 5 | 1 | 4 | — | Pull 1, Root, Wet | [Dash Kins](#hero-dash_kins) |
+| <a name="spell-art_ler_ahh"></a>Boiling Point | 3 | 5 | 2 | 4 | 1 | Push 1, Cleanse | [Ler Ahh](#hero-ler_ahh) |
+| <a name="spell-art_din_ihs"></a>Lily Lantern | 3 | 5 | 2 | 3 | 2 | Cleanse, Ward | [Din Ihs](#hero-din_ihs) |
 
 ## Earth spells
 
@@ -222,6 +234,7 @@ The tables contain 24 common spells and 35 signatures. A dash means no direct da
 | <a name="spell-art_joh_haynes"></a>Unbroken Bearing | 3 | 3 | 2 | 5 | — | Push 2, Ward | [Joh Haynes](#hero-joh_haynes) |
 | <a name="spell-art_h_le_ne"></a>Quiet Facet | 3 | 6 | 1 | 5 | — | Push 1, Pierce | [H. Lenee](#hero-h_le_ne) |
 | <a name="spell-art_anh_kaah"></a>Moonveil | 3 | 5 | 2 | 4 | 1 | Push 2, Ward | [Muun Sheyn](#hero-anh_kaah) |
+| <a name="spell-art_maar_ihk"></a>Fault Fang | 3 | 4 | 1 | 4 | — | Push 2, Burn | [Maar Ihk](#hero-maar_ihk) |
 
 ## Air spells
 
@@ -360,7 +373,9 @@ The first two columns of spells show the base attacks before equipment. All riva
 | [Ba Djoh](#hero-ba_djoh) | [Stone](#spell-stone), [Cinderkick](#spell-ash) | [Undertow](#spell-current), [Briar Grip](#spell-roots) | [Open-Lane Charge](#spell-art_ba_djoh) | [Fault Maul](#weapon-maul) |
 | [Biggy Bob](#hero-biggy_bob) | [Stone](#spell-stone), [Ember](#spell-ember) | [Briar Grip](#spell-roots), [Radiant Bolt](#spell-bolt) | [Low Bellows](#spell-art_biggy_bob) | [Fault Maul](#weapon-maul) |
 | [Crokeh Taas](#hero-crokeh_taas) | [Radiant Bolt](#spell-bolt), [Ember](#spell-ember) | [Sunspot](#spell-flash), [Cinderkick](#spell-ash) | [Firefly Flash](#spell-art_crokeh_taas) | [Sunwood Staff](#weapon-staff) |
+| [Dash Kins](#hero-dash_kins) | [Water Jet](#spell-jet), [Stone](#spell-stone) | [Undertow](#spell-current), [Briar Grip](#spell-roots) | [Undershelf](#spell-art_dash_kins) | [Tidefork](#weapon-trident) |
 | [Der Scheer](#hero-der_scheer) | [Ember](#spell-ember), [Gust](#spell-gust) | [Squall](#spell-gale), [Cinderkick](#spell-ash) | [Scarlet Wing](#spell-art_der_scheer) | [Cinder Sabre](#weapon-saber) |
+| [Din Ihs](#hero-din_ihs) | [Water Jet](#spell-jet), [Radiant Bolt](#spell-bolt) | [Warm Tide](#spell-tide), [Sunspot](#spell-flash) | [Lily Lantern](#spell-art_din_ihs) | [Tidefork](#weapon-trident) |
 | [Djonah Thaan](#hero-djonah_thaan) | [Ember](#spell-ember), [Night Thorn](#spell-shade) | [Siphon](#spell-drain), [Flare](#spell-flare) | [Retreating Hunger](#spell-art_djonah_thaan) | [Cinder Sabre](#weapon-saber) |
 | [Don Doko Don](#hero-donnok) | [Stone](#spell-stone), [Ember](#spell-ember) | [Warm Tide](#spell-tide), [Raise Cairn](#spell-wall) | [Set the Anvil](#spell-art_donnok) | [Fault Maul](#weapon-maul) |
 | [Dr. Apex](#hero-dr_apex) | [Stone](#spell-stone), [Water Jet](#spell-jet) | [Undertow](#spell-current), [Radiant Bolt](#spell-bolt) | [Counterweight](#spell-art_dr_apex) | [Fault Maul](#weapon-maul) |
@@ -377,10 +392,12 @@ The first two columns of spells show the base attacks before equipment. All riva
 | [Juul I Yaina](#hero-juul_i_yaina) | [Water Jet](#spell-jet), [Gust](#spell-gust) | [Undertow](#spell-current), [Tailwind](#spell-slipstream) | [Last Ember Step](#spell-art_juul_i_yaina) | [Tidefork](#weapon-trident) |
 | [Kirtap Reburg](#hero-kirtap_reburg) | [Night Thorn](#spell-shade), [Water Jet](#spell-jet) | [Undertow](#spell-current), [Nightweb](#spell-snare) | [Undersluice](#spell-art_kirtap_reburg) | [Dusk Sickle](#weapon-sickle) |
 | [Leaf the Hidden](#hero-leaf_hidden) | [Water Jet](#spell-jet), [Radiant Bolt](#spell-bolt) | [Briar Grip](#spell-roots), [Warm Tide](#spell-tide) | [Sheltered Sap](#spell-art_leaf_hidden) | [Tidefork](#weapon-trident) |
+| [Ler Ahh](#hero-ler_ahh) | [Water Jet](#spell-jet), [Ember](#spell-ember) | [Cinderkick](#spell-ash), [Warm Tide](#spell-tide) | [Boiling Point](#spell-art_ler_ahh) | [Tidefork](#weapon-trident) |
 | [Luuh I Zeh](#hero-luuh_i_zeh) | [Night Thorn](#spell-shade), [Water Jet](#spell-jet) | [Nightweb](#spell-snare), [Undertow](#spell-current) | [Wall Thread](#spell-art_luuh_i_zeh) | [Dusk Sickle](#weapon-sickle) |
+| [Maar Ihk](#hero-maar_ihk) | [Stone](#spell-stone), [Ember](#spell-ember) | [Cinderkick](#spell-ash), [Raise Cairn](#spell-wall) | [Fault Fang](#spell-art_maar_ihk) | [Fault Maul](#weapon-maul) |
 | [Mifu](#hero-fimu_yashiha) | [Water Jet](#spell-jet), [Gust](#spell-gust) | [Warm Tide](#spell-tide), [Radiant Bolt](#spell-bolt) | [Landing Dew](#spell-art_fimu_yashiha) | [Tidefork](#weapon-trident) |
 | [Muun Sheyn](#hero-anh_kaah) | [Stone](#spell-stone), [Radiant Bolt](#spell-bolt) | [Gust](#spell-gust), [River Clay](#spell-rampart) | [Moonveil](#spell-art_anh_kaah) | [Fault Maul](#weapon-maul) |
-| [Oh Tipi](#hero-oh_tipi) | [Water Jet](#spell-jet), [Ember](#spell-ember) | [Undertow](#spell-current), [Warm Tide](#spell-tide) | [Current Anchor](#spell-art_oh_tipi) | [Tidefork](#weapon-trident) |
+| [Oh Tipi](#hero-oh_tipi) | [Water Jet](#spell-jet), [Gust](#spell-gust) | [Undertow](#spell-current), [Tailwind](#spell-slipstream) | [Current Anchor](#spell-art_oh_tipi) | [Tidefork](#weapon-trident) |
 | [Oll' I](#hero-oll_i) | [Stone](#spell-stone), [Ember](#spell-ember) | [Cinderkick](#spell-ash), [Mend](#spell-mend) | [Cornered Bound](#spell-art_oll_i) | [Fault Maul](#weapon-maul) |
 | [Pah Ulusz](#hero-pah_ulusz) | [Night Thorn](#spell-shade), [Stone](#spell-stone) | [Siphon](#spell-drain), [Briar Grip](#spell-roots) | [Moon Snare](#spell-art_pah_ulusz) | [Dusk Sickle](#weapon-sickle) |
 | [S. Wayne](#hero-s_wayne) | [Night Thorn](#spell-shade), [Radiant Bolt](#spell-bolt) | [Siphon](#spell-drain), [Mend](#spell-mend) | [Shadow Budget](#spell-art_s_wayne) | [Dusk Sickle](#weapon-sickle) |
@@ -419,7 +436,9 @@ Each favourite weapon also lends a particular spell while equipped. If the champ
 | [Ba Djoh](#hero-ba_djoh) | [Fault Maul](#weapon-maul) | [Raise Cairn](#spell-wall) | Aim at an empty hex to raise a wall. |
 | [Biggy Bob](#hero-biggy_bob) | [Cinder Sabre](#weapon-saber) | [Kiln Lance](#spell-lance) | Punch through protection. |
 | [Crokeh Taas](#hero-crokeh_taas) | [Cinder Sabre](#weapon-saber) | [Kiln Lance](#spell-lance) | Punch through protection. |
+| [Dash Kins](#hero-dash_kins) | [Fault Maul](#weapon-maul) | [Raise Cairn](#spell-wall) | Aim at an empty hex to raise a wall. |
 | [Der Scheer](#hero-der_scheer) | [Gale Bow](#weapon-bow) | [Vacuum](#spell-vacuum) | Pull two hexes. Gather a crowd. |
+| [Din Ihs](#hero-din_ihs) | [Sunwood Staff](#weapon-staff) | [Dawn Shelter](#spell-aegis) | Shield allies and clear harmful marks. |
 | [Djonah Thaan](#hero-djonah_thaan) | [Dusk Sickle](#weapon-sickle) | [Eclipse](#spell-eclipse) | Darken a wide area and draw health. |
 | [Don Doko Don](#hero-donnok) | [Fault Maul](#weapon-maul) | [River Clay](#spell-rampart) | Shield an ally and restore health. |
 | [Dr. Apex](#hero-dr_apex) | [Fault Maul](#weapon-maul) | [River Clay](#spell-rampart) | Shield an ally and restore health. |
@@ -436,7 +455,9 @@ Each favourite weapon also lends a particular spell while equipped. If the champ
 | [Juul I Yaina](#hero-juul_i_yaina) | [Gale Bow](#weapon-bow) | [Squall](#spell-gale) | Spread a formation apart. |
 | [Kirtap Reburg](#hero-kirtap_reburg) | [Tidefork](#weapon-trident) | [Rime](#spell-freeze) | Freeze wet ground into a slide. |
 | [Leaf the Hidden](#hero-leaf_hidden) | [Tidefork](#weapon-trident) | [Warm Tide](#spell-tide) | Wash away harmful marks. |
+| [Ler Ahh](#hero-ler_ahh) | [Cinder Sabre](#weapon-saber) | [Flare](#spell-flare) | Set a wide area alight. |
 | [Luuh I Zeh](#hero-luuh_i_zeh) | [Tidefork](#weapon-trident) | [Rime](#spell-freeze) | Freeze wet ground into a slide. |
+| [Maar Ihk](#hero-maar_ihk) | [Fault Maul](#weapon-maul) | [Briar Grip](#spell-roots) | Root rivals for the next turn. |
 | [Mifu](#hero-fimu_yashiha) | [Tidefork](#weapon-trident) | [Undertow](#spell-current) | Drag rivals one hex inward. |
 | [Muun Sheyn](#hero-anh_kaah) | [Sunwood Staff](#weapon-staff) | [Dawn Shelter](#spell-aegis) | Shield allies and clear harmful marks. |
 | [Oh Tipi](#hero-oh_tipi) | [Tidefork](#weapon-trident) | [Rime](#spell-freeze) | Freeze wet ground into a slide. |

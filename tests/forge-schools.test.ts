@@ -46,7 +46,7 @@ test('the server builds a variable repertoire for all champions, preserving a si
  }
  assert.deepEqual(sizes,new Set([3,4]));
  assert.deepEqual(make(1).fronts[0].game!.units[0].spells,['jet']);
- assert.deepEqual(make(2).fronts[0].game!.units[0].spells,['jet','ember','current']);
+ assert.deepEqual(make(2).fronts[0].game!.units[0].spells,['jet','gust','current']);
  for(const bad of [{...build(),kit:legacy.kit},{...build(),sign:'constructor'},{...build(),hero:'toString'}])
   assert.throws(()=>begin('FIRE',bad as Build),Invalid);
 });

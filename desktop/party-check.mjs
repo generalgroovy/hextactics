@@ -12,7 +12,7 @@ assert(to==='--live'||destination.hostname==='127.0.0.1'&&destination.protocol==
 assert(/^[A-Z0-9-]{1,14}$/.test(seed)&&['late','free','relay'].includes(route));
 const assets=path.resolve(base,'game'),id=randomUUID(),prefix='/'+id+'/';
 const members=new Set(),results=new Map(),progress=Array(8).fill(0);
-let checked=false;
+let checked=false,dropped='',confirmed=false;
 let code='',finished=false,client,origin,version=0,last=0;
 const start=Date.now();
 let reads=0,writes=0,overlap=0,current=0;
@@ -24,7 +24,7 @@ function end(reason){
  if(client&&!client.killed)client.kill();
  server.close();server.closeAllConnections();
 }
-const deadline=setTimeout(()=>end('Timeout at floors '+progress+' revision '+version),570000);
+const deadline=setTimeout(()=>end('Timeout at floors '+progress+' revision '+version),880000);
 const server=createServer(async(req,res)=>{
  const json=(status,body)=>{res.writeHead(status,{'content-type':'application/json','cache-control':'no-store'});res.end(JSON.stringify(body))};
  try{
@@ -35,6 +35,7 @@ const server=createServer(async(req,res)=>{
   const bytes=Buffer.concat(list);
   if(key==='/api/forge'){
    const write=req.method==='POST';
+   const packet=write?JSON.parse(bytes.toString()):null;
    if(write)writes++;else reads++;
    if(write)overlap=Math.max(overlap,++current);
    let reply,data;
@@ -48,11 +49,19 @@ const server=createServer(async(req,res)=>{
     // through so the actual session hook exercises its reconnect logic.
     // Never replay a mutation with an unknown result.
     const fault=error.cause?.code||error.name;
-    if(write)throw Error('Room write interrupted · '+fault);
-    console.warn('Room poll interrupted · '+fault+' · floor '+last);
+    if(packet?.op==='create')throw Error('Room creation interrupted · '+fault);
+    console.warn('Room '+(write?'write':'poll')+' interrupted · '+fault+' · floor '+last);
     res.destroy();return;
    }finally{if(write)current--}
    if(reply.status===200)version=Math.max(version,JSON.parse(data).version);
+   if(seed==='FIRE'&&route==='relay'&&packet?.op==='apply'&&reply.status===200){
+    if(!dropped&&packet.command.op==='plan'){
+     dropped=packet.nonce;res.destroy();return;
+    }
+    if(dropped===packet.nonce&&!confirmed){
+     confirmed=true;console.log('Lost plan response recovered with the same command ID');
+    }
+   }
    res.writeHead(reply.status,{'content-type':'application/json','cache-control':'no-store'});
    res.end(data);return;
   }
@@ -90,6 +99,7 @@ const server=createServer(async(req,res)=>{
      if(seed==='FIRE'&&route==='relay')assert(seats.some(s=>s.trails>0),'No trail seen in the climb');
      if(route==='relay'){
       if(seed==='FIRE'){
+       assert(confirmed,'Missed acknowledgement did not recover');
        assert(seats[0].guardTest===2&&seats[1].guardTest===2,'Protect preview or undo missing');
        assert(seats.every(s=>s.echoUsed),'Echo choice was not shared');
        assert(seats.every(s=>s.proposed.includes(5)),'Guest suggestion did not reach every profile');

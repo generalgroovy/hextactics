@@ -19,9 +19,9 @@ export const signs={
 const chosen:Record<Sign,string[]>={
  comet:['oh_tipi','steezo'],oak:['red_baron','treevor_mason','urzh'],
  owl:['s_wayne','leaf_hidden','nico_lai','sai_laas'],hare:['grace_reava','juul_i_yaina','haara','h_le_ne'],
- ram:['oll_i','wa_bidi','ba_djoh'],mirror:['fluup','anh_kaah'],
+ ram:['maar_ihk','oll_i','wa_bidi','ba_djoh'],mirror:['ler_ahh','fluup','anh_kaah'],
  sun:['biggy_bob','dr_apex','crokeh_taas'],lantern:['spai_si','ha_rekt','der_scheer'],
- spring:['djonah_thaan','grimm_bow','fimu_yashiha'],anchor:['donnok','joh_haynes'],
+ spring:['din_ihs','djonah_thaan','grimm_bow','fimu_yashiha'],anchor:['dash_kins','donnok','joh_haynes'],
  wolf:['pah_ulusz','jan_wicked','faab_i_yaina'],moth:['luuh_i_zeh','hesus_christo','kirtap_reburg']
 };
 export function defaultSign(hero:string):Sign{

@@ -5,7 +5,7 @@ import {canStrike,traceWake} from './geometry.ts';
 import {spells} from './content.ts';
 import {walks,tileMap,alive,canCast,active,issue,sight,solid,direction,add,guarding,bendPrice} from './geometry.ts';
 import {dusk,fieldRules,terrain,pair,pairOnTile} from './reactions.ts';
-import {attackBonus,pushBonus,guardBonus} from './traits.ts';
+import {healingBonus,attackBonus,pushBonus,guardBonus} from './traits.ts';
 import {pulseElements,ringArea} from './rings.ts';
 import {ventDamage} from './terrain.ts';
 import {habit,approachValue,preyValue} from './habits.ts';
@@ -344,7 +344,7 @@ export function* consider(b:Battle,side:'party'|'foes',style:Style='mixed',slice
     }
     if(spell.heal)for(const v of friends){
      const r=dist(v.id===u.id?start:v,aim);
-     if(r<=spell.radius)value+=Math.min(v.maxHp-v.hp,Math.max(1,spell.heal-r))*(night ? .4 : 1)*setup*defensiveness;
+     if(r<=spell.radius)value+=Math.min(v.maxHp-v.hp,Math.max(1,spell.heal-r)+healingBonus(u,v))*(night ? .4 : 1)*setup*defensiveness;
     }
     accept(value+(spell.signature ? .28 : 0),{...order,action:'cast',spell:spell.id,aim:at(aim),...(echo?{echo:true}:{}),...(via?{via:at(via)}:{})},spell.ap+(via?turnCost:0));
    }

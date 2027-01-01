@@ -2,7 +2,7 @@ import {begin,enroll,step,frontOf,savedReward,check,Invalid,type Build,type Run,
 import {cover,grace,waiting,type Checks,type RecoveryMove} from './recovery.ts';
 import {RoomError,hashSecret,type RoomDatabase} from '../rooms.ts';
 
-type Book={run:Run;keys:string[];last:string[];checks?:Checks};
+type Book={run:Run;keys:string[];last:string[];recent?:Record<number,string[]>;checks?:Checks};
 type RecordRow={version:number;data_json:string};
 const lifetime=7*86400000;
 function code(){
@@ -76,11 +76,11 @@ export async function writeRoom(db:RoomDatabase,data:RequestData,token:string){
    if(seat>=0)return book.checks?.[seat]?(await reconnect(db,k,digest,-1))!:view(k,v,book,seat);
    seat=book.run.seats.find(s=>s.retired)?.seat??book.keys.length;
    book.run=enroll(book.run,data.build);
-   book.keys[seat]=digest;book.last[seat]='';
+   book.keys[seat]=digest;book.last[seat]='';if(book.recent)delete book.recent[seat];
   }else{
    auth(book,digest);
    check(data.command&&typeof data.nonce==='string'&&/^[a-z0-9-]{8,48}$/.test(data.nonce));
-   if(book.last[seat]===data.nonce)return book.checks?.[seat]?(await reconnect(db,k,digest,-1))!:view(k,v,book,seat);
+   if(book.last[seat]===data.nonce||book.recent?.[seat]?.includes(data.nonce))return book.checks?.[seat]?(await reconnect(db,k,digest,-1))!:view(k,v,book,seat);
    present(book,seat);
    const m=data.command,r=book.run;
    if(m.op==='ping'||m.op==='cover'){
@@ -100,6 +100,9 @@ export async function writeRoom(db:RoomDatabase,data:RequestData,token:string){
     book.run=step(r,seat,m);
    }
    if(book.run.phase==='lost'||book.run.phase==='won')delete book.checks;
+   // A second tab may have sent a later action before a retry arrived.
+   const recent=book.recent??={};
+   if(book.last[seat])recent[seat]=[...(recent[seat]??[]),book.last[seat]].slice(-12);
    book.last[seat]=data.nonce;
   }
   if(await update(db,k,v,book))return view(k,v+1,book,seat);

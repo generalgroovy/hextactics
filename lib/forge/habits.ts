@@ -16,6 +16,7 @@ const habits={
 } as const;
 type Pattern=keyof typeof habits;
 const champions:Record<string,Pattern>={
+ dash_kins:'keeper',ler_ahh:'bank',maar_ihk:'driver',din_ihs:'medic',
  oh_tipi:'driver',s_wayne:'stalker',red_baron:'keeper',grace_reava:'lookout',
  wa_bidi:'brawler',steezo:'bank',treevor_mason:'keeper',oll_i:'brawler',
  fluup:'driver',nico_lai:'lookout',spai_si:'driver',leaf_hidden:'medic',
@@ -79,6 +80,7 @@ export function approachValue(pattern:Pattern,u:Fighter,t:Tile,gap:number,patien
  // Seek a useful home for the champion's actual passive. Dangerous
  // ground keeps its ordinary penalty, even for the Baron.
  if(!u.creature)switch(u.hero){
+  case 'ler_ahh':if(t.field?.includes('fire')&&terrain(t).includes('water'))value+=.8;break;
   case 'oh_tipi':case 'fimu_yashiha':if(terrain(t).includes('water'))value+=.72;break;
   case 'treevor_mason':case 'joh_haynes':if(edge)value+=.78;break;
   case 'urzh':if(t.ground==='stone'||t.field?.includes('earth'))value+=.78;break;

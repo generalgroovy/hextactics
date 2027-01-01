@@ -23,7 +23,7 @@ internal sealed class PartyCheck : Form {
         Opacity=0.01;
         ClientSize=new Size(886,720);
         Shown+=Open;
-        var guard=new Timer{Interval=600000};
+        var guard=new Timer{Interval=900000};
         guard.Tick+=(s,e)=>{Environment.ExitCode=4; Close();};
         guard.Start();
     }

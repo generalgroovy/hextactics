@@ -15,7 +15,7 @@ import {choose} from '../lib/forge/ai';
 
 const idx=Number(location.pathname.split('/').pop());
 const service=location.pathname.slice(0,location.pathname.lastIndexOf('/')+1);
-const builds=['oh_tipi','steezo','s_wayne','treevor_mason','red_baron','oll_i','wa_bidi','ha_rekt'];
+const builds=['oh_tipi','steezo','s_wayne','treevor_mason','dash_kins','ler_ahh','maar_ihk','din_ihs'];
 const build={name:'Seat '+(idx+1),hero:idx===7?'der_scheer':builds[idx],sign:'comet'};
 const pause=n=>new Promise(r=>setTimeout(r,n));
 const post=(op,info)=>fetch(service+op,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({idx,...info})});
@@ -57,6 +57,7 @@ function Player(){
    if(stopped||ended)return;
    try{
     const {view,busy,error,send,start}=ref.current;
+    if(error==='Reconnecting…')return;
     if(error){
      // An aid target may fall while the other room is submitting orders.
      // Only tolerate the documented stale-target response for that command.

@@ -4,6 +4,14 @@
 
 HEX Tactics is a simultaneous-turn game about predicting where people and spells will meet. An order describes an **intention**. A preview is the consequence of the information currently available. A replay explains what actually happened. Keep those three things separate when extending the game.
 
+## Expedition v105
+
+1. Compare [champions](lib/forge/content.ts), [ancestry](lib/forge/heritage.ts) and [personal effects](lib/forge/traits.ts). Test an identical spell with and without Wet on Din’s ally. The resolver and the AI both use `healingBonus`.
+2. Read [the draw](lib/forge/world.ts) alongside [saved choices](lib/forge/run.ts). New runs use `tides`. Extra rivals and companions draw from separate seeded streams. Test the same seed with the flag off before changing the deck.
+3. [Rewards](app/forge/Trail.tsx) show Ohp Ah and Ohm Ah, or Mah Mah after elite fights. A summit choice is saved locally. The room validates it against three ordinary perks, and floor one still deals three distinct choices. [Regression tests](tests/forge-tides.test.ts) cover both seats.
+4. Regenerate the six pixel rigs and three spirits with `node scripts/forge-actors.mjs`, then run `scripts/weapon-grips.mjs`, `scripts/field-cells.mjs`, `scripts/forge-roster.mjs` and `scripts/forge-panels.mjs` with Node and `--experimental-strip-types`. Check [the atlas](tests/forge-field.test.ts) with a partially filled row.
+5. [Transport](lib/forge/transport.ts) reuses the same seat or command ID on a dropped reply. [Room storage](lib/forge/rooms.ts) remembers the previous twelve commands plus the current one per seat. FIRE relay [desktop checks](desktop/party-check.mjs) drop the first successful plan acknowledgement on purpose.
+
 ## Expedition v104
 
 1. Start with [the matched board tests](tests/forge-craft.test.ts). Change only the rival ID. Look for differences in aim, closing distance and ally protection. [Habits](lib/forge/habits.ts) inform [the enemy planner](lib/forge/ai.ts). Only reported orders can enter a player's forecast.
@@ -71,7 +79,7 @@ For the art, start with [weapon-ink](lib/forge/weapon-ink.ts) and [weapon-rig](l
 
 ## Champions · v89
 
-Each of the 35 Expedition champions has an unarmed base. The first 33 use painted source plates. [The source paintings](scripts/folio/unarmed) include a front view and six independent tactical facings. Pah Ulusz has a separate plate. [Source indexing](scripts/folio-source.mjs) associates each pose with a stable saved ID. [Appearance](lib/forge/appearance.ts) controls the three heights and shadows. None of these drawing measurements enter the combat resolver.
+Each of the 39 Expedition champions has an unarmed base. The first 33 use painted source plates. [The source paintings](scripts/folio/unarmed) include a front view and six independent tactical facings. Pah Ulusz has a separate plate. [Source indexing](scripts/folio-source.mjs) associates each pose with a stable saved ID. [Appearance](lib/forge/appearance.ts) controls the three heights and shadows. None of these drawing measurements enter the combat resolver.
 
 The roster uses [folio-rig](scripts/folio-rig.mjs) and battles use [turn-rig](scripts/turn-rig.mjs). Both plant the feet at row 82 in a 100-unit cell. Generate only the champions you change with `node --experimental-strip-types scripts/turns.mjs oh_tipi`. Repeat with `scripts/folio-actors.mjs` and `scripts/showcase.mjs` for the two portrait sizes, then refresh both field guides. Use `--check` to compare against committed pixels. [Alpha checks](tests/actor-alpha.test.ts) measure the height bands in all six views. [Direction checks](tests/six-directions.test.ts) reject mirrored poses. The original source plates remain available for comparison.
 

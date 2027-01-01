@@ -10,7 +10,7 @@ import {forms} from '../../lib/forge/forms';
 import {spells} from '../../lib/forge/content';
 import {reaction} from '../../lib/forge/engine';
 import {Home,Lobby} from './Home';
-import {Trail,Payout} from './Trail';
+import {Trail,Payout,SummitPerk} from './Trail';
 import {Guide,Keywords,Modal,Face,PowerList,nameOf,Glyph,cap} from './Pieces';
 import {useSession,type Session} from './session';
 import Arena from './Arena';
@@ -83,6 +83,7 @@ export function Expedition({session,guide}:{session:Session;guide:()=>void}){
     {r.endurance&&<p className={r.falls?'':'plus'}>{r.falls?r.falls+(r.falls===1?' knockout':' knockouts'):r.phase==='won'?'Clean climb · no one went down':'No friendly knockouts'}</p>}
     {r.trail&&team.length>1&&chart(r).extra>0&&<p className="x-return">{!!r.cleanFloors?.length&&<b data-tip="Three fights cleared without a knockout">{r.cleanFloors.length} clean {r.cleanFloors.length===1?'sweep':'sweeps'} · </b>}{chart(r).extra} extra paths · {r.seats.reduce((n,s)=>n+(s.reunions??0),0)} reunion echoes · {r.seats.reduce((n,s)=>n+(s.shields??0),0)} shields sent</p>}
     <p>{r.seed} · {r.rounds} turns across {team.length>1?r.trail?'all rooms':'all rooms · '+chart(r).extra+' extra paths cleared':'the climb'}</p><PowerList list={me.perks}/>
+    {r.phase==='won'&&me.sign&&<SummitPerk/>}
     <div className="x-line"><button onClick={leave}>Roster</button>{!code&&<button className="x-primary" onClick={()=>{const seed=r.seed;leave();history.replaceState(null,'','?seed='+seed)}}>Same seed</button>}</div>
    </div></section>:
    r.phase==='lobby'?<Lobby session={session}/>:saved?<Payout key={'saved'+saved.floor} session={session} watch={tune}/>:r.phase==='map'?<Trail key={r.floor} session={session}/>:

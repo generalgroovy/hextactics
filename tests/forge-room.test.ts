@@ -52,6 +52,17 @@ const post=(op:RequestData['op'],code='',command:Command={op:'start',floor:1}):R
 });
 const roomError=(status:number,code:string)=>(e:unknown)=>e instanceof RoomError&&e.status===status&&e.code===code;
 
+test('a late retry after a newer action returns the current room without replaying the old order',async t=>{
+ const {db,tokens,code}=await pair(t);
+ const packet=post('apply',code,{op:'mode',floor:1,linked:false});
+ const sent=await writeRoom(db,packet,tokens[0]);
+ const newer=await writeRoom(db,post('apply',code,{op:'mode',floor:1,linked:true}),tokens[0]);
+ const delayed=await writeRoom(db,packet,tokens[0]);
+ assert.equal(newer.version,sent.version+1);
+ assert.equal(delayed.version,newer.version);
+ assert.equal(delayed.run.linked,true);
+ assert.ok(!JSON.stringify(delayed).includes(packet.nonce));
+});
 async function pair(t:TestContext){
   const store=database(t);
   const tokens=[secret(),secret()];

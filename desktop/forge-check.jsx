@@ -91,7 +91,7 @@ async function checkWidths(){
   }
   find('.x-filter button:last-child').click();await tick();
   const cards=[...doc.querySelectorAll('.x-all button')];
-  if(cards.length!==35)throw Error('Missing champions at '+w);
+  if(cards.length!==Object.keys(heroes).length)throw Error('Missing champions at '+w);
   for(const card of cards){
    card.click();await tick();
    if(game.scrollHeight>h+1||game.scrollWidth>w+1||Math.abs(y-top())>1||Math.abs(anchor-feet())>1)
@@ -148,7 +148,7 @@ async function run(){
  record({checked:all.length,drift});
  if(drift.length)throw Error('Selection jumps '+JSON.stringify(drift));
  await checkWidths();
- for(const [name,scale,label] of [['Kirtap Reburg','Small','kirtap'],['Der Scheer','Medium','scheer'],['Sy Laas','Small','sy'],['Spai Si Meetboll','Medium','spai'],['Mifu','Small','mifu']]){
+ for(const [name,scale,label] of [['Dash Kins','Small','dash'],['Ler Ahh','Small','ler'],['Maar Ihk','Large','maar'],['Din Ihs','Medium','din'],['Kirtap Reburg','Small','kirtap'],['Der Scheer','Medium','scheer'],['Sy Laas','Small','sy'],['Spai Si Meetboll','Medium','spai'],['Mifu','Small','mifu']]){
   await press(()=>q('.x-gallery button[aria-label="'+name+'"]'));
   await wait(()=>q('.x-model .pf-champion[data-animation-ready="true"]'));
   if(q('.x-identity h2').textContent!==name||q('.x-model').dataset.scale!==scale)throw Error('Incorrect champion '+name);
@@ -354,8 +354,8 @@ async function run(){
  await delay(630);await shot('coop');
  if(q('.x-ability b').textContent.endsWith('0')||document.querySelectorAll('button[data-element]').length<3||document.querySelectorAll('.x-ability').length!==3)throw Error('Incorrect affinity display');
  if([...document.querySelectorAll('.x-commands button')].some(b=>b.scrollWidth>b.clientWidth+2))throw Error('Dock overflow');
- await press(()=>q('button[data-element="fire"]'));
- if(!q('[data-hex-spell="ember"]'))throw Error('Wrong school');
+ await press(()=>q('button[data-element="air"]'));
+ if(!q('[data-hex-spell="gust"]'))throw Error('Wrong school');
  await press(()=>q('button[data-element="water"]'));
  await press(()=>q('[data-hex-spell="current"]'));await shot('form');
  await narrowParty(run);
@@ -501,6 +501,19 @@ async function run(){
  if(pulse.fronts[0].draft[0]?.protect)throw Error('Cancel Protect');
  record('Protect preview, Undo, portrait pick and cancel OK');
 
+ const opening=step(begin('FIRE',build(heroes.dash_kins)),0,{op:'lock',floor:1,lane:1});
+ opening.fronts[0].game.winner='party';
+ screen(1,<Payout session={{view:{run:opening,seat:0},send(){}}} watch={()=>{}}/>);
+ await wait(()=>q('[data-spirit="Ohp Ah"]')&&q('[data-spirit="Ohm Ah"]'));await shot('sages');
+ const giftKey='hex.expedition.1.mah',old=localStorage.getItem(giftKey);
+ const end=structuredClone(run);end.floor=9;end.phase='won';end.rounds=42;
+ end.seats[0].perks=['pip','boots','cinder','bell','pebble','wick','net'];
+ root.render(<main className="x-game"><Expedition session={{view:{run:end,seat:0,version:95,code:'RIVER42'},send(){}}} guide={()=>{}}/></main>);
+ await wait(()=>q('[data-spirit="Mah Mah"]'));await press(()=>btn('Spare spark'));
+ if(localStorage.getItem(giftKey)!=='star')throw Error('Missing gift');
+ if(q('.x-legacy').getBoundingClientRect().bottom>innerHeight)throw Error('Summit reward below fold');
+ await shot('mah');
+ if(old===null)localStorage.removeItem(giftKey);else localStorage.setItem(giftKey,old);
  data.cameraFrame='complete'
 }
 if(window.parent===window)run().catch(fail);

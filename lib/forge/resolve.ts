@@ -8,7 +8,7 @@ import {alive,canCast,guarding,hostile,issue,path,tileMap} from './geometry.ts';
 import {contacts,ingredients,flying,type Shot} from './flight.ts';
 import {dusk,fieldRules,terrain,ordered,reaction,pair} from './reactions.ts';
 import {ground,paint,tickFields,shove,displace,mark,cleanse,type Force,type Imprint} from './terrain.ts';
-import {attackBonus,guardBonus,pushBonus,arrivalElement} from './traits.ts';
+import {healingBonus,attackBonus,guardBonus,pushBonus,arrivalElement} from './traits.ts';
 
 type Blow={actor:string;amount:number;pierce?:boolean;elements?:Element[];weapon?:WeaponId;centre?:boolean};
 type RecordOfHits={blows:Blow[];heals:Blow[];marks:string[]};
@@ -169,7 +169,7 @@ export function resolve(b:Battle,orders:Order[]):Outcome{
    const hit=book(v);
    if(!hostile(v,u)){
     if(spell.heal){
-     hit.heals.push({actor:u.id,amount:Math.max(1,spell.heal-ring),elements});
+     hit.heals.push({actor:u.id,amount:Math.max(1,spell.heal-ring)+healingBonus(u,v),elements});
      if(v.hp<v.maxHp)held.add(u.id);
     }
     for(const k of ['haste','ward','cleanse'])if(tags.includes(k)){

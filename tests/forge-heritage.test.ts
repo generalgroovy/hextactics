@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import {heroes} from '../lib/forge/content.ts';
 import {heritage} from '../lib/forge/heritage.ts';
-import {attackBonus,guardBonus,pushBonus,reachBonus,stepBonus} from '../lib/forge/traits.ts';
+import {healingBonus,attackBonus,guardBonus,pushBonus,reachBonus,stepBonus} from '../lib/forge/traits.ts';
 import {issue,moves,targets} from '../lib/forge/geometry.ts';
 import {resolve} from '../lib/forge/resolve.ts';
 import {at,type Battle,type Fighter,type Tile,type Order} from '../lib/forge/model.ts';
@@ -33,6 +33,7 @@ const tests:Record<string,[string,(row:Lane)=>void]>={
   Minotaur:['guard',({friend,foe})=>{friend.seat=-1;foe.q=1}],
   Nymph:['guard',({t})=>{t.ground='water'}],
   Orc:['move',({u})=>{u.hp=5}],
+  Merfolk:['shove',({u})=>{u.status.wet=1}],
   Seakin:['cast',({u})=>{u.status.wet=1}],
   Spiderkin:['guard',({foe})=>{foe.q=1;foe.status.root=1}],
   Stoneborn:['move',({t})=>{t.field=['earth']}],
@@ -89,6 +90,33 @@ test('Demon movement costs agree with the planner and resolver only for a mixed 
   assert.equal(moves(b,u.id,1).find(p=>p.q===3)?.cost,1);
   assert.equal(issue(b,order,3),undefined);
   assert.deepEqual(at(resolve(b,[order]).battle.units[0]),move);
+});
+
+test('the coast champions reward specific terrain or Wet, and lose the benefit without it',()=>{
+ const dash=lane('dash_kins');
+ assert.equal(guardBonus(dash.u,dash.b),0);
+ dash.b.tiles[3].field=['water'];
+ assert.equal(guardBonus(dash.u,dash.b),1);
+ dash.b.tiles[3].field=[];dash.b.tiles[4].ground='water';
+ assert.equal(guardBonus(dash.u,dash.b),0);
+ const ler=lane('ler_ahh');
+ ler.t.field=['fire'];
+ assert.equal(reachBonus(ler.u,ler.t),0);
+ ler.t.field.push('water');
+ assert.equal(reachBonus(ler.u,ler.t),1);
+ const maar=lane('maar_ihk');
+ maar.b.tiles[3].ground='wall';
+ assert.equal(attackBonus(maar.u,maar.foe,maar.b,undefined),0);
+ maar.b.tiles[7].ground='tree';
+ assert.equal(attackBonus(maar.u,maar.foe,maar.b,undefined),1);
+ const din=lane('din_ihs');
+ const {u,b,friend}=din;
+ friend.hp=2;u.spells=['tide'];
+ const cast:Order={unit:u.id,action:'cast',spell:'tide',aim:at(friend)};
+ const dry=resolve(b,[cast]).battle.units[1].hp;
+ friend.status.wet=2;
+ assert.equal(healingBonus(u,friend),1);
+ assert.equal(resolve(b,[cast]).battle.units[1].hp,dry+1);
 });
 
 test('Wet gives a Seakin a real sixth cast hex, even after moving off Water',()=>{

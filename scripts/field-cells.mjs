@@ -5,7 +5,7 @@ import {readdir,writeFile,mkdir} from 'node:fs/promises';
 const root='public/pixel',output=root+'/field';
 await mkdir(output,{recursive:true});
 const ids=(await readdir(root+'/turns')).filter(n=>n.endsWith('.webp')).map(n=>n.slice(0,-5)).sort();
-const cols=16,rows=Math.ceil(ids.length/cols);
+const cols=16;
 const chips=[],entrance=[],offsets={};
 const placement=(i,size)=>({left:i%cols*size,top:Math.floor(i/cols)*size});
 for(const [i,id] of ids.entries()){
@@ -13,7 +13,7 @@ for(const [i,id] of ids.entries()){
  if(info.width!==1600||info.height!==3000)throw Error('Missing turn frames '+id);
  for(const [f,row] of [0,5].entries()){
   const input=await sharp(data,{raw:info}).extract({top:100*row,left:0,width:100,height:100}).png().toBuffer();
-  entrance.push({...placement(i+cols*rows*f,100),input});
+  entrance.push({...placement(i+ids.length*f,100),input});
  }
  // Detect small horizontal shifts in the boots independently per view.
  // Keep genuine lifts, flapping feet and gestures intact.
@@ -47,7 +47,7 @@ for(const [i,id] of ids.entries()){
  const input=await sharp(src).extract(rect).resize(64,64).png().toBuffer();
  chips.push({...placement(i,64),input});
 }
-const pack=async(name,size,count,layers)=>sharp({create:{width:cols*size,height:rows*size*count,channels:4,background:'#0000'}})
+const pack=async(name,size,count,layers)=>sharp({create:{width:cols*size,height:Math.ceil(ids.length*count/cols)*size,channels:4,background:'#0000'}})
  .composite(layers).webp({lossless:true,effort:4}).toFile(output+'/'+name+'.webp');
 await pack('entry',100,2,entrance);
 await pack('portraits',64,1,chips);

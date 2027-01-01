@@ -2,7 +2,8 @@ import {prepareOpening} from './intent-preview';
 import {prepareRoom} from './painting';
 import {prepareActors,preparePortraits} from './stage-art';
 import {useEffect,useMemo,useState} from 'react';
-import {heroes,spells,perks,supportPerk} from '../../lib/forge/content';
+import {keepGift} from './session';
+import {heroes,spells,perks,supportPerk,summitGifts,type SummitGift} from '../../lib/forge/content';
 import {stature} from '../../lib/forge/appearance';
 import {Pack,Pending,Found} from './Pack';
 import {WeaponIcon,ArmedPreview} from './Weapon';
@@ -50,7 +51,7 @@ export function Trail({session}:{session:Session}){
  const camp=canRetune(r,me);
  const equipped=me.hands?.[me.hero],deal=r.deals?.find(d=>d.to===seat||d.from===seat);
  const bond=keepsake(me.hero),upgrade=me.sign&&me.weapons?.includes(bond.weapon)&&!wielder(me,bond.weapon)&&!me.kit.includes(bond.spell);
- const path=Array.from({length:9},(_,i)=>doors(r.seed,i+1,r.rules)),now=path[r.floor-1],choice=me.lane??(friends&&r.floor<9?-1:1);
+ const path=Array.from({length:9},(_,i)=>doors(r.seed,i+1,r.rules,!!r.tides)),now=path[r.floor-1],choice=me.lane??(friends&&r.floor<9?-1:1);
  const teammates=active.filter(s=>s===me||r.floor===9||choice>=0&&s.lane===choice);
  // Readiness and live scouting updates do not change the battle.
  const teamKey=JSON.stringify(teammates.map(({seat,hero,allies,kit,sign,hands,weapons,perks,wounds,fatigue,routes,borrow})=>
@@ -236,6 +237,17 @@ export function Trail({session}:{session:Session}){
   {give&&<Modal close={()=>pick(false)} label="Give one perk">{others.map(s=><div key={s.seat}><h3>{s.name}</h3><div className="x-tabs">{me.perks.filter(k=>!s.perks.includes(k)).map(k=><button key={k} data-tip={perks[k].detail} onClick={()=>{session.send({op:'offer',to:s.seat,perk:k});pick(false)}}>{perks[k].name}</button>)}</div></div>)}</Modal>}
  </div>
 }
+function Spirit({name}:{name:'Ohp Ah'|'Ohm Ah'|'Mah Mah'}){
+ return <span className="x-spirit" role="img" aria-label={name} data-spirit={name}/>;
+}
+export function SummitPerk(){
+ const [choice,select]=useState<SummitGift>(),[failed,fail]=useState(false);
+ return <section className="x-legacy"><Spirit name="Mah Mah"/><div>
+  <h3>Mah Mah</h3>
+  <p>{choice?<><b>{perks[choice].name}</b> · offered after floor 1 next climb</>:failed?'Couldn’t save. Allow local storage to keep a gift.':'Reserve one perk for the first reward of your next climb.'}</p>
+  <div className="x-line">{summitGifts.map(id=><button type="button" key={id} aria-pressed={choice===id} data-tip={perks[id].detail} onClick={()=>{if(keepGift(id))select(id);else fail(true)}}>{perks[id].name}</button>)}</div>
+ </div></section>;
+}
 export function Payout({session,watch}:{session:Session;watch:(seat:number)=>void}){
  const {run:r,seat}=session.view!,s=r.seats[seat],picks=rewards(r,s);
  const saved=savedReward(r,s)?.floor,floor=saved??r.floor;
@@ -244,6 +256,7 @@ export function Payout({session,watch}:{session:Session;watch:(seat:number)=>voi
  const pending=liveSeats(r).filter(m=>!m.claimed);
  const own=frontOf(r,seat);
  const rescue=useMemo(()=>own&&rescueTarget(r,own),[r,own]);
+ const elite=(savedReward(r,s)??own?.door)?.kind==='elite';
  const equipped=s.hands?.[s.hero];
  const borrowed=loans(s.hero,s.kit,equipped,!!s.sign);
  const helpline=!saved&&own&&!own.sent&&r.fronts.some(f=>f.game&&!f.game.winner)?<div className="x-line x-rescue">
@@ -256,11 +269,12 @@ export function Payout({session,watch}:{session:Session;watch:(seat:number)=>voi
   <h2>{floor===2?'Recruit a companion':'Choose a reward'}</h2>
   {!saved&&r.endurance&&floor>=3&&<p>{!own?.game?'Camp · both champions fully healed':r.fatigue?(own.strain?'Extra hits · −'+own.strain+' max HP (minimum 2). Swap or camp to recover.':'Max HP preserved. Rest or camp to recover.'):(own.strain?'Extra hits · −'+own.strain+' HP on departure. ':'')+(r.relay?'Rest, camp or reunite after two fights for full HP.':'Wounds carry. Camp, rest a fighter or reunite to heal.')}</p>}
   {floor===2&&<p>Fights beside you when alone. Lends a perk in a group.</p>}
-  <div className="x-cards">{picks.map(a=>{
+  <div className="x-cards">{picks.map((a,index)=>{
+   const sage=elite?'Mah Mah':index===0?'Ohp Ah':index===picks.length-1?'Ohm Ah':'Both sages';
    const hero=a.kind==='hero'&&heroes[a.value],spell=a.kind==='spell'&&spells[a.value];
    return <button disabled={session.busy} key={a.id} onClick={()=>spell&&!s.sign?choose(a.id):session.send({op:'prize',id:a.id,saved})} data-tip={spell?spellTip(spell):hero?heritage(hero.id).detail:undefined}>
-    {hero?<><Face id={hero.id} size={128}/><Badges list={hero.elements}/></>:spell?<Glyph e={spell.element} size={58}/>:<span className={'x-gem gem-'+picks.indexOf(a)}/>}
-    <small>{spell&&s.sign?cap(spell.element)+' spell':a.kind==='perk'?'Perk':a.kind==='hero'?hero&&hero.role:a.kind}</small><h3>{a.name}</h3>
+    {hero?<><Face id={hero.id} size={128}/><Badges list={hero.elements}/></>:spell?<Glyph e={spell.element} size={58}/>:<span className="x-offer">{sage==='Both sages'?<><Spirit name="Ohp Ah"/><Spirit name="Ohm Ah"/></>:<Spirit name={sage}/>}</span>}
+    <small>{spell&&s.sign?cap(spell.element)+' spell':a.kind==='perk'?sage+' · '+(floor===1&&s.gift===a.value?'Reserved perk':'Perk'):a.kind==='hero'?hero&&hero.role:a.kind}</small><h3>{a.name}</h3>
     {hero?<><p>{stature(hero.id).label} {hero.race} · {hero.hp} HP<br/><Keywords text={hero.passive} inline/></p><KitRow ids={s.sign?repertoire(hero.id):hero.kit}/><p><b>With friends</b> <Keywords text={perks[supportPerk(hero.id)].detail} inline/></p></>:spell?<><p><Keywords inline text={description(spell)+' · '+spell.ap+' AP'}/></p><p><Keywords text={spell.description} inline/></p><b>{s.sign?borrowed.includes(spell.id)?'Keep after changing weapons':'Learn for '+heroes[s.hero].name:'Replace a spell'}</b></>:<p><Keywords text={a.detail} inline/></p>}
    </button>
   })}</div>
