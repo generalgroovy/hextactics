@@ -284,11 +284,17 @@ export function prizes(seed:string,door:Door,squad:Squad,tides=squad.rules===2):
   const spellsLeft=draw(Object.values(spells).filter(s=>!s.signature&&!owned.has(s.id)&&c.elements.includes(s.element)),rng);
   const gear=(id:string):Prize=>({id:'perk-'+id,kind:'perk',value:id,...perks[id]});
   const technique=(s:SpellCard):Prize=>({id:'spell-'+s.id,kind:'spell',name:s.name,value:s.id,detail:s.description});
-  // Eight seats can give every useful item to one player. Keep all three
-  // offers selectable even when that player's equipment pool is exhausted.
-  if(standard.length<3||!spellsLeft.length)return [...standard.map(gear),...spellsLeft.map(technique)].slice(0,3);
+  // A party can trade every useful perk to a specialist who already knows
+  // their entire school. Let that champion leave without duplicating loot.
+  if(!standard.length&&!spellsLeft.length)return [
+    {kind:'pass',id:'pass',value:'',name:'Keep loadout',detail:'No new perks or spells available.'}
+  ];
   // Harder sides guarantee a transformative imprint if one is still free.
   const special=standard.find(id=>imprints.includes(id));
+  if(standard.length<3||!spellsLeft.length){
+    const items=door.kind==='elite'&&special?[special,...standard.filter(id=>id!==special)]:standard;
+    return [...items.map(gear),...spellsLeft.map(technique)].slice(0,3);
+  }
   if(door.kind==='elite'){
     const first=special??standard[0];
     return [gear(first),technique(spellsLeft[0]),gear(standard.find(id=>id!==first)!)];

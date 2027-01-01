@@ -4,9 +4,9 @@ import {dusk,fieldRules,terrain,ordered,reaction,pairOnTile} from './reactions.t
 import {runes} from './forms.ts';
 export const ventDamage=(tile:Tile)=>tile.rune==='ember'&&!terrain(tile).includes('water')?2:0;
 
-export type Imprint={area?:Hex[];centre:Hex;elements:Element[];radius:number;freeze?:boolean;wall?:boolean};
+export type Imprint={area?:Hex[];centre:Hex;elements:Element[];radius:number;iceRun?:boolean;freeze?:boolean;wall?:boolean};
 type Timers=Partial<Record<Element,number>>;
-type Deposit={life:Timers;iceTurns:number;elements:Element[];ttl:number;freeze:boolean;wall:boolean;centre:Hex};
+type Deposit={life:Timers;iceTurns:number;elements:Element[];ttl:number;iceRun:boolean;freeze:boolean;wall:boolean;centre:Hex};
 function change(t:Tile,kind:'wall'|'ice'){
  t.restore??=t.ground;
  t.ground=kind;
@@ -17,15 +17,17 @@ export function paint(b:Battle,prints:Imprint[],events:Beat[]){
   const ring=dist(p.centre,t);
   if(ring>p.radius||p.area&&!p.area.some(h=>same(h,t)))continue;
   const k=key(t);
-  const mark:Deposit=marks.get(k)??{life:{},iceTurns:0,elements:[],ttl:0,freeze:false,wall:false,centre:p.centre};
+  const mark:Deposit=marks.get(k)??{life:{},iceTurns:0,elements:[],ttl:0,iceRun:false,freeze:false,wall:false,centre:p.centre};
   mark.elements=ordered([...mark.elements,...p.elements]);
   mark.wall||=!!p.wall&&!ring;
   mark.freeze||=!!p.freeze;
-  const turns=Math.max(1,3-ring);
+   mark.iceRun||=!!p.iceRun;
+  // Keep the entire ice lane traversable for at least one movement phase.
+  const turns=Math.max(p.iceRun?2:1,3-ring);
   mark.ttl=Math.max(mark.ttl,turns);
   if(b.rules===2){
    for(const e of p.elements)mark.life[e]=Math.max(turns,mark.life[e]??0);
-   if(p.freeze)mark.iceTurns=Math.max(mark.iceTurns,turns);
+   if(p.freeze||p.iceRun)mark.iceTurns=Math.max(mark.iceTurns,turns);
   }
   if(!ring)mark.centre=p.centre;
   marks.set(k,mark);
@@ -39,7 +41,7 @@ export function paint(b:Battle,prints:Imprint[],events:Beat[]){
   const flame=mix.includes('fire');
   if(t.ground==='tree'&&flame)t.ground='grass';
   if(t.ground==='ice'&&flame){t.ground=t.restore??'water';delete t.restore;delete t.surfaceTurns}
-  if(p.freeze&&(!b.pairs||mix.includes('water'))&&old.includes('water')&&!flame&&!solid(t)){
+  if((p.iceRun||p.freeze&&old.includes('water'))&&(!b.pairs||mix.includes('water'))&&!flame&&!solid(t)&&!p.wall){
    if(t.ground!=='ice')change(t,'ice');
    if(b.rules===2&&t.restore)t.surfaceTurns=Math.max(t.surfaceTurns??0,p.iceTurns);
   }

@@ -189,7 +189,7 @@ test('Live coal turns a bent Jet into steam at landing but not during an interce
 });
 
 test('concentrated trades never leave a full inventory with a dead prize',()=>{
-  const receiver={...solo(),perks:Object.keys(perks)};
+  const receiver={...solo('leaf_hidden'),perks:Object.keys(perks)};
   for(const d of doors('FIRE',6)){
     const offers=prizes('FIRE',d,receiver);
     assert.equal(new Set(offers.map(p=>p.id)).size,3);

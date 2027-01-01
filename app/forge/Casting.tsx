@@ -14,10 +14,10 @@ export function castingBook(u:Fighter|undefined,selected:string){
 }
 
 type Props={
- actor:Fighter;plan:Order;selected:string;busy:boolean;infused:boolean;
+ actor:Fighter;match?:string;plan:Order;selected:string;busy:boolean;infused:boolean;
  cast:(id:string)=>void;blend:()=>void;canPay:(ap:number)=>boolean;
 };
-export function Casting({actor:u,plan,selected,busy,infused,cast,blend,canPay}:Props){
+export function Casting({actor:u,match,plan,selected,busy,infused,cast,blend,canPay}:Props){
  const focus=selected||plan.spell||'';
  const {groups,page,signature}=castingBook(u,focus);
  const visible=u.sign?page.forms:u.spells;
@@ -28,7 +28,7 @@ export function Casting({actor:u,plan,selected,busy,infused,cast,blend,canPay}:P
   const reach=Number(bonus)+(s.range&&u.sign==='lantern'&&!u.signUsed?2:0);
   const tip=spellTip(reach?{...s,range:s.range+reach}:s)+(reach>1?'\nLantern · '+signs.lantern.detail:'')+(bonus?'\n'+weapons[u.weapon!].name+' · +1 reach':'');
   return <button key={k} className={'x-ability'+(s.signature?' x-finale':'')} style={tone(s.element)}
-   data-hex-spell={k} aria-pressed={k===focus} data-tip={tip+(s.signature?'\nSignature · R · Guard, hit or intercept to charge.':'')}
+   data-hex-spell={k} data-match-ready={match&&k===focus?match:undefined} aria-pressed={k===focus} data-tip={tip+(s.signature?'\nSignature · R · Guard, hit or intercept to charge.':'')}
    disabled={busy||!canPay(s.ap)||charging} onClick={()=>cast(k)}>
    <span><Glyph e={s.element} size={22}/><b>{s.name}{!!reach&&<sup aria-label={'+'+reach+' reach'}> +{reach}</sup>}</b><i>{s.ap}</i></span>
    {charging?<small className="x-charge" aria-label={u.charge+' of 3 charge'}>{[0,1,2].map(n=><span key={n} className={n<u.charge?'full':''}/>)} Signature</small>:

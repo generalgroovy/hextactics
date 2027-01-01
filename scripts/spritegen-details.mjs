@@ -1,3 +1,4 @@
+import {seakinFeet} from './seakin-feet.mjs';
 // Final ink accents in model space. They pass through the same palette,
 // outline, joint transforms and contact checks as the rest of each plate.
 // Spai's swept horns rise from the temples on either side of his topknot.
@@ -27,6 +28,7 @@ const horn=[
 const enamel={'#':0x170f20,t:0xffe6bd,h:0xd2915e,g:0x8c5141,r:0x432136,s:0x693340};
 
 export function details(plate,id,scale,view=-1){
+ seakinFeet(plate,id,scale,view);
  const width=100*scale;
  if(id==='spai_si'){
   for(const [x,y,side,ratio] of temples[view+1]){

@@ -42,18 +42,20 @@ test('all champion and weapon pairings preserve learned spells, append just the 
 });
 
 test('a trade or change of wielder changes the loan, a permanently learned technique never duplicates',()=>{
- const squad:Squad={seat:0,sign:'comet',hero:'oh_tipi',kit:repertoire('oh_tipi'),perks:[],allies:['fimu_yashiha'],
+ assert.deepEqual(keepsake('oh_tipi'),{weapon:'trident',spell:'current'});
+ const squad:Squad={seat:0,sign:'comet',hero:'oh_tipi',kit:repertoire('oh_tipi'),perks:[],allies:['juul_i_yaina'],
   weapons:['trident'],hands:{oh_tipi:'trident'}};
  const first=battle('MOSS',room,[squad]);
- assert.ok(first.units[0].spells.includes('freeze'));
- assert.ok(!first.units[1].spells.includes('current'));
- squad.hands={fimu_yashiha:'trident'};
+ assert.ok(first.units[0].spells.includes('current'));
+ assert.ok(!first.units[1].spells.includes('freeze'));
+ squad.hands={juul_i_yaina:'trident'};
  const second=battle('MOSS',room,[squad]);
- assert.ok(!second.units[0].spells.includes('freeze'));
- assert.ok(second.units[1].spells.includes('current'));
- squad.kit.push('freeze');
+ assert.ok(!second.units[0].spells.includes('current'));
+ assert.ok(second.units[0].spells.includes('freeze'));
+ assert.ok(second.units[1].spells.includes('freeze'));
+ squad.kit.push('current');
  squad.hands={oh_tipi:'trident'};
- assert.equal(battle('MOSS',room,[squad]).units[0].spells.filter(k=>k==='freeze').length,1);
+ assert.equal(battle('MOSS',room,[squad]).units[0].spells.filter(k=>k==='current').length,1);
 });
 
 test('a field pickup unlocks the technique next turn and leaves the previous frame intact',()=>{
@@ -62,8 +64,8 @@ test('a field pickup unlocks the technique next turn and leaves the previous fra
  assert.equal(b.find?.weapon,'trident');
  const next=resolve(b,[{unit:fighter.id,move:at(b.find!)}]);
  assert.ok(next.events.some(e=>e.kind==='pickup'));
- assert.ok(next.battle.units[0].spells.includes('freeze'));
- assert.ok(!fighter.spells.includes('freeze'));
+ assert.ok(next.battle.units[0].spells.includes('current'));
+ assert.ok(!fighter.spells.includes('current'));
 });
 
 test('legacy champions and opponents use the ordinary weapon rule without keepsake techniques',()=>{

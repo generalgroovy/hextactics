@@ -1,4 +1,5 @@
-import type {Battle,Order} from './model.ts';
+import type {Battle,Order,Hex} from './model.ts';
+import {matchLabel,isSource} from './matches.ts';
 import {issue} from './geometry.ts';
 
 /** The exact final edit made by Ready, shared by the planner and the server.
@@ -14,6 +15,20 @@ export function readyOrders(b:Battle,seat:number,draft:Order[],spent:Record<stri
   if(o)o.guard=true;else result.push(guard);
  }
  return result.sort((a,b)=>a.unit.localeCompare(b.unit));
+}
+// The star is a promise about the public plan, not just a terrain lookup.
+// A revealed interception, a teammate moving onto a future wall, a relay or
+// an imprint can remove the effect. Never ask the enemy planner for more.
+export function matchTargets(b:Battle,seat:number,shot:Order,options:Hex[],party:Order[],seen:Order[],spent:Record<string,number>){
+ const s=shot.spell&&spells[shot.spell];
+ if(!b.surges||!s||!matchLabel(s)||shot.echo)return [];
+ const others=party.filter(o=>o.unit!==shot.unit);
+ return options.filter(aim=>{
+  const t=b.tiles.find(z=>same(z,aim));
+  if(!t||!isSource(t,s.element))return false;
+  const {outcome}=preview(b,[...others,{...shot,aim}],seen,seat,spent,true);
+  return outcome.events.some(e=>e.kind==='surge'&&e.actor===shot.unit);
+ });
 }
 
 import {resolve} from './resolve.ts';
@@ -63,6 +78,9 @@ export function compareEcho(b:Battle,orders:Order[],outcome:Outcome,id:string){
   if(a.charge!==z.charge)return {name,target:u.name,plain:a.charge+' charge',blend:z.charge+' charge',score:0,detail:moth&&u===unit?kept:'Same health. Changes signature charge.'};
   if(!same(a,z))return {name,target:u.name,plain:'same HP',blend:'new landing',score:0,detail:'The blend changes where '+u.name+' ends the turn.'};
  }
+ const extra=plain.events.find(e=>e.kind==='surge'&&e.actor===id);
+ if(extra?.text)return {name,target:'Field',plain:extra.text,blend:name,
+  detail:'Blend replaces '+extra.text+' with '+name+'.',score:0};
  const first=plain.battle.tiles.find((t,i)=>reaction(terrain(t)).detail!==reaction(terrain(mixed.battle.tiles[i])).detail);
  if(first){
   const next=mixed.battle.tiles.find(t=>same(t,first))!;

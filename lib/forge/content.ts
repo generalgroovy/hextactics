@@ -51,8 +51,8 @@ function hero(id:string,name:string,race:string,elements:Element[],role:string,h
 
 // Affinities are ordered with the champion's native school first. Keeping
 // the roster data here lets a new battle run without importing old resolvers.
-hero('oh_tipi','Oh Tipi','Seakin',['water','air'],'Tide rider',11,
-  'Move 1 farther from Water.',['jet','gust','current','slipstream'],['Current Anchor',5,2,4,'wet',-2,1]);
+hero('oh_tipi','Oh Tipi','Seakin',['water'],'Tide rider',11,
+  'Move 1 farther from Water.',['jet','tide','freeze','current'],['Current Anchor',5,2,4,'wet',-2,1]);
 hero('s_wayne','S. Wayne','Hobbit',['dark','light'],'Collector',10,
   'Deal 1 more to rivals with a harmful mark.',['shade','bolt','drain','mend'],['Shadow Budget',5,2,4,'drain blind']);
 hero('red_baron','The Red Baron','Undead',['fire','water','dark'],'Fire warden',11,
@@ -73,8 +73,8 @@ hero('nico_lai','Waka Aren Si','Gnome',['light','fire','air'],'Conductor',10,
   'Cast 1 farther from a crystal.',['bolt','ember','flash','gust'],['Quiet Circuit',6,2,3,'ward cleanse',0,2]);
 hero('spai_si','Spai Si Meetboll','Demon',['air','dark'],'Outrider',11,
   'Push or pull a nearby rival 1 farther.',['gust','shade','gale','snare'],['Rising Feint',5,2,4,'pierce',2]);
-hero('leaf_hidden','Leaf the Hidden','Treefolk',['water'],'Shelterer',11,
-  'Cast 1 farther from grass.',['jet','current','freeze','tide'],['Sheltered Sap',5,2,3,'cleanse ward',0,3]);
+hero('leaf_hidden','Leaf the Hidden','Treefolk',['water','air'],'Shelterer',11,
+  'Cast 1 farther from grass.',['jet','gust','current','slipstream'],['Sheltered Sap',5,2,3,'cleanse ward',0,3]);
 hero('ha_rekt','Ha Rekt','Wyrmborn',['air'],'Sky hunter',12,
   'Deal 1 more from above the target.',['gust','gale','vacuum','slipstream'],['Spent-Wing Rudder',5,2,4,'freeze',-1]);
 hero('dr_apex','Dr. Apex','Stoneborn',['earth','water','dark'],'Disruptor',12,

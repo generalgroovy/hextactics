@@ -12,7 +12,7 @@ export type BoardProps={
  mode:'move'|'cast'|'via'|'strike'|'scout'|'protect'|'idle';
  inspect?:string;corner?:Hex;hover?:Hex;onHover:(h?:Hex,client?:Point)=>void;onPick:(h:Hex)=>void;
  uncertain?:boolean;paused?:boolean;forecast?:Outcome;playback?:Outcome;onEnd:()=>void;onPhase:(phase:string)=>void;
- muted:boolean;speed:number;reset:number;threats?:Hex[];marks?:Hex[];
+ muted:boolean;speed:number;reset:number;threats?:Hex[];marks?:Hex[];matches?:Hex[];
 };
 
 /** Camera and playback live outside React. A changed teammate draft updates

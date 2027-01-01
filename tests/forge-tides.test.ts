@@ -35,8 +35,10 @@ test('each of the new starters opens in the right school, appears in its region 
   assert.deepEqual(repertoire(id).slice(0,2).map(k=>spells[k].element),[first,second]);
   assert.ok(allies.has(id)&&regional.has(id)&&!old.has(id),id);
  }
- assert.deepEqual(heroes.oh_tipi.elements,['water','air']);
- assert.deepEqual(repertoire('oh_tipi'),['jet','gust','current','slipstream']);
+ assert.deepEqual(heroes.oh_tipi.elements,['water']);
+ assert.deepEqual(repertoire('oh_tipi'),['jet','tide','freeze']);
+ assert.deepEqual(heroes.leaf_hidden.elements,['water','air']);
+ assert.deepEqual(repertoire('leaf_hidden'),['jet','gust','current','slipstream']);
 });
 
 test('one gift per player survives a champion change and reserves a real option without increasing starting power',()=>{

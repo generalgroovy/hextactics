@@ -1,3 +1,5 @@
+import {matchArea,matches} from './matches.ts';
+import {direction} from './hex-grid.ts';
 import {wake} from './wake.ts';
 import {ringWaves,pulseElements} from './rings.ts';
 import {spells} from './content.ts';
@@ -163,6 +165,37 @@ export function resolve(b:Battle,orders:Order[]):Outcome{
   if(contact)continue;
   const tags=spell.effect?.split(' ')??[];
   paints.push({centre:aim,elements,radius:spell.radius,freeze:tags.includes('freeze'),wall:tags.includes('wall')});
+  // A match is a consequence of this exact landing, never an extra attack.
+  // Read every source before applying any terrain or force. Reuse the normal
+  // ledger for Guard, simultaneous healing, opposing pushes and overtime.
+  if(battle.surges&&elements.length===1){
+   const e=spell.element,from=via??u;
+   const extra=matchArea(battle,tiles,spell,from,cell(aim));
+   if(extra.length){
+    impacts.push({phase:'impact',kind:'surge',actor:u.id,from:aim,to:aim,area:extra,elements:[e],text:matches[e].name});
+    if(e==='earth'){
+     for(const centre of extra)paints.push({centre,elements,radius:0,wall:true});
+    }else if(e==='fire'||e==='water'){
+     paints.push({centre:aim,elements,radius:2,area:extra,iceRun:e==='water'});
+    }else{
+     for(const v of actors){
+      if(!extra.some(t=>same(t,v)))continue;
+      if(e==='light'&&!hostile(u,v)){
+       book(v).marks.push('cleanse');
+       if(dist(v,aim)===2)book(v).heals.push({actor:u.id,amount:1,elements});
+       if(v.hp<v.maxHp||v.status.burn||v.status.blind||v.status.root)held.add(u.id);
+      }else if(hostile(u,v)&&(e==='air'||e==='dark')){
+       if(e==='dark')shove(force,v,aim,-1,u.id);
+       else {
+        const d=direction(v,aim);
+        shove(force,v,{q:v.q-d.q,r:v.r-d.r},2,u.id);
+       }
+       held.add(u.id);
+      }
+     }
+    }
+   }
+  }
   for(const v of actors){
    const ring=dist(v,aim);
    if(ring>spell.radius)continue;
@@ -229,6 +262,14 @@ export function resolve(b:Battle,orders:Order[]):Outcome{
  }
  delete battle.aid;
  const pulls=paint(battle,paints,fields);
+ // Another landing can melt the lane or turn part of it into Steam.
+ // The art and the planner must promise only the ice that actually formed.
+ for(let i=impacts.length-1;i>=0;i--){
+  const beat=impacts[i];
+  if(beat.kind!=='surge'||beat.elements?.[0]!=='water')continue;
+  beat.area=beat.area!.filter(h=>cell(h).ground==='ice');
+  if(!beat.area.length)impacts.splice(i,1);
+ }
  for(const trail of impacts)if(trail.kind==='wake'){
   // Another simultaneous landing may take precedence on part of the line.
   // Show the actual result on each tile through the ordinary field beats.

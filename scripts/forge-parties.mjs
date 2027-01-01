@@ -54,7 +54,7 @@ function expedition(seed,size,route,id){
  const act=(seat,m)=>r=step(r,seat,{...m,floor:r.floor});
  if(['free','tour','rest','relay','wide'].includes(route))act(0,{op:'mode',linked:false});
  act(0,{op:'start'});
- const stats={seed,size,id,route,sign,gifts:0,strain:0,rested:0,healingShields:0,echoes:0,infused:0,pickups:0,armedStrikes:0,relay:0,aid:0,earlyAid:0,lateHits:0,freeBends:0,rallies:0,scouts:0,protected:0,restored:0,ko:0,reported:0,rounds:0,peak:0,log:[]};
+ const stats={matches:{},seed,size,id,route,sign,gifts:0,strain:0,rested:0,healingShields:0,echoes:0,infused:0,pickups:0,armedStrikes:0,relay:0,aid:0,earlyAid:0,lateHits:0,freeBends:0,rallies:0,scouts:0,protected:0,restored:0,ko:0,reported:0,rounds:0,peak:0,log:[]};
  for(let floor=1;floor<=9;floor++){
   assert.equal(r.floor,floor);assert.equal(r.phase,'map');
   // Both variants follow the late split and spend real scouts. Only
@@ -177,6 +177,10 @@ function expedition(seed,size,route,id){
     stats.peak=Math.max(stats.peak,e.turns);
     stats.infused+=result.replay.orders.filter(o=>o.echo).length;
     for(const beat of result.replay.events){
+     if(beat.kind==='surge'){
+      const k=(b.units.find(u=>u.id===beat.actor)?.seat>=0?'party ':'rival ')+beat.text;
+      stats.matches[k]=(stats.matches[k]??0)+1;
+     }
      if(beat.kind==='protect'){stats.protect=(stats.protect??0)+1;stats.shielded=(stats.shielded??0)+beat.amount}
      if(beat.kind==='wake'){
       const k=b.units.find(u=>u.id===beat.actor)?.seat>=0?'wakes':'rivalWakes';

@@ -9,8 +9,8 @@ import type {Order} from '../lib/forge/model.ts';
 
 const ids=['oh_tipi','steezo','s_wayne','treevor_mason','ha_rekt','oll_i','wa_bidi','red_baron'];
 const build=(n=0):Build=>({hero:ids[n],kit:[...heroes[ids[n]].kit],name:'  Player '+n+'  '});
-function session(size=2){
- let state=begin('FIRE',build(),size>1);
+function session(size=2,founder=build()){
+ let state=begin('FIRE',founder,size>1);
  for(let i=1;i<size;i++)state=enroll(state,build(i));
  function act(seat:number,m:Move){
   const before=JSON.stringify(state);
@@ -46,8 +46,8 @@ function session(size=2){
  if(size>1)act(0,{op:'start'});
  return {get run(){return state},act,reject,room,lock,complete,claim};
 }
-function trained(size=2){
- const v=session(size);
+function trained(size=2,founder=build()){
+ const v=session(size,founder);
  for(let i=1;i<=2;i++){
   v.lock(...Array<number>(size).fill(1));
   assert.equal(alive(v.room().game!,0)[0].spells.length,i);
@@ -232,7 +232,7 @@ test('scouting pays once, reveals exactly the fired order to teammates and reset
 });
 
 test('a spell reward replaces exactly the chosen slot and follows the right hero through switches',()=>{
- const v=trained();v.lock(1,1);v.complete();
+ const v=trained(2,{name:'Leaf',hero:'leaf_hidden',kit:heroes.leaf_hidden.kit});v.lock(1,1);v.complete();
  const before=[...v.run.seats[0].kit];
  const spell=rewards(v.run,v.run.seats[0]).find(p=>p.kind==='spell')!;
  v.reject(0,{op:'prize',id:spell.id});

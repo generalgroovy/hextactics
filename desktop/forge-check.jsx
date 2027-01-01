@@ -163,13 +163,21 @@ async function run(){
   await shot(label);
  }
  await press(()=>q('.x-gallery button[aria-label="Oh Tipi"]'));
+ if(q('.x-spot [data-affinities]')?.dataset.affinities!=='water')throw Error('Oh Tipi must start with Water only');
+ await press(()=>q('[data-specialist="water"]'));await wait(()=>q('[data-turn="0"]'));
+ for(let i=1;i<=6;i++){
+  await press(()=>q('.x-match-book'));if(q('.x-match-book').dataset.turn!==String(i%6))throw Error('Match diagram failed to turn');
+ }
+ await shot('ice-run');await press(()=>btn('Close'));
  await press(()=>q('[data-hex-signs]'));if(document.querySelectorAll('[data-star]').length!==12)throw Error('Missing signs');await shot('signs');await press(()=>q('[data-star="oak"]'));await shot('oak');
  await press(()=>q('[data-hex-signs]'));await press(()=>q('[data-star="owl"]'));await shot('owl');
  await press(()=>q('[data-hex-signs]'));await press(()=>q('[data-star="comet"]'));
  await press(()=>btn('Spellbook'));await shot('book');await press(()=>btn('Close'));
  await press(()=>q('[data-hex-solo]'));await press(()=>btn('Scout'));await shot('map');
  await press(()=>q('[data-hex-enter]'));await wait(()=>q('.forge-field'));await shot('planning');
- await press(()=>btn('Field guide'));await shot('guide');await press(()=>btn('Elements'));await shot('elements');await press(()=>btn('Close'));
+ await press(()=>btn('Field guide'));await shot('guide');await press(()=>btn('Elements'));await shot('elements');await press(()=>btn('Spells'));await wait(()=>q('.x-match-book'));
+ if(!q('.x-match-book').textContent.includes('Ice Run'))throw Error('No matching field technique in book');
+ await shot('matches');await press(()=>btn('Close'));
  await press(()=>q('[data-hex-spell]'));
  await wait(()=>q('[data-shot="hit"]'));
  await shot('two-plans');
@@ -389,12 +397,12 @@ async function run(){
  run=step(run,lender.seat,{op:'plan',floor:8,round:1,orders:[{unit:lender.id,guard:true}]});
  root.render(<main className="x-game"><div className="x-stage"><header className="x-top">Floor 8</header><Arena session={{view:{run,seat:0},send(){}}} f={run.fronts[0]} muted speed={1} playing={false} end={()=>{}} onPhase={()=>{}}/></div></main>);
  await delay(630);await shot('coop');
- if(q('.x-ability b').textContent.endsWith('0')||document.querySelectorAll('button[data-element]').length<3||document.querySelectorAll('.x-ability').length!==3)throw Error('Incorrect affinity display');
+ if(q('.x-ability b').textContent.endsWith('0')||document.querySelectorAll('button[data-element]').length!==2||document.querySelectorAll('.x-ability').length!==4)throw Error('Incorrect affinity display');
  if([...document.querySelectorAll('.x-commands button')].some(b=>b.scrollWidth>b.clientWidth+2))throw Error('Dock overflow');
- await press(()=>q('button[data-element="air"]'));
- if(!q('[data-hex-spell="gust"]'))throw Error('Wrong school');
+ await press(()=>q('button[data-element="earth"]'));
+ if(!q('[data-hex-spell="stone"]'))throw Error('Wrong school');
  await press(()=>q('button[data-element="water"]'));
- await press(()=>q('[data-hex-spell="current"]'));await shot('form');
+ await press(()=>q('[data-hex-spell="freeze"]'));await shot('form');
  await narrowParty(run);
  await press(()=>q('[data-hex-spell="jet"]'));await shot('relay');
  if(!btn('Bend')?.textContent.includes('Free'))throw Error('Reunion did not waive Bend cost');
@@ -496,6 +504,24 @@ async function run(){
  await shot('steer');
  if(pulse.fronts[0].draft.length)throw Error('Trail hover sent an order');
  record('Rival habits, three-hex Steam preview and clean sweep OK');
+ // A forecast changes when a cast matches Flood rather than meeting Fire.
+ pulse=chamberRun(5);
+ {
+ const basin=pulse.fronts[0].game;
+ for(const t of basin.tiles)Object.assign(t,{ground:'grass',height:0,field:undefined,ttl:undefined,remaining:undefined});
+ Object.assign(basin.units.find(u=>u.id==='p0'),{q:-3,r:0});
+ const pool={q:-1,r:0};
+ Object.assign(basin.tiles.find(t=>same(t,pool)),{ground:'water'});
+ // Start with a fresh actor so this case tests pointer aim before any commitment.
+ screen(5,<Arena key="match" session={{view:{run:pulse,seat:0},send(){}}} f={pulse.fronts[0]} muted speed={1} playing={false} end={()=>{}} onPhase={()=>{}}/>);
+ await delay(500);await press(()=>q('[data-hex-spell="jet"]'));
+ const canvas=q('.forge-field'),box=canvas.getBoundingClientRect(),fieldLayout=geometry(basin),
+  camera=frame({w:box.width,h:box.height},fieldLayout.bounds),point=fieldLayout.place(pool);
+ await wait(()=>q('[data-match-ready="Ice Run"]'));
+ canvas.dispatchEvent(new PointerEvent('pointermove',{clientX:box.left+box.width/2+(point.x-camera.x)*camera.scale,clientY:box.top+box.height/2+(point.y-camera.y)*camera.scale}));
+ await wait(()=>q('[data-match="Ice Run"]'));await shot('ice-plan');
+ if(pulse.fronts[0].draft.length)throw Error('Match hover committed an order');
+ }
  pulse=chamberRun(4);
  const assist=pulse.fronts[0],counterFighter=id=>assist.game.units.find(u=>u.id===id);
  Object.assign(counterFighter('p0'),{q:-2,r:0});

@@ -1,4 +1,5 @@
 import {elements,type Element,type Spell} from '../../lib/forge/model.ts';
+import {matchLabel} from '../../lib/forge/matches.ts';
 import {fieldRules,reaction,statusTips} from '../../lib/forge/reactions.ts';
 import {runes} from '../../lib/forge/forms.ts';
 
@@ -95,7 +96,8 @@ export function description(s:Spell){
 export function spellTip(s:Spell){
  // Signature descriptions already contain the same tags as the stat line.
  const tags=s.effect?.split(' ').map(k=>wordTip(k)).filter(Boolean);
+ const extra=matchLabel(s);
  return [s.name+' · '+cap(s.element)+' · '+s.ap+' AP',description(s),!s.signature&&s.description,
   'Reach '+s.range+' · '+(s.radius?'Radius '+s.radius+' · weaker at the edge':'One hex'),
-  ...(tags??[])].filter(Boolean).join('\n');
+  ...(tags??[]),extra&&('Floor 2 · Aim at '+extra.field+' for '+extra.name+'. '+extra.detail)].filter(Boolean).join('\n');
 }

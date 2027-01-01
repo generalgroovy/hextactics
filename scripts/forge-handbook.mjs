@@ -6,7 +6,8 @@ import {identity} from '../lib/forge/appearance.ts';
 import {heroes,spells,perks,bonds,imprints,supportPerk} from '../lib/forge/content.ts';
 import {elements} from '../lib/forge/model.ts';
 import {heritage} from '../lib/forge/heritage.ts';
-import {defaultSign,learned,repertoire,signs,signIds} from '../lib/forge/schools.ts';
+import {baseCast,defaultSign,learned,repertoire,signs,signIds} from '../lib/forge/schools.ts';
+import {matches} from '../lib/forge/matches.ts';
 import {bySchool,keepsake,weapons} from '../lib/forge/weapons.ts';
 import {reaction,statusTips} from '../lib/forge/reactions.ts';
 import {forms,runes} from '../lib/forge/forms.ts';
@@ -92,6 +93,11 @@ table(['Sign','Trigger and benefit','Suggested for'],signIds.map(id=>[
 chapter('Spell effects','Reach is the base distance from your landing to the centre. Radius counts rings around it. Radius 0 affects one hex, 1 reaches up to 7 hexes and 2 reaches up to 19. Damage to rivals and healing for allies drop by 1 per ring, to a minimum of 1 for a positive base value. The numbers below exclude equipment, traits, protection and ground effects.');
 table(['Effect','Rule'],['Push','Pull','Cleanse','Drain','Pierce','Freeze','Wall','Signature','Charge','Guard','Protect','Scout','Intercept','Echo','Blend','Bend','Relay'].map(k=>[k,terms[k]]));
 note('The tables contain '+(book.length-owner.size)+' common spells and '+owner.size+' signatures. A dash means no direct damage or healing. Each spell also leaves its element on the affected ground. A signature belongs to the champion named in the final column.');
+chapter('Match the ground','From floor 2, aim your basic spell at a star. The target must already hold its single element. A pair takes precedence. A stopped projectile never triggers the extra effect.');
+table(['Spell','Aim at','Technique','Result'],elements.map(e=>{
+ const m=matches[e];
+ return [spell(baseCast[e]),m.field,m.name,m.detail];
+}));
 for(const el of elements){
  chapter(cap(el)+' spells');
  table(['Spell','AP','Reach','Radius','Damage','Healing','Other effects','Owner'],book.filter(s=>s.element===el).map(s=>{

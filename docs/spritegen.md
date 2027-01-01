@@ -5,6 +5,7 @@
 ## Visual rules
 
 - Every Seakin has blue skin, ear fins and two walking legs. Three short toes share a low web on each foot. Keep the ankle under the shin and the toes close together. Oh Tipi has swept spines and a separate curled tail behind his legs. Dash Kins has dark brown hair and emerald armor. Ler Ahh has black hair, a ruby circlet and red armor. All three gain one hex of cast range while Wet.
+- The [Seakin leg rig](../scripts/seakin-feet.mjs) keeps the shin, ankle and toes aligned in all six views. Read the contact pose first. A heel may lift in stride. A standing rear view should show the back of the heel. Check the tail separately.
 - Crokeh Taas is small. Din Ihs is medium, with a low brow, small amber eyes, a water lily and a red scarf. Keep the two faces distinct at board size.
 - Ohp Ah is clean-shaven with white eyebrows and a jade hat. Ohm Ah has silver hair buns, a violet mantle and no glasses. Mah Mah wears blue and gold. Their trailing hems move independently of their faces. Only the spirits use this floating hem.
 - Use the shared [stature table](../lib/forge/appearance.ts). Target heights are 59, 66 and 73 pixels on the 100-pixel board cell. Feet meet the ground at y = 82 before inking. Portraits use the same proportions at twice the resolution. All sizes still occupy one hex.

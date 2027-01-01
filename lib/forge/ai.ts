@@ -1,4 +1,5 @@
 import {dist,at,key,same,type Battle,type Fighter,type Hex,type Order,type Tile,type Spell} from './model.ts';
+import {matchArea,matchLabel} from './matches.ts';
 import {arrivalElement} from './traits.ts';
 import {nearestPatient,relaySchool} from './weapons.ts';
 import {canStrike,traceWake} from './geometry.ts';
@@ -61,7 +62,8 @@ export function* consider(b:Battle,side:'party'|'foes',style:Style='mixed',slice
   if(!solid(inlet)&&!solid(outlet))links.set(key(h),{inlet,outlet,area:new Set(ringArea(b,outlet).map(key))});
  }
  // Find real sources once for the whole volley.
- const sources=b.craft&&b.floor>=4?b.tiles.filter(t=>!solid(t)&&terrain(t).length===1):[];
+ const singles=b.surges||b.craft&&b.floor>=4?b.tiles.filter(t=>!solid(t)&&terrain(t).length===1):[];
+ const sources=b.craft&&b.floor>=4?singles:[];
  const orders:Order[]=[];
  const pressureCount=new Map<string,number>();
  for(const u of friends){
@@ -140,6 +142,45 @@ export function* consider(b:Battle,side:'party'|'foes',style:Style='mixed',slice
    return {v,own,pos:own?orders.find(o=>o.unit===v.id)?.move??v:v};
   });
   const viable=sources.filter(t=>targetsInLine.some(({pos})=>dist(t,pos)<=3));
+  // Don't peek at unsubmitted plans. Value an extra lane only for the
+  // occupants we can see, using the exact same footprint as resolution.
+  const matches=b.surges?new Map(singles.map(t=>[t,terrain(t)[0]])):undefined;
+  const near=matches?singles.filter(t=>targetsInLine.some(({pos})=>dist(t,pos)<=(matches.get(t)==='air'?6:2))):[];
+  function fieldValue(s:Spell,aim:Tile,start:Tile,via?:Tile){
+   const e=s.element;
+   if(e==='water'||e==='earth'||!matches||matches.get(aim)!==e||!matchLabel(s))return 0;
+   const relay=via&&escort.get(key(via)),ground=via&&terrain(via);
+   const loan=relay?relaySchool(relay):ground?.length===1?ground[0]:undefined;
+   if(loan&&loan!==e||arrivalElement(u,s,start,via))return 0;
+   const area=matchArea(b,tiles,s,via??start,aim);
+   if(!area.length)return 0;
+   let score=0;
+   for(const {own,v,pos} of [...targetsInLine,{own:true,v:u,pos:start}]){
+    if(!area.some(h=>same(h,pos)))continue;
+    if(e==='light'&&own){
+     if(v.status.root||v.status.burn||v.status.blind)score+=.94;
+     if(!night&&dist(aim,pos)===2&&v.hp<v.maxHp)score+=1;
+    }else if(e==='fire'&&dist(aim,pos)>s.radius){
+     const t=cell(pos),now=fieldRules(terrain(t)),next=fieldRules(pairOnTile(t,['fire']));
+     score+=(own?-1:1)*(next.harm-now.harm);
+    }else if(!own&&(e==='dark'||e==='air')){
+     // The pull is the inverse of the outward direction. Rounding the
+     // reverse vector independently disagrees on the six sector boundaries.
+     const outward=direction(aim,pos);
+     const d=e==='dark'?{q:-outward.q,r:-outward.r}:direction(pos,aim);
+     let p=cell(pos),value=.32;
+     for(let i=0;i<(e==='air'?2:1);i++){
+      const z=tiles.get(key(add(p,d)));
+      if(!z||solid(z)){value=1.25;break}
+      if(z.height>p.height+1||b.units.some(a=>alive(a)&&same(a,z))){value=.88;break}
+      p=z;
+      value=.32+fieldRules(terrain(p)).harm+ventDamage(p);
+     }
+     score+=value;
+    }
+   }
+   return score;
+  }
   const wakeScores=new Map<string,number>();
   function trailValue(spell:Spell,aim:Tile,start:Tile,via?:Tile){
    if(!sources.length||spell.effect?.includes('wall')||terrain(aim).length!==1)return 0;
@@ -274,6 +315,9 @@ export function* consider(b:Battle,side:'party'|'foes',style:Style='mixed',slice
      aims.set(key(t),t);
     }
     for(const {inlet} of links.values())if(linkValue(spell,inlet,start)>.25)aims.set(key(inlet),inlet);
+    if(matches&&matchLabel(spell))for(const t of near){
+     if(matches.get(t)===spell.element&&!aims.has(key(t))&&dist(start,t)<=spell.range+3&&fieldValue(spell,t,start)>.65)aims.set(key(t),t);
+    }
     if(!spell.effect?.includes('wall'))for(const t of viable){
      if(aims.has(key(t))||dist(start,t)>spell.range+3||terrain(t)[0]===spell.element)continue;
      if(trailValue(spell,t,start)>.65)aims.set(key(t),t);
@@ -302,6 +346,7 @@ export function* consider(b:Battle,side:'party'|'foes',style:Style='mixed',slice
     if(!echo&&u.echo&&u.echo!==spell.element)scoreSpell(spell,aim,via,bonus-.1,true);
     let value=bonus+(links.size?linkValue(spell,aim,start):0);
     if(!echo&&sources.length)value+=trailValue(spell,aim,start,via);
+    if(!echo&&matches)value+=fieldValue(spell,aim,start,via);
     const source={...u,...at(start)};
     if(spell.damage)for(const v of enemies){
      const ring=dist(aim,v);

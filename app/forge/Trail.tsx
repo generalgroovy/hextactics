@@ -321,7 +321,7 @@ export function Payout({session,watch}:{session:Session;watch:(seat:number)=>voi
  if(!saved&&s.claimed)return <section className="x-centre"><div className="x-sheet"><Face id={s.hero} size={108}/><h2>{s.claimed}</h2><p>Waiting for {pending.map(m=>m.name).join(', ')}</p><Banners members={pending}/>{helpline}</div></section>;
  return <div className="x-centre"><div className="x-sheet x-prizes">
   {saved?<b>Saved from floor {saved}</b>:<Found session={session}/>}
-  <h2>{floor===2?'Recruit a companion':'Choose a reward'}</h2>
+  <h2>{picks[0]?.kind==='pass'?'Ready to leave':floor===2?'Recruit a companion':'Choose a reward'}</h2>
   {!saved&&r.endurance&&floor>=3&&<p>{!own?.game?'Camp · both champions fully healed':leaving?<span data-departure="" tabIndex={0} data-tip="Before your next pick. Swap leaders to rest, visit camp or meet friends from another fight.">Leaving · {leaving.hp}/{leaving.max} HP{leaving.missing>0?' · −'+leaving.missing+' max from fatigue':''}</span>:r.fatigue?(own.strain?'Extra hits · −'+own.strain+' max HP (minimum 2). Swap or camp to recover.':'Max HP preserved. Rest or camp to recover.'):(own.strain?'Extra hits · −'+own.strain+' HP on departure. ':'')+(r.relay?'Rest, camp or reunite after two fights for full HP.':'Wounds carry. Camp, rest a fighter or reunite to heal.')}</p>}
   {floor===2&&<p>{r.partners?'Your recruit fights beside you on a solo path. With friends, they lend a perk.':'Fights beside you when alone. Lends a perk in a group.'}</p>}
   <div className="x-cards">{picks.map((a,index)=>{
@@ -329,7 +329,7 @@ export function Payout({session,watch}:{session:Session;watch:(seat:number)=>voi
    const hero=a.kind==='hero'&&heroes[a.value],spell=a.kind==='spell'&&spells[a.value];
    return <button disabled={session.busy} key={a.id} onClick={()=>spell&&!s.sign?choose(a.id):session.send({op:'prize',id:a.id,saved})} data-tip={spell?spellTip(spell):hero?heritage(hero.id).detail:undefined}>
     {hero?<><Face id={hero.id} size={128}/><Badges list={hero.elements}/></>:spell?<Glyph e={spell.element} size={58}/>:<span className="x-offer">{sage==='Both sages'?<><Spirit name="Ohp Ah"/><Spirit name="Ohm Ah"/></>:<Spirit name={sage}/>}</span>}
-    <small>{spell&&s.sign?cap(spell.element)+' spell':a.kind==='perk'?sage+' · '+(floor===1&&s.gift===a.value?'Reserved perk':'Perk'):a.kind==='hero'?hero&&hero.role:a.kind}</small><h3>{a.name}</h3>
+    <small>{spell&&s.sign?cap(spell.element)+' spell':a.kind==='perk'?sage+' · '+(floor===1&&s.gift===a.value?'Reserved perk':'Perk'):a.kind==='hero'?hero&&hero.role:a.kind==='pass'?'Continue':a.kind}</small><h3>{a.name}</h3>
     {hero?<><p>{stature(hero.id).label} {hero.race} · {hero.hp} HP<br/><Keywords text={hero.passive} inline/></p><KitRow ids={s.sign?repertoire(hero.id):hero.kit}/><p><b>{r.partners?'Lends you':'With friends'}</b> <Keywords text={perks[supportPerk(hero.id)].detail} inline/></p></>:spell?<><p><Keywords inline text={description(spell)+' · '+spell.ap+' AP'}/></p><p><Keywords text={spell.description} inline/></p><b>{s.sign?borrowed.includes(spell.id)?'Keep after changing weapons':'Learn for '+heroes[s.hero].name:'Replace a spell'}</b></>:<p><Keywords text={a.detail} inline/></p>}
    </button>
   })}</div>

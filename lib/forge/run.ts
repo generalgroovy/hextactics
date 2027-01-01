@@ -30,7 +30,7 @@ type Trade={from:number;to:number;perk:string};
 export type Deal={from:number;to:number;weapon:WeaponId;want?:WeaponId};
 export type Run={
  teamwork?:true;
- partners?:true;tides?:true;craft?:true;cleanFloors?:number[];rules?:2; pairs?:true; rings?:true;bonds?:true; trail?:true;guided?:true;relay?:true;fatigue?:true; endurance?:true; falls?:number;
+ surges?:true;partners?:true;tides?:true;craft?:true;cleanFloors?:number[];rules?:2; pairs?:true; rings?:true;bonds?:true; trail?:true;guided?:true;relay?:true;fatigue?:true; endurance?:true; falls?:number;
  firstFall?:{floor:number;hero:string};
  format:'forge-1';seed:string;floor:number;phase:'lobby'|'map'|'rooms'|'won'|'lost';
  host?:number;linked?:boolean;proposal?:{seat:number;paths:2|3};
@@ -84,7 +84,7 @@ export function begin(seed:string,build:Build,lobby=false):Run{
  check(typeof seed==='string'&&/^[A-Z0-9-]{1,14}$/.test(seed),'Use a 1–14 character seed with letters or numbers.');
  const leader=member(build,0);
  if(leader.sign)leader.rules=2;
- return {...(leader.rules?{rules:leader.rules,partners:true as const,tides:true as const,craft:true as const,pairs:true as const,rings:true as const,bonds:true as const,...(lobby?{teamwork:true as const,trail:true as const,guided:true as const,relay:true as const}:{})}:{}),format:'forge-1',seed,floor:1,phase:lobby?'lobby':'map',linked:lobby,seats:[leader],fronts:[],scouts:{},rounds:0,offers:[]};
+ return {...(leader.rules?{rules:leader.rules,surges:true as const,partners:true as const,tides:true as const,craft:true as const,pairs:true as const,rings:true as const,bonds:true as const,...(lobby?{teamwork:true as const,trail:true as const,guided:true as const,relay:true as const}:{})}:{}),format:'forge-1',seed,floor:1,phase:lobby?'lobby':'map',linked:lobby,seats:[leader],fronts:[],scouts:{},rounds:0,offers:[]};
 }
 export function enroll(run:Run,build:Build):Run{
  check(run.phase==='lobby','The climb has started.');
@@ -202,6 +202,7 @@ export function canRetune(r:Run,s:Seat){
 export function openingBattle(r:Run,door:Door,team:Seat[]){
  const game=battle(r.seed,door,team,!!r.rings,!!r.partners);
  if(r.pairs)game.pairs=true;
+ if(r.surges&&game.floor>=2)game.surges=true;
  if(r.craft&&game.floor>=3)game.craft=true;
  if(r.bonds&&game.floor>=3)game.protect=true;
  if(rendezvous(team))game.reunion=true;
@@ -270,7 +271,7 @@ function claim(s:Seat,p:Prize,slot?:number){
   check(!s.kit.includes(p.value)&&has(spells,p.value),'Choose a different spell.');
   s.kit[slot]=p.value;
   check(s.kit.some(k=>spells[k].damage>0&&!spells[k].effect?.includes('wall')),'Keep one attack in your kit.');
- }else if(!s.perks.includes(p.value))s.perks.push(p.value);
+ }else if(p.kind==='perk'&&!s.perks.includes(p.value))s.perks.push(p.value);
  s.claimed=p.name;
 }
 function advance(r:Run){

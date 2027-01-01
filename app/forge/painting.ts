@@ -1,7 +1,8 @@
 import {collect,ready,entrance,strip as atlas} from './stage-art.ts';
 import {border,facets,outer,shore} from './province-art.ts';
 import {emblem,spray,radiance,readySpell} from './spell-pixels.ts';
-import {arrivingFields,primaryMix,tint,waves} from './volley.ts';
+import {arrivingFields,fieldPalette,primaryMix,surgeDelay,tint,waves} from './volley.ts';
+import {matchSpark,surgeArt} from './surge-art.ts';
 import {health,interceptionPoint,ribbon} from './field-hud.ts';
 import {actor,actorShade,poseFor} from './field-actors.ts';
 import {geometry} from './projection.ts';
@@ -506,7 +507,7 @@ const flameFrames=[
  ['.............','........f....','...f..ff.....','...f.ff....f.','..ffffcf...f.','..fcffcff.ff.','.fcccfcfcffcf','.rfclcccfcffr','.rfclllccclfr','.rfclwllclcfr','.rfclwwwlcfr.','..rfcwllcffr.','...rrffffrr..'],
  ['......f......','......f......','.....ff......','.....fcff....','..f.ffcfff...','..fcffccff.f.','.ffcfllfcfcff','rfcccllccfcfr','rfcllllcclcfr','rfcclwwcllcfr','.rfclwwwwlfr.','..rfcwwllcfr.','...rrffffrr..']
 ];
-function flecks(c:Brush,p:Point,es:Element[],now:number,n:number,occupied:boolean,small=false){
+function flecks(c:Brush,p:Point,es:Element[],now:number,n:number,occupied:boolean,small=false,ice=false){
  const f=fieldRules(es),u=(now/1600+n*.021)%1,x=p.x+(occupied?-27:0),y=p.y+6;
  const opacity=c.globalAlpha;
  if(f.steam){
@@ -536,7 +537,7 @@ function flecks(c:Brush,p:Point,es:Element[],now:number,n:number,occupied:boolea
    c.fillRect(ox,oy,3,4);
   }
  }else if(es.includes('water')){
-  if(f.ice){
+  if(ice||f.ice){
    shadow(c,{x,y:y+2},17,5,'#302364ad');
    emblem(c,{x,y:y-4},'ice',u,29);star(c,{x:x+7,y:y-8},'#ccf6ff',3+2*Math.sin(u*TAU));
   }
@@ -597,8 +598,9 @@ function groundMark(c:Brush,p:Dot,occupied:boolean,now:number){
  sprite(c,q,'rune-'+kind+(cool?'cool':''),runeGlyph[kind],{'#':color,'+':'#fffbe7'},scale);
  if(!crowded)star(c,{x:q.x+12,y:q.y-10},color,3+1.6*Math.sin(now/380));
 }
-function fields(c:Brush,s:Scene,b:Battle,now:number,arrivals?:ReturnType<typeof arrivingFields>){
+function fields(c:Brush,s:Scene,b:Battle,now:number,arrivals?:ReturnType<typeof arrivingFields>,landed?:Battle){
  const busy=new Set(b.units.filter(u=>u.hp>0).map(key));
+ const frozen=arrivals?.size&&landed?new Set(landed.tiles.filter(t=>t.ground==='ice').map(key)):undefined;
  for(const p of s.g.points){
   const n=hash(key(p.tile))%107;
   if(p.tile.ground==='water')foam(c,p,now,n);
@@ -619,12 +621,13 @@ function fields(c:Brush,s:Scene,b:Battle,now:number,arrivals?:ReturnType<typeof 
   if(p.tile.ground==='crystal')star(c,{x:p.x+6,y:p.y-14},'#c5fcff',4+3*Math.sin(now/500+n));
   const fresh=arrivals?.get(key(p.tile));
   if(fresh){
-   const hue=tint(fresh.mix,colours[fresh.mix[0]]),phase=ease(clamp((fresh.ms-305)/350));
+   const {color:hue,ice}=fieldPalette(fresh.mix,colours[fresh.mix[0]],frozen?.has(key(p.tile))??false);
+   const phase=ease(clamp((fresh.ms-305)/350));
    c.globalAlpha=.6+.35*phase;plate(c,p,hue+'62',.97);c.globalAlpha=1;
    if(phase){
     c.globalAlpha=phase;
     rim(c,p,hue,2.1,.9);
-    flecks(c,p,fresh.mix,now,n,busy.has(key(p.tile)));
+    flecks(c,p,fresh.mix,now,n,busy.has(key(p.tile)),false,ice);
     c.globalAlpha=1;
    }
    if(p.tile.rune)groundMark(c,p,true,now);
@@ -634,15 +637,14 @@ function fields(c:Brush,s:Scene,b:Battle,now:number,arrivals?:ReturnType<typeof 
    if(p.tile.rune)groundMark(c,p,busy.has(key(p.tile)),now);
    continue;
   }
-  const f=fieldRules(es),turns=p.tile.ttl??1;
-  const color=tint(es,colours[es[0]]);
-  const shade=f.steam?'#53869c':f.ice?'#303a7a':f.harm?'#ff341a':f.wet&&!f.mud?'#0054bd':color;
+  const turns=p.tile.ttl??1;
+  const {ice,color,shade}=fieldPalette(es,colours[es[0]],p.tile.ground==='ice');
   plate(c,p,shade+(turns>=3?'a7':turns===2?'82':'5a'),.97);
   rim(c,p,ink+'b1',4,.903);
   rim(c,p,color+(turns===1?'aa':'ff'),turns===1?1.7:3,.9);
   c.save();
   c.globalAlpha=turns>=3?1:turns===2?.91:.77;
-  flecks(c,p,es,now,n,busy.has(key(p.tile)));
+  flecks(c,p,es,now,n,busy.has(key(p.tile)),false,ice);
   c.restore();
   if(p.tile.rune)groundMark(c,p,true,now);
   for(let i=0;i<turns&&i<3;i++){
@@ -806,6 +808,30 @@ function drawTrails(c:Brush,s:Scene,p:BoardProps,now:number,time?:Time){
   c.restore();
  }
 }
+function drawSurges(c:Brush,s:Scene,p:BoardProps,now:number,time?:Time){
+ const events=(time?p.playback:p.forecast)?.events;
+ if(!events)return;
+ for(const e of events){
+  if(e.kind!=='surge'||!e.area?.length||!e.elements?.length)continue;
+  const cast=events.find(a=>a.actor===e.actor&&a.kind==='cast');
+  const source=p.battle.units.find(a=>a.id===e.actor);
+  const h=p.hover,focus=e.actor===p.selected||e.actor===p.inspect||!!h&&(
+   same(h,e.to)||!!source&&same(h,source)||e.area.some(tile=>same(h,tile)));
+  const hostile=source&&source.seat<0;
+  const hue=radiance(e.elements[0]);
+  const tiles=time?e.area.filter(t=>time.offset>=surgeDelay(e,t)):e.area;
+  if(!tiles.length)continue;
+  c.save();
+  c.globalAlpha=time?1-ease(clamp((time.offset-385)/340)):focus||hostile?1:.56;
+  // Dashed edges describe the secondary effect. Direct hits still have
+  // their existing solid border and hatch pattern, even where they meet.
+  c.setLineDash([9,6]);
+  edge(c,s,tiles,hostile?foe:hue,focus?3.5:2.5,hue+(focus?'38':'20'));
+  c.setLineDash([]);
+  surgeArt(c,s.g,e,cast,focus||!!hostile,now,time);
+  c.restore();
+ }
+}
 function planning(c:Brush,s:Scene,p:BoardProps,now:number){
  const g=s.g;
  const selected=p.orders.find(o=>o.unit===p.selected),el=spells[selected?.spell??'']?.element;
@@ -818,7 +844,9 @@ function planning(c:Brush,s:Scene,p:BoardProps,now:number){
  if(p.options.length){
   edge(c,s,p.options,color,2.2,moving?'#38efe52b':rescue?'#70caff3d':'#ffcc4512');
   const occupied=new Set(p.battle.units.filter(u=>u.hp>0).map(key));
+  const matches=p.mode==='cast'&&p.matches?.length?new Set(p.matches.map(key)):undefined;
   for(const h of p.options){
+   if(matches?.has(key(h))){matchSpark(c,g.place(h),pulse);continue}
    if(occupied.has(key(h)))continue;
    const q=g.place(h);
    const t=g.cells.get(key(h));
@@ -850,6 +878,7 @@ function planning(c:Brush,s:Scene,p:BoardProps,now:number){
    c.restore();
   }
  }
+ drawSurges(c,s,p,now);
  if(p.corner&&p.selected){
   const u=p.battle.units.find(a=>a.id===p.selected);
   if(u){
@@ -1508,7 +1537,7 @@ export function paint(c:Brush,ratio:number,v:Viewport,cam:Camera,s:Scene,p:Board
  c.imageSmoothingEnabled=false;
  c.lineJoin='round';s.marks.length=0;
  const fresh=time&&p.playback&&(time.phase==='cast'||time.phase==='impact')?arrivingFields(p.playback.events,time):undefined;
- fields(c,s,time?.phase==='field'&&p.playback?p.playback.battle:p.battle,now,fresh);
+ fields(c,s,time?.phase==='field'&&p.playback?p.playback.battle:p.battle,now,fresh,time?.phase==='impact'?p.playback?.battle:undefined);
  if(!time)planning(c,s,p,now);
  if(p.battle.rings)drawRings(c,s,p,now,time);
  if(p.battle.craft)drawTrails(c,s,p,now,time);
@@ -1525,6 +1554,7 @@ export function paint(c:Brush,ratio:number,v:Viewport,cam:Camera,s:Scene,p:Board
  }
  const bodies=p.battle.units.filter(u=>u.hp>0).map(u=>perform(s,p,u,now,time)).sort((a,b)=>a.pos.y-b.pos.y);
  if(time?.phase==='move'||time?.phase==='impact')playEffects(c,s,p,time);
+ if(time?.phase==='impact')drawSurges(c,s,p,now,time);
  for(const body of bodies)drawBody(c,s,p,body,now,time);
  if(time?.phase==='cast')playEffects(c,s,p,time);
  const points=bodies.filter(b=>b.hp).map(b=>b.pos);

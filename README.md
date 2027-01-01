@@ -232,6 +232,27 @@ A **field** is magic left on a hex. A **status** stays with a fighter who moves 
 | **Send a trail** from floor 4 | Land a different element on a single-element hex. The new pair travels up to three more hexes in the direction the spell arrived. |
 | Trigger an **imprint**, a perk that supplies an element | At the destination of a spell that makes it through. An earlier interception prevents it. |
 
+### Match the ground
+
+From floor 2, select a basic spell and look for a **gold star**. Centre the spell on its own element to change what it does. The dashed outline marks the additional hexes. The spell still costs **2 AP**.
+
+| Spell | Aim at | Result |
+| --- | --- | --- |
+| Water Jet | Flood | **Ice Run** freezes a lane of up to three hexes. Enter the ice next turn to slide. |
+| Ember | Fire | **Forkfire** lights two trails. A fork that reaches water turns to Steam. |
+| Stone | Stone field | **Stone Gate** raises temporary walls on the two empty flanks. Leave a path through the middle. |
+| Gust | Wind | **Wind Tunnel** sweeps rivals between the caster and the splash two steps toward it. |
+| Radiant Bolt | Light | **Halo** cleanses allies within two hexes and heals the outer ring for 1 HP. |
+| Night Thorn | Dark | **Gravity Well** pulls rivals on the second ring one step closer. Guard resists the pull. |
+
+**Try it with Oh Tipi.** Flood a lane on turn one. On turn two, aim Water Jet at the Flood. Turn the lane with Bend. Your partner can push a rival onto the ice or use the crossing themselves.
+
+Set up the field on an earlier turn or use the terrain you find. Casting two Water Jets on bare ground in one volley leaves Flood. A mixed shot keeps its pair. An intercepted spell never lands. In **Field guide → Spells**, select a school and click a directional diagram to turn the shot.
+
+![Water Jet is aimed at a Flood. The striped splash has a separate line of snowflakes for Ice Run.](docs/expedition/ice-plan.png)
+
+[See the interactive diagram in the Field guide](docs/expedition/matches.png)
+
 **Steer a trail.** Look for a single element already on the ground. Aim Water at a burning hex to send Steam through a firing lane. Land Fire on Earth for a line of Magma, or Light on Water for a Spring. **Bend** changes the direction. A rise, wall, tree or third element stops the line. The first step can last through the next turn. Farther away, the field acts this turn only. An intercepted spell never starts a trail.
 
 ![Water Jet hits Fire. Blue and orange arrows carry Steam to the right, beyond the striped splash.](docs/expedition/trail-offer.png)
@@ -252,9 +273,11 @@ Open [Field guide](docs/expedition/elements-v99.png) → **Elements** to try a p
 
 Open **First picks** for eight ways to play, or **All 39** for the [full roster](docs/expedition-reference.md#champions). Every champion has a personal trait, one shared with their [race](docs/expedition-reference.md#ancestry) and a unique signature spell. Size changes the silhouette. Small Mifu, medium Spai Si Meetboll and large Pah Ulusz each occupy one hex.
 
-**Read the hex under a champion.** Each section shows one affinity, in the same order as the symbols under their name. Oh Tipi stands on Water and Air. Treevor stands on Earth, Air and Fire. The spell beside the roster is the one you start with. Click the large champion to see their cast.
+**Read the hex under a champion.** Each section shows one affinity, in the same order as the symbols under their name. Oh Tipi stands on Water alone. Leaf the Hidden stands on Water and Air. Treevor stands on Earth, Air and Fire. The spell beside the roster is the one you start with. Click the large champion to see their cast.
 
-**Seakin** · Dash Kins, Ler Ahh and Oh Tipi cast one hex farther while Wet. Dash can guard beside Water, Ler can reach farther from Steam and Oh Tipi can move rivals with Gust or Undertow from floor two.
+**Seakin** · Dash Kins, Ler Ahh and Oh Tipi cast one hex farther while Wet. Dash can guard beside Water, Ler can reach farther from Steam and Oh Tipi learns Warm Tide and Rime on floor 2. Equip his Tidefork to pull rivals with Undertow.
+
+![Oh Tipi, Dash Kins and Ler Ahh walking in six directions](docs/expedition/seakin-walk.webp)
 
 | Champion | Affinities | Try this |
 | --- | --- | --- |
@@ -279,7 +302,7 @@ Open **First picks** for eight ways to play, or **All 39** for the [full roster]
 <details>
 <summary>See the eight starters and their opening tactics</summary>
 
-![The eight First picks stand on hexes split into their affinities. Oh Tipi has Water on the left and Air on the right.](docs/expedition/roster.png)
+![The eight First picks stand on hexes split into their affinities. Oh Tipi has a solid Water hex.](docs/expedition/roster.png)
 
 </details>
 
@@ -288,7 +311,7 @@ Open **First picks** for eight ways to play, or **All 39** for the [full roster]
 | Row | Affinities | By floor 3 |
 | --- | --- | --- |
 | 1 | Specialist | Three techniques in one element. Borrow a second element from a weapon or mix with a friend. |
-| 2 | Two elements | Two spells in each. Oh Tipi can push with Gust, pull with Undertow or speed an ally with Tailwind. |
+| 2 | Two elements | Two spells in each. Leaf the Hidden can push with Gust, pull with Undertow or speed an ally with Tailwind. |
 | 3 | Three elements | Four spells across three schools. Choose among three different pairs. Only two elements combine at a time. |
 
 Change spells freely during planning. Select your champion’s name on the map to inspect their [spellbook](docs/expedition/book.png). Equipment can lend extra spells. Trading a weapon keeps any techniques you learned permanently.
@@ -357,7 +380,7 @@ From floor 2 each room has one weapon to share. **End the turn alive on its hex*
 | --- | --- |
 | What changes when I equip one? | Strike gains the [weapon’s effect and reach](docs/expedition-reference.md#weapons). Matching spells reach one hex farther. Guard lends its element to a relay. |
 | Can I use a new element? | If you lack an ordinary spell in its school, the weapon lends one. Each player champion also has a [keepsake](docs/expedition-reference.md#keepsakes) that lends a particular spell. |
-| What if I give it away? | Borrowed spells go with the weapon. Learned spells stay. A Tidefork lends **Rime** to Oh Tipi but **Warm Tide** to Leaf the Hidden. |
+| What if I give it away? | Borrowed spells go with the weapon. Learned spells stay. A Tidefork lends **Undertow** to Oh Tipi but **Warm Tide** to Leaf the Hidden. |
 | How much can I carry? | One of each kind per player. Each champion can equip one. Collect three different weapons for **+2 HP** per armed champion at the next fight. |
 
 **Trade on the map** before either player presses Ready. Choose the same path or meet after sharing a room. Open **Weapons → Trade**, pick a friend, then offer a gift or request a swap. Check both champions’ changes before accepting. Finish or cancel the offer before locking your route. **Give perk** transfers a perk with the recipient’s agreement.

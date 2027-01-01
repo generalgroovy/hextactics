@@ -37,6 +37,16 @@ export function primaryMix(wave:Wave,actor:string,hover?:Hex){
  if(!shot)return;
  return wave.tiles.reduce((best,p)=>dist(p,shot.to)<dist(best,shot.to)?p:best);
 }
+// Distances, not the resolver's iteration order, set the arrival time.
+// Wind sweeps up the line toward the target. Gravity closes from outside.
+export function surgeDelay(e:Beat,h:Hex){
+ const distance=dist(e.to,h);
+ switch(e.elements?.[0]){
+  case 'air':return Math.max(0,225-distance*48);
+  case 'dark':return Math.max(0,2-distance)*85;
+  default:return Math.min(225,distance*87);
+ }
+}
 // Once a volley has landed, no pre-existing flame should keep flickering
 // through the steam. Keep a contact visible while other shots are airborne.
 export function arrivingFields(events:Beat[],time:Time){
@@ -50,10 +60,11 @@ export function arrivingFields(events:Beat[],time:Time){
    // Landed spells are immediate. Ground beyond the splash arrives
    // along the line. In a crossing, show the earliest visible arrival.
    const delays=new Map<string,number>();
-   for(const e of events)if(e.kind==='wake'||e.kind==='ring'||e.kind==='cast'){
+   for(const e of events)if(e.kind==='wake'||e.kind==='ring'||e.kind==='cast'||e.kind==='surge'){
     e.area?.forEach((h,i)=>{
      const k=key(h);
-     delays.set(k,Math.min(delays.get(k)??Infinity,e.kind==='wake'?(i+1)*95:0));
+     const delay=e.kind==='wake'?(i+1)*95:e.kind==='surge'?surgeDelay(e,h):0;
+     delays.set(k,Math.min(delays.get(k)??Infinity,delay));
     });
    }
    for(const e of events)if(e.kind==='field'&&e.elements?.length){
@@ -71,4 +82,12 @@ export function tint(es:Element[],fallback:string){
  const f=fieldRules(es);
  return f.steam?'#c3edf6':f.ice?'#aabaff':f.mud?'#e1ac6d':f.vortex?'#ce91ff':
   f.harm?'#ff633b':f.heal?'#ffe481':f.wet?'#49bcff':fallback;
+}
+// Rime and Ice Run change the physical surface. Ice over a crystal still
+// has a healing Light field, and must read as a slide even while it heals.
+export function fieldPalette(es:Element[],fallback:string,frozen:boolean){
+ const f=fieldRules(es),ice=f.ice||frozen&&!f.steam;
+ const color=ice&&!f.ice?'#c0f7ff':tint(es,fallback);
+ const shade=f.steam?'#53869c':f.ice?'#303a7a':ice?'#91dcff':f.harm?'#ff341a':f.wet&&!f.mud?'#0054bd':color;
+ return {ice,color,shade};
 }

@@ -33,7 +33,7 @@ function run(seed,size,style,id){
   // This paired comparator deliberately holds everyone on one route.
   act(0,{op:'mode',linked:false});act(0,{op:'start'});
  }
- const log=[],picks=[],totals={echoes:0,infused:0,pickups:0,armedStrikes:0,borrowed:0,casts:0,guard:0,bend:0,strike:0,clash:0,burst:0,ko:0};
+ const log=[],picks=[],totals={matches:{},echoes:0,infused:0,pickups:0,armedStrikes:0,borrowed:0,casts:0,guard:0,bend:0,strike:0,clash:0,burst:0,ko:0};
  for(let i=1;i<=9;i++){
   assert.equal(r.floor,i);assert.equal(r.phase,'map');
   for(const s of r.seats)act(s.seat,{op:'lock',lane:Number(route[i-1])});
@@ -94,6 +94,10 @@ function run(seed,size,style,id){
     if(o.action==='cast')totals.casts++;
     if(o.via)totals.bend++;
     if(o.spell?.startsWith('art_'))totals.burst++;
+   }
+   for(const e of events)if(e.kind==='surge'){
+    const k=(before.units.find(u=>u.id===e.actor)?.seat>=0?'party ':'rival ')+e.text;
+    totals.matches[k]=(totals.matches[k]??0)+1;
    }
    totals.clash+=events.filter(e=>e.kind==='clash').length;
    totals.ko+=before.units.filter(u=>u.seat>=0&&u.hp>0&&!f.game.units.find(a=>a.id===u.id).hp).length;

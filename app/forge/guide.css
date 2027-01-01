@@ -135,6 +135,22 @@
 .x-game .x-school-list strong {color:var(--accent); font-size:1.1em}
 .x-game .x-school-list article>span {float:right; color:#c1d9df}
 .x-game .x-school-list p {clear:both; margin-top:.32em}
+.x-game .x-recipes button.x-specialist {display:inline-flex;align-items:center;gap:.32em;padding:0 .2em}
+.x-game .x-match-book {display:flex;align-items:center;gap:.68em;width:100%;padding:.28em .7em;background:#102432;
+ border:1px solid #456072;border-radius:6px;line-height:1.28;text-align:left;color:var(--paper)}
+.x-game .x-match-book svg {flex:none;color:var(--accent);width:clamp(84px,14vh,117px);height:clamp(76px,12vh,102px)}
+.x-game .x-match-book strong,.x-game .x-match-label b {color:var(--accent)}
+.x-game .x-match-book i {color:var(--gold);font:20px/1 system-ui;margin-left:auto}
+.x-game .x-match-book small {display:block;margin-top:.25em;font:inherit;color:#dcf0fa}
+.x-game .x-float .x-match-label {border-color:var(--accent)}
+.x-game .x-book button[data-match-ready] {border-color:var(--gold)}
+@media(max-height:820px) {
+ .x-game .x-school-list {gap:.34em}
+ .x-game .x-school-list article {padding:.42em .68em}
+ .x-game .x-school-list p {margin-top:.18em}
+ .x-game .x-guide>section:has(.x-match-book) {gap:.55em}
+ .x-game .x-guide>section:has(.x-match-book)>p {font-size:14px}
+}
 .x-game .x-bio .x-tech i {padding-left:.38em}
 .x-game .x-bio .x-tech>small {text-align:right; color:#ffdd96; max-width:6em}
 .x-game .x-bio .x-bond {border-top:1px solid var(--edge); padding-top:.7em}

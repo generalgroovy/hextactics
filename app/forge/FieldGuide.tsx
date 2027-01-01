@@ -3,7 +3,9 @@ import {heroes,perks,spells} from '../../lib/forge/content';
 import {elements,type Element} from '../../lib/forge/model';
 import {reaction,statusTips} from '../../lib/forge/reactions';
 import {runes} from '../../lib/forge/forms';
-import {signIds,signs} from '../../lib/forge/schools';
+import {baseCast,signIds,signs} from '../../lib/forge/schools';
+import {matches} from '../../lib/forge/matches';
+import {MatchCard} from './MatchCard';
 import {weaponIds,weapons,keepsake} from '../../lib/forge/weapons';
 import {heritage} from '../../lib/forge/heritage';
 import {cap,description,fieldDetail,terms,wordTip} from './terms';
@@ -87,7 +89,8 @@ function Book(){
     <strong>{s.name}</strong><span><Keywords text={s.ap+' AP · Reach '+s.range+' · '+(s.radius?'Radius '+s.radius:'One hex')}/></span>
     <p><Keywords text={description(s)+' · '+s.description}/></p>
    </article>)}</div>
-  <p>Each champion also has a <Keywords text="signature"/> spell. Find yours by name in the search box.</p>
+  <MatchCard element={school}/>
+  <p>From floor 2, aim at a star to match a single element. Mixed shots keep their pair.</p>
  </>;
 }
 function Effects(){
@@ -184,6 +187,7 @@ function index():Row[]{
  }));
  return [
   ...entries,...recipes,
+  ...elements.map((e):Row=>[matches[e].name,spells[baseCast[e]].name+' on '+matches[e].field+' · '+matches[e].detail,<Glyph key={e} e={e}/>]),
   ...actionRows.filter(([k])=>!wordTip(k.split(' · ')[0])),
   ...Object.values(heroes).map((h):Row=>{
    const race=heritage(h.id),w=keepsake(h.id);

@@ -39,7 +39,7 @@ test('A swap previews both wielders, preserves learned forms and leaves the map 
  r.floor=4;
  s.allies=['treevor_mason'];s.reserves.treevor_mason=repertoire('treevor_mason');
  s.weapons=['trident','maul','staff'];s.hands={oh_tipi:'trident',treevor_mason:'maul'};
- s.kit.push('freeze');
+ s.kit.push('current');
  const before=structuredClone(r);
  const [leader,partner]=previewEquip(r,s,s.hero,'maul');
  assert.equal(leader.before,'trident');
@@ -62,6 +62,6 @@ test('Giving away a third weapon previews the lost HP and the receiving champion
  const [sender,recipient]=previewTrade(r,{from:0,to:1,weapon:'trident'});
  assert.equal(sender.changes[0].hp,-2);
  assert.equal(recipient.changes[0].after,'trident');
- assert.deepEqual(recipient.changes[0].learn,['freeze']);
+ assert.deepEqual(recipient.changes[0].learn,['current']);
  assert.deepEqual(r,before);
 });

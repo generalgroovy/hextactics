@@ -14,7 +14,9 @@ import {fieldCue,fieldDetail} from './terms';
 import type {Sign,Element} from '../../lib/forge/model';
 import {elements as elementOrder} from '../../lib/forge/model';
 import {heritage} from '../../lib/forge/heritage';
-import {defaultSign,isSign,repertoire,signs} from '../../lib/forge/schools';
+import {baseCast,defaultSign,isSign,repertoire,signs} from '../../lib/forge/schools';
+import {matches} from '../../lib/forge/matches';
+import {MatchCard} from './MatchCard';
 import {ChosenSign,StarChoice,ProfileBook} from './Traditions';
 import {SignIcon} from './SignIcon';
 import type {Session} from './session';
@@ -116,13 +118,13 @@ function Affinities({elements}:{elements:Element[]}){
  return <div className="x-recipes" role="group" aria-label="Affinity combinations">
   <div className="x-line x-affinities">
    {elements.map(e=><span key={e} style={tone(e)} tabIndex={0} data-tip={wordTip(e)}><Glyph e={e} size={20}/>{cap(e)}</span>)}
-   {elements.length===1&&<small>Specialist · 3 spells by floor 2</small>}
+   {elements.length===1&&<><small>Specialist</small><button type="button" className="x-mix x-specialist" data-specialist={elements[0]} data-tip={'From floor 2 · '+spells[baseCast[elements[0]]].name+' on '+matches[elements[0]].field+'. '+matches[elements[0]].detail} onClick={()=>explain(true)}><span aria-hidden="true">✦</span>{matches[elements[0]].name}</button></>}
    {elements.length===2&&<><svg width="18" height="14" viewBox="0 0 18 14" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><path d="M1 7h15m-6-6 6 6-6 6"/></svg>{result(elements,true)}</>}
   </div>
   <div className="x-pairs">{trio?pairs.map(es=>result(es)):<span>{fieldCue(elements)}</span>}</div>
-  {open&&<Modal label="Affinity combinations" close={()=>explain(false)}>
+  {open&&<Modal label={elements.length===1?'Match the ground':'Affinity combinations'} close={()=>explain(false)}>
    <div className="x-stack x-mixbook">
-    <p>Overlap two elements on one hex. The field affects both teams.</p>
+    {elements.length===1?<><MatchCard element={elements[0]}/><p>From floor 2, aim at the star on a matching hex. Set it up yourself or use a friend’s field.</p></>:<p>Overlap two elements on one hex. The field affects both teams.</p>}
     {pairs.map(es=>{
      const m=reaction(es);
      return <div key={es.join()} className="x-mixrow"><div className="x-line x-affinities">
@@ -136,7 +138,7 @@ function Affinities({elements}:{elements:Element[]}){
 
 export function Home({session,guide}:{session:Session;guide:()=>void}){
  // Make the same roster assets discoverable during server rendering and in the shell.
- for(const image of ['roster','valley','steps','plinths'])preload('/pixel/field/'+image+'.webp'+(image==='valley'?'':'?v=spritegen110'),{as:'image'});
+ for(const image of ['roster','valley','steps','plinths'])preload('/pixel/field/'+image+'.webp'+(image==='valley'?'':'?v=spritegen111'),{as:'image'});
  preload('/fonts/source-sans-3-latin-wght-normal.woff2',{as:'font',type:'font/woff2',crossOrigin:'anonymous'});
  preload('/fonts/cinzel-latin-wght-normal.woff2',{as:'font',type:'font/woff2',crossOrigin:'anonymous'});
  const {start,local,busy,resume}=session;
@@ -241,7 +243,7 @@ function Together({hero,friend}:{hero:string;friend:Seat}){
  if(!selected)return <section className="x-together" aria-label={'Combinations with '+friend.name}>
   <strong>{heroes[hero].name} + {friend.name}</strong>
   <div className="x-duet"><Glyph e={heroes[hero].elements[0]} size={20}/>
-   Both cast {cap(heroes[hero].elements[0])}. Equip a different element to mix spells.</div>
+   Both cast {cap(heroes[hero].elements[0])}. Use a friend’s {matches[heroes[hero].elements[0]].field} for <b>{matches[heroes[hero].elements[0]].name}</b>.</div>
  </section>;
  const name=reaction(selected.mix).name;
  return <section className="x-together" aria-label={'Combinations with '+friend.name}>

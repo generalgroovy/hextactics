@@ -3,45 +3,16 @@ import {spells} from './content.ts';
 import {pair,terrain} from './reactions.ts';
 import {stepBonus,reachBonus} from './traits.ts';
 import {affinity,strikeReach} from './weapons.ts';
+import {solid,add,sight,direction} from './hex-grid.ts';
+import {matchArea,matchLabel} from './matches.ts';
 
 export const hostile=(a:Fighter,b:Fighter)=>(a.seat<0)!==(b.seat<0);
 export const alive=(u:Fighter)=>u.hp>0;
 export const protectBlock=3;
 export const guarding=(o:Order)=>o.action==='guard'||!!o.guard;
 export const tileMap=(b:Battle)=>new Map(b.tiles.map(t=>[key(t),t]));
-export const solid=(t:Tile)=>t.ground==='tree'||t.ground==='wall';
-export const add=(a:Hex,d:Hex):Hex=>({q:a.q+d.q,r:a.r+d.r});
+export {solid,add,sight,nearest,direction,lerp} from './hex-grid.ts';
 export const active=(u:Fighter,book:Record<string,Spell>=spells)=>u.spells.map(id=>book[id]).filter(s=>s&&(!s.signature||u.charge>=3));
-
-/** Round all three cube coordinates before correcting the least reliable axis.
- * Fractional screen coordinates never enter the simulation. */
-export function nearest(p:Hex):Hex{
- const s=-p.q-p.r;
- let q=Math.round(p.q),r=Math.round(p.r);
- const t=Math.round(s),dq=Math.abs(q-p.q),dr=Math.abs(r-p.r),ds=Math.abs(t-s);
- if(dq>dr&&dq>ds)q=-r-t;else if(dr>ds)r=-q-t;
- return {q,r};
-}
-export function direction(a:Hex,b:Hex):Hex{
- const delta={q:b.q-a.q,r:b.r-a.r};
- let best=dirs[0],value=-Infinity;
- for(const d of dirs){
-  const n=(2*delta.q+delta.r)*d.q+(2*delta.r+delta.q)*d.r;
-  if(n>value){best=d;value=n}
- }
- return best;
-}
-export function lerp(a:Hex,b:Hex,t:number):Hex{
- return {q:a.q+(b.q-a.q)*t,r:a.r+(b.r-a.r)*t};
-}
-export function sight(tiles:Map<string,Tile>,a:Tile,b:Tile):boolean{
- const n=dist(a,b);
- for(let i=1;i<n;i++){
-  const m=tiles.get(key(nearest(lerp(a,b,i/n))));
-  if(!m||solid(m)||m.height>=1+a.height+(b.height-a.height)*i/n)return false;
- }
- return true;
-}
 export const icy=(t:Tile)=>t.ground==='ice'||!!(t.field?.includes('water')&&t.field.includes('dark'));
 export const flooded=(t:Tile)=>!icy(t)&&!t.field?.includes('fire')&&(t.ground==='water'||!!t.field?.includes('water'));
 
@@ -195,25 +166,28 @@ export function traceWake(tiles:Map<string,Tile>,from:Hex,aim:Tile,element:Eleme
 // its normal splash. Evaluate only the few sources that might extend
 // the union. Use the same AP, sight and elevation tests as a real cast.
 function trailDanger(b:Battle,u:Fighter,book:Spell[],tiles:Map<string,Tile>,steps:{tile:Tile;cost:number}[],out:Set<Tile>){
- if(!b.craft||b.floor<4||out.size===tiles.size)return;
+ if((!b.craft||b.floor<4)&&!b.surges||out.size===tiles.size)return;
  const extra=bendPrice(b,u);
  const exposed=(h:Hex)=>{const t=tiles.get(key(h));return t&&!out.has(t)};
  for(const aim of b.tiles){
   const supply=terrain(aim);
   if(supply.length!==1||solid(aim))continue;
-  const attempts=book.filter(s=>s.element!==supply[0]);
+  const attempts=book.filter(s=>s.element!==supply[0]?b.craft&&b.floor>=4:
+    b.surges&&matchLabel(s)&&(s.element==='fire'||s.element==='dark'));
   if(!attempts.length)continue;
   for(const d of dirs){
    const behind={q:aim.q-d.q,r:aim.r-d.r};
-   const possible=attempts.map(s=>({s,trail:traceWake(tiles,behind,aim,s.element)}))
+   const possible=attempts.map(s=>({s,trail:s.element!==supply[0]?traceWake(tiles,behind,aim,s.element):
+     {area:matchArea(b,tiles,s,behind,aim),elements:[s.element]}}))
     .filter(x=>x.trail?.area.some(exposed));
    if(!possible.length)continue;
    const lane=(t:Tile)=>!same(t,aim)&&same(direction(t,aim),d);
+   // Gravity Well can also be dropped at the caster's feet.
    const corners=b.tiles.filter(m=>!solid(m)&&lane(m)&&sight(tiles,m,aim));
    for(const {s,trail} of possible){
     if(!trail?.area.some(exposed))continue;
     const reachable=steps.some(({tile,cost})=>cost+s.ap<=4&&(
-     lane(tile)&&canCast(tiles,u,s,tile,aim)||
+     (lane(tile)||same(tile,aim)&&s.element==='dark'&&s.element===supply[0])&&canCast(tiles,u,s,tile,aim)||
      cost+s.ap+extra<=4&&corners.some(m=>{
       const via=terrain(m);
       return (via.length!==1||trail.elements.includes(via[0]))&&canCast(tiles,u,s,tile,aim,m);

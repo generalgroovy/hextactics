@@ -99,6 +99,7 @@ function skeleton(source,w,h,index,d,pet,kind,aura,rank,nearest){
  const [stride,flex,,,performance]=pet?anatomy[kind]:[0,0,0,0,kind];
  const palm=pet?undefined:palms[painted[index]]?.[d];
  const webbed=!pet&&seakin.has(painted[index]);
+ const curled=webbed&&painted[index]==='oh_tipi';
  const glide=pet?['moth','bird','heron'].includes(kind):['angel','sylph','moon','lich','geode','herald'].includes(kind);
  const wings=glide||kind==='drake'||kind==='weaver';
  const seed=pet?[...pet.id].reduce((n,c)=>(n*31+c.charCodeAt(0))>>>0,3):index;
@@ -134,6 +135,9 @@ function skeleton(source,w,h,index,d,pet,kind,aura,rank,nearest){
    if(arm<.77)continue;
    // Keep the full thigh for the passing pose. The short rigid shin
    // pieces remain useful for standing, bracing and falling.
+   // The curled tail can reach below knee height. Keep its lower
+   // edge in the trailing layer through the passing step.
+   if(curled&&trail>=-3&&-(x-hip)*sign>16){add(2,x,y,ink);continue}
    if(y>=82-h*.39)add(far?6:7,x,y,ink);
    // Even the outer toe of a wide stride belongs to the leg.
    if(foot>=-4){
@@ -288,7 +292,7 @@ function skeleton(source,w,h,index,d,pet,kind,aura,rank,nearest){
   // Keep the original boots out of the walking torso and the low edge
   // of the cape. Both legs own the silhouette below the hip.
   const cut=walk&&palm&&!glide?Math.round(82-h*.30):100;
-  const trailing=()=>layer(2,hip-hand*w*tail,shoulder,armDX,armDY+lag*(wings?2:1)+settle,tilt-hand*(trailTurn+lunge*.12+settle*.05),cut);
+  const trailing=()=>layer(2,hip-hand*w*tail,shoulder,armDX,armDY+lag*(wings?2:1)+settle,tilt-hand*(trailTurn+lunge*.12+settle*.05),curled?100:cut);
   const wristTurn=(casting?pose.turn*.009*pitch:walk?-.096*passing*pitch:idle?.037*pulse:0)*upper;
   const reach=armDX+forward*(casting?clamp(pose.lead*.29,-3,3):walk?passing*(pet?1.2:2.1*rollWeight):0);
   const gripDY=armDY-(casting?clamp(pose.lift*.38,-4,5):walk?cycle*1.3:idle?Math.cos(a+phase)*1.14:0)+lunge*depth*1.6;

@@ -16,7 +16,7 @@ export const weaponIds=Object.keys(weapons) as WeaponId[];
 // A keepsake adds a way to play the champion's personal trait. The same
 // weapon can teach a different technique when handed to another champion.
 const bonds:Record<string,readonly [WeaponId,string]>={
- oh_tipi:['trident','freeze'],        // Freeze the lane after flooding it.
+ oh_tipi:['trident','current'],       // Pull a rival onto the lane he froze.
  s_wayne:['staff','flash'],         // Blind a group to set up his next volley.
  red_baron:['saber','ash'],         // Drive a rival off the fire he guards.
  grace_reava:['bow','slipstream'],

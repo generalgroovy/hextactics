@@ -18,7 +18,7 @@ export type Spell={id:string;name:string;element:Element;description:string;ap:2
 export type Hero={id:string;name:string;race:string;elements:Element[];role:string;passive:string;trait:string;hp:number;kit:string[];signature:string};
 export type Fighter=Hex&{sign?:Sign;signUsed?:boolean;echo?:Element;id:string;seat:number;hero:string;name:string;hp:number;maxHp:number;spells:string[];trait:string;charge:number;status:Record<string,number>;perks:string[];creature?:string;brain?:string;weapon?:WeaponId};
 export type Find=Hex&{weapon:WeaponId;ineligible:number[]};
-export type Battle={craft?:true;protect?:true;formation?:'guard'|'wings'|'posts';rings?:[Hex,Hex];rules?:2;pairs?:true;seed:string;floor:number;round:number;theme:string;title:string;tiles:Tile[];units:Fighter[];winner?:'party'|'foes';form?:Form;reunion?:boolean;aid?:{unit:string;from:number;heal?:true;reserve?:true}[];find?:Find};
+export type Battle={surges?:true;craft?:true;protect?:true;formation?:'guard'|'wings'|'posts';rings?:[Hex,Hex];rules?:2;pairs?:true;seed:string;floor:number;round:number;theme:string;title:string;tiles:Tile[];units:Fighter[];winner?:'party'|'foes';form?:Form;reunion?:boolean;aid?:{unit:string;from:number;heal?:true;reserve?:true}[];find?:Find};
 export type Order={protect?:string;echo?:boolean;unit:string;move?:Hex;action?:'cast'|'strike'|'guard';spell?:string;aim?:Hex;via?:Hex;guard?:boolean};
 export type Beat={actors?:string[];phase:'move'|'cast'|'impact'|'field';kind:string;actor?:string;target?:string;from?:Hex;to:Hex;via?:Hex;path?:Hex[];area?:Hex[];elements?:Element[];amount?:number;text?:string;time?:number};
 export type Outcome={battle:Battle;events:Beat[]};
@@ -26,4 +26,4 @@ export type Outcome={battle:Battle;events:Beat[]};
 // When two or more people share a fight each deploys their active champion.
 export type Squad={gift?:import('./content.ts').SummitGift;rules?:2;sign?:Sign;seat:number;hero:string;allies:string[];kit:string[];perks:string[];weapons?:WeaponId[];hands?:Record<string,WeaponId>};
 export type Door={rules?:2;id:string;floor:number;lane:number;title:string;theme:string;hint:string;kind:'battle'|'elite'|'camp'|'boss';paths:number[];enemies:string[];form?:Form};
-export type Prize={id:string;name:string;detail:string;kind:'perk'|'hero'|'spell';value:string};
+export type Prize={id:string;name:string;detail:string;kind:'perk'|'hero'|'spell'|'pass';value:string};

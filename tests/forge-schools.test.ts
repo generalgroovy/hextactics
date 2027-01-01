@@ -1,7 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {begin,enroll,frontOf,Invalid,rewards,step,canRetune,type Build,type Run} from '../lib/forge/run.ts';
-import {heroes,spells} from '../lib/forge/content.ts';
+import {heroes,imprints,perks,spells} from '../lib/forge/content.ts';
 import {chapters,learned,repertoire,scoutPrice,signIds} from '../lib/forge/schools.ts';
 import {bendPrice,cost,issue,resolve,targets} from '../lib/forge/engine.ts';
 import {doors} from '../lib/forge/world.ts';
@@ -9,8 +9,8 @@ import {at,dist,same,type Battle,type Fighter,type Hex,type Order,type Sign,type
 const build=(sign:Sign='comet',hero='oh_tipi'):Build=>({hero,sign,name:''});
 const legacy={hero:'oh_tipi',kit:heroes.oh_tipi.kit,name:''};
 const saved=<T>(a:T):T=>JSON.parse(JSON.stringify(a));
-const make=(floor:number,sign:Sign='comet')=>{
- const r=begin('FIRE',build(sign));r.floor=floor;
+const make=(floor:number,sign:Sign='comet',hero='oh_tipi')=>{
+ const r=begin('FIRE',build(sign,hero));r.floor=floor;
  return step(r,0,{op:'lock',floor,lane:1});
 };
 const p=(q:number,r=0)=>({q,r});
@@ -46,7 +46,7 @@ test('the server builds a variable repertoire for all champions, preserving a si
  }
  assert.deepEqual(sizes,new Set([3,4]));
  assert.deepEqual(make(1).fronts[0].game!.units[0].spells,['jet']);
- assert.deepEqual(make(2).fronts[0].game!.units[0].spells,['jet','gust','current']);
+ assert.deepEqual(make(2).fronts[0].game!.units[0].spells,['jet','tide','freeze']);
  for(const bad of [{...build(),kit:legacy.kit},{...build(),sign:'constructor'},{...build(),hero:'toString'}])
   assert.throws(()=>begin('FIRE',bad as Build),Invalid);
 });
@@ -89,7 +89,7 @@ test('legacy lobbies and saves keep original spells, signed lobbies require curr
 });
 
 test('forms accumulate beyond four with no replacement and follow that champion through a swap',()=>{
- let r=make(3);
+ let r=make(3,'owl','leaf_hidden');
  const seat=r.seats[0];seat.allies=['s_wayne'];seat.reserves.s_wayne=repertoire('s_wayne');
  const earned=seat.kit.slice();
  for(let i=3;i<=5;i++){
@@ -101,10 +101,27 @@ test('forms accumulate beyond four with no replacement and follow that champion 
   r=step(saved(r),0,{op:'prize',floor:i,id:p.id});
   earned.push(p.value);assert.deepEqual(r.seats[0].kit,earned);
  }
- r=step(r,0,{op:'switch',floor:6});assert.deepEqual(r.seats[0].reserves.oh_tipi,earned);
+ r=step(r,0,{op:'switch',floor:6});assert.deepEqual(r.seats[0].reserves.leaf_hidden,earned);
  r=step(r,0,{op:'switch',floor:6});assert.deepEqual(r.seats[0].kit,earned);
  r=step(r,0,{op:'lock',floor:6,lane:1});
  assert.deepEqual(r.fronts[0].game!.units[0].spells.slice(0,earned.length),earned);
+});
+
+test('a specialist with every useful traded perk can leave without duplicating a spell or perk',()=>{
+ const r=make(6),s=r.seats[0];
+ r.fronts[0].game!.winner='party';
+ // A Water specialist with a single imprint still has one native form to learn.
+ s.perks=Object.keys(perks).filter(k=>k!=='brookling'&&(!imprints.includes(k)||k==='coal'));
+ const offers=rewards(r,s);
+ assert.deepEqual(offers.map(p=>p.value),['current']);
+ assert.throws(()=>step(r,0,{op:'prize',floor:6,id:'pass'}),Invalid);
+ s.kit.push('current');
+ const [last]=rewards(r,s);
+ assert.equal(last.kind,'pass');
+ const next=step(saved(r),0,{op:'prize',floor:6,id:last.id});
+ assert.equal(next.floor,7);
+ assert.deepEqual([next.seats[0].kit,next.seats[0].perks],[s.kit,s.perks]);
+ assert.throws(()=>step(next,0,{op:'prize',floor:6,id:last.id}),Invalid);
 });
 
 test('only players who just rested can change their own sign on the map',()=>{
