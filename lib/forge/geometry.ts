@@ -1,7 +1,7 @@
 import {at,key,same,dirs,dist,type Battle,type Fighter,type Hex,type Order,type Tile,type Spell,type Element} from './model.ts';
 import {spells} from './content.ts';
 import {pair,terrain} from './reactions.ts';
-import {stepBonus,reachBonus} from './traits.ts';
+import {stepBonus,reachBonus,arrivalElement} from './traits.ts';
 import {affinity,strikeReach} from './weapons.ts';
 import {solid,add,sight,direction} from './hex-grid.ts';
 import {matchArea,matchLabel} from './matches.ts';
@@ -144,14 +144,22 @@ export function issue(b:Battle,o:Order,spent=0):string|undefined{
   if(!o.aim||!point(o.aim)||!eligibleTargets(b,o,u,o.aim).some(t=>same(t,o.aim!)))return o.action==='strike'?(strikeReach(u)>1?'Check Strike reach and sight':'Strike an adjacent rival'):'Check range and clear sight';
  }else if(o.aim!==undefined)return 'Choose an action first';
 }
+// A field with two elements lends its other half only to one of its own
+// schools. A third school passes through the corner without borrowing.
+export function terrainLoan(t:Tile,element:Element,carry?:boolean):Element|undefined{
+ const es=terrain(t);
+ if(es.length===1)return es[0];
+ if(carry&&es.length===2&&es.includes(element))return es[0]===element?es[1]:es[0];
+}
+
 // The trace is taken against the board before the volley. A passing ray,
 // a splash, another wake or a collision cannot repeat it. A bend changes
 // the last leg, so the same pool can be used in six different directions.
-export function traceWake(tiles:Map<string,Tile>,from:Hex,aim:Tile,element:Element){
+export function traceWake(tiles:Map<string,Tile>,from:Hex,aim:Tile,element:Element,carry?:boolean){
  if(same(from,aim)||solid(aim))return;
- const native=terrain(aim);
- if(native.length!==1||native[0]===element)return;
- const mix=pair(element,native[0]),dir=direction(from,aim);
+ const loan=terrainLoan(aim,element,carry);
+ if(!loan||loan===element)return;
+ const mix=pair(element,loan),dir=direction(from,aim);
  const area:Hex[]=[];
  let last=aim;
  for(let i=0;i<3;i++){
@@ -171,13 +179,14 @@ function trailDanger(b:Battle,u:Fighter,book:Spell[],tiles:Map<string,Tile>,step
  const exposed=(h:Hex)=>{const t=tiles.get(key(h));return t&&!out.has(t)};
  for(const aim of b.tiles){
   const supply=terrain(aim);
-  if(supply.length!==1||solid(aim))continue;
-  const attempts=book.filter(s=>s.element!==supply[0]?b.craft&&b.floor>=4:
-    b.surges&&matchLabel(s)&&(s.element==='fire'||s.element==='dark'));
+  if((supply.length!==1&&!(b.currents&&supply.length===2))||solid(aim))continue;
+  const attempts=book.filter(s=>supply.length===1&&s.element===supply[0]?
+    b.surges&&matchLabel(s)&&(s.element==='fire'||s.element==='dark'):
+    b.craft&&b.floor>=4&&(supply.length===1||supply.includes(s.element)));
   if(!attempts.length)continue;
   for(const d of dirs){
    const behind={q:aim.q-d.q,r:aim.r-d.r};
-   const possible=attempts.map(s=>({s,trail:s.element!==supply[0]?traceWake(tiles,behind,aim,s.element):
+   const possible=attempts.map(s=>({s,trail:supply.length===2||s.element!==supply[0]?traceWake(tiles,behind,aim,s.element,b.currents):
      {area:matchArea(b,tiles,s,behind,aim),elements:[s.element]}}))
     .filter(x=>x.trail?.area.some(exposed));
    if(!possible.length)continue;
@@ -186,12 +195,18 @@ function trailDanger(b:Battle,u:Fighter,book:Spell[],tiles:Map<string,Tile>,step
    const corners=b.tiles.filter(m=>!solid(m)&&lane(m)&&sight(tiles,m,aim));
    for(const {s,trail} of possible){
     if(!trail?.area.some(exposed))continue;
+    const compatible=(tile:Tile,m?:Tile)=>{
+     const loan=m&&terrainLoan(m,s.element,b.currents);
+     if(!b.currents)return !loan||trail.elements.includes(loan);
+     // Echo overrides a corner. An off-school corner overrides an imprint.
+     if(u.echo&&u.sign&&u.echo!==s.element&&trail.elements.includes(u.echo))return true;
+     const borrowed=loan&&loan!==s.element?loan:arrivalElement(u,s,tile,m);
+     return !borrowed||trail.elements.includes(borrowed);
+    };
     const reachable=steps.some(({tile,cost})=>cost+s.ap<=4&&(
-     (lane(tile)||same(tile,aim)&&s.element==='dark'&&s.element===supply[0])&&canCast(tiles,u,s,tile,aim)||
-     cost+s.ap+extra<=4&&corners.some(m=>{
-      const via=terrain(m);
-      return (via.length!==1||trail.elements.includes(via[0]))&&canCast(tiles,u,s,tile,aim,m);
-     })));
+     (lane(tile)||same(tile,aim)&&s.element==='dark'&&trail.elements.length===1)&&
+      canCast(tiles,u,s,tile,aim)&&compatible(tile)||
+     cost+s.ap+extra<=4&&corners.some(m=>canCast(tiles,u,s,tile,aim,m)&&compatible(tile,m))));
     if(reachable)for(const h of trail.area)out.add(tiles.get(key(h))!);
    }
   }

@@ -17,6 +17,7 @@ import {stature} from '../../lib/forge/appearance.ts';
 import type {FrameAction} from '../../lib/character-animation.ts';
 import {otherRing,ringArea} from '../../lib/forge/rings.ts';
 import {runes} from '../../lib/forge/forms.ts';
+import {terrainLoan} from '../../lib/forge/geometry.ts';
 import {ventDamage} from '../../lib/forge/terrain.ts';
 import {heroes,spells} from '../../lib/forge/content.ts';
 import {carve} from './affinity-art.ts';
@@ -847,6 +848,18 @@ function planning(c:Brush,s:Scene,p:BoardProps,now:number){
   const matches=p.mode==='cast'&&p.matches?.length?new Set(p.matches.map(key)):undefined;
   for(const h of p.options){
    if(matches?.has(key(h))){matchSpark(c,g.place(h),pulse);continue}
+   const stream=p.streams?.find(m=>same(h,m));
+   if(stream){
+    const q=g.place(h),x=q.x-32,y=q.y-11;
+    // Two short, dark-edged strokes echo the colours of the moving trail.
+    // Keep them high on the rim, clear of the field icon and a fighter's feet.
+    for(let i=0;i<2;i++){
+     const a=x+i*7;
+     const path=[{x:a-5,y:y-6},{x:a+1,y},{x:a-5,y:y+6}];
+     polyline(c,path,ink,6);polyline(c,path,radiance(stream.mix[i]),3);
+    }
+    continue;
+   }
    if(occupied.has(key(h)))continue;
    const q=g.place(h);
    const t=g.cells.get(key(h));
@@ -1396,9 +1409,9 @@ function playEffects(c:Brush,s:Scene,p:BoardProps,time:Time){
      for(let j=0;j<4;j++)star(c,{x:sign.x+Math.cos(r+j*1.57)*(1-r)*32,y:sign.y+Math.sin(r+j*1.57)*(1-r)*25},colours[element],4*(1-r));
     }else if(time.flight<=(e.time??1)){
      const tile=e.via&&g.cells.get(key(e.via));
-     const ground=tile&&terrain(tile);
+     const ground=tile&&terrainLoan(tile,element,p.battle.currents);
      const relay=p.battle.pairs&&order?.echo?undefined:events.find(r=>r.kind==='relay'&&r.actor===e.actor)?.elements?.[0]??
-      (ground?.length===1&&e.elements?.includes(ground[0])?ground[0]:undefined);
+      (ground&&e.elements?.includes(ground)?ground:undefined);
      bolt(c,path,e,time.flight,element,order?.echo?caster?.echo:undefined,relay);
     }
    }

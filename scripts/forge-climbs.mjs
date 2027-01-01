@@ -2,6 +2,8 @@
 // Usage: node --experimental-strip-types scripts/forge-climbs.mjs FIRE,MOSS 1,2 mixed draft
 // Optional founder, route and first teammate follow the reward policy.
 // Example: ... FIRE 2 mixed fixed haara 111111111 s_wayne
+import {same} from '../lib/forge/model.ts';
+import {terrain} from '../lib/forge/reactions.ts';
 import {protectPlans} from './forge-protect.mjs';
 import {defaultSign,repertoire,signIds} from '../lib/forge/schools.ts';
 import {begin,enroll,step,frontOf,rewards,alive} from '../lib/forge/run.ts';
@@ -75,6 +77,10 @@ function run(seed,size,style,id){
    for(const e of events)if(e.kind==='protect'){totals.protect=(totals.protect??0)+1;totals.shielded=(totals.shielded??0)+e.amount}
    for(const e of events)if(e.kind==='wake'){
     const k=before.units.find(u=>u.id===e.actor)?.seat>=0?'wakes':'rivalWakes';
+    if(before.currents&&terrain(before.tiles.find(t=>same(t,e.from))).length===2){
+     const team=k==='wakes'?'carried':'rivalCarried';
+     totals[team]=(totals[team]??0)+1;
+    }
     totals[k]=(totals[k]??0)+1;
    }
    for(const e of events)if(e.kind==='ring'||e.kind==='ringCharge'){

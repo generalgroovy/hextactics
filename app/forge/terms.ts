@@ -57,7 +57,7 @@ export const terms:Record<string,string>={
  Affinity:'A weapon gives spells of its element 1 extra hex of reach.',
  Keepsake:'A champion’s favourite weapon lends them a special spell while equipped.',
  Rune:'A marked hex. Finish the turn on it to trigger its effect.',
- Crossings:'Your party must clear a set number of different rooms over two floors. Camps count too.',
+ Crossings:'Cover the marked paths over two floors. Camps count. With 6+ players, cover all available paths on floor 8, then reunite.',
  Seed:'A map code. Use the same code to play the same tower again.',
  ...Object.fromEntries(Object.entries(statusTips).map(([k,v])=>[cap(k),v])),
  Burn:'Lose 1 HP each turn. Wet or Cleanse ends it.',

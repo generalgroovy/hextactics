@@ -15,7 +15,7 @@ import {approach} from '../../lib/forge/encounters';
 import {forms,runes} from '../../lib/forge/forms';
 import {reaction} from '../../lib/forge/reactions';
 import {trailHealth,wideHealth} from '../../lib/forge/travel-health';
-import {chosenEcho,echoChoices,swept,cleanSweep,entryHealth,foughtApart,partialRally,departureHealth,recovery} from '../../lib/forge/journey';
+import {reserveBonus,chosenEcho,echoChoices,swept,cleanSweep,entryHealth,foughtApart,partialRally,departureHealth,recovery} from '../../lib/forge/journey';
 import {canLock,crossing,rendezvous,suggestions,routeAdvice,splitOptions,packedTogether,splitBonus,routeOutlook} from '../../lib/forge/crossing';
 import type {Door} from '../../lib/forge/model';
 import {StarChoice,ProfileBook} from './Traditions';
@@ -102,6 +102,8 @@ export function Trail({session}:{session:Session}){
  const routePlan=now.filter(d=>counts[d.lane]).map(d=>laneName[d.lane]+' '+counts[d.lane]).join(' · ');
  const groupAt=(lane:number)=>active.filter(a=>a.lane===lane||a===me||r.floor===9);
  const gift=r.trail&&r.floor>=3&&choice>=0?chosenEcho(r,me,groupAt(choice)):undefined;
+ const extraHp=gift&&reserveBonus(r,me,groupAt(choice)),shield=extraHp?' · +'+extraHp+' HP':'';
+ const reserveTip=extraHp?' Both recruits fought last floor. Each returning lead gets +2 HP for this fight.':'';
  const echoes=gift?echoChoices(r,me,groupAt(choice)):[];
  const sweep=gift&&swept(r),clean=r.trail&&cleanSweep(r);
  const cleanGoal=r.craft&&r.trail&&now.length===3&&now.every(d=>r.scouts[d.lane]?.includes(1)&&d.kind!=='camp')&&active.length>=3;
@@ -133,7 +135,7 @@ export function Trail({session}:{session:Session}){
  const warning=weak?laneName[weak.lane]+' · '+fighters[weak.lane]+' vs '+weak.enemies.length+' rivals.'+(canHelp?' You can help.':coveredByPlan?' Backup suggested.':''):'';
  const preview=gift&&!knownCamp(choice)?echoes.length>1?
   <span className="x-echo-picks" role="group" aria-label="Choose an echo for one cast">
-   <b tabIndex={0} data-tip={(clean?'Three fights won without a knockout. All six elements are yours. ':sweep?'Three fights cleared. Borrow innate elements too. ':'')+'One cast. Free Bend on turn one. If a friend moves away, the first available echo takes their place.'}>{clean?'Clean sweep · ':sweep?'Three wins · ':''}Borrow</b>
+   <b tabIndex={0} data-tip={(clean?'Three fights won without a knockout. All six elements are yours. ':sweep?'Three fights cleared. Borrow innate elements too. ':'')+'One cast. Free Bend on turn one. If a friend moves away, the first available echo takes their place.'+reserveTip}>{clean?'Clean sweep · ':sweep?'Three wins · ':''}Borrow</b>
    {echoes.map(({from,element,wild})=>{
     const a=me.kit.map(k=>spells[k]).find(x=>x.element!==element&&x.damage);
     const mix=a&&reaction([a.element,element]);
@@ -141,13 +143,16 @@ export function Trail({session}:{session:Session}){
      disabled={me.locked||session.busy} data-echo-pick={element} onClick={()=>session.send({op:'borrow',element,lane:choice})}
      data-tip={(wild?'Clean sweep':from.name)+' · '+cap(element)+' for one cast'+(a&&mix?'\n'+a.name+' → '+mix.name+' · '+mix.detail:'')+'\nFree Bend on turn one.'}><Glyph e={element} size={19}/></button>;
    })}
-   <span>{cap(gift.element)}{sample&&<> + {cap(sample.element)} → {reaction([sample.element,gift.element]).name}</>}{relay&&r.floor>3?' · '+returnLabel:' · Free Bend'}{masked(choice)?' in combat':''}</span>
+   <span>{cap(gift.element)}{sample&&<> + {cap(sample.element)} → {reaction([sample.element,gift.element]).name}</>}{relay&&r.floor>3?' · '+returnLabel:' · Free Bend'}{shield}{masked(choice)?' in combat':''}</span>
   </span>:
-  <span className="x-return" tabIndex={0} data-tip={'Rejoin '+gift.from.name+'. Borrow their weapon or first element for one cast. Bend for free on turn one.'+(relay&&r.floor>3?(rally?' '+recoveryTip:' A returning camper restores 2 HP.'):'')}>
-   <Glyph e={gift.element} size={19}/>{cap(gift.element)} echo · free Bend{relay&&r.floor>3?' · '+returnLabel:r.endurance?' · '+health.hp+'/'+health.max+' HP':''}{masked(choice)?' in combat':''}</span>:undefined;
+  <span className="x-return" tabIndex={0} data-tip={'Rejoin '+gift.from.name+'. Borrow their weapon or first element for one cast. Bend for free on turn one.'+reserveTip+(relay&&r.floor>3?(rally?' '+recoveryTip:' A returning camper restores 2 HP.'):'')}>
+   <Glyph e={gift.element} size={19}/>{cap(gift.element)} echo · free Bend{shield}{relay&&r.floor>3?' · '+returnLabel:r.endurance?' · '+health.hp+'/'+health.max+' HP':''}{masked(choice)?' in combat':''}</span>:undefined;
  const sideSeen=[0,2].every(l=>r.scouts[l]?.includes(1));
  const allThree=leg&&!leg.next&&leg.goal-leg.earned===3;
- const status=bonus?'Three paths · +2 HP each this fight. Shields also heal.':allThree&&sideSeen&&active.length>=5&&now.some(d=>d.kind==='elite'&&d.enemies.length===3&&r.scouts[d.lane]?.includes(1))?
+ const status=leg?.start===8?
+  preview||(allThree&&sideSeen&&leg.remaining&&now.some(d=>d.kind==='elite'&&counts[d.lane]>=3)?
+   'Send one to camp and at least three to the elite.':outlook):
+  bonus?'Three paths · +2 HP each this fight. Shields also heal.':allThree&&sideSeen&&active.length>=5&&now.some(d=>d.kind==='elite'&&d.enemies.length===3&&r.scouts[d.lane]?.includes(1))?
   (packedTogether(r)?'Split bonus · +2 HP each. ':'')+'Send three to the elite. Lone players bring their recruit.':outlook;
  const hint=warning||(clean&&preview)||status||preview||(new Set(active.map(a=>a.lane).filter(l=>l!==undefined)).size===3&&r.trail?'Three paths · shields also heal 2 HP.':'')||(!leg?'':leg.next?
   (leg.goal===5?'Clear three rooms now and two next, or the reverse.':
@@ -209,7 +214,7 @@ export function Trail({session}:{session:Session}){
   <section className="x-sheet x-routepanel">
    <div className="x-spread"><div>{friends&&!leg&&r.floor>1&&<small>{r.endurance?<span data-tip="Optional goal · finish with everyone standing in every fight. A fallen champion can still return next room.">{r.falls?'Free climb · '+r.falls+' down so far':'Free climb · no one down'}</span>:extra+' extra paths cleared'}</small>}<h2>{me.locked?'Waiting for friends':r.floor===9?'The summit':'Choose a path'}</h2></div>{intel&&availableClues>0&&me.clues>0&&!me.locked&&<small className="x-clues" data-tip="Scout reveals a room for everyone. The arrow shows which path you can help scout. A second scout reveals the layout and one plan.">{Math.min(me.clues,availableClues)} {Math.min(me.clues,availableClues)===1?'scout':'scouts'} left</small>}{friends&&(!planned&&unpicked.length?<Banners members={unpicked}/>:<span className="x-party-count" data-tip={active.map(s=>s.name+' · '+(s.locked?'Ready':s.lane!==undefined?laneName[s.lane]:'Choosing')).join('\n')}>{ready} / {active.length} ready</span>)}</div>
    {leg?<div className="x-route-goal" data-tip="Each door counts once. Camps count too. Gold means cleared or ready, teal means planned. Each extra path reveals a rival’s first move next floor.">
-    <b>Floors {leg.start}–{leg.start+1}</b><span className="x-count" aria-label={leg.earned+leg.planned+' of '+leg.goal+' paths'}>{Array.from({length:leg.goal},(_,i)=><i key={i} className={i<leg.earned+coverage?'done':i<leg.earned+leg.planned?'planned':''}/>)}</span>
+    <b>{leg.start===8?'Floor 8':'Floors '+leg.start+'–'+(leg.start+1)}</b><span className="x-count" aria-label={leg.earned+leg.planned+' of '+leg.goal+' paths'}>{Array.from({length:leg.goal},(_,i)=><i key={i} className={i<leg.earned+coverage?'done':i<leg.earned+leg.planned?'planned':''}/>)}</span>
     <span>{leg.earned+leg.planned} / {leg.goal} rooms</span>
     {planned&&<small className="x-split" tabIndex={0} data-tip={'Suggested · '+routePlan+'\nA lone player brings their recruit. Everyone chooses their own room.'}>Faded · suggested</small>}
     <p role="status" data-danger={!!warning||undefined}>{choice>=0&&!open.includes(choice)&&!me.locked?'Choose '+open.map(l=>laneName[l]).join(' or ')+' so the team can cross.':hint}</p>

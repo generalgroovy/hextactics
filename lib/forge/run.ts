@@ -14,6 +14,7 @@ export type Seat=Squad & {
  name:string; paths:number[]; lane?:number; locked:boolean; clues:number;
  claimed?:string; retired?:boolean; reserves:Record<string,string[]>; routes:number[];
  saved?:{floor:number;lane:number}[];
+ reserveReady?:true;
  borrow?:Element;wounds?:Record<string,number>;fatigue?:Record<string,number>;reunions?:number;shields?:number;
 };
 type FreeRead={unit:string;target:string};
@@ -29,6 +30,7 @@ export type Front={
 type Trade={from:number;to:number;perk:string};
 export type Deal={from:number;to:number;weapon:WeaponId;want?:WeaponId};
 export type Run={
+ currents?:true;
  teamwork?:true;
  surges?:true;partners?:true;tides?:true;craft?:true;cleanFloors?:number[];rules?:2; pairs?:true; rings?:true;bonds?:true; trail?:true;guided?:true;relay?:true;fatigue?:true; endurance?:true; falls?:number;
  firstFall?:{floor:number;hero:string};
@@ -84,7 +86,7 @@ export function begin(seed:string,build:Build,lobby=false):Run{
  check(typeof seed==='string'&&/^[A-Z0-9-]{1,14}$/.test(seed),'Use a 1–14 character seed with letters or numbers.');
  const leader=member(build,0);
  if(leader.sign)leader.rules=2;
- return {...(leader.rules?{rules:leader.rules,surges:true as const,partners:true as const,tides:true as const,craft:true as const,pairs:true as const,rings:true as const,bonds:true as const,...(lobby?{teamwork:true as const,trail:true as const,guided:true as const,relay:true as const}:{})}:{}),format:'forge-1',seed,floor:1,phase:lobby?'lobby':'map',linked:lobby,seats:[leader],fronts:[],scouts:{},rounds:0,offers:[]};
+ return {...(leader.rules?{rules:leader.rules,currents:true as const,surges:true as const,partners:true as const,tides:true as const,craft:true as const,pairs:true as const,rings:true as const,bonds:true as const,...(lobby?{teamwork:true as const,trail:true as const,guided:true as const,relay:true as const}:{})}:{}),format:'forge-1',seed,floor:1,phase:lobby?'lobby':'map',linked:lobby,seats:[leader],fronts:[],scouts:{},rounds:0,offers:[]};
 }
 export function enroll(run:Run,build:Build):Run{
  check(run.phase==='lobby','The climb has started.');
@@ -202,6 +204,7 @@ export function canRetune(r:Run,s:Seat){
 export function openingBattle(r:Run,door:Door,team:Seat[]){
  const game=battle(r.seed,door,team,!!r.rings,!!r.partners);
  if(r.pairs)game.pairs=true;
+ if(r.currents&&game.floor>=4)game.currents=true;
  if(r.surges&&game.floor>=2)game.surges=true;
  if(r.craft&&game.floor>=3)game.craft=true;
  if(r.bonds&&game.floor>=3)game.protect=true;
@@ -285,6 +288,10 @@ function advance(r:Run){
  for(const s of liveSeats(r)){
   const front=frontOf(r,s.seat)!,d=front.door;
   if(r.endurance)travel(s,front.game,front.strain,r.fatigue,r.partners);
+  // Use the finished battle, not today's roster. A newly recruited or
+  // belatedly claimed companion did not fight on the preceding floor.
+  if(r.currents&&r.trail&&front.game?.units.some(u=>u.seat===s.seat&&u.id==='a'+s.seat))s.reserveReady=true;
+  else delete s.reserveReady;
   s.routes.push(d.lane);s.paths=[...d.paths];
   delete s.lane;delete s.borrow;delete s.claimed;s.locked=false;s.clues=1+s.allies.length;
  }

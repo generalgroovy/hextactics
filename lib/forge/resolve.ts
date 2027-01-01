@@ -4,7 +4,7 @@ import {wake} from './wake.ts';
 import {ringWaves,pulseElements} from './rings.ts';
 import {spells} from './content.ts';
 import {arm,nearestPatient,relaySchool,weapons,type WeaponId} from './weapons.ts';
-import {canStrike,protectBlock} from './geometry.ts';
+import {canStrike,protectBlock,terrainLoan} from './geometry.ts';
 import {at,key,same,dist,type Battle,type Beat,type Element,type Fighter,type Hex,type Order,type Outcome,type Sign} from './model.ts';
 import {alive,canCast,guarding,hostile,issue,path,tileMap} from './geometry.ts';
 import {contacts,ingredients,flying,type Shot} from './flight.ts';
@@ -100,10 +100,8 @@ export function resolve(b:Battle,orders:Order[]):Outcome{
   let borrowed:Element|undefined;
   if(via&&!(b.pairs&&o.echo)){
    const relay=actors.find(v=>same(v,via)&&!hostile(u,v)&&guards.has(v.id));
-   const ground=terrain(cell(via));
    if(relay)lenders.set(u.id,relay);
-   borrowed=relay?relaySchool(relay):
-    ground.length===1?ground[0]:undefined;
+   borrowed=relay?relaySchool(relay):terrainLoan(cell(via),spell.element,b.currents);
   }
   if(via&&u.sign==='comet'&&!u.signUsed&&!(b.reunion&&b.round===1)){
    u.signUsed=true;
@@ -160,8 +158,11 @@ export function resolve(b:Battle,orders:Order[]):Outcome{
   const elements=b.pairs?pair(spell.element,s.echo,time>.5?s.borrowed:undefined,infusion)
    :ordered([...ingredients(s,time),...(infusion?[infusion]:[])]);
   const area=contact?[]:battle.tiles.filter(t=>dist(t,aim)<=spell.radius).map(at);
+  // A pair joins after the corner. Keep its origin for the replay so a
+  // chosen echo, Guard relay or early interception cannot receive credit.
+  const carried=b.currents&&via&&s.borrowed&&!lender&&time>.5&&terrain(cell(via)).length===2?s.borrowed:undefined;
   events.push({phase:'cast',kind:'cast',actor:u.id,from:at(u),to:contact?flying(s,time):aim,
-   via,area,elements,time,text:spell.name});
+   via,area,elements,time,text:spell.name,...(carried?{carried}:{})});
   if(contact)continue;
   const tags=spell.effect?.split(' ')??[];
   paints.push({centre:aim,elements,radius:spell.radius,freeze:tags.includes('freeze'),wall:tags.includes('wall')});
@@ -226,7 +227,7 @@ export function resolve(b:Battle,orders:Order[]):Outcome{
  if(battle.craft&&battle.floor>=4)for(const e of events){
   if(e.kind!=='cast'||!e.area?.length)continue;
   const u=actors.find(a=>a.id===e.actor)!;
-  const trail=wake(tiles,e,spells[action(u)!.spell!].element);
+  const trail=wake(tiles,e,spells[action(u)!.spell!].element,battle.currents);
   if(!trail)continue;
   // Deposit only the line. Distance from the source determines lifetime,
   // and a Vortex always pulls back toward that source.

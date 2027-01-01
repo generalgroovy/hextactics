@@ -144,6 +144,18 @@
 .x-game .x-match-book small {display:block;margin-top:.25em;font:inherit;color:#dcf0fa}
 .x-game .x-float .x-match-label {border-color:var(--accent)}
 .x-game .x-book button[data-match-ready] {border-color:var(--gold)}
+.x-game .x-book button[data-glint]{position:relative;overflow:visible}
+.x-game .x-book button[data-glint]::after {
+ content:"";position:absolute;left:2px;top:-2px;pointer-events:none;
+ width:14px;height:14px;background:#ffe38a;filter:drop-shadow(0 1px 2px #071522);
+ clip-path:polygon(50% 0,64% 36%,100% 50%,64% 64%,50% 100%,36% 64%,0 50%,36% 36%);
+}
+.x-game .x-book button[data-glint="trail"]::after{
+ background:#96ffed;width:16px;height:12px;top:1px;
+ clip-path:polygon(0 0,29% 0,50% 50%,29% 100%,0 100%,21% 50%,0 0,50% 0,79% 0,100% 50%,79% 100%,50% 100%,71% 50%,50% 0);
+}
+.x-game [data-follow] b:last-child,.x-game b[data-follow]{color:#ffe59a}
+.x-game .x-float [data-carry],.x-game .x-float [data-corner-mix]{border-color:#85ead9}
 @media(max-height:820px) {
  .x-game .x-school-list {gap:.34em}
  .x-game .x-school-list article {padding:.42em .68em}

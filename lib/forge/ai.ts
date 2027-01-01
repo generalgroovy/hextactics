@@ -1,8 +1,8 @@
-import {dist,at,key,same,type Battle,type Fighter,type Hex,type Order,type Tile,type Spell} from './model.ts';
+import {dist,at,key,same,type Battle,type Element,type Fighter,type Hex,type Order,type Tile,type Spell} from './model.ts';
 import {matchArea,matchLabel} from './matches.ts';
 import {arrivalElement} from './traits.ts';
 import {nearestPatient,relaySchool} from './weapons.ts';
-import {canStrike,traceWake} from './geometry.ts';
+import {canStrike,terrainLoan,traceWake} from './geometry.ts';
 import {spells} from './content.ts';
 import {walks,tileMap,alive,canCast,active,issue,sight,solid,direction,add,guarding,bendPrice} from './geometry.ts';
 import {dusk,fieldRules,terrain,pair,pairOnTile} from './reactions.ts';
@@ -62,8 +62,19 @@ export function* consider(b:Battle,side:'party'|'foes',style:Style='mixed',slice
   if(!solid(inlet)&&!solid(outlet))links.set(key(h),{inlet,outlet,area:new Set(ringArea(b,outlet).map(key))});
  }
  // Find real sources once for the whole volley.
- const singles=b.surges||b.craft&&b.floor>=4?b.tiles.filter(t=>!solid(t)&&terrain(t).length===1):[];
- const sources=b.craft&&b.floor>=4?singles:[];
+ const singles:Tile[]=[],sources:Tile[]=[];
+ const matches=b.surges?new Map<Tile,Element>():undefined;
+ const trails=b.craft&&b.floor>=4;
+ if(matches||trails)for(const t of b.tiles){
+  if(solid(t))continue;
+  const es=terrain(t);
+  if(matches&&es.length===1){matches.set(t,es[0]);singles.push(t)}
+  if(trails&&(es.length===1||b.currents&&es.length===2))sources.push(t);
+ }
+ function cornerLoan(via:Tile,e:Element){
+  const relay=escort.get(key(via));
+  return relay?relaySchool(relay):terrainLoan(via,e,b.currents);
+ }
  const orders:Order[]=[];
  const pressureCount=new Map<string,number>();
  for(const u of friends){
@@ -144,13 +155,11 @@ export function* consider(b:Battle,side:'party'|'foes',style:Style='mixed',slice
   const viable=sources.filter(t=>targetsInLine.some(({pos})=>dist(t,pos)<=3));
   // Don't peek at unsubmitted plans. Value an extra lane only for the
   // occupants we can see, using the exact same footprint as resolution.
-  const matches=b.surges?new Map(singles.map(t=>[t,terrain(t)[0]])):undefined;
   const near=matches?singles.filter(t=>targetsInLine.some(({pos})=>dist(t,pos)<=(matches.get(t)==='air'?6:2))):[];
   function fieldValue(s:Spell,aim:Tile,start:Tile,via?:Tile){
    const e=s.element;
    if(e==='water'||e==='earth'||!matches||matches.get(aim)!==e||!matchLabel(s))return 0;
-   const relay=via&&escort.get(key(via)),ground=via&&terrain(via);
-   const loan=relay?relaySchool(relay):ground?.length===1?ground[0]:undefined;
+   const loan=via&&cornerLoan(via,e);
    if(loan&&loan!==e||arrivalElement(u,s,start,via))return 0;
    const area=matchArea(b,tiles,s,via??start,aim);
    if(!area.length)return 0;
@@ -182,16 +191,20 @@ export function* consider(b:Battle,side:'party'|'foes',style:Style='mixed',slice
    return score;
   }
   const wakeScores=new Map<string,number>();
-  function trailValue(spell:Spell,aim:Tile,start:Tile,via?:Tile){
-   if(!sources.length||spell.effect?.includes('wall')||terrain(aim).length!==1)return 0;
-   if(via){
-    const loan=escort.has(key(via))?relaySchool(escort.get(key(via))!):terrain(via).length===1?terrain(via)[0]:undefined;
-    if(loan&&loan!==spell.element&&!terrain(aim).includes(loan))return 0;
-   }
+  function trailValue(spell:Spell,aim:Tile,start:Tile,via?:Tile,echo=false){
+   if(!sources.length||spell.effect?.includes('wall'))return 0;
+   const companion=terrainLoan(aim,spell.element,b.currents);
+   if(!companion||companion===spell.element)return 0;
+   // A third ingredient at impact cancels this trace. Check the actual
+   // flight's precedence before reusing a geometric score, including echoes.
+   const loan=via&&cornerLoan(via,spell.element);
+   const extra=echo?u.echo:loan&&loan!==spell.element?loan:
+    b.currents?arrivalElement(u,spell,start,via):undefined;
+   if(extra&&extra!==companion)return 0;
    const code=spell.element+spell.radius+'/'+key(start)+'/'+key(via??start)+'/'+key(aim);
    const cached=wakeScores.get(code);
    if(cached!==undefined)return cached;
-   const trace=traceWake(tiles,via??start,aim,spell.element);
+   const trace=traceWake(tiles,via??start,aim,spell.element,b.currents);
    let score=0;
    if(trace){
     const f=fieldRules(trace.elements);
@@ -319,8 +332,9 @@ export function* consider(b:Battle,side:'party'|'foes',style:Style='mixed',slice
      if(matches.get(t)===spell.element&&!aims.has(key(t))&&dist(start,t)<=spell.range+3&&fieldValue(spell,t,start)>.65)aims.set(key(t),t);
     }
     if(!spell.effect?.includes('wall'))for(const t of viable){
-     if(aims.has(key(t))||dist(start,t)>spell.range+3||terrain(t)[0]===spell.element)continue;
-     if(trailValue(spell,t,start)>.65)aims.set(key(t),t);
+     if(aims.has(key(t))||dist(start,t)>spell.range+3)continue;
+     if(trailValue(spell,t,start)>.65||
+        b.currents&&u.echo&&u.echo!==spell.element&&trailValue(spell,t,start,undefined,true)>.65)aims.set(key(t),t);
     }
     for(const aim of aims.values()){
      const straight=canCast(tiles,u,spell,start,aim);
@@ -332,7 +346,7 @@ export function* consider(b:Battle,side:'party'|'foes',style:Style='mixed',slice
      for(const via of viaTiles){
       if(!canCast(tiles,u,spell,start,aim,via))continue;
       const relay=escort.get(key(via));
-      const borrowed=relay?relaySchool(relay):terrain(via).length===1?terrain(via)[0]:undefined;
+      const borrowed=cornerLoan(via,spell.element);
       const changed=borrowed&&borrowed!==spell.element;
       const detour=dist(start,via)+dist(via,aim)>dist(start,aim);
       if(straight&&role!=='bank'&&!changed&&!(detour&&approach===1)&&(u.trait!=='steezo'&&!u.perks.some(p=>['lens','morrow','coal'].includes(p))))continue;
@@ -345,16 +359,14 @@ export function* consider(b:Battle,side:'party'|'foes',style:Style='mixed',slice
    function scoreSpell(spell:Spell,aim:Tile,via?:Tile,bonus=0,echo=false){
     if(!echo&&u.echo&&u.echo!==spell.element)scoreSpell(spell,aim,via,bonus-.1,true);
     let value=bonus+(links.size?linkValue(spell,aim,start):0);
-    if(!echo&&sources.length)value+=trailValue(spell,aim,start,via);
+    if((!echo||b.currents)&&sources.length)value+=trailValue(spell,aim,start,via,echo);
     if(!echo&&matches)value+=fieldValue(spell,aim,start,via);
     const source={...u,...at(start)};
     if(spell.damage)for(const v of enemies){
      const ring=dist(aim,v);
      if(ring>spell.radius)continue;
      const assigned=focus.get(v.id)??0;
-     const relay=via&&escort.get(key(via));
-     const fresh=via&&terrain(via);
-     const loan=relay?relaySchool(relay):fresh?.length===1?fresh[0]:undefined;
+     const loan=via&&cornerLoan(via,spell.element);
      const f=fieldRules(b.pairs?
       pairOnTile(cell(v),pair(spell.element,echo?u.echo:undefined,loan,arrivalElement(source,spell,start,via))):
       [...terrain(cell(v)),spell.element,...(loan?[loan]:[]),...(echo?[u.echo!]:[])]);

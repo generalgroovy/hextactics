@@ -111,5 +111,14 @@ export function relayCredit(b:Battle,events:Outcome['events'],names:(id:string)=
    if(link)lines.push(owner(link.from)+' shields '+names(e.target));
   }
  }
+ // Preserve rescues and interceptions at the front of the short replay.
+ // One line per actor, even if a bent shot also sends a trail onward.
+ if(b.currents)for(const e of events){
+  if(e.kind!=='cast'||!e.actor||!e.area?.length)continue;
+  const trail=events.find(t=>t.kind==='wake'&&t.actor===e.actor);
+  const old=trail?.from&&b.tiles.find(t=>same(t,trail.from!));
+  if(old&&terrain(old).length===2)lines.push(names(e.actor)+' spreads '+trail!.text);
+  else if(e.carried&&e.elements)lines.push(names(e.actor)+' carries '+reaction(e.elements).name);
+ }
  return lines;
 }

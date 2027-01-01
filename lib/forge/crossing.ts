@@ -1,6 +1,6 @@
 import type {Run,Seat} from './run.ts';
 import type {Door} from './model.ts';
-import {heroes} from './content.ts';
+import {heroes,spells} from './content.ts';
 import {doors} from './world.ts';
 import {trailHealth,wideHealth} from './travel-health.ts';
 
@@ -15,14 +15,22 @@ export function crossingGoal(n:number,first=2,trail=false,partners=false){
  return n>=5||trail&&n===4&&first===4?4:3;
 }
 type Pass={start:number;goal:number;earned:number;planned:number;next:boolean;remaining:number};
-// A crossing spans two floors. The party chooses *when* to split. Existing
-// climbs have no flag, so no additional commitments appear halfway through.
+// Paired crossings let the party choose when to split. Just before the
+// summit large crews cover the last fork, then reunite for the boss.
+// The goal uses visible connections only. If the sole player with a route
+// to an outside path leaves, the remaining crew can still reach the top.
+export const finalFork=(r:Run)=>!!(r.currents&&r.linked&&r.seats.filter(s=>!s.retired).length>=6);
 export function crossing(r:Run):Pass|undefined{
  const party=r.seats.filter(s=>!s.retired);
- if(!r.linked||party.length<3||r.floor<2||r.floor>7)return;
+ if(!r.linked||party.length<3||r.floor<2||r.floor>8)return;
+ if(r.floor===8&&!finalFork(r))return;
+ const planned=new Set(party.flatMap(s=>s.lane===undefined?[]:[s.lane])).size;
+ if(r.floor===8){
+  const goal=new Set(party.flatMap(s=>s.paths)).size;
+  return {start:8,next:false,earned:0,planned,goal,remaining:Math.max(0,goal-planned)};
+ }
  const start=r.floor-r.floor%2,next=r.floor===start;
  const earned=next?0:new Set(r.seats.flatMap(s=>s.routes[start-1]===undefined?[]:[s.routes[start-1]])).size;
- const planned=new Set(party.flatMap(s=>s.lane===undefined?[]:[s.lane])).size;
  // If an entire wing retires mid-fight, don't demand an unreachable
  // door from the surviving wing. The centre always links all three.
  const goal=Math.min(crossingGoal(party.length,start,r.trail,r.partners),next?6:earned+new Set(party.flatMap(s=>s.paths)).size);
@@ -67,6 +75,11 @@ export function splitBonus(r:Run){
 export function routeOutlook(r:Run){
  const leg=crossing(r);
  if(!r.guided||!leg)return;
+ if(leg.start===8){
+  if(leg.goal<3)return 'Cover each reachable path. Regroup at the summit.';
+  if(![0,2].every(l=>r.scouts[l]?.includes(1)))return 'Cover all three paths. Scout the sides before splitting.';
+  return 'One at camp can heal a teammate. Regroup at the summit.';
+ }
  if(leg.next&&leg.goal>=4&&leg.planned>0&&leg.goal-leg.planned>=3){
   return leg.goal===4?'Stay together now → all 3 paths next floor.':'Cover 2 paths now → all 3 next floor.';
  }
@@ -187,9 +200,14 @@ function smallParty(r:Run,team:Seat[],seen:Door[]){
  // A wing with no choice of exit goes first. Keep voluntary picks
  // together when the entire group has already picked the same room.
  if(team.every(s=>s.lane!==undefined&&s.lane===team[0].lane))return;
+ // When the two assignments are otherwise equal, avoid putting a
+ // champion opposite their own double. Both rosters are public here.
+ const mirrors=(s:Seat,lane:number)=>safe.find(d=>d.lane===lane)!.enemies
+  .filter(id=>id===s.hero||s.allies.includes(id)).length;
+ const mirrorCost=(s:Seat)=>r.currents&&team.length===2?mirrors(s,side)-mirrors(s,1):0;
  const wing=team.filter(s=>canGo(s,side)).sort((a,b)=>
   Number(canGo(a,1))-Number(canGo(b,1))||Number(b.lane===side)-Number(a.lane===side)||
-  Number(a.lane===1)-Number(b.lane===1)||a.seat-b.seat)[0];
+  Number(a.lane===1)-Number(b.lane===1)||mirrorCost(a)-mirrorCost(b)||a.seat-b.seat)[0];
  if(!wing)return;
  for(const s of team){
   const l=s===wing||!canGo(s,1)?side:1;
@@ -249,6 +267,10 @@ export function suggestions(r:Run):number[]|undefined{
   return freePlan(r,members)??(r.relay&&members.length>=7?freePlan(r,members,true):undefined);
  }
  const kinds=rooms.map(d=>r.scouts[d.lane]?.includes(1)?d.kind:undefined);
+ // On a tie, offer the rescue role to a different volunteer. Only a
+ // scouted camp and an actual visit at the preceding rest stop count.
+ const lastCamp=leg.start===8&&kinds.includes('camp')?
+  doors(r.seed,6,r.rules,!!r.tides).find(d=>d.kind==='camp')?.lane:undefined;
  const need=leg.next?Math.ceil(leg.goal/2):Math.max(1,leg.goal-leg.earned);
  const reach=rooms.map(d=>d.paths);
  const occupied=[0,0,0],origins=[0,0,0],assignment:number[]=[];
@@ -277,7 +299,8 @@ export function suggestions(r:Run):number[]|undefined{
     const previous=origins[lane];
     occupied[lane]++;assignment[s.seat]=lane;
     if(origin!==undefined)origins[lane]|=1<<origin;
-    fill(index+1,cost+(s.lane!==undefined&&lane!==s.lane?(r.guided?20:2000):0));
+    const repeated=lastCamp!==undefined&&kinds[lane]==='camp'&&s.routes[5]===lastCamp;
+    fill(index+1,cost+Number(repeated)+(s.lane!==undefined&&lane!==s.lane?(r.guided?20:2000):0));
     occupied[lane]--;origins[lane]=previous;
    }
    return;
@@ -309,6 +332,12 @@ export function suggestions(r:Run):number[]|undefined{
      // A tie-break only. An established choice or elite assignment comes first.
      cost+=Math.max(0,30-pair)/10;
     }
+   }
+   // If two friends must hold a path alone, pair a healer with a
+   // different role. Keep scouts, explicit choices and safe numbers first.
+   if(leg!.start===8&&kind==='battle'&&n===2){
+    const support=members.filter(s=>assignment[s.seat]===lane&&s.kit.some(k=>(spells[k].heal??0)>=2)).length;
+    if(support!==1)cost+=2;
    }
    cost+=n*n*4+(lane===1?0:4)+(camp?0:10)+(count(origins[lane])>1&&!camp?0:3);
   }

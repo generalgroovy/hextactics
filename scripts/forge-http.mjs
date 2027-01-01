@@ -226,7 +226,8 @@ async function travel(floor){
  const seen=await watch(1);
  assert.equal(seen.scouts[lanes[0]].length,1);assert.equal(seen.seats[1].clues,1+seen.seats[1].allies.length);
  checks.scouts++;
- if((relay||late||guided)&&floor>=3){
+ const finalFork=run.linked&&run.currents&&floor===8&&players>=6;
+ if((relay||late||guided||finalFork)&&floor>=3){
   const first=lanes[0],known=doors(seed,floor,run.rules);
   assert.deepEqual(run.scouts[first],[1]);
   if(floor===3){
@@ -240,7 +241,7 @@ async function travel(floor){
    if(!scouter)continue;
    await act(scouter.seat,{op:'scout',lane,seen:0});checks.scouts++;
   }
-  if(guided&&floor<=7||late&&[3,5,7].includes(floor)||relay&&floor<9){
+  if(finalFork||guided&&floor<=7||late&&[3,5,7].includes(floor)||relay&&floor<9){
    const plan=suggestions(run);
    if(!relay)assert.ok(plan);
    assert.deepEqual(suggestions(await watch(1)),plan);

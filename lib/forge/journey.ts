@@ -131,24 +131,33 @@ export function departureHealth(r:Run,s:Seat,game:Battle,strain=0){
 // Use exactly the projected party in the preview and the actual locked party
 // on arrival. Route bonuses never read the contents of a destination.
 export function entryHealth(r:Run,s:Seat,id:string,team:Seat[],camp=false){
- return projectedHealth(r,s,id,rendezvous(team),meeting(r,team),camp);
+ const bonus=camp?0:Math.max(splitBonus(r),reserveBonus(r,s,team));
+ return projectedHealth(r,s,id,rendezvous(team),meeting(r,team),bonus,camp);
 }
-function projectedHealth(r:Run,s:Seat,id:string,joined:boolean,rest:Meeting,camp=false){
+function projectedHealth(r:Run,s:Seat,id:string,joined:boolean,rest:Meeting,bonus:number,camp=false){
  const patch=!!r.relay&&joined&&!rest&&r.floor>3&&!camp;
- const view=trailHealth(s,id,camp||joined&&!patch,camp,splitBonus(r),afterRally(s,id,rest));
+ const view=trailHealth(s,id,camp||joined&&!patch,camp,bonus,afterRally(s,id,rest));
  if(patch)view.hp=Math.min(view.max,view.hp+campAid);
  return view;
 }
+// Two returning recruits cover their leads as they step off the board.
+// Only those who deployed a recruit benefit, even in a larger reunion.
+export function reserveBonus(r:Run,s:Seat,team:Seat[]){
+ const origin=s.routes.at(-1);
+ if(!r.currents||!s.reserveReady||s.retired||origin===undefined)return 0;
+ return team.some(a=>a.seat!==s.seat&&!a.retired&&a.reserveReady&&a.routes.at(-1)!==origin)?2:0;
+}
 export function arrive(r:Run,game:Battle,team:Seat[]){
- const join=rendezvous(team),rest=meeting(r,team);
+ const join=rendezvous(team),rest=meeting(r,team),split=splitBonus(r);
  for(const u of game.units){
   if(u.seat<0)continue;
   const seat=r.seats[u.seat];
+  const bonus=Math.max(split,reserveBonus(r,seat,team));
   if(r.endurance){
-   const view=projectedHealth(r,seat,u.hero,join,rest);
+   const view=projectedHealth(r,seat,u.hero,join,rest,bonus);
    u.maxHp=view.max;u.hp=view.hp;
-  }else if(splitBonus(r)){
-   u.maxHp+=splitBonus(r);u.hp=u.maxHp;
+  }else if(bonus){
+   u.maxHp+=bonus;u.hp=u.maxHp;
   }
   const gift=join&&game.floor>=3&&u.sign&&chosenEcho(r,seat,team);
   if(gift)u.echo=gift.element;

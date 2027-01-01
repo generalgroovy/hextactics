@@ -383,6 +383,14 @@ async function run(){
  screen(3,<Arena key="aid" session={offer} f={f} muted speed={1} playing={false} end={()=>{}} onPhase={()=>{}}/>);
  await wait(()=>q('.x-aid button'));await shot('assist');await press(()=>q('.x-aid button'));
  if(!group.fronts.some(t=>t.game?.aid?.length))throw Error('No shield');
+ // The last crossing needs three paths. Use Free climb for the separate
+ // eight-in-one-room test, and verify both options here.
+ const final=step(run,0,{op:'start',floor:1});final.floor=8;
+ final.scouts={0:[1],1:[1],2:[1]};
+ for(const s of final.seats)s.routes=[1,1,1,1,1,1,s.seat%3];
+ screen(8,<Trail key="final" session={{view:{run:final,seat:0},send(){}}}/>);
+ await wait(()=>q('.x-count')&&q('.x-suggestion'));await shot('final-fork');
+ run=step(run,0,{op:'mode',floor:1,linked:false});
  run.floor=8;run=step(run,0,{op:'start',floor:8});
  for(const s of run.seats){
   const w=['maul','sickle','saber','bow','staff','trident',...weaponIds][s.seat];
@@ -514,6 +522,7 @@ async function run(){
  Object.assign(basin.tiles.find(t=>same(t,pool)),{ground:'water'});
  // Start with a fresh actor so this case tests pointer aim before any commitment.
  screen(5,<Arena key="match" session={{view:{run:pulse,seat:0},send(){}}} f={pulse.fronts[0]} muted speed={1} playing={false} end={()=>{}} onPhase={()=>{}}/>);
+ await wait(()=>q('[data-hex-spell="jet"][data-glint="star"]'));
  await delay(500);await press(()=>q('[data-hex-spell="jet"]'));
  const canvas=q('.forge-field'),box=canvas.getBoundingClientRect(),fieldLayout=geometry(basin),
   camera=frame({w:box.width,h:box.height},fieldLayout.bounds),point=fieldLayout.place(pool);
@@ -521,6 +530,32 @@ async function run(){
  canvas.dispatchEvent(new PointerEvent('pointermove',{clientX:box.left+box.width/2+(point.x-camera.x)*camera.scale,clientY:box.top+box.height/2+(point.y-camera.y)*camera.scale}));
  await wait(()=>q('[data-match="Ice Run"]'));await shot('ice-plan');
  if(pulse.fronts[0].draft.length)throw Error('Match hover committed an order');
+ // Exercise the real pointer path with three versions of the same hex.
+ // No hidden enemy orders or commands are sent by the hints.
+ async function inspectPool(steam){
+  const front=structuredClone(pulse.fronts[0]),b=front.game;
+  const t=b.tiles.find(t=>same(t,pool));
+  Object.assign(t,{ground:'grass',...(steam?{field:['fire','water'],ttl:2,remaining:{fire:2,water:2}}:{})});
+  const key=steam?'steam':'setup';
+  screen(5,<Arena key={key} session={{view:{run:{...pulse,fronts:[front]},seat:0},send(){throw Error('Hint changed the draft')}}} f={front} muted speed={1} playing={false} end={()=>{}} onPhase={()=>{}}/>);
+  await wait(()=>q('.forge-field')!==canvas&&q('[data-hex-spell="jet"]'));await delay(400);
+  if(steam)await wait(()=>q('[data-hex-spell="jet"][data-glint="trail"]'));
+  await press(()=>q('[data-hex-spell="jet"]'));
+  const surface=q('.forge-field');
+  const hoverPool=()=>{
+   const rect=surface.getBoundingClientRect(),g=geometry(b),view=frame({w:rect.width,h:rect.height},g.bounds),p=g.place(pool);
+   surface.dispatchEvent(new PointerEvent('pointermove',{clientX:rect.left+rect.width/2+(p.x-view.x)*view.scale,clientY:rect.top+rect.height/2+(p.y-view.y)*view.scale}));
+  };
+  await delay(350);hoverPool();
+  await wait(()=>q(steam?'[data-carry][data-trail="Steam"]':'[data-follow="Ice Run"]'));
+  await shot(steam?'spread-steam':'flood-setup');
+  if(steam){
+   await press(()=>q('.x-bend button'));await delay(350);hoverPool();
+   await wait(()=>q('[data-corner-mix="Steam"]'));await shot('carry-steam');
+  }
+ }
+ await inspectPool(false);await inspectPool(true);
+ record('Next-turn Flood setup and both Steam actions preview without commits');
  }
  pulse=chamberRun(4);
  const assist=pulse.fronts[0],counterFighter=id=>assist.game.units.find(u=>u.id===id);

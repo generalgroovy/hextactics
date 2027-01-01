@@ -76,7 +76,8 @@ function Mixtures(){
     onClick={()=>set(checked?[]:[e])}>
     <Glyph e={e} size={22}/><span>{cap(e)}<small>{pair.name}</small></span><i>{checked?'✓':'+'}</i></button>;
   })}<small>Water and crystal count first. Fresh casts replace older effects. Centres beat edges.</small></div>
-  <p><b>Ground effects</b> last 3 turns in the centre. Each ring lasts one turn less. Dots show when the mix changes.</p>
+  {others.length?<p><b>Floor 4 · {mix.name}</b> · Land {cap(first)} or {cap(others[0])} on it to spread it ahead. Bend through it to carry it elsewhere.</p>:
+   <p><b>Ground effects</b> last 3 turns in the centre. Each ring lasts one turn less. Dots show when the mix changes.</p>}
  </>;
 }
 function Book(){
@@ -90,7 +91,7 @@ function Book(){
     <p><Keywords text={description(s)+' · '+s.description}/></p>
    </article>)}</div>
   <MatchCard element={school}/>
-  <p>From floor 2, aim at a star to match a single element. Mixed shots keep their pair.</p>
+  <p>Floor 2 · Stars mark a match. Floor 4 · Twin marks let you spread a pair.</p>
  </>;
 }
 function Effects(){
@@ -101,13 +102,13 @@ function Effects(){
    ['Height','Cast downhill for +1 reach, uphill for −1. Tall ridges, trees and walls block sight. Fire clears trees.'],
    ['Ice','Slide to the far edge. Add Fire to melt it.'],
    ['Collision','Push into a wall, tree or map edge for 2 more damage. A blocked landing against another fighter costs 1.'],
-   ['Trails','From floor 4, land on a different single element. The pair travels up to 3 hexes ahead. Bend to steer. No extra hit.'],
+   ['Trails','From floor 4, hit a different element to spread the pair up to 3 hexes ahead. Hit a pair with either element to spread it again. Ground only.'],
    ['Gold rings','Aim at one. Its partner spreads the room element and yours nearby. A stopped shot never arrives.'],
    ...Object.values(runes).map((r):Row=>[r.name,r.detail,<span key={r.name} className="x-rune-dot" style={{background:r.color}}/>]),
   ],
   Combos:[
    ['Intercept',terms.Intercept],['Echo',terms.Echo],['Blend',terms.Blend],
-   ['Bend','Turn within 3 hexes. A chosen echo takes priority over a borrowed element.'],
+   ['Bend','Turn within 3 hexes. From floor 4, Bend Fire or Water through Steam to carry both. Works with every pair. A chosen echo takes priority.'],
    ['Relay',terms.Relay],
    ['Intercept','Scout a cast, then choose a projectile. If a collision can save HP, point at Intercept to see where the spells meet. Click to aim.'],
    ['Wounded','Once per room, a hit that leaves a friend at half HP or less reveals the attacker’s next order. Move, intercept or Protect.'],
@@ -161,7 +162,7 @@ function Climb(){
   ['6–8 players','In Free climb, each extra attacker costs 1 max HP on departure. Lose up to 3 per floor, minimum 2 HP. Meet after two fights to recover 2 max HP. Meet after three, rest or camp to recover all.'],
   ['Help','A cleared room can send one shield to block 2 damage. If unused, it grants Ward next turn. Cover all three paths to heal 2 HP as well.'],
   ['Trade','Before you both ready up, share a path or have cleared the last room together. Open Weapons to offer a gift or swap.'],
-  ['Regroup','Meet after taking different paths for a free opening Bend. From floor 3, start with a teammate’s weapon or first element as an echo.'],
+  ['Regroup','Reunite for a free Bend and, from floor 3, a teammate’s echo. If you both fought with recruits on different paths, each lead gets +2 HP for this fight.'],
   ['Missing friend','Open Party → Check connection. After a minute without a reply, cover their turn or save their prize. They can rejoin.'],
  ];
  const solo:Row[]=[

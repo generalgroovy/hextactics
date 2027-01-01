@@ -15,6 +15,8 @@ import {suggestions,splitBonus,splitOptions,crossing,routeAdvice} from '../lib/f
 import {defaultSign} from '../lib/forge/schools.ts';
 import {heroes} from '../lib/forge/content.ts';
 import {choose} from '../lib/forge/ai.ts';
+import {same} from '../lib/forge/model.ts';
+import {terrain} from '../lib/forge/reactions.ts';
 import {doors} from '../lib/forge/world.ts';
 
 const [seeds='FIRE,MOSS',sizes='3,4,5,6,7,8',styles='early,late,rotate,pairs,free',leads='oh_tipi,steezo,wa_bidi,s_wayne,haara',sign='comet']=process.argv.slice(2).filter(s=>!s.startsWith('--'));
@@ -82,7 +84,7 @@ function expedition(seed,size,route,id){
    assert.notEqual(inn,undefined);
   }
   const pass=crossing(r);
-  if(pass&&(route==='scouted'||route==='lateScout'&&(!pass.next||pass.goal>4))){
+  if(pass&&(pass.start===8&&route!=='team'||route==='scouted'||route==='lateScout'&&(!pass.next||pass.goal>4))){
    // Buy only public clues, using the same seats and costs as the game.
    for(const lane of [0,2])for(let n=0;n<3&&!r.scouts[lane]?.includes(1);n++){
     const scout=r.seats.find(s=>s.clues&&s.paths.includes(lane));
@@ -183,6 +185,10 @@ function expedition(seed,size,route,id){
      }
      if(beat.kind==='protect'){stats.protect=(stats.protect??0)+1;stats.shielded=(stats.shielded??0)+beat.amount}
      if(beat.kind==='wake'){
+      if(b.currents&&terrain(b.tiles.find(t=>same(t,beat.from))).length===2){
+       const team=b.units.find(u=>u.id===beat.actor)?.seat>=0?'carried':'rivalCarried';
+       stats[team]=(stats[team]??0)+1;
+      }
       const k=b.units.find(u=>u.id===beat.actor)?.seat>=0?'wakes':'rivalWakes';
       stats[k]=(stats[k]??0)+1;
      }
