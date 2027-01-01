@@ -133,6 +133,9 @@ async function run(){
  await press(()=>q('.x-filter button:last-child'));await shot('all');
  const all=markers(),buttons=[...document.querySelectorAll('.x-all button')];
  if(all.length!==Object.keys(heroes).length)throw Error('Missing champion');
+ for(const [i,h] of all.entries()){
+  if(h.elements.length!==1+Math.floor(i/13))throw Error('Wrong affinity row for '+h.name);
+ }
  const drift=[];
  for(const [i,h] of all.entries()){
   buttons[i].click();
@@ -140,6 +143,7 @@ async function run(){
   if(q('.x-spot [data-affinities]')?.dataset.affinities!==h.elements.join(' ')||
     q('.x-model .pf-champion')?.dataset.character!==h.id)throw Error('Incorrect hero hex '+h.id);
   const els=h.elements,pairs=els.flatMap((e,j)=>els.slice(j+1).map(f=>[e,f]));
+  if(els.length===1&&!q('.x-recipes').textContent.includes('Specialist'))throw Error('Missing specialist cue '+h.id);
   const recipes=[...document.querySelectorAll('.x-recipes [data-mix]')];
   if(pairs.length!==recipes.length||pairs.some(es=>!recipes.some(r=>r.dataset.mix===es.join(' ')&&r.dataset.tip.includes(reaction(es).name))))throw Error('Wrong mixes for '+h.name);
   if(q('.x-recipes').scrollWidth>q('.x-showcase').clientWidth+1)throw Error('Recipes overflow '+h.name);
@@ -153,7 +157,7 @@ async function run(){
   await wait(()=>q('.x-model .pf-champion[data-animation-ready="true"]'));
   if(q('.x-identity h2').textContent!==name||q('.x-model').dataset.scale!==scale)throw Error('Incorrect champion '+name);
   if((label==='dash'||label==='ler')&&(
-   q('.x-identity .x-line span')?.textContent!=='Seakin'||!q('.x-heritage')?.textContent.includes('Cast 1 farther while Wet')
+   q('.x-identity .x-line span')?.textContent!=='Small Seakin'||!q('.x-heritage')?.textContent.includes('Cast 1 farther while Wet')
   ))throw Error('Missing Seakin identity or Tidecall '+name);
   await shot(label);
  }
@@ -433,8 +437,8 @@ async function run(){
  await press(()=>btn('Undo'));
  if(!same(ownMove(),destination))throw Error('Undo did not restore the blocked order');
  record('Preview, sidestep and undo OK');
- const chamberRun=floor=>{
-  let r=enroll(begin('FIRE',build(heroes.oh_tipi),true),build(heroes.steezo));
+ const chamberRun=(floor,friend=heroes.steezo)=>{
+  let r=enroll(begin('FIRE',build(heroes.oh_tipi),true),build(friend));
   r=step(r,0,{op:'start',floor:1});r.floor=floor;
   for(const seat of [0,1])r=step(r,seat,{op:'lock',floor,lane:1});
   return r;
@@ -467,7 +471,8 @@ async function run(){
  await shot('steer');
  if(pulse.fronts[0].draft.length)throw Error('Trail hover sent an order');
  record('Rival habits, three-hex Steam preview and clean sweep OK');
- pulse=chamberRun(8);
+ // A Light bolt can safely activate the far ring without igniting the receiver's tile.
+ pulse=chamberRun(8,heroes.nico_lai);
  const shotRing={unit:'p1',spell:'bolt',aim:pulse.fronts[0].game.rings[1],action:'cast'};
  const invite=orders=>{pulse=step(pulse,1,{op:'plan',floor:8,round:1,orders});rings()};
  invite([shotRing]);

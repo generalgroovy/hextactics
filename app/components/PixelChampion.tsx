@@ -17,6 +17,6 @@ export default function PixelChampion({id,action='idle',facing=0,size=128,classN
   const direction = spriteFacing(facing),profile=characterMotion(id);
   const row = action==='cast'?3:action==='walk'?1:0;
   const cast=action==='cast'?characterCastAnimation(id,size,direction,castLeadMs):null;
-  const style = {'--handheld-art':`url("/pixel/pocket/${id}.png?v=spritegen108")`,...characterMotionStyle(id,size,direction),'--px-size':`${size}px`,'--px-face-x':`${-direction*size}px`,'--px-frame-y':`${-row*size}px`,...(cast?{'--px-crafted-cast-total':`${cast.durationMs}ms`,'--px-crafted-cast-gesture':cast.name,'--px-crafted-cast-frames':cast.poseName}:{}),backgroundImage:`url("${character.sprite}")`,width:size,height:size} as CSSProperties;
+  const style = {'--handheld-art':`url("/pixel/pocket/${id}.png?v=spritegen109")`,...characterMotionStyle(id,size,direction),'--px-size':`${size}px`,'--px-face-x':`${-direction*size}px`,'--px-frame-y':`${-row*size}px`,...(cast?{'--px-crafted-cast-total':`${cast.durationMs}ms`,'--px-crafted-cast-gesture':cast.name,'--px-crafted-cast-frames':cast.poseName}:{}),backgroundImage:`url("${character.sprite}")`,width:size,height:size} as CSSProperties;
   return <span aria-hidden="true" data-character={id} data-motion-voice={profile.voice} data-motion-mass={profile.mass} data-cast-release={cast?.releaseMs} className={`px-champion px-crafted px-action-${action} px-voice-${profile.voice} px-motion-${motion}${paused?' px-paused':''} ${className}`} style={style}>{cast&&<style>{cast.css}</style>}</span>;
 }

@@ -1,5 +1,5 @@
 import {preload} from 'react-dom';
-import {identity} from '../../lib/forge/appearance';
+import {identity,stature} from '../../lib/forge/appearance';
 import {Miniature,Showcase,RosterPose} from './AffinityHex';
 import {crossingGoal} from '../../lib/forge/crossing';
 import {preparePortraits} from './stage-art';
@@ -12,6 +12,7 @@ import {begin,openingBattle,liveSeats,type Seat} from '../../lib/forge/run';
 import {reaction} from '../../lib/forge/reactions';
 import {fieldCue,fieldDetail} from './terms';
 import type {Sign,Element} from '../../lib/forge/model';
+import {elements as elementOrder} from '../../lib/forge/model';
 import {heritage} from '../../lib/forge/heritage';
 import {defaultSign,isSign,repertoire,signs} from '../../lib/forge/schools';
 import {ChosenSign,StarChoice,ProfileBook} from './Traditions';
@@ -27,7 +28,11 @@ const starters:Record<string,string>={
  oh_tipi:'Flood lanes',s_wayne:'Hunt marked foes',red_baron:'Guard by fire',steezo:'Bend shots',
  treevor_mason:'Hold cover',oll_i:'Strike harder',nico_lai:'Cast by crystals',wa_bidi:'Fight up close',
 };
-const roster=[...Object.keys(starters),...Object.keys(heroes).filter(k=>!starters[k])].map(k=>heroes[k]);
+const firstPicks=Object.keys(starters).map(k=>heroes[k]);
+// Three even rows. Within each, the opening school determines the order.
+const roster=Object.values(heroes).sort((a,b)=>a.elements.length-b.elements.length||
+ elementOrder.indexOf(a.elements[0])-elementOrder.indexOf(b.elements[0]));
+const rows=['1 affinity · Three spells in one element','2 affinities · Two spells in each element','3 affinities · Three possible pairs'];
 const legacyModes=[
  {label:'Classic Tower · original saved climbs',href:'/tower?classic=1'},
  {label:'Story, Arena and Duels',href:'/?classic=1'},
@@ -58,13 +63,13 @@ function useChoice<T,>(initial:T){
 
 function Gallery({id,pick}:{id:string;pick:(id:string)=>void}){
  const [all,browse]=useState(!starters[id]);
- const visible=all?roster:roster.filter(h=>starters[h.id]);
+ const visible=all?roster:firstPicks;
  const focus=visible.some(h=>h.id===id)?id:visible[0].id;
  return <>
   <div className="x-spread">
    <h2>Choose a champion</h2>
    <div className="x-tabs x-filter" role="group" aria-label="Show champions">
-    <button aria-pressed={!all} onClick={()=>{if(!starters[id])pick(visible[0].id);browse(false)}}>First picks</button>
+    <button aria-pressed={!all} onClick={()=>{if(!starters[id])pick(firstPicks[0].id);browse(false)}}>First picks</button>
     <button aria-pressed={all} onClick={()=>browse(true)}>All {roster.length}</button>
    </div>
   </div>
@@ -85,6 +90,7 @@ function Gallery({id,pick}:{id:string;pick:(id:string)=>void}){
     const next=buttons[(dest+buttons.length)%buttons.length];
     next.focus();next.click();
    }} style={{'--portraits':Math.ceil(roster.length/3)} as React.CSSProperties}>
+   {all&&rows.map((text,i)=><span className="x-affinity-count" key={i} style={{gridRow:i+1}} data-tip={text} aria-label={text}>{i+1}</span>)}
    {visible.map(h=><button key={h.id} style={tone(h.elements[0])} tabIndex={focus===h.id?0:-1}
      aria-label={h.name} aria-description={h.elements.map(cap).join(', ')} data-tip={id===h.id?undefined:h.name+' · '+h.race+' · '+h.hp+' HP\n'+h.elements.map(cap).join(' + ')+(h.elements.length===2?' → '+reaction(h.elements).name:'')+'\n'+h.passive} aria-pressed={id===h.id} onClick={()=>pick(h.id)}>
      <Miniature id={h.id}/>
@@ -110,7 +116,8 @@ function Affinities({elements}:{elements:Element[]}){
  return <div className="x-recipes" role="group" aria-label="Affinity combinations">
   <div className="x-line x-affinities">
    {elements.map(e=><span key={e} style={tone(e)} tabIndex={0} data-tip={wordTip(e)}><Glyph e={e} size={20}/>{cap(e)}</span>)}
-   {!trio&&<><svg width="18" height="14" viewBox="0 0 18 14" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><path d="M1 7h15m-6-6 6 6-6 6"/></svg>{result(elements,true)}</>}
+   {elements.length===1&&<small>Specialist · 3 spells by floor 2</small>}
+   {elements.length===2&&<><svg width="18" height="14" viewBox="0 0 18 14" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><path d="M1 7h15m-6-6 6 6-6 6"/></svg>{result(elements,true)}</>}
   </div>
   <div className="x-pairs">{trio?pairs.map(es=>result(es)):<span>{fieldCue(elements)}</span>}</div>
   {open&&<Modal label="Affinity combinations" close={()=>explain(false)}>
@@ -129,7 +136,7 @@ function Affinities({elements}:{elements:Element[]}){
 
 export function Home({session,guide}:{session:Session;guide:()=>void}){
  // Make the same roster assets discoverable during server rendering and in the shell.
- for(const image of ['roster','valley','steps','plinths'])preload('/pixel/field/'+image+'.webp'+(image==='valley'?'':'?v=spritegen108'),{as:'image'});
+ for(const image of ['roster','valley','steps','plinths'])preload('/pixel/field/'+image+'.webp'+(image==='valley'?'':'?v=spritegen109'),{as:'image'});
  preload('/fonts/source-sans-3-latin-wght-normal.woff2',{as:'font',type:'font/woff2',crossOrigin:'anonymous'});
  preload('/fonts/cinzel-latin-wght-normal.woff2',{as:'font',type:'font/woff2',crossOrigin:'anonymous'});
  const {start,local,busy,resume}=session;
@@ -179,7 +186,7 @@ export function Home({session,guide}:{session:Session;guide:()=>void}){
    <section className="x-showcase" style={tone(hero.elements[0])}>
     <Showcase id={id} casting={press} onCast={()=>cast(true)} settle={settle}/>
     <div className="x-identity">
-     <div className="x-line"><span data-tip={identity(id)+' · Every champion occupies one hex.'} tabIndex={0}>{hero.race}</span>
+     <div className="x-line"><span data-tip={identity(id)+' · Every champion occupies one hex.'} tabIndex={0}>{stature(id).label} {hero.race}</span>
       <strong><Keywords text={hero.hp+' HP'}/></strong></div>
      <h2>{hero.name}</h2>
      <Affinities key={id} elements={hero.elements}/>
@@ -231,7 +238,11 @@ function Together({hero,friend}:{hero:string;friend:Seat}){
  const options=partnerships(hero,friend.hero);
  const [selection,choose]=useState('');
  const selected=options.find(p=>p.id===selection)??options[0];
- if(!selected)return null;
+ if(!selected)return <section className="x-together" aria-label={'Combinations with '+friend.name}>
+  <strong>{heroes[hero].name} + {friend.name}</strong>
+  <div className="x-duet"><Glyph e={heroes[hero].elements[0]} size={20}/>
+   Both cast {cap(heroes[hero].elements[0])}. Equip a different element to mix spells.</div>
+ </section>;
  const name=reaction(selected.mix).name;
  return <section className="x-together" aria-label={'Combinations with '+friend.name}>
   <div className="x-spread">

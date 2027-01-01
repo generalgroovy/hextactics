@@ -31,7 +31,9 @@ test('Every lobby comparison is unique, reversible and learnable on the announce
  const ids=Object.keys(heroes),seen=new Set<string>();
  for(const a of ids)for(const b of ids){
   const paths=partnerships(a,b);
-  assert.ok(paths.length);
+  const native=new Set([...heroes[a].elements,...heroes[b].elements]);
+  assert.equal(paths.length>0,native.size>1);
+  assert.equal(paths.length,new Set(heroes[a].elements.flatMap(x=>heroes[b].elements.filter(y=>y!==x).map(y=>[x,y].sort().join(' ')))).size);
   assert.equal(new Set(paths.map(p=>p.id)).size,paths.length);
   assert.deepEqual(paths.map(p=>p.id).sort(),partnerships(b,a).map(p=>p.id).sort());
   assert.equal(paths.some(p=>p.floor===1),spells[repertoire(a)[0]].element!==spells[repertoire(b)[0]].element);

@@ -93,8 +93,11 @@ test('both sentries advertise exactly their legal orders without spending a scou
  assert.throws(()=>step(r,0,{op:'read',floor:9,round:1,target:'e2',unit:'p0'}));
  r=step(r,0,{op:'ready',floor:9,round:1,orders:[{unit:'p0',action:'guard'}]});
  const next=r.fronts[0];
- assert.deepEqual(knownOrders(next),sentryOrders(next.game!));
- assert.deepEqual(knownOrders(next).map(o=>o.aim),[{q:0,r:0},{q:0,r:0}]);
+ // A low-health warning may also reveal the champion who hit us.
+ const announced=sentryOrders(next.game!);
+ assert.deepEqual(knownOrders(next).filter(o=>['e2','e3'].includes(o.unit)),announced);
+ assert.deepEqual(announced.map(o=>o.aim),[{q:0,r:0},{q:0,r:0}]);
+ assert.deepEqual(knownOrders(next).slice(2).map(o=>o.unit),next.warning?[next.warning.rival]:[]);
 });
 
 test('water shuts one vent for its actual lifetime and the other keeps firing',()=>{

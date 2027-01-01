@@ -20,7 +20,7 @@ const bonds:Record<string,readonly [WeaponId,string]>={
  s_wayne:['staff','flash'],         // Blind a group to set up his next volley.
  red_baron:['saber','ash'],         // Drive a rival off the fire he guards.
  grace_reava:['bow','slipstream'],
- wa_bidi:['bow','vacuum'],          // Draw rivals into close range.
+ wa_bidi:['bow','gale'],            // Scatter the crowd after closing in.
  steezo:['saber','lance'],
  treevor_mason:['maul','roots'],
  oll_i:['maul','roots'],
@@ -28,22 +28,22 @@ const bonds:Record<string,readonly [WeaponId,string]>={
  nico_lai:['staff','mend'],
  spai_si:['bow','vacuum'],
  leaf_hidden:['trident','tide'],
- ha_rekt:['bow','gale'],
+ ha_rekt:['bow','slipstream'],
  dr_apex:['maul','rampart'],
  haara:['staff','aegis'],
  hesus_christo:['trident','current'],
  grimm_bow:['maul','wall'],
- biggy_bob:['saber','lance'],
+ biggy_bob:['maul','rampart'],
  jan_wicked:['sickle','drain'],
  ba_djoh:['maul','wall'],           // Set up a wall to crash through a formation.
- urzh:['maul','wall'],
+ urzh:['saber','flare'],
  donnok:['maul','rampart'],
  djonah_thaan:['sickle','eclipse'],
- luuh_i_zeh:['trident','freeze'],
- juul_i_yaina:['bow','gale'],
+ luuh_i_zeh:['sickle','drain'],
+ juul_i_yaina:['trident','freeze'],
  faab_i_yaina:['staff','aegis'],
  joh_haynes:['maul','wall'],        // Make cover where none was available.
- h_le_ne:['maul','roots'],          // Pin the target for a piercing shot.
+ h_le_ne:['sickle','snare'],         // Pin the target for a piercing shot.
  fimu_yashiha:['trident','current'],
  sai_laas:['bow','vacuum'],
  anh_kaah:['staff','aegis'],

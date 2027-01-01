@@ -997,10 +997,10 @@ function perform(s:Scene,p:BoardProps,u:Fighter,now:number,time?:Time):Body{
    body.facing=step.facing;body.action='walk';
    const cycles=Math.min(routeGait(id,path.length-1,time.duration).cycles,Math.max(1,Math.round(time.duration/320)));
    body.elapsed=step.travel/(path.length-1)*cycles;
-   // The ground contact is continuous through a turn. Lift just the
-   // painted body between footfalls and ease it back to planted feet.
-   if(now){
-    const lift=(u.creature?1.6:2.2)*Math.sin(TAU*body.elapsed)**2;
+   // The champion rig already lifts the hips above the planted heel.
+   // A second canvas offset would lift the planted foot as well.
+   if(now&&u.creature){
+    const lift=1.6*Math.sin(TAU*body.elapsed)**2;
     body.offset={x:0,y:-lift};
    }
   }else if(events.some(e=>e.actor===u.id&&e.kind==='bounce')){

@@ -14,7 +14,7 @@ const solo=(hero='oh_tipi',seat=0):Squad=>({hero,seat,kit:heroes[hero].kit.slice
 const team=Object.keys(heroes).slice(0,8).map((id,i)=>solo(id,i));
 const centre=(floor:number,seed='FIRE')=>doors(seed,floor).find(d=>d.lane===1)!;
 
-test('all 33 original identities retain schools and signatures with two early attacking elements',()=>{
+test('all original identities retain their names, races and signatures. Every rival fights in their native schools',()=>{
   const roster=Object.values(heroes);
   assert.equal(roster.length,39);
   for(const column of ['trait','passive','role','signature'] as const)assert.equal(new Set(roster.map(c=>c[column])).size,roster.length);
@@ -22,19 +22,17 @@ test('all 33 original identities retain schools and signatures with two early at
     const c=heroes[old.id],special=spells[c.signature];
     assert.equal(c.name,old.name);
     assert.equal(c.race.toLowerCase(),old.race);
-    assert.deepEqual([...c.elements].sort(),old.id==='oh_tipi'?['air','water']:Object.keys(old.affinities).sort());
-    assert.equal(c.elements[0],old.element);
     assert.equal(special.name,getSignature(c.id).name);
-    assert.equal(special.element,old.element);
+    assert.equal(special.element,c.elements[0]);
     assert.equal(special.signature,true);
     assert.equal(new Set(c.kit).size,4);
     const pool=options(c.id);
-    assert.equal(new Set(pool).size,6);
+    assert.equal(new Set(pool).size,c.elements.length===1?4:6);
     assert.deepEqual(pool.slice(0,4),c.kit);
     assert.ok(pool.every(s=>!spells[s].signature&&c.elements.includes(spells[s].element)));
     const opening=c.kit.slice(0,2).map(id=>spells[id]);
-    assert.ok(opening.every(s=>s.damage>0&&s.range>=3&&s.ap===2));
-    assert.notEqual(opening[0].element,opening[1].element);
+    assert.ok(opening[0].damage>0&&opening[0].range>=3&&opening[0].ap===2);
+    assert.deepEqual([...new Set(opening.map(s=>s.element))],c.elements.slice(0,2));
     assert.ok(!!perks[supportPerk(c.id)]);
   }
   for(const element of elements){
@@ -47,7 +45,8 @@ test('each early choice respects kit and school, three recruits teach three diff
   for(const [seat,profile] of Object.values(heroes).entries()){
     const s=solo(profile.id,seat%8);
     for(let i=1;i<9;i++){
-      const d=centre(i);
+      const d=doors('FIRE',i,2).find(door=>door.lane===1)!;
+      s.rules=2;
       const offers=prizes('FIRE',d,s);
       assert.equal(offers.length,3);
       assert.equal(new Set(offers.map(v=>v.value)).size,3);

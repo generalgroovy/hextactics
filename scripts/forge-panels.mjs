@@ -4,6 +4,7 @@ import sharp from 'sharp';
 import {heroes} from '../lib/forge/content.ts';
 import {carve} from '../app/forge/affinity-art.ts';
 import {rosterArt} from '../app/forge/roster-art.ts';
+import {publishAtlas} from './spritegen-output.mjs';
 
 const dir='public/pixel/field/';
 async function landscape(){
@@ -103,8 +104,8 @@ async function plinths(small){
    }
   }},heroes[id].elements,small);
  }
- await sharp(pixels,{raw:{width,height,channels:4}}).webp({lossless:true,effort:6}).toFile(dir+(small?'steps':'plinths')+'.webp');
+ await publishAtlas(dir+(small?'steps':'plinths')+'.webp',sharp(pixels,{raw:{width,height,channels:4}}),6,process.argv.includes('--check'));
 }
 
-await landscape();
+if(!process.argv.includes('--plinths')&&!process.argv.includes('--check'))await landscape();
 for(const small of [true,false])await plinths(small);

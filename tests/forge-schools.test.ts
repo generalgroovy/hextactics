@@ -39,7 +39,7 @@ test('the server builds a variable repertoire for all champions, preserving a si
   assert.deepEqual(book,repertoire(h.id));
   assert.equal(new Set(book).size,book.length);
   assert.equal(learned(book,1).length,1);assert.ok(spells[book[0]].damage);
-  assert.equal(chapters(learned(book,2)).length,2);
+  assert.equal(chapters(learned(book,2)).length,Math.min(2,h.elements.length));
   assert.deepEqual(new Set(chapters(book).map(c=>c.element)),new Set(h.elements));
   assert.ok(book.every(k=>!spells[k].signature));
   sizes.add(book.length);
@@ -49,6 +49,33 @@ test('the server builds a variable repertoire for all champions, preserving a si
  assert.deepEqual(make(2).fronts[0].game!.units[0].spells,['jet','gust','current']);
  for(const bad of [{...build(),kit:legacy.kit},{...build(),sign:'constructor'},{...build(),hero:'toString'}])
   assert.throws(()=>begin('FIRE',bad as Build),Invalid);
+});
+
+test('all three affinity counts get equal representation, health and opening choices',()=>{
+ const roster=Object.values(heroes);
+ const elements=[...new Set(roster.flatMap(h=>h.elements))];
+ assert.equal(elements.length,6);
+ assert.equal(roster.length,39);
+ for(const e of elements){
+  assert.equal(roster.filter(h=>h.elements.includes(e)).length,13,e);
+  assert.ok([6,7].includes(roster.filter(h=>h.elements[0]===e).length),e);
+ }
+ for(const n of [1,2,3]){
+  const group=roster.filter(h=>h.elements.length===n);
+  assert.equal(group.length,13);
+  assert.equal(group.reduce((sum,h)=>sum+h.hp,0),141);
+  assert.equal(new Set(group.map(h=>[...h.elements].sort().join('/'))).size,n===1?6:13);
+  const counts=elements.map(e=>group.filter(h=>h.elements.includes(e)).length);
+  assert.ok(Math.max(...counts)-Math.min(...counts)<=1);
+  for(const h of group){
+   assert.equal(new Set(h.elements).size,n);
+   const book=repertoire(h.id);
+   assert.equal(spells[book[0]].element,h.elements[0],h.id);
+   assert.equal(spells[h.signature].element,h.elements[0],h.id);
+   assert.equal(learned(book,2).length,3,h.id);
+   assert.deepEqual(chapters(book).map(c=>c.forms.length).sort(),[[3],[2,2],[1,1,2]][n-1],h.id);
+  }
+ }
 });
 
 test('legacy lobbies and saves keep original spells, signed lobbies require current clients',()=>{

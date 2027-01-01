@@ -162,7 +162,7 @@ function Climb(){
  const solo:Row[]=[
   ['Your goal','Win on floor 9. On the map, Scout a room for a clue, then choose a path. You get one clue per champion each floor.'],
   ['First fight','Start with one spell. Rival plans are visible for the first two floors.'],
-  ['Floor 2','A second element and Bend become available. Recruit a companion after the fight. Swap leaders on the map.'],
+  ['Floor 2','Learn two more spells and Bend. Specialists stay in one element. Recruit a companion after the fight.'],
   ['Floor 3 onward','Use your full spellbook. At 3 charge you can cast your signature. Scout in battle to see hidden plans.'],
   ['Rewards','When you take a path alone, both champions share earned perks. Learned spells stay with their champion.'],
   ['Camp','Take a reward without a fight. On the next map, you can change your sign.'],

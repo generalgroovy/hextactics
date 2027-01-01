@@ -55,77 +55,77 @@ hero('oh_tipi','Oh Tipi','Seakin',['water','air'],'Tide rider',11,
   'Move 1 farther from Water.',['jet','gust','current','slipstream'],['Current Anchor',5,2,4,'wet',-2,1]);
 hero('s_wayne','S. Wayne','Hobbit',['dark','light'],'Collector',10,
   'Deal 1 more to rivals with a harmful mark.',['shade','bolt','drain','mend'],['Shadow Budget',5,2,4,'drain blind']);
-hero('red_baron','The Red Baron','Undead',['fire','water'],'Fire warden',11,
-  'Guard blocks 1 more near Fire.',['ember','jet','flare','freeze'],['Last Redoubt',5,2,4,'burn ward']);
-hero('grace_reava','Grace Riva','Sylph',['air','water','light'],'Wind dancer',10,
-  'Move 1 farther from high ground.',['gust','jet','vacuum','mend'],['Falling Ribbon',6,2,3,'haste',-2,2]);
-hero('wa_bidi','Wa Bidi','Goblin',['fire','air'],'Scrapper',10,
-  'Deal 1 more within two hexes.',['ember','gust','ash','slipstream'],['Scrap Spark',4,2,5,'burn',1]);
-hero('steezo','Steezo','Goblin',['fire','light'],'Tinkerer',11,
-  'Bent shots deal 1 more.',['ember','bolt','flash','lance'],['Slide Encore',6,1,4,'blind pierce',2]);
+hero('red_baron','The Red Baron','Undead',['fire','water','dark'],'Fire warden',11,
+  'Guard blocks 1 more near Fire.',['ember','jet','flare','shade'],['Last Redoubt',5,2,4,'burn ward']);
+hero('grace_reava','Grace Riva','Sylph',['air','dark','light'],'Wind dancer',10,
+  'Move 1 farther from high ground.',['gust','shade','vacuum','bolt'],['Falling Ribbon',6,2,3,'haste',-2,2]);
+hero('wa_bidi','Wa Bidi','Goblin',['air'],'Scrapper',11,
+  'Deal 1 more within two hexes.',['gust','vacuum','slipstream','gale'],['Scrap Spark',4,2,5,'burn',1]);
+hero('steezo','Steezo','Goblin',['fire'],'Tinkerer',11,
+  'Bent shots deal 1 more.',['ember','ash','flare','lance'],['Slide Encore',6,1,4,'blind pierce',2]);
 hero('treevor_mason','Treevor the Mason','Treefolk',['earth','air','fire'],'Rampart',12,
   'Guard blocks 1 more beside a wall or tree.',['stone','gust','wall','ember'],["Mason's Stance",4,2,4,'root ward',0,1]);
-hero('oll_i',"Oll' I",'Werewolf',['earth','fire','light'],'Brawler',12,
-  'Strike deals 1 more.',['stone','ember','ash','mend'],['Cornered Bound',3,2,5,'pierce',1,1]);
+hero('oll_i',"Oll' I",'Werewolf',['fire','earth','light'],'Brawler',12,
+  'Strike deals 1 more.',['ember','stone','ash','mend'],['Cornered Bound',3,2,5,'pierce',1,1]);
 hero('fluup','Fluup','Orc',['air','fire','water'],'Harrier',11,
   'Pull or push a burning rival 1 farther.',['gust','ember','vacuum','jet'],['Patient Reserve',5,2,4,'ward',-2,1]);
-hero('nico_lai','Waka Aren Si','Gnome',['fire','light'],'Conductor',10,
-  'Cast 1 farther from a crystal.',['ember','bolt','flash','aegis'],['Quiet Circuit',6,2,3,'ward cleanse',0,2]);
-hero('spai_si','Spai Si Meetboll','Demon',['air','earth','light'],'Outrider',10,
-  'Push or pull a nearby rival 1 farther.',['gust','stone','gale','bolt'],['Rising Feint',5,2,4,'pierce',2]);
-hero('leaf_hidden','Leaf the Hidden','Treefolk',['water','earth','light'],'Shelterer',11,
-  'Cast 1 farther from grass.',['jet','bolt','roots','tide'],['Sheltered Sap',5,2,3,'cleanse ward',0,3]);
-hero('ha_rekt','Ha Rekt','Wyrmborn',['water','air','fire'],'Sky hunter',11,
-  'Deal 1 more from above the target.',['jet','gust','freeze','ember'],['Spent-Wing Rudder',5,2,4,'freeze',-1]);
-hero('dr_apex','Dr. Apex','Stoneborn',['earth','light','water'],'Disruptor',12,
-  'Deal 1 more to rivals with Ward or on Earth.',['stone','jet','current','bolt'],['Counterweight',5,1,5,'pierce',-2]);
-hero('haara','Haara','Nymph',['light','air'],'Rescue runner',10,
-  'Move 1 farther when hurt.',['bolt','gust','mend','slipstream'],['Sunlit Pace',6,2,3,'haste cleanse',0,3]);
-hero('hesus_christo','Hesus Christo','Elf',['earth','water'],'Bank keeper',11,
-  'Wet rivals take 1 more from Earth.',['stone','jet','roots','tide'],['Grounded Reprise',5,2,4,'root',2]);
-hero('grimm_bow','Grimm Bow','Troll',['earth','water'],'Last stand',12,
-  'Guard blocks 1 more at half health or less.',['stone','jet','current','rampart'],['Second Breath',4,2,3,'ward',1,3]);
-hero('biggy_bob','Biggy Bob','Dwarf',['earth','fire','light'],'Artillerist',11,
-  'Deal 1 more to a rooted rival.',['stone','ember','roots','bolt'],['Low Bellows',6,1,5,'root blind']);
-hero('jan_wicked','Jan Wicked','Human',['water','dark','fire'],'Duelist',10,
-  'Deal 1 more to an isolated rival.',['jet','shade','ember','snare'],['Measured Exit',5,2,4,'wet ward',2]);
-hero('ba_djoh','Ba Djoh','Minotaur',['earth','fire','water'],'Line breaker',12,
-  'Push or pull a rival at full health 1 farther.',['stone','ash','current','roots'],['Open-Lane Charge',4,1,5,'pierce',3]);
-hero('urzh','Urzh','Stoneborn',['fire','earth'],'Forge keeper',12,
-  'Guard blocks 1 more on stone or Earth.',['ember','stone','ash','rampart'],['Weighted Resolve',4,2,4,'ward cleanse',0,2]);
-hero('donnok','Don Doko Don','Dwarf',['earth','fire','water'],'Smith',11,
-  'Guard blocks 1 more beside an ally.',['stone','ember','tide','wall'],['Set the Anvil',5,1,4,'cleanse ward',0,3]);
-hero('djonah_thaan','Djonah Thaan','Vampire',['fire','dark'],'Night hunter',10,
-  'Deal 1 more on half health or less.',['ember','shade','drain','flare'],['Retreating Hunger',5,2,4,'burn drain']);
-hero('luuh_i_zeh','Luuh I Zeh','Spiderkin',['dark','water'],'Trapper',10,
-  'Cast 1 farther from shadow.',['shade','jet','snare','current'],['Wall Thread',6,2,3,'root',-2]);
-hero('juul_i_yaina','Juul I Yaina','Demon',['water','air'],'Wave dancer',10,
-  'Push or pull Wet rivals 1 farther.',['jet','gust','current','slipstream'],['Last Ember Step',5,2,4,'haste wet',2,1]);
-hero('faab_i_yaina','Faab I Yaina','Angel',['fire','light'],'Battle medic',10,
-  'Cast 1 farther while at half health or less.',['ember','bolt','mend','flare'],['Steady Descent',4,2,4,'ward',0,3]);
-hero('joh_haynes','Joh Haynes','Orc',['earth','fire'],'Siege guard',12,
-  'Deal 1 more beside a wall or tree.',['stone','ember','ash','wall'],['Unbroken Bearing',3,2,5,'ward',2]);
-hero('h_le_ne','H. Lenee','Stoneborn',['earth','air','fire'],'Shard caster',11,
-  'Piercing shots deal 1 more.',['stone','gust','lance','rampart'],['Quiet Facet',6,1,5,'pierce',1]);
-hero('fimu_yashiha','Mifu','Treefolk',['water','air','light'],'Rainkeeper',11,
-  'Guard blocks 1 more while Wet.',['jet','gust','tide','bolt'],['Landing Dew',5,2,3,'haste cleanse',0,3]);
-hero('sai_laas','Sy Laas','Nymph',['air','fire'],'Skirmisher',10,
-  'Cast 1 farther from an Air field.',['gust','ember','gale','ash'],['Bright Rush',5,2,4,'burn haste',2]);
-hero('anh_kaah','Muun Sheyn','Sylph',['earth','light','air'],'Moon keeper',10,
-  'Move 1 farther while shielded.',['stone','bolt','gust','rampart'],['Moonveil',5,2,4,'ward',2,1]);
+hero('nico_lai','Waka Aren Si','Gnome',['light','fire','air'],'Conductor',10,
+  'Cast 1 farther from a crystal.',['bolt','ember','flash','gust'],['Quiet Circuit',6,2,3,'ward cleanse',0,2]);
+hero('spai_si','Spai Si Meetboll','Demon',['air','dark'],'Outrider',11,
+  'Push or pull a nearby rival 1 farther.',['gust','shade','gale','snare'],['Rising Feint',5,2,4,'pierce',2]);
+hero('leaf_hidden','Leaf the Hidden','Treefolk',['water'],'Shelterer',11,
+  'Cast 1 farther from grass.',['jet','current','freeze','tide'],['Sheltered Sap',5,2,3,'cleanse ward',0,3]);
+hero('ha_rekt','Ha Rekt','Wyrmborn',['air'],'Sky hunter',12,
+  'Deal 1 more from above the target.',['gust','gale','vacuum','slipstream'],['Spent-Wing Rudder',5,2,4,'freeze',-1]);
+hero('dr_apex','Dr. Apex','Stoneborn',['earth','water','dark'],'Disruptor',12,
+  'Deal 1 more to rivals with Ward or on Earth.',['stone','jet','current','shade'],['Counterweight',5,1,5,'pierce',-2]);
+hero('haara','Haara','Nymph',['light'],'Rescue runner',10,
+  'Move 1 farther when hurt.',['bolt','mend','flash','aegis'],['Sunlit Pace',6,2,3,'haste cleanse',0,3]);
+hero('hesus_christo','Hesus Christo','Elf',['earth','water','air'],'Bank keeper',10,
+  'Wet rivals take 1 more from Earth.',['stone','jet','roots','gust'],['Grounded Reprise',5,2,4,'root',2]);
+hero('grimm_bow','Grimm Bow','Troll',['light','earth'],'Last stand',12,
+  'Guard blocks 1 more at half health or less.',['bolt','stone','rampart','mend'],['Second Breath',4,2,3,'ward',1,3]);
+hero('biggy_bob','Biggy Bob','Dwarf',['earth'],'Artillerist',11,
+  'Deal 1 more to a rooted rival.',['stone','roots','wall','rampart'],['Low Bellows',6,1,5,'root blind']);
+hero('jan_wicked','Jan Wicked','Human',['dark','light','water'],'Duelist',10,
+  'Deal 1 more to an isolated rival.',['shade','bolt','snare','jet'],['Measured Exit',5,2,4,'wet ward',2]);
+hero('ba_djoh','Ba Djoh','Minotaur',['air','earth','dark'],'Line breaker',12,
+  'Push or pull a rival at full health 1 farther.',['gust','stone','vacuum','shade'],['Open-Lane Charge',4,1,5,'pierce',3]);
+hero('urzh','Urzh','Stoneborn',['fire'],'Forge keeper',12,
+  'Guard blocks 1 more on stone or Earth.',['ember','lance','ash','flare'],['Weighted Resolve',4,2,4,'ward cleanse',0,2]);
+hero('donnok','Don Doko Don','Dwarf',['earth'],'Smith',11,
+  'Guard blocks 1 more beside an ally.',['stone','wall','roots','rampart'],['Set the Anvil',5,1,4,'cleanse ward',0,3]);
+hero('djonah_thaan','Djonah Thaan','Vampire',['dark'],'Night hunter',10,
+  'Deal 1 more on half health or less.',['shade','drain','snare','eclipse'],['Retreating Hunger',5,2,4,'burn drain']);
+hero('luuh_i_zeh','Luuh I Zeh','Spiderkin',['dark'],'Trapper',10,
+  'Cast 1 farther from shadow.',['shade','snare','eclipse','drain'],['Wall Thread',6,2,3,'root',-2]);
+hero('juul_i_yaina','Juul I Yaina','Demon',['water'],'Wave dancer',10,
+  'Push or pull Wet rivals 1 farther.',['jet','current','tide','freeze'],['Last Ember Step',5,2,4,'haste wet',2,1]);
+hero('faab_i_yaina','Faab I Yaina','Angel',['light'],'Battle medic',10,
+  'Cast 1 farther while at half health or less.',['bolt','flash','mend','aegis'],['Steady Descent',4,2,4,'ward',0,3]);
+hero('joh_haynes','Joh Haynes','Orc',['earth'],'Siege guard',12,
+  'Deal 1 more beside a wall or tree.',['stone','rampart','roots','wall'],['Unbroken Bearing',3,2,5,'ward',2]);
+hero('h_le_ne','H. Lenee','Stoneborn',['fire','dark','light'],'Shard caster',11,
+  'Piercing shots deal 1 more.',['ember','shade','lance','bolt'],['Quiet Facet',6,1,5,'pierce',1]);
+hero('fimu_yashiha','Mifu','Treefolk',['water','light','earth'],'Rainkeeper',10,
+  'Guard blocks 1 more while Wet.',['jet','bolt','tide','stone'],['Landing Dew',5,2,3,'haste cleanse',0,3]);
+hero('sai_laas','Sy Laas','Nymph',['air','dark','fire'],'Skirmisher',10,
+  'Cast 1 farther from an Air field.',['gust','shade','gale','ember'],['Bright Rush',5,2,4,'burn haste',2]);
+hero('anh_kaah','Muun Sheyn','Sylph',['light','air'],'Moon keeper',10,
+  'Move 1 farther while shielded.',['bolt','gust','slipstream','flash'],['Moonveil',5,2,4,'ward',2,1]);
 hero('crokeh_taas','Crokeh Taas','Frogfolk',['light','fire'],'Lantern keeper',10,
   'Deal 1 more to a Blind rival.',['bolt','ember','flash','ash'],['Firefly Flash',6,2,4,'blind haste',0,1]);
 hero('pah_ulusz','Pah Ulusz','Werewolf',['dark','earth'],'Tracker',11,
   'Deal 1 more to rivals at half health or less.',['shade','stone','drain','roots'],['Moon Snare',5,1,5,'root drain',-1]);
 
-hero('kirtap_reburg','Kirtap Reburg','Hobbit',['dark','water'],'Lockkeeper',10,
+hero('kirtap_reburg','Kirtap Reburg','Hobbit',['dark','water'],'Lockkeeper',11,
   'Push and pull 1 farther from higher ground.',['shade','jet','current','snare'],['Undersluice',5,2,4,'wet drain',-2]);
-hero('der_scheer','Der Scheer','Angel',['fire','air'],'Dawn herald',10,
+hero('der_scheer','Der Scheer','Angel',['fire','air'],'Dawn herald',11,
   'Deal 1 more to rivals standing on Wind.',['ember','gust','gale','ash'],['Scarlet Wing',5,2,4,'burn haste',2]);
 
 hero('dash_kins','Dash Kins','Seakin',['water','earth'],'Reef guard',11,
   'Guard blocks 1 more beside Water or ice.',['jet','stone','current','roots'],['Undershelf',5,1,4,'root wet',-1]);
-hero('ler_ahh','Ler Ahh','Seakin',['water','fire'],'Mist weaver',10,
+hero('ler_ahh','Ler Ahh','Seakin',['water','fire'],'Mist weaver',11,
   'Cast 1 farther from Steam.',['jet','ember','ash','tide'],['Boiling Point',5,2,4,'cleanse',1,1]);
 hero('maar_ihk','Maar Ihk','Werewolf',['earth','fire'],'Cliff hunter',12,
   'Deal 1 more to rivals beside a wall or tree.',['stone','ember','ash','wall'],['Fault Fang',4,1,4,'burn',2]);

@@ -17,12 +17,12 @@ export const signs={
 } as const;
 // Recommendations are starting choices only. Never recalculate a saved sign on load.
 const chosen:Record<Sign,string[]>={
- comet:['oh_tipi','steezo'],oak:['red_baron','treevor_mason','urzh'],
+ comet:['oh_tipi','steezo','ler_ahh'],oak:['red_baron','treevor_mason','urzh'],
  owl:['s_wayne','leaf_hidden','nico_lai','sai_laas'],hare:['grace_reava','juul_i_yaina','haara','h_le_ne'],
- ram:['maar_ihk','oll_i','wa_bidi','ba_djoh'],mirror:['ler_ahh','fluup','anh_kaah'],
- sun:['biggy_bob','dr_apex','crokeh_taas'],lantern:['spai_si','ha_rekt','der_scheer'],
+ ram:['maar_ihk','oll_i','wa_bidi','ba_djoh'],mirror:['fluup','anh_kaah','kirtap_reburg'],
+ sun:['biggy_bob','dr_apex','crokeh_taas'],lantern:['ha_rekt','der_scheer'],
  spring:['din_ihs','djonah_thaan','grimm_bow','fimu_yashiha'],anchor:['dash_kins','donnok','joh_haynes'],
- wolf:['pah_ulusz','jan_wicked','faab_i_yaina'],moth:['luuh_i_zeh','hesus_christo','kirtap_reburg']
+ wolf:['pah_ulusz','jan_wicked','faab_i_yaina','spai_si'],moth:['luuh_i_zeh','hesus_christo']
 };
 export function defaultSign(hero:string):Sign{
  return signIds.find(key=>chosen[key].includes(hero))??'comet';
@@ -32,19 +32,19 @@ export const isSign=(v:unknown):v is Sign=>typeof v==='string'&&Object.hasOwn(si
 export const baseCast:Record<Element,string>={fire:'ember',water:'jet',air:'gust',light:'bolt',dark:'shade',earth:'stone'};
 export const scoutPrice=(u:Fighter)=>u.sign==='owl'&&!u.signUsed?0:1;
 
-// The server derives the starting repertoire. No client picks individual
-// slots. Keep each champion's old teaching order and find a distinctive form.
+// Everyone learns three spells by floor two. Then a dual-school
+// champion learns their other technique and a trio opens a third school.
+// A specialist's last technique stays available as a keepsake or prize.
 export function repertoire(id:string):string[]{
- const h=heroes[id],schools=[...new Set([...h.kit.slice(0,2).map(k=>spells[k].element),...h.elements])];
- const roots=schools.map(e=>baseCast[e]);
- const technique=h.kit.slice(2).find(k=>!roots.includes(k));
- return technique?[...roots,technique]:roots;
+ const h=heroes[id],roots=h.elements.map(e=>baseCast[e]);
+ const techniques=h.kit.filter(k=>!roots.includes(k));
+ return [...roots,...techniques].slice(0,roots.length===1?3:4);
 }
 export function learned(kit:string[],floor:number){
  if(floor===1)return kit.slice(0,1);
  if(floor===2){
   const first=kit.slice(0,2).map(k=>spells[k].element);
-  return kit.filter(k=>first.includes(spells[k].element));
+  return kit.filter(k=>first.includes(spells[k].element)).slice(0,3);
  }
  return kit;
 }

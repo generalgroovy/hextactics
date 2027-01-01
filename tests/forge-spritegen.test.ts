@@ -4,6 +4,46 @@ import sharp from 'sharp';
 import {heroes} from '../lib/forge/content.ts';
 import {stature} from '../lib/forge/appearance.ts';
 import {footing} from '../app/forge/footing.ts';
+import {grips} from '../lib/forge/weapon-grips.ts';
+
+test('every battle cel has room to move, a connected hand and consistent combat scale',async()=>{
+ const heights:Record<string,number[]>={Small:[],Medium:[],Large:[]};
+ for(const {id,race} of Object.values(heroes)){
+  const {cell,label}=stature(id);
+  const {data,info}=await sharp('public/pixel/turns/'+id+'.webp').ensureAlpha().raw().toBuffer({resolveWithObject:true});
+  assert.deepEqual([info.width,info.height],[1600,3000],id);
+  const hand=Buffer.from(grips[id],'base64');
+  assert.equal(hand.length,30*16*2);
+  for(let row=0;row<30;row++){
+   let previous=0;
+   for(let f=0;f<16;f++){
+    const frame=id+' row '+row+' frame '+f;
+    const origin=4*(100*row*info.width+100*f)+3,offset=32*row+2*f;
+    const xHand=hand[offset],yHand=hand[offset+1];
+    assert.ok(xHand<100&&yHand<100&&data[origin+4*(info.width*yHand+xHand)],frame+' grip');
+    let head=100,foot=0,area=0,left=100,right=0;
+    for(let y=0;y<100;y++)for(let x=0;x<100;x++){
+     const i=origin+4*(y*info.width+x);
+     if(!data[i])continue;
+     area++;
+     left=Math.min(x,left);right=Math.max(x,right);
+     // Measure the solid outline. A stray spark is not a toe or a horn.
+     if(x<=97&&data[i+4]&&data[i+8]){head=Math.min(head,y);foot=Math.max(foot,y)}
+    }
+    assert.ok(area>1500&&left>=2&&right<=97&&head>=2&&foot<=96,frame+' bounds');
+    if(row<6)heights[label].push(Math.round((foot-head+1)*cell/100));
+    else if(row<12){
+     const low=race==='Frogfolk'?76:footing[id]?79:78;
+     assert.ok(foot>=low&&foot<=82,frame+' foot '+foot);
+     if(f)assert.ok(Math.abs(area/previous-1)<.08,frame+' stride');
+     previous=area;
+    }
+   }
+  }
+ }
+ assert.ok(Math.max(...heights.Small)+3<=Math.min(...heights.Medium));
+ assert.ok(Math.max(...heights.Medium)+3<=Math.min(...heights.Large));
+});
 
 // Look at the actual game pixels. An attractive source drawing can still
 // become tiny, lose its feet, or turn into a flat icon during packing.

@@ -172,7 +172,7 @@
 .x-cards .x-kitrow{justify-content:center}
 .x-cards small{text-transform:uppercase;letter-spacing:.14em;font-size:.78em}
 .x-cards h3{color:var(--gold)}
-.x-spirit{--s:clamp(84px,14vh,132px);width:var(--s);height:var(--s);flex:none;display:inline-block;background:url('/pixel/field/sages.webp?v=spritegen108') no-repeat 0 0/1600% 300%;image-rendering:pixelated;animation:x-spirit 2.8s steps(16) infinite}
+.x-spirit{--s:clamp(84px,14vh,132px);width:var(--s);height:var(--s);flex:none;display:inline-block;background:url('/pixel/field/sages.webp?v=spritegen109') no-repeat 0 0/1600% 300%;image-rendering:pixelated;animation:x-spirit 2.8s steps(16) infinite}
 .x-spirit[data-spirit="Ohm Ah"]{background-position-y:50%;animation-delay:-.8s}
 .x-spirit[data-spirit="Mah Mah"]{background-position-y:100%}
 .x-offer,.x-legacy{display:flex;align-items:center;justify-content:center}

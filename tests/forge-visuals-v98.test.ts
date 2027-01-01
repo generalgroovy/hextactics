@@ -28,6 +28,8 @@ test('All pair and trio recipe labels are distinct and independent of roster ord
   for(let k=j+1;k<elements.length;k++)check([...pair,elements[k]]);
  }
  assert.equal(names.size,35);
+ for(const e of elements)check([e]);
+ assert.equal(names.size,41);
  for(const h of Object.values(heroes))assert.ok(names.has(reaction(h.elements).name),h.name);
  assert.equal(fieldCue(heroes.ler_ahh.elements),'Block 1 spell damage · Put out Burn');
  assert.equal(reaction(heroes.oh_tipi.elements).name,'Current');

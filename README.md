@@ -275,9 +275,17 @@ Open **First picks** for eight ways to play, or **All 39** for the [full roster]
 
 </details>
 
-Your [spellbook](docs/expedition/book.png) opens as you climb. Start with one spell. Floor 2 opens the second element and any other techniques in those two schools. Floor 3 opens the rest of the starting book and the signature. Change spells freely during planning. Select your champion’s name on the map to inspect their current book.
+**All 39** groups champions into three rows of 13. Each element appears on 13 champions. The first element determines the opening spell, signature and unarmed Guard relay. Every champion starts with one spell, reaches three on floor 2 and unlocks a signature on floor 3.
 
-**Signs** give each deployed champion a bonus once per fight. Compare [all 420 champion and sign combinations](docs/expedition-v93.md#all-420-combinations) on the same six seeds. Choose **Change** on the roster. Your device remembers a separate choice for each starter. Your recruit uses the same sign as the leader. A camp lets you change it for the rest of this climb.
+| Row | Affinities | By floor 3 |
+| --- | --- | --- |
+| 1 | Specialist | Three techniques in one element. Borrow a second element from a weapon or mix with a friend. |
+| 2 | Two elements | Two spells in each. Oh Tipi can push with Gust, pull with Undertow or speed an ally with Tailwind. |
+| 3 | Three elements | Four spells across three schools. Choose among three different pairs. Only two elements combine at a time. |
+
+Change spells freely during planning. Select your champion’s name on the map to inspect their [spellbook](docs/expedition/book.png). Equipment can lend extra spells. Trading a weapon keeps any techniques you learned permanently.
+
+**Signs** give each deployed champion a bonus once per fight. Each starter has a recommendation. See the [matched tower trials for all 39](docs/expedition-v109.md). Choose **Change** on the roster. Your device remembers a separate choice for each starter. Your recruit uses the same sign as the leader. A camp lets you change it for the rest of this climb.
 
 <details>
 <summary>Which sign fits my plan?</summary>
@@ -478,4 +486,4 @@ Simulation measures the decisions of a particular automated player. Verify compr
 
 </details>
 
-[Seakin, spirits and SpriteGen](docs/spritegen.md) · [Partners, recovery and the six-seed comparison](docs/expedition-v106.md) · [New champions, spirit gifts and climb results](docs/expedition-v105.md) · [Rival habits, trails and full climbs](docs/expedition-v104.md) · [Protect, reunion choices and 162 comparisons](docs/expedition-v103.md) · [Gold rings and encounter tests](docs/expedition-v102.md) · [Turn planning and shared routes](docs/expedition-v101.md) · [Free climb and rescue checks](docs/expedition-v100.md) · [Pair rules and release checks](docs/expedition-v99.md) · [Earlier affinity, playback and eight-client checks](docs/expedition-v98.md) · [Battlefield and frame timing checks](docs/expedition-v97.md) · [Tower balance report](docs/expedition-v94.md) · [Results by party](docs/expedition-v94.csv) · [Previous sign comparison](docs/expedition-v93.md) · [Results by starter and sign](docs/expedition-signs.csv) · [Earlier Expedition measurements](docs/expedition-v92.md) · [Rebuild notes](docs/rebuild-v87.md) · [Operations](docs/handbook/DEVELOPMENT.md) · [Back to play](#first-climb)
+[Affinity groups, combat scale and tower results](docs/expedition-v109.md) · [Seakin, spirits and SpriteGen](docs/spritegen.md) · [Partners, recovery and the six-seed comparison](docs/expedition-v106.md) · [New champions, spirit gifts and climb results](docs/expedition-v105.md) · [Rival habits, trails and full climbs](docs/expedition-v104.md) · [Protect, reunion choices and 162 comparisons](docs/expedition-v103.md) · [Gold rings and encounter tests](docs/expedition-v102.md) · [Turn planning and shared routes](docs/expedition-v101.md) · [Free climb and rescue checks](docs/expedition-v100.md) · [Pair rules and release checks](docs/expedition-v99.md) · [Earlier affinity, playback and eight-client checks](docs/expedition-v98.md) · [Battlefield and frame timing checks](docs/expedition-v97.md) · [Tower balance report](docs/expedition-v94.md) · [Results by party](docs/expedition-v94.csv) · [Previous sign comparison](docs/expedition-v93.md) · [Results by starter and sign](docs/expedition-signs.csv) · [Earlier Expedition measurements](docs/expedition-v92.md) · [Rebuild notes](docs/rebuild-v87.md) · [Operations](docs/handbook/DEVELOPMENT.md) · [Back to play](#first-climb)

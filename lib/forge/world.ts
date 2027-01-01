@@ -84,6 +84,13 @@ const hints=[
 ];
 const landscapes=Object.keys(regions).filter(k=>k!=='crown');
 const newcomers:Record<string,string>={kirtap_reburg:'dusk',der_scheer:'kiln'};
+// Earlier seeds shuffled only the candidates whose opening school
+// differed. Preserve the deck order for pre-Expedition draws.
+const formerSchool:Record<string,Element>={
+ wa_bidi:'fire',oll_i:'earth',nico_lai:'fire',ha_rekt:'water',grimm_bow:'earth',
+ jan_wicked:'water',ba_djoh:'earth',djonah_thaan:'fire',faab_i_yaina:'fire',h_le_ne:'earth',anh_kaah:'earth'
+};
+const primary=(id:string,current:boolean)=>!current&&formerSchool[id]||heroes[id].elements[0];
 export function doors(seed:string,floor:number,rules?:2,tides=rules===2):Door[]{
   if(!Number.isInteger(floor)||floor<1||floor>9)return [];
   // A central player visits every ordinary province once before the
@@ -120,7 +127,7 @@ export function doors(seed:string,floor:number,rules?:2,tides=rules===2):Door[]{
       else if(floor<=2)threats.push(creature(school,floor-1,random));
       else if(floor===9){
         const chief=locals[0];
-        const rival=locals.find(h=>heroes[h].elements[0]!==heroes[chief].elements[0])!;
+        const rival=locals.find(h=>primary(h,tides)!==primary(chief,tides))!;
         if(rules===2)threats.push(chief,rival,'creature-fire-cinder','creature-fire-wicktail');
         else threats.push(chief,rival,creature(other,0,random));
       }else if(floor>=7||kind==='elite'&&floor>=5){
@@ -241,7 +248,7 @@ export function battle(seed:string,door:Door,squads:TravellingSquad[],rings=door
 function companionChoices(seed:string,squad:Squad,tides:boolean):Prize[]{
   const founder=heroes[squad.hero];
   const start=spells[squad.kit[0]].element;
-  const alternatives=draw(Object.values(heroes).filter(c=>!coast[c.id]&&c.id!==founder.id&&spells[c.kit[0]].element!==start&&
+  const alternatives=draw(Object.values(heroes).filter(c=>!coast[c.id]&&c.id!==founder.id&&primary(c.id,tides)!==start&&
     (squad.rules===2||!newcomers[c.id])),stream(seed));
   if(tides){
    const insert=stream(seed+'/coast');
@@ -252,7 +259,7 @@ function companionChoices(seed:string,squad:Squad,tides:boolean):Prize[]{
   const offered:Prize[]=[];
   const schools=new Set<Element>();
   for(const c of alternatives){
-    const type=spells[c.kit[0]].element;
+    const type=primary(c.id,tides);
     if(schools.has(type))continue;
     schools.add(type);
     offered.push({id:'hero-'+c.id,kind:'hero',name:c.name,value:c.id,detail:c.role+' · '+c.passive});

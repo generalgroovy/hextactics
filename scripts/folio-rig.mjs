@@ -3,6 +3,8 @@
 import sharp from 'sharp';
 import {sheet,split,inkEdge} from './folio-source.mjs';
 import {fitPainting,frontSheet,motions,newcomers,seakin,spirits} from './spritegen-cast.mjs';
+import {heroes} from '../lib/forge/content.ts';
+import {details} from './spritegen-details.mjs';
 import {stature} from '../lib/forge/appearance.ts';
 import {motion} from './performances.mjs';
 import {cast} from './champion-art.mjs';
@@ -77,7 +79,7 @@ export async function roster(scale=1){
   if(pet){
    if(scale!==1)throw new Error('Companion palettes use native pixel coordinates');
    dye(plate,pet);
-  }
+  }else details(plate,id,scale);
   // A fixed material palette per actor keeps the colour of the moving edges stable.
   const pal=await sharp(plate,{raw:{width:size,height:size,channels:4}}).png({palette:true,colours:scale===2?256:170,dither:0,effort:3}).toBuffer();
   const pixels=await sharp(pal).ensureAlpha().raw().toBuffer();
@@ -153,7 +155,7 @@ export async function roster(scale=1){
    }
    const mask=painted.slice();
    for(let p=size+1;p<size*size-size-1;p++)if(!mask[p]&&inkEdge(mask,p,size))painted[p]=0xff100f19;
-   const glow=ink[aura],accent=(0xff000000|(glow&255)<<16|(glow&65280)|glow>>>16)>>>0;
+   const glow=ink[heroes[id]?.elements[0]??aura],accent=(0xff000000|(glow&255)<<16|(glow&65280)|glow>>>16)>>>0;
    function dot(x,y,colour){
     x=Math.round(x*scale);y=Math.round(y*scale);
     if(x<=scale||x>=98*scale||y<=scale||y>=98*scale)return;
