@@ -1,6 +1,7 @@
 import {useEffect,useLayoutEffect,useMemo,useRef,useState} from 'react';
 import {readHabit} from '../../lib/forge/habits';
 import {trailCue} from '../../lib/forge/trail-cue';
+import {countershot} from '../../lib/forge/countershot';
 import {firstShot} from '../../lib/forge/first-shot';
 import {preview,compareEcho,relayCredit} from '../../lib/forge/planning';
 import {chamber,otherRing} from '../../lib/forge/rings';
@@ -55,6 +56,7 @@ function Portrait({id,number,effects}:{id:string;number?:number;effects?:string[
 type Mode=BoardProps['mode'];
 type Props={session:Session;f:Front;muted:boolean;speed:number;playing:boolean;end:()=>void;onPhase:(name:string)=>void};
 const contains=(a:Hex[],v:Hex)=>a.some(t=>same(t,v));
+const aidTip=(heal?:boolean,reserve?:boolean)=>'Block up to 2 this turn'+(heal?' and heal 2 HP':'')+'.'+(reserve?' If it blocks nothing, gain Ward next turn.':'');
 const caption=(o?:Order)=>!o?'':[(o.move?'Move':''),(o.spell?spells[o.spell]?.name:o.action==='strike'?'Strike':''),o.protect?'Protect':o.guard||o.action==='guard'?'Guard':''].filter(Boolean).join(' + ')||'Wait';
 
 export default function Arena({session,f,muted,speed,playing,end,onPhase}:Props){
@@ -181,7 +183,17 @@ export default function Arena({session,f,muted,speed,playing,end,onPhase}:Props)
   protectFriend(b,result,exact,seat,f.spent,plan):undefined,[b,id,ready,result,exact,seat,f.spent,mode,!!trial,note,peek,plan.guard,plan.protect]);
  const receive=useMemo(()=>ready&&result&&b.rings&&!note&&!trial&&!shared&&!peek&&(mode==='move'||mode==='idle')?
   guardLink(b,result,exact,seat,f.spent,plan):undefined,[b,id,ready,result,exact,seat,f.spent,mode,!!trial,!!shared,note,peek]);
- const offer=!receive&&!note&&!trial&&!shared&&(!peek||partner)?suggestion:undefined;
+ // Evaluate a public counter only on spell, report or draft changes. Moving
+ // the pointer to a legal target always shows the player's own aim instead.
+ const counter=useMemo(()=>ready&&mode==='cast'&&!plan.action?
+  countershot(b,seat,shot,options,teammates,exact,f.spent):undefined,
+  [b,ready,mode,seat,id,spell,infused,via,f.draft,draft,exact,f.spent]);
+ // Give a rescue priority. Otherwise keep an existing safe team plan
+ // in place as its contributor selects the matching spell.
+ const showCounter=!note&&!trial&&!shared&&!peek&&(!suggestion||counter?.before===0)?counter:undefined;
+ const [checked,checkCounter]=useState<typeof counter>();
+ const intercept=checked===showCounter?showCounter:undefined;
+ const offer=!showCounter&&!receive&&!note&&!trial&&!shared&&(!peek||partner)?suggestion:undefined;
  const link=note||rescue?undefined:shared??offer;
  const [checkLink,showLink]=useState(false);
  const correction=useMemo(()=>ready&&(mode==='idle'||mode==='move'&&plan.action)&&result&&!link&&!trial&&!note&&!peek?
@@ -198,9 +210,9 @@ export default function Arena({session,f,muted,speed,playing,end,onPhase}:Props)
   trailCue(b,seat,shot,options,teammates,exact,f.spent):undefined,
   [b,ready,mode,id,spell,infused,via,seat,f.draft,draft,exact,f.spent]);
  const [checking,checkTrail]=useState<typeof extend>();
- const showTrail=extend&&!note&&!trial&&!link&&!edit&&!peek?extend:undefined;
+ const showTrail=extend&&!showCounter&&!note&&!trial&&!link&&!edit&&!peek?extend:undefined;
  const pathPreview=checking===showTrail?showTrail:undefined;
- const inspectPlan=example??pathPreview??alternative;
+ const inspectPlan=example??intercept??pathPreview??alternative;
  const visible=inspectPlan?.result.outcome??forecast;
  const previous=playing?f.replay!.events:f.replay?.events;
  const cueFor=(u:Fighter)=>signCue(stage,u,playing?previous:forecast?.events,playing?f.replay!.freeReads:f.freeReads,playing);
@@ -324,7 +336,9 @@ export default function Arena({session,f,muted,speed,playing,end,onPhase}:Props)
    cue?.tip,
    u.echo?(o?.echo?'Blending ':'')+cap(u.echo)+' echo':'',
    u.weapon?weaponTip(u.weapon):'',...effects.map(k=>cap(k)+' · '+statusTips[k as keyof typeof statusTips]),...u.perks.map(k=>perks[k]?.detail),
-   shield?'Shield from '+run.seats[shield.from].name+' · blocks 2 this turn'+(shield.heal?' and heals 2 HP':''):'',canRead?'Click to scout · '+report.price:''].filter(Boolean).join('\n');
+   shield?'Shield from '+run.seats[shield.from].name+' · '+aidTip(shield.heal,shield.reserve):'',
+   !playing&&o&&f.surveyReport===u.id?'Plan revealed by the party’s survey.':'',
+   canRead?'Click to scout · '+report.price:''].filter(Boolean).join('\n');
   return <button key={u.id} data-tip={text} data-habit={habitCard?habitCard.name:undefined} className="x-combatant" data-shield={canSend?'target':source?'protected':undefined} data-partner={link?.mate===u.seat||undefined} data-side={!ally?'foe':u.seat===seat?'own':'ally'} data-inspect={hovered?.id===u.id||undefined} aria-pressed={id===u.id}
     onFocus={()=>inspect(u.id)} onBlur={()=>inspect('')} onPointerEnter={()=>inspect(u.id)} onPointerLeave={()=>inspect('')} onClick={()=>mode==='protect'?canSend&&commit(shieldOrder(u)):ally?selectUnit(u):canRead?scout(u):undefined}>
    <Portrait id={nameOf(u)} number={numbered&&ally?u.seat+1:undefined} effects={shield||source?['shield',...effects]:effects}/><span><b>{ally&&owner.name!==heroes[owner.hero]?.name?owner.name:fieldNames[u.name]??u.name}</b>
@@ -389,6 +403,7 @@ export default function Arena({session,f,muted,speed,playing,end,onPhase}:Props)
    {!playing&&<div className="x-float" aria-live="polite">
     {dusk(b.round)>0&&<b className="minus">Dusk · −{dusk(b.round)} HP · half healing</b>}
     {example?<span data-shot-preview={sample} className="plus">{example.loss?'Step out of red → '+example.loss+' damage':'Both shots stop'+(example.caught?' · keep '+cap(example.caught):'')}</span>:
+     intercept?<span className="plus" data-counter-preview={intercept.enemy}>{intercept.elements.map(e=><Glyph key={e} e={e}/>)}<b>{intercept.mix}</b> · shots stop{intercept.caught?' · keep '+cap(intercept.caught):''}</span>:
      alternative?<span className="plus">Preview · {alternative.reason==='rest'?'Guard instead · save '+alternative.gain+' max HP':alternative.reason==='protect'?alternative.name+' · prevent '+alternative.gain+' HP loss':alternative.reason==='guardLink'?'Guard with '+alternative.name+' · +1 charge each':alternative.reason==='collision'?'Your path is clear':'+'+alternative.gain+' damage'}</span>:caution?<span className="minus">{caution}</span>:extra?<span tabIndex={0} data-tip={'Only two direct hits count. Other shots still push and change the ground.'+(run.fatigue?(run.relay?' Each extra attacker costs 1 max HP on departure. Up to 3 per floor.':' Extra hits lower max HP by 2 once per floor. Rest, camp or reunite after separate fights.'):run.endurance?' Extra hits cost your room 2 HP on departure, up to '+maxStrain+' per floor.':'')}>{replayNames(extra.actor!)} · {penalty?<b className="minus">−{penalty} {run.fatigue?'max ':''}HP on departure · </b>:null}{replayNames(extra.target!)} gains Ward + charge. {!edit&&(enemy.some(v=>v.id!==extra.target)?'Switch targets':'Try Guard')}</span>:
      reading?<span data-rival-habit={reading.name}><b>{reading.name}</b> · {reading.tip}</span>:
      aboutShield?<span className="plus" data-protecting={aboutShield.target} data-tip={shieldTip}>{replayNames(aboutShield.actor!)} protects {replayNames(aboutShield.target!)} · {aboutShield.amount?'block '+aboutShield.amount:unread.length?'up to '+protectBlock:'no hit blocked'}</span>:
@@ -421,14 +436,20 @@ export default function Arena({session,f,muted,speed,playing,end,onPhase}:Props)
    {credits.length>0&&<b data-tip={credits.join('\n')}>{credits.slice(0,2).join('   ·   ')}{credits.length>2?'  +'+(credits.length-2):''}</b>}</div>
    </div>:!unit||watch?<div className="x-play x-aid">
     {support?<><div><b>Send a shield</b><small>{healingAid(run)?'Block 2 and heal 2 · once per path':'Block 2 this turn · once per room'}</small></div>
-     {units.filter(u=>u.seat>=0).map(u=><button key={u.id} disabled={session.busy||!!b.aid?.some(a=>a.unit===u.id)} data-tip={run.seats[u.seat].name+' · '+u.name+' · '+u.hp+' / '+u.maxHp+' HP'} onPointerEnter={()=>inspect(u.id)} onPointerLeave={()=>inspect('')} onClick={()=>{inspect('');session.send({op:'aid',round:b.round,door:f.door.id,target:u.id})}}>
+     {units.filter(u=>u.seat>=0).map(u=><button key={u.id} disabled={session.busy||!!b.aid?.some(a=>a.unit===u.id)} data-tip={run.seats[u.seat].name+' · '+u.name+' · '+u.hp+' / '+u.maxHp+' HP\n'+aidTip(healingAid(run),run.teamwork)} onPointerEnter={()=>inspect(u.id)} onPointerLeave={()=>inspect('')} onClick={()=>{inspect('');session.send({op:'aid',round:b.round,door:f.door.id,target:u.id})}}>
        {u.weapon?<ArmedPreview size={Math.round(stature(u.hero).cell*.45)} still id={u.hero} weapon={u.weapon} facing={1}/>:<Face id={nameOf(u)} size={40} still/>}<span>{run.seats[u.seat].name}<small>{u.hp} HP</small></span></button>)}</>:watch&&own?.sent?'Shield sent by '+run.seats[own.sent.by].name:guidance}
    </div>:
   <section className="x-dock">
    <div className="x-spread x-help"><div className="x-line">
     <strong>{unit.name}</strong>{cue&&<span className={unit.signUsed?'x-used':cue.trigger?'x-trigger':''} tabIndex={0} aria-label={cue.tip} data-tip={cue.tip}><SignIcon id={cue.id} size={23}/></span>}{unit.weapon&&<span className="x-grip" tabIndex={0} data-tip={weaponTip(unit.weapon)}><WeaponIcon weapon={unit.weapon} size={22}/>{cap(weapons[unit.weapon].element)} +1 reach</span>}<b className="x-ap" tabIndex={0} data-tip={automatic?'1 action point goes to Guard if you end the turn without attacking. Select a spell to spend it instead.':'Each fighter gets 4 action points per turn.'}>{Math.max(0,4-when)} / 4 AP</b>
     {mine.length>1&&mine.filter(u=>u!==unit).map(u=><button key={u.id} disabled={blocked} className="x-text" onClick={()=>selectUnit(u)}>Switch · {u.name}</button>)}
-   </div>{showTrail?<button type="button" className="x-link-cue" data-trail-choice={showTrail.text}
+   </div>{showCounter?<button type="button" className="x-link-cue" data-countershot={showCounter.enemy}
+    onPointerEnter={()=>checkCounter(showCounter)} onPointerLeave={()=>checkCounter(undefined)} onFocus={()=>checkCounter(showCounter)} onBlur={()=>checkCounter(undefined)}
+    data-tip={chosen.name+' meets '+replayNames(showCounter.enemy)+'’s '+showCounter.incoming.name+'. Both shots stop.\n'+showCounter.mix+' · '+fieldDetail(reaction(showCounter.elements).detail)+'\n'+(uncertain?hazard+'. ':'')+'Click to aim. Undo before Ready.'}
+    onClick={()=>{checkCounter(undefined);commit(showCounter.order)}}>
+    <Glyph e={showCounter.incoming.element} size={18}/><b>Intercept</b><span>{showCounter.incoming.name}</span>
+    <small>{replayNames(showCounter.defender)} · {uncertain?'~':''}{showCounter.before||'KO'} → {showCounter.after} HP</small>
+   </button>:showTrail?<button type="button" className="x-link-cue" data-trail-choice={showTrail.text}
     onPointerEnter={()=>checkTrail(showTrail)} onPointerLeave={()=>checkTrail(undefined)} onFocus={()=>checkTrail(showTrail)} onBlur={()=>checkTrail(undefined)}
     data-tip={'Aim at '+cap(showTrail.source)+' for a trail. '+fieldDetail(reaction(showTrail.elements).detail)+' Click to plan. Undo before Ready.'}
     onClick={()=>{checkTrail(undefined);commit(showTrail.order)}}>Aim at <Glyph e={showTrail.source}/>{cap(showTrail.source)} → <b>{showTrail.text} trail</b></button>:

@@ -88,7 +88,7 @@ export function relayCredit(b:Battle,events:Outcome['events'],names:(id:string)=
   if(e.kind==='protect'&&e.actor&&e.target){
    lines.push(names(e.actor)+' protects '+names(e.target));
   }
-  if(e.kind==='aid'&&e.target){
+  if(e.kind==='aid'&&e.phase==='cast'&&e.target){
    const link=b.aid?.find(a=>a.unit===e.target);
    if(link)lines.push(owner(link.from)+' shields '+names(e.target));
   }

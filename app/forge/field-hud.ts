@@ -1,4 +1,21 @@
-import {clamp,type Point} from './projection.ts';
+import {clamp,meeting,type Geometry,type Point} from './projection.ts';
+import {type Beat} from '../../lib/forge/model.ts';
+
+// Fractional cast endpoints have no tile height. Both rays should meet
+// at the same point over the actual field, even when the shot is bent.
+// In a simultaneous multi-shot clash only the first two actors are named.
+export function interceptionPoint(g:Geometry,cast:Beat,events:Beat[]){
+ if(cast.kind!=='cast'||cast.area?.length||cast.time===undefined)return;
+ let nearest:Beat|undefined,score=Infinity;
+ for(const event of events){
+  if(event.kind!=='clash'||event.time!==cast.time)continue;
+  if(event.target===cast.actor||event.actor===cast.actor)return meeting(g,event,events);
+  const q=cast.to.q-event.to.q,r=cast.to.r-event.to.r;
+  const distance=q*q+r*r+q*r;
+  if(distance<score){score=distance;nearest=event}
+ }
+ if(nearest)return meeting(g,nearest,events);
+}
 
 // Little cut-corner number plates stay crisp without a platform font lookup
 // on the first frame. The pale section is the result of the current draft.

@@ -64,7 +64,7 @@ Each player controls one champion in a shared room. You can see teammates’ com
 | Reach across cover | From floor three, cast at the centre of one **gold ring**. Its partner spreads a field. In the Furnace, Water Jet can turn the distant vent into Steam. |
 | Help a friend charge a signature | **Guard** on the receiving ring. A friendly spell reaching the other end gives both champions 1 charge, up to three. Moving onto the ring and letting Auto Guard take over works too. |
 | Fix a conflict | **Sidestep** separates two fighters heading to the same hex. **Aim ahead** aims where a revealed rival lands. **Target** moves a wasted third hit to another rival. Hover or focus to preview, click to use, then **Undo** to go back. |
-| Help another room | Use **Watch** to see a friend’s fight. Each room can send one shield. It blocks up to 2 damage that turn. A three-way split adds 2 healing, or 1 after dusk. In [Free climb](#free-climb), groups of four or more can earn a healing shield while both fights are still going. |
+| Help another room | Use **Watch** to see a friend’s fight. Each room can send one shield. It blocks up to 2 damage that turn. If the shield goes untouched, it leaves **Ward** to block 1 next turn. A three-way split adds 2 healing, or 1 after dusk. In [Free climb](#free-climb), groups of four or more can earn a healing shield while both fights are still going. |
 
 <details>
 <summary>See a shot turn through a guarding teammate</summary>
@@ -77,13 +77,13 @@ A blended element travels from launch. The guard’s element joins **after** the
 
 ### Scout together
 
-From **floor 3** in a new party, you get one scout per champion each floor. Everyone sees the same discoveries immediately. You can scout a reachable path without choosing it.
+From **floor 3** in a new party, you get one scout per champion each floor. Everyone sees the same discoveries immediately. You can scout a reachable path without choosing it. The highlighted **Scout** points you to a reachable path. Friends get different suggestions when they can cover more ground.
 
 | Choose | What your friends learn |
 | --- | --- |
 | **Scout** | See who is there. A blue sword means rivals, orange crossed swords mean an elite fight and a green tent means camp. |
-| **Survey** | See the terrain and weapon. **+1 plan** means the party also sees one more opponent’s opening move. If every plan is already visible, the button says **Layout**. |
-| **Pick** → **Ready** | Pick the suggested door to show your intention. You can still change it. Ready commits your choice. |
+| **Survey** | Reveal terrain and the weapon. **+1 plan** reveals another opening move. When the opening is already known, **Turn 2** saves the extra report for the next turn. |
+| **Pick** → **Ready** | Faded portraits show a suggestion. Solid portraits show actual picks. You can change yours until you press **Ready**. A check mark means that player has committed. |
 
 A second friend trying to reveal the same clue keeps their scout. A camp needs only one visit from a scout. Combat scouting uses [action points](#combat) separately.
 
@@ -100,6 +100,10 @@ When you start with **three or more players**, the host chooses a rule in the lo
 | 7–8 | 4 rooms | 5 rooms | 5 rooms |
 
 **Five rooms** means three paths on one floor and two on the other. On floor 6, scout for camp. Sending one friend there can count the third path now and let you bring bigger teams to the fights on floor 7.
+
+**Reinforce** moves just your pick. For example, on TIDE floor 6, if three players pick camp and two face the elite, one camper can join the elite fight. Confirm with **Ready** once the others see the change.
+
+![Changing one tentative pick to reinforce the elite room](docs/expedition/reinforce.png)
 
 In Crossings, count each occupied door once per floor. Camps count too. For a four-room goal, clear **2 then 2** for smaller groups on both floors or **3 then 1** for a reunion. Centre connects to every lane. West and East each connect to themselves and Centre. Every path leads to the summit. The [suggested route](docs/expedition/advice.png) accounts for the paths you can reach, your friends’ choices and the rivals you’ve scouted. [See how scouting changes the plan](docs/expedition/backup.png).
 
@@ -146,6 +150,10 @@ If a friend disconnects, open **Party → Check connection**. See [recovery](#sa
 ## Combat
 
 **Watch for a wounded friend.** Once per fight from floor 3, a hit that leaves a champion at half health or less can reveal that rival’s next order to everyone. The attacker must survive and have an unrevealed move. Check the line. An ally can duck away, you can intercept, or either of you can use the last point for defence.
+
+**Try an interception.** Reveal a shot, then select a projectile. **Intercept** previews where the two shots meet and who benefits. Click to aim and use **Undo** to change your mind. A rescue from a predicted knockout takes priority over a team combo. Hidden orders can still change the result.
+
+![Oh Tipi can intercept Ember with Water Jet, saving Steezo 2 HP](docs/expedition/counter.png)
 
 ![Oh Tipi sends a shield across the Furnace to save Steezo from Water Jet.](docs/expedition/protect.png)
 
@@ -305,7 +313,7 @@ The [sign table](docs/expedition-reference.md#signs) gives exact triggers and su
 
 ## Rewards
 
-**On the map**, each champion gives you one scout per floor. Solo and the first two floors use random, non-repeating clues. From floor 3 in co-op, [scout for rivals, then survey for an opening plan](#scout-together).
+**On the map**, each champion gives you one scout per floor. Solo and the first two floors use random, non-repeating clues. From floor 3 in co-op, [scout for rivals, then survey for an extra enemy plan](#scout-together).
 
 | Floor | What changes | Your decision |
 | --- | --- | --- |
@@ -486,4 +494,4 @@ Simulation measures the decisions of a particular automated player. Verify compr
 
 </details>
 
-[Affinity groups, combat scale and tower results](docs/expedition-v109.md) · [Seakin, spirits and SpriteGen](docs/spritegen.md) · [Partners, recovery and the six-seed comparison](docs/expedition-v106.md) · [New champions, spirit gifts and climb results](docs/expedition-v105.md) · [Rival habits, trails and full climbs](docs/expedition-v104.md) · [Protect, reunion choices and 162 comparisons](docs/expedition-v103.md) · [Gold rings and encounter tests](docs/expedition-v102.md) · [Turn planning and shared routes](docs/expedition-v101.md) · [Free climb and rescue checks](docs/expedition-v100.md) · [Pair rules and release checks](docs/expedition-v99.md) · [Earlier affinity, playback and eight-client checks](docs/expedition-v98.md) · [Battlefield and frame timing checks](docs/expedition-v97.md) · [Tower balance report](docs/expedition-v94.md) · [Results by party](docs/expedition-v94.csv) · [Previous sign comparison](docs/expedition-v93.md) · [Results by starter and sign](docs/expedition-signs.csv) · [Earlier Expedition measurements](docs/expedition-v92.md) · [Rebuild notes](docs/rebuild-v87.md) · [Operations](docs/handbook/DEVELOPMENT.md) · [Back to play](#first-climb)
+[Split decisions and tower trials](docs/expedition-v110.md) · [Affinity groups, combat scale and tower results](docs/expedition-v109.md) · [Seakin, spirits and SpriteGen](docs/spritegen.md) · [Partners, recovery and the six-seed comparison](docs/expedition-v106.md) · [New champions, spirit gifts and climb results](docs/expedition-v105.md) · [Rival habits, trails and full climbs](docs/expedition-v104.md) · [Protect, reunion choices and 162 comparisons](docs/expedition-v103.md) · [Gold rings and encounter tests](docs/expedition-v102.md) · [Turn planning and shared routes](docs/expedition-v101.md) · [Free climb and rescue checks](docs/expedition-v100.md) · [Pair rules and release checks](docs/expedition-v99.md) · [Earlier affinity, playback and eight-client checks](docs/expedition-v98.md) · [Battlefield and frame timing checks](docs/expedition-v97.md) · [Tower balance report](docs/expedition-v94.md) · [Results by party](docs/expedition-v94.csv) · [Previous sign comparison](docs/expedition-v93.md) · [Results by starter and sign](docs/expedition-signs.csv) · [Earlier Expedition measurements](docs/expedition-v92.md) · [Rebuild notes](docs/rebuild-v87.md) · [Operations](docs/handbook/DEVELOPMENT.md) · [Back to play](#first-climb)

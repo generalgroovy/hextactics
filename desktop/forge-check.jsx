@@ -6,6 +6,7 @@ import GameHints from '../app/components/GameHints';
 import Forge,{Expedition} from '../app/forge/Forge';
 import {Trail,Payout} from '../app/forge/Trail';
 import {doors} from '../lib/forge/world.ts';
+import {routeAdvice,suggestions} from '../lib/forge/crossing.ts';
 import Arena from '../app/forge/Arena';
 import {begin,enroll,step} from '../lib/forge/run.ts';
 import {corners,moves} from '../lib/forge/geometry.ts';
@@ -224,7 +225,31 @@ async function run(){
  const dangerous=doors('FIRE',5,split.rules).find(d=>d.kind==='elite').lane;
  split=step(split,1,{op:'pick',floor:5,lane:dangerous});
  screen(5,<Trail key="elite" session={{view:{run:split,seat:0},send(){}}}/>);
- await wait(()=>q('.x-route-goal')?.textContent.includes('Send backup'));await shot('backup');
+ await wait(()=>q('.x-route-goal [data-danger]')?.textContent.includes('rivals'));await shot('backup');
+ // A full TIDE draft sends three to camp and two to the elite. One
+ // volunteer can take the public invitation without moving a teammate.
+ let wing=step({...run,seed:'TIDE'},0,{op:'start',floor:1});
+ wing.floor=6;
+ for(const p of wing.seats){
+  const last=[0,1,1][p.seat%3];
+  p.routes=[1,1,1,p.seat%3,last];p.paths=last?[0,1,2]:[0,1];
+  p.clues=2;p.lane=[1,0,2][p.seat%3];
+ }
+ let volunteer=0;
+ const drawWing=()=>screen(6,<Trail key="tide" session={{view:{run:wing,seat:volunteer},send(m){wing=step(wing,volunteer,{...m,floor:6});drawWing()}}}/>);
+ drawWing();await wait(()=>q('[aria-label="Scout West"]'));
+ if(q('.x-door.seen')||q('[data-reinforce]'))throw Error('Hidden door leaked into advice');
+ await press(()=>q('[aria-label="Scout West"]'));
+ wing=step(wing,2,{op:'scout',floor:6,lane:2,seen:0});
+ const plan=suggestions(wing);
+ const volunteers=wing.seats.filter(s=>routeAdvice(wing,s.seat,plan).reinforce===2);
+ if(volunteers.length!==1)throw Error('Expected one volunteer, got '+volunteers.length);
+ volunteer=volunteers[0].seat;
+ drawWing();await wait(()=>q('[data-reinforce="2"]'));await shot('reinforce');
+ const before=wing.seats.map(s=>s.lane);
+ await press(()=>q('[data-reinforce="2"]'));await wait(()=>!q('[data-reinforce]'));
+ if(wing.seats[volunteer].lane!==2||wing.seats.some(s=>s.locked||s.seat!==volunteer&&s.lane!==before[s.seat]))throw Error('Reinforcement changed another seat');
+ await shot('supported');record('Shared scout and one-player reinforcement OK');
  let free=step(step(five,0,{op:'mode',floor:1,linked:false}),0,{op:'start',floor:1});
  free.floor=6;
  for(const s of free.seats){s.routes=[1,1,1,1,s.seat%2];s.clues=2}
@@ -471,6 +496,22 @@ async function run(){
  await shot('steer');
  if(pulse.fronts[0].draft.length)throw Error('Trail hover sent an order');
  record('Rival habits, three-hex Steam preview and clean sweep OK');
+ pulse=chamberRun(4);
+ const assist=pulse.fronts[0],counterFighter=id=>assist.game.units.find(u=>u.id===id);
+ Object.assign(counterFighter('p0'),{q:-2,r:0});
+ Object.assign(counterFighter('p1'),{q:-2,r:1,hp:2});
+ Object.assign(counterFighter('e0'),{q:2,r:0,spells:['ember'],trait:''});
+ assist.reports=[{unit:'e0',action:'cast',spell:'ember',aim:{q:-2,r:0}}];assist.spent.p0=1;
+ rings();await delay(410);await press(()=>q('[data-hex-spell="jet"]'));
+ const intercept=await wait(()=>q('[data-countershot="e0"]'));
+ intercept.focus();await wait(()=>q('[data-counter-preview="e0"]')?.textContent.includes('Steam'));
+ await shot('counter');
+ if(assist.draft.length)throw Error('Focus sent an intercept');
+ await press(()=>intercept);
+ if(!pulse.fronts[0].draft[0]?.aim)throw Error('No intercept sent');
+ await press(()=>btn('Undo'));
+ if(pulse.fronts[0].draft.length)throw Error('Intercept remains');
+ record('Shared report, Steam intercept and undo OK');
  // A Light bolt can safely activate the far ring without igniting the receiver's tile.
  pulse=chamberRun(8,heroes.nico_lai);
  const shotRing={unit:'p1',spell:'bolt',aim:pulse.fronts[0].game.rings[1],action:'cast'};

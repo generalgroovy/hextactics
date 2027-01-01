@@ -84,6 +84,7 @@ export function opportunity(b:Battle,orders:Order[],seen:Order[],seat:number,spe
    if(options.length>3)options.pop();
   }
  }
+ let waiting:Battle|undefined;
  for(const {order} of options){
   if(issue(b,order,spent[u.id]))continue;
   const {submitted,outcome}=preview(b,[...plans,order],seen,seat,spent,true);
@@ -91,6 +92,11 @@ export function opportunity(b:Battle,orders:Order[],seen:Order[],seat:number,spe
   if(!link)continue;
   const rule=fieldRules(link.mix);
   if((rule.harm||rule.burn||rule.blind)&&positions.some(v=>v.actor.seat>=0&&link.tiles.some(t=>same(t,v.at))))continue;
+  // Compare with keeping the move and letting Ready fill in Guard.
+  // A harmless-looking field can expose the caster to a revealed Strike
+  // or push a friend into danger. Leave those trades to manual aiming.
+  waiting??=preview(b,[...plans,{unit:base.unit,move:base.move,guard:base.guard,protect:base.protect}],seen,seat,spent,true).outcome.battle;
+  if(waiting.units.some(v=>v.seat>=0&&outcome.battle.units.find(a=>a.id===v.id)!.hp<v.hp))continue;
   return link;
  }
 }

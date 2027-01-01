@@ -1,3 +1,4 @@
+import './paths.css';
 import {prepareOpening} from './intent-preview';
 import {prepareRoom} from './painting';
 import {prepareActors,preparePortraits} from './stage-art';
@@ -15,7 +16,7 @@ import {forms,runes} from '../../lib/forge/forms';
 import {reaction} from '../../lib/forge/reactions';
 import {trailHealth,wideHealth} from '../../lib/forge/travel-health';
 import {chosenEcho,echoChoices,swept,cleanSweep,entryHealth,foughtApart,partialRally,departureHealth,recovery} from '../../lib/forge/journey';
-import {canLock,crossing,rendezvous,suggestions,splitOptions,packedTogether,splitBonus,routeOutlook} from '../../lib/forge/crossing';
+import {canLock,crossing,rendezvous,suggestions,routeAdvice,splitOptions,packedTogether,splitBonus,routeOutlook} from '../../lib/forge/crossing';
 import type {Door} from '../../lib/forge/model';
 import {StarChoice,ProfileBook} from './Traditions';
 import {SignIcon} from './SignIcon';
@@ -43,8 +44,13 @@ function Sketch({door}:{door:Door}){
    <path key={x+8*y} d="M4,0 7.5,2 7.5,6 4,8 .5,6 .5,2Z" transform={'translate('+(x*7.6+3.8*(y%2))+' '+(1+y*7)+')'} fill={cell==='2'?color:'#496777'}/>))}
  </svg>
 }
-function Banners({members}:{members:Seat[]}){
- return <span className="x-flags">{members.map(m=><span key={m.seat} title={m.name+(m.locked?' · Ready':'')} className={m.locked?'lit':''}><Face id={m.hero} size={33} still/>{m.locked&&<b>✓</b>}</span>)}</span>
+function Banners({members,proposed=[],mine}:{members:Seat[];proposed?:Seat[];mine?:number}){
+ const all=[...members,...proposed];
+ return <span className="x-flags">{all.map(m=>{
+  const ghost=proposed.includes(m),state=ghost?'Suggested':m.locked?'Ready':'Picked';
+  return <span key={m.seat} data-seat={m.seat} data-state={state} data-you={m.seat===mine||undefined} data-tip={m.name+' · '+state}
+    aria-label={m.name+' · '+state} className={m.locked?'lit':''}><Face id={m.hero} size={33} still/>{m.locked&&<b>✓</b>}</span>
+ })}</span>
 }
 export function Trail({session}:{session:Session}){
  const {run:r,seat}=session.view!,me=r.seats[seat],active=liveSeats(r),friends=active.length>1;
@@ -52,7 +58,7 @@ export function Trail({session}:{session:Session}){
  const camp=canRetune(r,me);
  const equipped=me.hands?.[me.hero],deal=r.deals?.find(d=>d.to===seat||d.from===seat);
  const bond=keepsake(me.hero),upgrade=me.sign&&me.weapons?.includes(bond.weapon)&&!wielder(me,bond.weapon)&&!me.kit.includes(bond.spell);
- const path=Array.from({length:9},(_,i)=>doors(r.seed,i+1,r.rules,!!r.tides)),now=path[r.floor-1],choice=me.lane??(friends&&r.floor<9?-1:1);
+ const path=useMemo(()=>Array.from({length:9},(_,i)=>doors(r.seed,i+1,r.rules,!!r.tides)),[r.seed,r.rules,r.tides]),now=path[r.floor-1],choice=me.lane??(friends&&r.floor<9?-1:1);
  const teammates=active.filter(s=>s===me||r.floor===9||choice>=0&&s.lane===choice);
  // Readiness and live scouting updates do not change the battle.
  const teamKey=JSON.stringify(teammates.map(({seat,hero,allies,kit,sign,hands,weapons,perks,wounds,fatigue,routes,borrow})=>
@@ -87,7 +93,12 @@ export function Trail({session}:{session:Session}){
  const layout=useMemo(()=>r.trail?suggestions(r):undefined,[r]);
  const routes=useMemo(()=>splitOptions(r),[r]);
  const advised=layout?.[seat];
- const counts=now.map(d=>layout?.filter(l=>l===d.lane).length??0);
+ const advice=useMemo(()=>routeAdvice(r,seat,layout),[r,seat,layout]);
+ const {counts,here,fighters,reinforce}=advice;
+ const unpicked=active.filter(s=>s.lane===undefined);
+ const planned=!!layout&&friends&&unpicked.length>0&&r.floor<9;
+ const focused=advice.scout??advice.survey;
+ const [hover,point]=useState<number>();
  const routePlan=now.filter(d=>counts[d.lane]).map(d=>laneName[d.lane]+' '+counts[d.lane]).join(' · ');
  const groupAt=(lane:number)=>active.filter(a=>a.lane===lane||a===me||r.floor===9);
  const gift=r.trail&&r.floor>=3&&choice>=0?chosenEcho(r,me,groupAt(choice)):undefined;
@@ -100,8 +111,8 @@ export function Trail({session}:{session:Session}){
  const health=entryHealth(r,me,me.hero,groupAt(choice),knownCamp(choice));
  const weak=now.find(d=>{
   if(!r.scouts[d.lane]?.includes(1)||d.kind!=='elite')return false;
-  const n=active.filter(s=>s.lane===d.lane).length;
-  return n>0&&n<d.enemies.length&&(me.lane===d.lane||active.some(s=>!s.locked&&s.lane!==d.lane&&s.paths.includes(d.lane)&&canLock(r,s.seat,d.lane)));
+  const n=fighters[d.lane];
+  return n>0&&n<d.enemies.length;
  });
  const intel=sharedScouting(r),bonus=splitBonus(r),outlook=routeOutlook(r);
  const exhausted=r.fatigue&&active.some(s=>s.fatigue?.[s.hero]);
@@ -117,7 +128,9 @@ export function Trail({session}:{session:Session}){
    active.filter(s=>trailHealth(s,s.hero).hp<wideHealth):[];
  const together=layout&&counts.filter(Boolean).length===1,wide=relay&&counts.filter(Boolean).length===3;
  const spare=advised!==undefined&&choice<0&&open.includes(advised);
- const warning=weak?laneName[weak.lane]+' · '+active.filter(s=>s.lane===weak.lane).length+' vs '+weak.enemies.length+' rivals. Send backup.':'';
+ const canHelp=reinforce!==undefined&&open.includes(reinforce);
+ const coveredByPlan=weak&&layout&&advice.projected[weak.lane]>=weak.enemies.length;
+ const warning=weak?laneName[weak.lane]+' · '+fighters[weak.lane]+' vs '+weak.enemies.length+' rivals.'+(canHelp?' You can help.':coveredByPlan?' Backup suggested.':''):'';
  const preview=gift&&!knownCamp(choice)?echoes.length>1?
   <span className="x-echo-picks" role="group" aria-label="Choose an echo for one cast">
    <b tabIndex={0} data-tip={(clean?'Three fights won without a knockout. All six elements are yours. ':sweep?'Three fights cleared. Borrow innate elements too. ':'')+'One cast. Free Bend on turn one. If a friend moves away, the first available echo takes their place.'}>{clean?'Clean sweep · ':sweep?'Three wins · ':''}Borrow</b>
@@ -134,7 +147,7 @@ export function Trail({session}:{session:Session}){
    <Glyph e={gift.element} size={19}/>{cap(gift.element)} echo · free Bend{relay&&r.floor>3?' · '+returnLabel:r.endurance?' · '+health.hp+'/'+health.max+' HP':''}{masked(choice)?' in combat':''}</span>:undefined;
  const sideSeen=[0,2].every(l=>r.scouts[l]?.includes(1));
  const allThree=leg&&!leg.next&&leg.goal-leg.earned===3;
- const status=bonus?'Three paths · +2 HP each this fight. Shields also heal.':allThree&&sideSeen&&active.length>=5?
+ const status=bonus?'Three paths · +2 HP each this fight. Shields also heal.':allThree&&sideSeen&&active.length>=5&&now.some(d=>d.kind==='elite'&&d.enemies.length===3&&r.scouts[d.lane]?.includes(1))?
   (packedTogether(r)?'Split bonus · +2 HP each. ':'')+'Send three to the elite. Lone players bring their recruit.':outlook;
  const hint=warning||(clean&&preview)||status||preview||(new Set(active.map(a=>a.lane).filter(l=>l!==undefined)).size===3&&r.trail?'Three paths · shields also heal 2 HP.':'')||(!leg?'':leg.next?
   (leg.goal===5?'Clear three rooms now and two next, or the reverse.':
@@ -158,69 +171,99 @@ export function Trail({session}:{session:Session}){
    nextClues?'Each fight next floor starts with '+nextClues+' rival '+(nextClues===1?'plan':'plans')+' revealed.':
    r.fatigue&&r.floor>=3?(relay?'Spread shots. Each extra hit costs 1 max HP.':'Spread shots. A third hit costs 2 max HP next floor.'):
    r.endurance&&r.floor>=3?'Camp, sit out a fight or reunite to heal.':r.floor===8?'Scout a side path for camp.':'Split for extra weapons and a rival’s plan next floor.');
- const x=(l:number)=>20+l*30,y=(f:number)=>94-(f-1)*11;
+ // Reserve more height around the active fork. Neighbouring floors
+ // stay visible, and past and future rooms no longer compete with it.
+ const x=(l:number)=>20+l*30;
+ const y=(f:number)=>50+(5-f)*10+Math.sign(r.floor-f)*4;
  const reserve=me.allies[0],support=perks[supportPerk(reserve||me.hero)];
  const busy=me.locked||session.busy;
  const others=active.filter(s=>s!==me&&!s.locked&&(s.lane!==undefined&&s.lane===me.lane||me.routes.length&&s.routes.at(-1)===me.routes.at(-1)));
- return <div className="x-route">
+ const pickPath=(lane:number)=>session.send({op:'pick',lane});
+ const hoverLane=(lane:number)=>({
+  onPointerEnter:()=>point(lane),onPointerLeave:()=>point(undefined),
+  onFocus:()=>point(lane),onBlur:()=>point(undefined)
+ });
+ const ready=active.filter(s=>s.locked).length;
+ return <div className="x-route x-paths">
   <section className="x-map" aria-label="Nine floors">
+   {path.map((_,i)=><span className="x-floor-index" aria-hidden key={i} data-now={i+1===r.floor||undefined} style={{top:y(i+1)+'%'}}>{i+1}</span>)}
    <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">{path.flat().map(d=>d.paths.map(l=>{
-    const current=d.floor===r.floor&&d.lane===choice,travelled=d.floor<r.floor&&me.routes[d.floor-1]===d.lane&&(d.floor===r.floor-1?choice:me.routes[d.floor])===l;
+    const current=d.floor===r.floor&&d.lane===(hover??choice),travelled=d.floor<r.floor&&me.routes[d.floor-1]===d.lane&&(d.floor===r.floor-1?choice:me.routes[d.floor])===l;
     return <line key={d.id+l} x1={x(d.lane)} y1={y(d.floor)} x2={x(l)} y2={y(d.floor+1)} vectorEffect="non-scaling-stroke" className={travelled?'walked':current?'next':''}/>
    }))}</svg>
    {path.flat().map(d=>{
     const here=d.floor===r.floor,visited=completed[d.floor-1]?.has(d.lane);
     const group=here?active.filter(s=>s.lane===d.lane):[];
-    const scouted=here&&intel&&r.scouts[d.lane]?.includes(1);
+    const scouted=here&&r.scouts[d.lane]?.includes(1);
     return <button key={d.id} aria-label={'Floor '+d.floor+' · '+laneName[d.lane]+(scouted?' · '+d.kind:'')}
-     data-tip={group.length?group.map(s=>s.name+(s.locked?' ✓':'')).join(' · '):undefined} className={'x-node '+(here?'now':visited?'visited':'')+(scouted?' seen '+d.kind:'')}
+     {...here?hoverLane(d.lane):{}} data-preview={here&&d.lane===hover||undefined} data-crown={d.floor===9||undefined}
+     data-tip={here?laneName[d.lane]+(group.length?' · '+group.map(s=>s.name+(s.locked?' ✓':'')).join(' · '):''):undefined}
+     className={'x-node '+(here?'now':visited?'visited':'')+(scouted?' seen '+d.kind:'')}
      style={{left:x(d.lane)+'%',top:y(d.floor)+'%'}} aria-pressed={here&&d.lane===choice}
      disabled={busy||!here||!me.paths.includes(d.lane)} onClick={()=>session.send({op:'pick',lane:d.lane})}>
-     {here&&d.lane===choice?<Face id={me.hero} size={52} still/>:d.floor===9?<svg width="24" height="22" viewBox="0 0 24 22" fill="currentColor" role="img" aria-label="Summit"><path d="M2 5h2v2h2v2h2V7h2V4h1V2h2v2h1v3h2v2h2V7h2V5h2v4h-1v4h-1v2H4v-2H3V9H2zm2 12h16v3H4z"/></svg>:scouted?<Signal door={d}/>:here&&intel?'?':visited?'✓':d.floor}
+     {here&&d.lane===choice?<Face id={me.hero} size={61} still/>:d.floor===9?<svg width="24" height="22" viewBox="0 0 24 22" fill="currentColor" role="img" aria-label="Summit"><path d="M2 5h2v2h2v2h2V7h2V4h1V2h2v2h1v3h2v2h2V7h2V5h2v4h-1v4h-1v2H4v-2H3V9H2zm2 12h16v3H4z"/></svg>:scouted?<Signal door={d}/>:here?'?':visited?'✓':null}
+     {here&&d.floor<9&&<span className="x-lane-tab">{laneName[d.lane]}</span>}
      {friends&&!!group.length&&<span className="x-headcount">{group.length}</span>}</button>
    })}
   </section>
   <section className="x-sheet x-routepanel">
-   <div className="x-spread"><div>{friends&&!leg&&r.floor>1&&<small>{r.endurance?<span data-tip="Optional goal · finish with everyone standing in every fight. A fallen champion can still return next room.">{r.falls?'Free climb · '+r.falls+' down so far':'Free climb · no one down'}</span>:extra+' extra paths cleared'}</small>}<h2>{me.locked?'Waiting for friends':r.floor===9?'The summit':'Choose a path'}</h2></div>{intel&&availableClues>0&&!me.locked&&<small className="x-clues" data-tip="One scout per champion. Anyone can survey a scouted fight.">{Math.min(me.clues,availableClues)} {Math.min(me.clues,availableClues)===1?'scout':'scouts'} left</small>}{friends&&<Banners members={active.filter(s=>s.lane===undefined)}/>}</div>
+   <div className="x-spread"><div>{friends&&!leg&&r.floor>1&&<small>{r.endurance?<span data-tip="Optional goal · finish with everyone standing in every fight. A fallen champion can still return next room.">{r.falls?'Free climb · '+r.falls+' down so far':'Free climb · no one down'}</span>:extra+' extra paths cleared'}</small>}<h2>{me.locked?'Waiting for friends':r.floor===9?'The summit':'Choose a path'}</h2></div>{intel&&availableClues>0&&me.clues>0&&!me.locked&&<small className="x-clues" data-tip="Scout reveals a room for everyone. The arrow shows which path you can help scout. A second scout reveals the layout and one plan.">{Math.min(me.clues,availableClues)} {Math.min(me.clues,availableClues)===1?'scout':'scouts'} left</small>}{friends&&(!planned&&unpicked.length?<Banners members={unpicked}/>:<span className="x-party-count" data-tip={active.map(s=>s.name+' · '+(s.locked?'Ready':s.lane!==undefined?laneName[s.lane]:'Choosing')).join('\n')}>{ready} / {active.length} ready</span>)}</div>
    {leg?<div className="x-route-goal" data-tip="Each door counts once. Camps count too. Gold means cleared or ready, teal means planned. Each extra path reveals a rival’s first move next floor.">
     <b>Floors {leg.start}–{leg.start+1}</b><span className="x-count" aria-label={leg.earned+leg.planned+' of '+leg.goal+' paths'}>{Array.from({length:leg.goal},(_,i)=><i key={i} className={i<leg.earned+coverage?'done':i<leg.earned+leg.planned?'planned':''}/>)}</span>
     <span>{leg.earned+leg.planned} / {leg.goal} rooms</span>
-    {layout&&<small className="x-split" tabIndex={0} data-tip="Uses scouted rivals and your choices. A lone player brings their recruit, so sturdy pairs can take a path alone.">{'Suggested · '+routePlan}</small>}
-    <p role="status">{choice>=0&&!open.includes(choice)&&!me.locked?'Choose '+open.map(l=>laneName[l]).join(' or ')+' so the team can cross.':hint}</p>
+    {planned&&<small className="x-split" tabIndex={0} data-tip={'Suggested · '+routePlan+'\nA lone player brings their recruit. Everyone chooses their own room.'}>Faded · suggested</small>}
+    <p role="status" data-danger={!!warning||undefined}>{choice>=0&&!open.includes(choice)&&!me.locked?'Choose '+open.map(l=>laneName[l]).join(' or ')+' so the team can cross.':hint}</p>
    </div>:friends?<div className="x-route-goal">
     {routes&&<div className="x-path-vote" role="group" aria-label="Suggest a split to the party">
      {([2,3] as const).map(n=><button key={n} data-spread={n} aria-pressed={wide===(n===3)} disabled={me.locked||session.busy}
       data-tip={(n===2?'Larger teams. '+recoveryTip:cleanGoal?'Win three fights to borrow innate elements.'+(lasting?' Regroup all three to clear fatigue.':'')+' Keep everyone standing to choose from all six.':r.bonds?'Win all three fights to borrow innate elements on reunion and reveal two opening plans.':'Smaller teams. Win all three for another weapon chance and two revealed plans next floor.')+' This changes advice for everyone. Each player still picks their own path.'}
       onClick={()=>{if(wide!==(n===3))session.send({op:'propose',paths:n})}}>{n===2?'2 fights':'3 · risky'}</button>)}
     </div>}
-    {layout&&r.floor<9&&<small className="x-split" tabIndex={0} data-tip={together?'Join a friend from the other path to borrow an element.':relay?'All chosen fights must be won. Defeat a rival to shield and heal a friend on another path.':'Optional split. Clear both fights to recover max HP on reunion.'}>{together?'Regroup · '+laneName[advised!]:(routes?'':wide?'Risky · ':'Suggested · ')+routePlan}</small>}<p role="status">{routes&&r.proposal&&!warning&&!preview&&!twoFights&&<b>{r.seats[r.proposal.seat].name} · </b>}{freeHint}</p>
+    {layout&&r.floor<9&&(planned||together)&&<small className="x-split" tabIndex={0} data-tip={together?'Join a friend from the other path to borrow an element.':relay?'All chosen fights must be won. Defeat a rival to shield and heal a friend on another path.':'Optional split. Clear both fights to recover max HP on reunion.'}>{together?'Regroup · '+laneName[advised!]:'Faded · suggested'}</small>}<p role="status" data-danger={!!warning||undefined}>{routes&&r.proposal&&!warning&&!preview&&!twoFights&&<b>{r.seats[r.proposal.seat].name} · </b>}{freeHint}</p>
    </div>:r.floor===8?<p>Scout a side path for camp.</p>:null}
    <div className="x-doors">{now.map(d=>{
     const allowed=me.paths.includes(d.lane),scouts=r.scouts[d.lane]??[],group=active.filter(s=>s.lane===d.lane);
+    const proposed=planned?unpicked.filter(s=>layout?.[s.seat]===d.lane):[];
+    const readyHere=group.filter(m=>m.locked).length;
+    const reserveHere=group.length===1&&group[0].allies[0]&&group[0].allies[0]!==group[0].hero;
+    const heads=group.length+proposed.length;
     const known=d.form&&scouts.includes(2)?forms[d.form]:undefined;
     const joins=rendezvous(groupAt(d.lane))&&allowed&&!knownCamp(d.lane),find=scouts.includes(2)||intel&&knownCamp(d.lane)?cache(r.seed,d):undefined;
-    const steps=scoutSteps(r,d),seen=intel&&scouts.includes(1),checked=surveyed(r,d.lane);
+    const steps=scoutSteps(r,d),seen=scouts.includes(1),checked=surveyed(r,d.lane);
     const threat=seen?d.kind==='elite'?'Elite':d.kind==='camp'?'Camp':d.kind==='boss'?'Summit':'Rivals':'';
     const detail=!allowed?'No path':!open.includes(d.lane)&&!me.locked?'Another path needed':seen?
-      (d.kind==='camp'?'Rest · choose a reward':facts(d)[1].split(' · ').slice(1).join(' · ')):
+      (d.kind==='camp'?r.endurance?'Heal both · choose a reward':friends?'Reward · shield another room':'Rest · choose a reward':facts(d)[1].split(' · ').slice(1).join(' · ')):
       scouts.length?facts(d).filter((_,i)=>(i||known)&&scouts.includes(i)).join(' · ')||'No more details':'Unexplored';
     const survey=intel&&seen,gain=surveyGain(r,d);
+    const follow=!!r.teamwork&&survey&&!gain&&d.kind!=='camp';
+    const guide=focused===d.lane&&!me.locked;
+    const support=canHelp&&d.lane===reinforce;
+    const clue=gain?'+1 plan':follow?'Turn 2':'Layout';
     const prompt=survey?'Survey':'Scout';
     const suggested=advised===d.lane&&choice!==d.lane&&!me.locked&&open.includes(d.lane);
-    const help=survey?'Reveal the layout and any weapon.'+(gain?' See an extra opening move.':' All opening moves are already known.'):intel?
+    const help=survey?'Reveal the layout and any weapon.'+(gain?' See an extra opening move.':follow?' Your opening is known. See another enemy plan on turn 2.':' All opening moves are already known.'):intel?
       'Reveal rivals or camp for everyone. One scout per champion.':'Reveal one clue to everyone. Each champion can scout once per floor.';
     const ring=r.rings&&known&&chamber(d.form);
     const stance=ring&&approach(r.seed,d);
     const hint=ring?(stance==='wings'?'Rivals on both flanks. ':stance==='guard'?'Rivals open in cover. ':d.floor===3?'One rival aims at a ring. ':'')+'Cast on a gold ring · '+ring.action+'.':'';
-    const tip=seen?[checked?d.title+' · '+d.hint:'',hint,d.kind==='camp'?'Both champions recover. You can change sign next floor.':threat+' · '+detail,checked&&gain?'One extra opening plan revealed.':''].filter(Boolean).join('\n'):undefined;
-    return <div key={d.id} className={'x-door '+(choice===d.lane?'chosen ':'')+(!allowed?'closed ':'')+(suggested?'advised ':'')+(seen?'seen '+d.kind:'')}>
+    const tip=seen?[checked?d.title+' · '+d.hint:'',hint,d.kind==='camp'?'Rest both champions. Change your sign next floor. If friends fight elsewhere, send one shield.':threat+' · '+detail,checked&&gain?'One extra opening plan revealed.':checked&&follow?'Turn 2 · one extra plan.':'',support?'Join this fight to help the outnumbered team.':''].filter(Boolean).join('\n'):undefined;
+    return <div key={d.id} {...hoverLane(d.lane)} data-lane={d.lane} data-preview={hover===d.lane||undefined} data-short={weak===d||undefined} className={'x-door '+(choice===d.lane?'chosen ':'')+(!allowed?'closed ':'')+(suggested?'advised ':'')+(seen?'seen '+d.kind:'')}>
      <button className="x-pick" aria-pressed={choice===d.lane} disabled={!allowed||busy} data-tip={tip} onClick={()=>session.send({op:'pick',lane:d.lane})}>
       {known?<span className="x-ring-sketch" data-tip={hint||d.hint}><Sketch door={d}/></span>:seen?<Signal door={d}/>:null}{find&&<span data-tip={weaponTip(find)} aria-label={weapons[find].name}><WeaponIcon weapon={find} size={29}/></span>}
-      <span className="x-door-info"><b>{laneName[d.lane]}{seen?<span className="x-risk"> · {threat}</span>:known?' · '+known.name:scouts.includes(0)?' · '+d.title:''}{suggested&&<em className="x-suggestion">For you</em>}{checked&&gain&&<em className="x-suggestion">+1 plan</em>}</b>
+      <span className="x-door-info"><b>{laneName[d.lane]}{seen?<span className="x-risk"> · {threat}</span>:known?' · '+known.name:scouts.includes(0)?' · '+d.title:''}{suggested&&<em className="x-suggestion">{support?'Reinforce':advice.reason==='rejoin'?'Regroup':'For you'}</em>}{checked&&(gain||follow)&&<em className="x-suggestion">{clue}</em>}</b>
       <small><Keywords inline text={detail}/></small></span>
-      {friends&&!!group.length&&<span className="x-cluster"><Banners members={group}/><small>{!group.includes(me)&&allowed?(joins?'Reunite · ':'Join · '):''}{group.length<=2?group.map(m=>m.seat===seat?'You':m.name).join(' · '):group.filter(m=>m.locked).length+' of '+group.length+' ready'}{group.includes(me)&&joins?' · Reunited':''}</small></span>}
+      {friends&&heads>0&&<span className="x-cluster">
+       <Banners members={group} proposed={proposed} mine={seat}/>
+       <small>{!group.length?proposed.length===1?
+        (proposed[0]===me?'You':proposed[0].name)+(proposed[0].allies.length&&!knownCamp(d.lane)?' + recruit':''):
+        proposed.includes(me)?'You + '+(proposed.length-1):proposed.length+' players':
+        proposed.length?group.length+' picked · '+proposed.length+' suggested':
+        !group.includes(me)&&allowed&&open.includes(d.lane)?(joins?'Regroup with ':'Join ')+(group.length===1?group[0].name:group.length+' friends'):
+        reserveHere&&!knownCamp(d.lane)?'With '+heroes[group[0].allies[0]].name:
+        group.length<3?group.map(m=>m.seat===seat?'You':m.name).join(' · '):readyHere+' / '+group.length+' ready'}</small>
+      </span>}
      </button>
-     {allowed&&steps>0&&me.clues>0&&<button className="x-scout" aria-label={prompt+' '+laneName[d.lane]} disabled={busy} onClick={()=>session.send({op:'scout',lane:d.lane,seen:scouts.length})} data-tip={help}>{prompt}{intel?survey&&<small>{gain?'+1 plan':'Layout'}</small>:' · '+Math.min(me.clues,availableClues)}</button>}
+     {allowed&&steps>0&&me.clues>0&&<button className="x-scout" data-scout-next={guide||undefined} aria-label={prompt+' '+laneName[d.lane]} disabled={busy} onClick={()=>session.send({op:'scout',lane:d.lane,seen:scouts.length})} data-tip={(guide?'Your suggested scout. ':'')+help}>{prompt}{intel?survey&&<small>{clue}</small>:' · '+Math.min(me.clues,availableClues)}</button>}
     </div>
    })}</div>
    <div className="x-line x-party">{equipped?<ArmedPreview id={me.hero} weapon={equipped} size={62} facing={1}/>:<Face id={me.hero} size={54} still/>} {me.sign?<><button className="x-text x-bio-link" onClick={()=>read(true)} data-tip="Spells, traits and keepsake">
@@ -240,7 +283,10 @@ export function Trail({session}:{session:Session}){
    {pack&&<Pack session={session} initial={pack==='bond'?bond.weapon:undefined} close={()=>toggle(false)}/>}
    {r.offers.filter(o=>o.to===seat||o.from===seat).slice(0,1).map(o=><div key={o.from} className="x-line"><button disabled={busy} onClick={()=>session.send(o.from===seat?{op:'cancel'}:{op:'take',from:o.from,perk:o.perk})} data-tip={perks[o.perk].detail}>{o.from===seat?'Cancel gift':'Accept from '+r.seats[o.from].name} · {perks[o.perk].name}</button>{o.from!==seat&&<button disabled={busy} onClick={()=>session.send({op:'decline',from:o.from,perk:o.perk})}>Decline</button>}</div>)}
    <div className="x-line">{friends&&!!me.perks.length&&<button disabled={busy||!others.length} data-tip="Give a perk to someone on your route before you both lock in" onClick={()=>pick(true)}>Give perk</button>}
-    <button className="x-primary" disabled={session.busy||!!deal||!me.locked&&!open.includes(choice)&&!spare} data-hex-enter="" onClick={()=>session.send(me.locked?{op:'unlock'}:spare?{op:'pick',lane:advised}:{op:'lock',lane:choice})}>{me.locked?'Undo ready':spare?'Pick '+laneName[advised]:choice<0?'Pick a path':!open.includes(choice)?'Choose another path':(friends?'Ready':'Enter')+' · '+laneName[choice]+(reunited&&!preview&&!knownCamp(choice)?combatKnown?' · Free opening Bend':' · Reunite':'')}</button></div>
+    {canHelp&&!deal&&<button className="x-reinforce" data-reinforce={reinforce} disabled={busy}
+     data-tip={'Move your pick to '+laneName[reinforce]+' and keep planning. No one else moves.'}
+     onClick={()=>pickPath(reinforce)}>Reinforce {laneName[reinforce]}{fighters[reinforce]===here[reinforce]?' · '+here[reinforce]+' → '+(here[reinforce]+1):''}</button>}
+    <button className="x-primary" disabled={session.busy||!!deal||!me.locked&&!open.includes(choice)&&!spare} data-hex-enter="" hidden={canHelp&&spare&&!deal} onClick={()=>session.send(me.locked?{op:'unlock'}:spare?{op:'pick',lane:advised}:{op:'lock',lane:choice})}>{me.locked?'Undo ready':spare?'Pick '+laneName[advised]:choice<0?'Pick a path':!open.includes(choice)?'Choose another path':(friends?'Ready':'Enter')+' · '+laneName[choice]+(reunited&&!preview&&!knownCamp(choice)?combatKnown?' · Free opening Bend':' · Reunite':'')}</button></div>
   </section>
   {give&&<Modal close={()=>pick(false)} label="Give one perk">{others.map(s=><div key={s.seat}><h3>{s.name}</h3><div className="x-tabs">{me.perks.filter(k=>!s.perks.includes(k)).map(k=><button key={k} data-tip={perks[k].detail} onClick={()=>{session.send({op:'offer',to:s.seat,perk:k});pick(false)}}>{perks[k].name}</button>)}</div></div>)}</Modal>}
  </div>
@@ -270,14 +316,14 @@ export function Payout({session,watch}:{session:Session;watch:(seat:number)=>voi
  const borrowed=loans(s.hero,s.kit,equipped,!!s.sign);
  const helpline=!saved&&own&&!own.sent&&r.fronts.some(f=>f.game&&!f.game.winner)?<div className="x-line x-rescue">
    {r.fronts.filter(f=>f.game&&!f.game.winner).map(f=><button key={f.door.id} onClick={()=>watch(f.seats[0])} data-tip="Watch this fight to pick anyone. Each cleared room can send one shield.">Watch {laneName[f.door.lane]}</button>)}
-   {rescue&&<button className="x-primary" disabled={session.busy} data-tip={'Block 2 damage this turn.'+(healingAid(r)?' Heal 2 HP.':'')+(rescue.saved?' Forecast with aid · '+rescue.saved+' HP. Hidden orders may change this.':'')+' Once per path.'} onClick={()=>session.send({op:'aid',round:rescue.f.game!.round,door:rescue.f.door.id,target:rescue.u.id})}>{rescue.saved?'Save ':healingAid(r)?'Shield + heal ':'Shield '}{rescue.u.name} · {rescue.u.hp} HP</button>}
+   {rescue&&<button className="x-primary" disabled={session.busy} data-tip={'Block 2 damage this turn.'+(r.teamwork?' An unused shield grants Ward next turn.':'')+(healingAid(r)?' Heal 2 HP.':'')+(rescue.saved?' Forecast with aid · '+rescue.saved+' HP. Hidden orders may change this.':'')+' Once per path.'} onClick={()=>session.send({op:'aid',round:rescue.f.game!.round,door:rescue.f.door.id,target:rescue.u.id})}>{rescue.saved?'Save ':healingAid(r)?'Shield + heal ':'Shield '}{rescue.u.name} · {rescue.u.hp} HP</button>}
   </div>:null;
  if(!saved&&s.claimed)return <section className="x-centre"><div className="x-sheet"><Face id={s.hero} size={108}/><h2>{s.claimed}</h2><p>Waiting for {pending.map(m=>m.name).join(', ')}</p><Banners members={pending}/>{helpline}</div></section>;
  return <div className="x-centre"><div className="x-sheet x-prizes">
   {saved?<b>Saved from floor {saved}</b>:<Found session={session}/>}
   <h2>{floor===2?'Recruit a companion':'Choose a reward'}</h2>
   {!saved&&r.endurance&&floor>=3&&<p>{!own?.game?'Camp · both champions fully healed':leaving?<span data-departure="" tabIndex={0} data-tip="Before your next pick. Swap leaders to rest, visit camp or meet friends from another fight.">Leaving · {leaving.hp}/{leaving.max} HP{leaving.missing>0?' · −'+leaving.missing+' max from fatigue':''}</span>:r.fatigue?(own.strain?'Extra hits · −'+own.strain+' max HP (minimum 2). Swap or camp to recover.':'Max HP preserved. Rest or camp to recover.'):(own.strain?'Extra hits · −'+own.strain+' HP on departure. ':'')+(r.relay?'Rest, camp or reunite after two fights for full HP.':'Wounds carry. Camp, rest a fighter or reunite to heal.')}</p>}
-  {floor===2&&<p>{r.partners?'Take a path alone to fight together and share earned perks.':'Fights beside you when alone. Lends a perk in a group.'}</p>}
+  {floor===2&&<p>{r.partners?'Your recruit fights beside you on a solo path. With friends, they lend a perk.':'Fights beside you when alone. Lends a perk in a group.'}</p>}
   <div className="x-cards">{picks.map((a,index)=>{
    const sage=elite?'Mah Mah':index===0?'Ohp Ah':index===picks.length-1?'Ohm Ah':'Both sages';
    const hero=a.kind==='hero'&&heroes[a.value],spell=a.kind==='spell'&&spells[a.value];

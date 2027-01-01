@@ -4,10 +4,14 @@
 // wide explicitly proposes three fights whenever both splits are available.
 // Matched late split: ... FIRE,MOSS,INK,TIDE 7 reinforce,flank
 // The same pilot, founders, seats and prize policy for every route.
+// "volunteer" holds the early route through floor five. On six everyone
+// picks before scouting, then follows just the personal reinforcement cue.
+// "hold" spends the exact same scouts but declines the transfer.
+// "team" follows the shared scout, survey and route suggestions each floor.
 import {protectPlans} from './forge-protect.mjs';
 import assert from 'node:assert/strict';
 import {begin,enroll,step,frontOf,alive,rewards,canClaim,rescueTarget,healingAid} from '../lib/forge/run.ts';
-import {suggestions,splitBonus,splitOptions,crossing} from '../lib/forge/crossing.ts';
+import {suggestions,splitBonus,splitOptions,crossing,routeAdvice} from '../lib/forge/crossing.ts';
 import {defaultSign} from '../lib/forge/schools.ts';
 import {heroes} from '../lib/forge/content.ts';
 import {choose} from '../lib/forge/ai.ts';
@@ -42,6 +46,7 @@ function laneFor(size,route,floor,i){
  return [1,0,2][(i+Number(rotate))%(size>=5?3:2)];
 }
 function expedition(seed,size,route,id){
+ const draft=route==='volunteer'||route==='hold';
  const scoutWing=route==='reinforce'||route==='flank';
  if(scoutWing)assert.equal(size,7,'The two assignment trials use seven seats.');
  let r=begin(seed,build(id),true);
@@ -95,13 +100,41 @@ function expedition(seed,size,route,id){
    if(route==='wide'&&splitOptions(r))act(0,{op:'propose',paths:3});
    advice=suggestions(r);
   }
+  if(draft&&floor===6||route==='team'&&floor>=3){
+   if(draft)for(let i=0;i<size;i++)act(i,{op:'pick',lane:laneFor(size,'early',floor,i)});
+   // Follow each on-screen suggestion, re-reading the shared state
+   // between clicks. Do not query door contents before paying a scout.
+   for(let clicks=0;clicks<=2*size;clicks++){
+    const plan=suggestions(r);
+    const tips=r.seats.map(s=>routeAdvice(r,s.seat,plan));
+    const first=tips.findIndex(t=>t.scout!==undefined);
+    const seat=first>=0?first:tips.findIndex(t=>t.survey!==undefined);
+    if(seat<0)break;
+    const lane=tips[seat].scout??tips[seat].survey;
+    act(seat,{op:'scout',lane,seen:r.scouts[lane]?.length??0});
+   }
+   advice=suggestions(r);
+   if(draft){
+    const volunteer=r.seats.find(s=>routeAdvice(r,s.seat,advice).reinforce!==undefined);
+    if(volunteer&&route==='volunteer'){
+     act(volunteer.seat,{op:'pick',lane:advice[volunteer.seat]});
+     stats.volunteer=volunteer.seat;
+    }
+    advice=r.seats.map(s=>s.lane);
+   }
+  }
   stats.scouts+=r.seats.reduce((n,s)=>n+1+s.allies.length-s.clues,0);
   const oldWear=r.seats.map(s=>s.fatigue?.[s.hero]??0);
   for(let i=0;i<size;i++){
    // Swap Steezo and Treevor between West and Centre on floor seven.
    const post=route==='flank'&&floor===7?(i===1?3:i===3?1:i):i;
-   const lane=route==='lateScout'||route==='relay'||route==='wide'?advice?.[i]??1:route==='rest'?(i===size-1&&inn!==undefined?inn:1):advice?.[i]??(i===6&&elite!==undefined?elite:laneFor(size,route,floor,post));
-   act(i,{op:'lock',lane});
+   const follow=route==='lateScout'||route==='relay'||route==='wide'||route==='team'&&floor>=3;
+   const lane=follow?advice?.[i]??1:route==='rest'?(i===size-1&&inn!==undefined?inn:1):
+    advice?.[i]??(i===6&&elite!==undefined?elite:laneFor(size,draft||route==='team'?'early':route,floor,post));
+   // A volunteer crossing from the west camp to east no longer has
+   // a path straight back west. Rejoin through the connected centre.
+   const rejoin=route==='volunteer'&&floor===7&&stats.volunteer===i&&!r.seats[i].paths.includes(lane);
+   act(i,{op:'lock',lane:rejoin?1:lane});
   }
   const entries=r.fronts.map(f=>({door:f.door.id,kind:f.door.kind,form:f.door.form,turns:0,team:f.seats.length,fallen:0,seats:f.seats}));
   for(const f of r.fronts)if(f.game?.reunion){

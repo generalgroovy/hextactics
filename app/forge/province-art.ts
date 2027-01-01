@@ -61,13 +61,16 @@ export function facets(c:Ctx,p:Site,n:number,theme:number,edge:boolean){
   const hot=theme===2,cold=theme===5||theme===7;
   const light=hot?'#ffb16d':cold?'#aae8ff':'#c6c29d';
   const low=hot?'#271626':'#11253a';
+  // Slab joints sit well below the contrast of an actual tile edge.
+  // Shift both axes per stone so adjacent caps don't read as a brick grid.
+  const stagger=roll(15);
   for(let j=0;j<5;j++){
-   const h=21,dy=j*h-51;
-   for(let dx=-50-roll(30);dx<50;){
-    const w=30+roll(25);
-    pixel(dx,dy,w,h,roll(2)?low+'24':light+'0c');
-    pixel(dx,dy,w,2,low+'87');pixel(dx,dy,2,h,low+'87');
-    pixel(dx+3,dy+2,roll(w-7)+4,1,light+'47');pixel(dx+2,dy+4,1,roll(8)+3,light+'32');
+   const h=24,dy=j*h-50-stagger;
+   for(let dx=-50-roll(37);dx<50;){
+    const w=35+roll(29);
+    pixel(dx,dy,w,h,roll(2)?low+'19':light+'0a');
+    pixel(dx,dy,w,2,low+'44');pixel(dx,dy,2,h,low+'48');
+    pixel(dx+3,dy+2,roll(w-7)+4,1,light+'36');pixel(dx+2,dy+4,1,roll(8)+3,light+'25');
     if(roll(4)===1){
      let a=dx+5+roll(w-14),b=dy+1;
      for(let k=0;k<4;k++){

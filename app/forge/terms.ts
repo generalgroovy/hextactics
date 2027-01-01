@@ -29,7 +29,7 @@ export const terms:Record<string,string>={
  Protect:'From floor 3, spend 1 AP instead of Guard to block 3 direct damage for a friend anywhere. Pierce, ground and pushes still apply.',
  Guard:'Spend 1 AP to block 2 damage and resist pushes and pulls. Adjacent allies without Guard block 1.',
  Strike:'Spend 1 AP to hit a nearby rival for 2. If they move out of reach, the hit misses.',
- Survey:'Scout a fight again to see the terrain, weapon and an extra opening plan. Everyone shares the result.',
+ Survey:'Scout a known fight to reveal terrain, any weapon and one enemy plan. If all opening plans are visible, see one on turn 2 instead.',
  Scout:'On the map, uncover a room clue. From floor 3, spend 1 AP in battle to show everyone a rival’s plan. Owl gets one free scout per fight.',
  Bend:'From floor 2, turn a damaging shot around a corner for 1 extra AP. Free on the turn friends reunite or once per fight with Comet.',
  Relay:'Bend through a guarding ally without an echo. Borrow their weapon or first element after the corner. They gain Ward.',

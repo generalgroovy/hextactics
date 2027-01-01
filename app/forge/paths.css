@@ -1,0 +1,69 @@
+/* One floor index per row, with the current fork opened out for the party. */
+.x-game .x-paths .x-map{isolation:isolate;--rim:#415d6a;--step:#132c3a}
+.x-game .x-paths .x-map line:not(.walked):not(.next){stroke-width:1.55px;stroke:#7599a3;opacity:.5;stroke-dasharray:3 5}
+.x-game .x-paths .x-map line.walked{stroke-width:3px}
+.x-game .x-paths .x-map line.next{stroke-width:3px;stroke-dasharray:5 4}
+.x-floor-index{position:absolute;left:2%;transform:translateY(-50%);font:600 1em Bits;color:#90b0bc;text-shadow:0 1px 3px #04111d}
+.x-floor-index[data-now]{color:var(--gold);font-size:1.45em}
+.x-game .x-paths .x-map button.x-node{
+ border:none;background:none;box-shadow:none;border-radius:0;
+ width:clamp(20px,3.8vh,42px);isolation:isolate;line-height:1;
+ color:var(--faint);font-size:.96em;
+}
+.x-paths .x-node::before,.x-paths .x-node::after{
+ position:absolute;content:"";inset:0;z-index:-1;background:var(--rim);
+ clip-path:polygon(48% 0,52% 0,95% 23%,95% 77%,52% 100%,48% 100%,5% 77%,5% 23%);
+}
+.x-paths .x-node::after{inset:2px;background:linear-gradient(to bottom,#ffffff0d 0 42%,#0001 43%),var(--step)}
+.x-game .x-paths .x-map .x-node.visited{--rim:#4ba798;--step:#12433f;color:#bcffde}
+.x-game .x-paths .x-map .x-node[data-crown]{width:clamp(36px,6.6vh,68px);color:var(--gold);--rim:#b69054;--step:#453828}
+.x-game .x-paths .x-map .x-node[data-crown] svg{width:53%;height:53%;top:22%;left:23.5%}
+.x-game .x-paths .x-map button.x-node.now{
+ --rim:var(--route-ink,#87a9b5);--step:#102735;color:var(--paper);width:clamp(51px,8.5vh,88px);
+ font-size:1.65em;font-weight:600;filter:drop-shadow(0 3px 0 #071522);
+}
+.x-game .x-paths .x-map .x-node.now.seen{--step:#14333e}
+.x-game .x-route.x-paths .x-map button.x-node.now:is(.seen,[aria-pressed=true],:hover){background:none;box-shadow:none}
+.x-game .x-paths .x-map .x-node.now.elite{--step:#47292c}
+.x-game .x-paths .x-map .x-node.now.camp{--step:#113834}
+.x-game .x-paths .x-map .x-node.now[aria-pressed=true]{--rim:var(--gold);--step:#514024;filter:drop-shadow(0 0 8px #fbc76244)}
+.x-game .x-paths .x-map .x-node.now[data-preview]:enabled{--rim:#fff1be;filter:drop-shadow(0 0 8px #ffcf8860)}
+.x-paths .x-node.now .pf-champion{bottom:10%}
+.x-paths .x-node .x-headcount{font:700 .61em Trail;bottom:2%;right:-2%}
+.x-lane-tab{position:absolute;bottom:-.9em;font:650 .61em/1.26 Trail;color:var(--paper);background:#091824;border-radius:3px;padding:0 .45em;white-space:nowrap}
+.x-node.now[aria-pressed=true] .x-lane-tab{color:var(--gold)}
+.x-paths .x-door[data-preview]:not(.closed,.chosen){background:#1b3443;border-color:#98c2cc}
+.x-paths .x-door[data-short]:not(.chosen){border-color:var(--red)}
+.x-game .x-route-goal>p[data-danger]{color:#ffb591}
+.x-game .x-paths .x-party-count{color:#bbced4;font-variant-numeric:tabular-nums;white-space:nowrap}
+.x-game .x-paths .x-cluster{min-width:0;max-width:44%}
+.x-game .x-paths .x-cluster .x-flags{flex-wrap:nowrap;gap:2px;width:100%;margin-bottom:3px}
+.x-game .x-paths .x-flags>span{display:grid;place-items:center;min-width:0;width:30px}
+.x-paths .x-flags [data-state=Suggested]{opacity:.54;border-bottom:1px dashed #99f5e4}
+.x-paths .x-flags [data-you]{box-shadow:0 2px var(--gold);background:linear-gradient(transparent,#f3be5022);border:none}
+.x-paths .x-flags .lit b{bottom:0;right:-4px;line-height:16px;background:#113f3d;box-shadow:0 0 0 1px #0f2330}
+.x-game .x-paths .x-door .x-cluster small{font-size:.87em;max-width:100%;overflow:hidden;margin-top:1px}
+.x-game .x-paths .x-scout{min-width:5.3em;padding:.57em .65em}
+.x-game .x-paths .x-scout[data-scout-next]{color:#baffec;background:#124044;border-color:#60d4c2}
+.x-game .x-paths .x-scout[data-scout-next]::before{content:'› ';color:var(--mint);font-weight:bold}
+.x-game .x-paths .x-scout:hover:enabled{color:#fafff0;background:#226059}
+.x-game .x-paths .x-reinforce{background:var(--gold);color:var(--ink);border-color:#ffe9ac;padding:.7em 1em;flex:1;font-weight:700;font-size:1.1em}
+.x-game .x-paths .x-reinforce:hover:enabled{background:#ffedc8;color:var(--ink)}
+.x-game .x-paths .x-reinforce+.x-primary{background:#132837;color:var(--paper);border-color:var(--edge);box-shadow:none}
+.x-game .x-paths .x-reinforce+.x-primary:hover:enabled{background:#234252;color:white}
+.x-game .x-paths button[hidden]{display:none}
+@media (max-height:730px),(max-width:1200px){
+ .x-game .x-paths .x-door{min-height:60px}
+ .x-game .x-paths .x-map .x-node.now .pf-champion{bottom:5%;scale:.88}
+ .x-game .x-paths .x-routepanel .x-flags>span{width:23px}
+ .x-game .x-paths .x-cluster{max-width:40%}
+ .x-game .x-paths .x-door .x-cluster small{font-size:.82em}
+ .x-game .x-paths .x-routepanel .x-door .x-pick{gap:.4em}
+ .x-game .x-paths .x-door .x-scout{font-size:.88em}
+}
+@media (prefers-reduced-motion:no-preference){
+ .x-game .x-paths .x-map line.next{animation:route-guide 1.4s linear infinite}
+ .x-paths .x-scout[data-scout-next]::before{display:inline-block;margin-right:.17em;animation:scout-guide 1.6s ease-in-out infinite}
+}
+@keyframes route-guide{to{stroke-dashoffset:-18}}
+@keyframes scout-guide{50%{transform:translateX(-2px)}}

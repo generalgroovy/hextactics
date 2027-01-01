@@ -2,8 +2,8 @@ import {collect,ready,entrance,strip as atlas} from './stage-art.ts';
 import {border,facets,outer,shore} from './province-art.ts';
 import {emblem,spray,radiance,readySpell} from './spell-pixels.ts';
 import {arrivingFields,primaryMix,tint,waves} from './volley.ts';
-import {health,ribbon} from './field-hud.ts';
-import {actor,poseFor} from './field-actors.ts';
+import {health,interceptionPoint,ribbon} from './field-hud.ts';
+import {actor,actorShade,poseFor} from './field-actors.ts';
 import {geometry} from './projection.ts';
 import {drawWeaponIcon} from './weapon-paint.ts';
 import {weapons} from '../../lib/forge/weapons';
@@ -895,15 +895,22 @@ function planning(c:Brush,s:Scene,p:BoardProps,now:number){
    rim(c,dest,own,4.2,.83);
    s.marks.push({t:'Relay',at:{x:dest.x,y:dest.y+22},fill:own,priority:3});
   }
-  if(o.via)ring(c,g.place(o.via),gold,10);
   if(o.aim||o.via){
    const cast=planEvents.find(e=>e.actor===u.id&&e.kind==='cast');
-   const end=cast?.to??o.aim??o.via!;
+   const stopped=cast&&interceptionPoint(g,cast,planEvents);
+   const end=stopped??g.place(cast?.to??o.aim??o.via!);
    const flightColor=spells[o.spell??'']?.element;
    const corner=o.via&&(cast?.time??1)>.5?g.place(o.via):undefined;
-   const shot=[dest,...(corner?[corner]:[]),g.place(end)];
+   if(corner)ring(c,corner,gold,10);
+   const shot=[dest,...(corner?[corner]:[]),end];
    ray(c,shot,u.seat<0?foe:flightColor?colours[flightColor]:gold,size,quiet?0:now);
-   if(o.echo&&u.echo){
+   // Keep the hostile path red. A single element-coloured head lets a
+   // player read what is flying into a collision without opening a panel.
+   const start=corner??dest;
+   if(flightColor&&(stopped||emphasis(o)||u.seat<0)&&!quiet&&Math.hypot(end.x-start.x,end.y-start.y)>80){
+    chevron(c,start,end,.69,colours[flightColor],9);
+   }
+   if(o.echo&&u.echo&&!stopped){
     const mid=shot.at(-1)!;
     ring(c,mid,colours[u.echo],14+pulse);
     star(c,{x:mid.x+11,y:mid.y-10},colours[u.echo],5);
@@ -913,7 +920,7 @@ function planning(c:Brush,s:Scene,p:BoardProps,now:number){
     ring(c,corner,colours[loan.elements![0]],16+pulse);
     s.marks.push({t:'Relay',at:{x:corner.x,y:corner.y+23},fill:own,priority:3});
    }
-   if(o.aim)landing(c,g.place(end),u.seat<0?foe:gold);
+   if(o.aim&&!stopped)landing(c,end,u.seat<0?foe:gold);
   }
   c.restore();
  }
@@ -952,10 +959,12 @@ function planning(c:Brush,s:Scene,p:BoardProps,now:number){
   s.marks.push({t:reaction(mix).name,at:{x:at.x,y:at.y-28},fill:tone,priority:3});
  }
  for(const e of planEvents.filter(e=>e.kind==='clash')){
-  const at=g.place(e.to);
-  if(e.area)edge(c,s,e.area,'#ecffff',2.2,'#b1e6ff2a');
-  star(c,at,'#ffefca',13+pulse*3);
-  s.marks.push({t:reaction(e.elements??[]).name,at:{x:at.x,y:at.y+25},fill:'#e5fbff',priority:3});
+  const at=meeting(g,e,planEvents),elements=e.elements??[];
+  const tone=tint(elements,colours[elements[0]]??'#e5fbff');
+  if(e.area)edge(c,s,e.area,tone,2.4,tone+'33');
+  dot(c,at,11,ink,tone);
+  star(c,at,'#ffefca',7+pulse);
+  s.marks.push({t:reaction(elements).name,at:{x:at.x,y:at.y+25},fill:tone,priority:3});
  }
  const sel=p.battle.units.find(u=>u.id===p.selected);
  if(sel&&sel.hp>0){rim(c,g.place(sel),ink,5.5,.901);rim(c,g.place(sel),own,3.2+pulse*.45,.901)}
@@ -1110,9 +1119,11 @@ function drawBody(c:Brush,s:Scene,p:BoardProps,b:Body,now:number,time?:Time){
  const img=s.art.get(atlas(id))?.packed??ready(s.art,atlas(id));
  if(b.alpha<=0)return;
  c.save();c.globalAlpha=b.alpha;
- shadow(c,place,base+3,11,'#0816228e');
+ const sprite=poseFor(img,s.art.get(entrance)?.packed??ready(s.art,entrance),u,turnRow(action,b.facing),frame,col);
+ if(sprite)actorShade(c,sprite,place,size);
+ shadow(c,place,base+2,10,'#08162268');
  if(active)dais(c,u,place,base+6);
- shadow(c,place,base-3,8,'#02151ccd');
+ shadow(c,place,base-2,7,'#02151cbe');
  if(active||inspect)glow(c,place,47,col,'ae');
  if(inspect&&!active){
   rim(c,pos,ink,5,.9);rim(c,pos,col,3,.9);
@@ -1125,7 +1136,8 @@ function drawBody(c:Brush,s:Scene,p:BoardProps,b:Body,now:number,time?:Time){
   c.beginPath();c.ellipse(pos.x,place.y-(u.creature?24:model.height*size*.0045),base+5,u.creature?31:model.height*size*.0053,0,0,TAU);c.fillStyle='#ddfffd1c';c.fill();
   c.strokeStyle='#e2feffb5';c.lineWidth=2;c.stroke();
  }
- if(!actor(c,img,s.art.get(entrance)?.packed??ready(s.art,entrance),u,turnRow(action,b.facing),frame,col,pose,size)){
+ if(sprite)actor(c,sprite,pose,size);
+ else{
   dot(c,{x:pos.x,y:pos.y-5},17,col,ink);
   star(c,{x:pos.x,y:pos.y-5},'#fff8d4',9);
  }
@@ -1346,8 +1358,7 @@ function playEffects(c:Brush,s:Scene,p:BoardProps,time:Time){
     const order=p.orders.find(o=>o.unit===e.actor)??p.revealed.find(o=>o.unit===e.actor);
     const caster=p.battle.units.find(u=>u.id===e.actor);
     const element=spells[order?.spell??'']?.element??e.elements?.find(a=>a!==caster?.echo)??e.elements?.[0]??'light';
-    const clash=!e.area?.length?events.find(a=>a.kind==='clash'&&a.time===e.time&&(a.target===e.actor||a.actor===e.actor)):undefined;
-    const path=flightPath(g,e,clash?meeting(g,clash,events):undefined);
+    const path=flightPath(g,e,interceptionPoint(g,e,events));
     if(time.offset<windup&&e.from){
      const a=g.place(e.from),r=time.offset/windup;
      const sign=lerp({x:a.x,y:a.y-6},path(0),ease(r));

@@ -148,6 +148,7 @@ export default function Board(props:BoardProps){
    const outcome=p.playback;
    const id=outcome?[battle.seed,battle.floor,battle.title,battle.round,outcome.battle.round].join('/'):'';
    if(playing!==id){
+    sound.silence();
     if(outcome){
      drag=undefined;canvas.style.cursor='default';elapsed=0;
      returnTo=travel?.to??cam;
@@ -172,7 +173,9 @@ export default function Board(props:BoardProps){
    if(time&&phase!==time.phase){
     phase=time.phase;p.onPhase(phase);
     if(phase==='field'&&!reduced.matches)go(returnTo,330);
-    if(!p.muted)sound.cue(time.phase,outcome!.events,p.speed,p.selected);
+    if(!p.muted&&!p.paused)sound.cue(time.phase,outcome!.events,p.speed,p.selected,time.offset);
+   }else if(time?.phase==='cast'&&!p.muted&&!p.paused){
+    sound.followCast(outcome!.events,p.speed,p.selected,time.offset);
    }
    if(travel&&ticking){
     travel.ms+=dt;

@@ -309,6 +309,12 @@ export function resolve(b:Battle,orders:Order[]):Outcome{
     }
    }
   }
+  // Guard and personal Ward absorb first. If neither point of help
+  // from another room was needed, retain one Ward for the next turn.
+  if(sharedBlock>=2&&b.aid?.some(a=>a.unit===u.id&&a.reserve)&&!h.marks.includes('ward')){
+   h.marks.push('ward');
+   impacts.push({phase:'impact',kind:'aid',target:u.id,to:at(u),text:'Shield → Ward'});
+  }
   if(blocked)impacts.push({phase:'impact',kind:'blocked',target:u.id,to:at(u),amount:blocked,text:'Blocked '+blocked});
   losses.set(u.id,harm);
  }

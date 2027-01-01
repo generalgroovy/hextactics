@@ -8,6 +8,7 @@ import {cast} from './champion-art.mjs';
 import {motion} from './performances.mjs';
 import {stature} from '../lib/forge/appearance.ts';
 import {details} from './spritegen-details.mjs';
+import {battlePalette,bounceLight,hitSpark,outline,paintModel,release} from './spritegen-light.mjs';
 
 export const angles=['se','e','ne','nw','w','sw'];
 const clamp=(v,lo,hi)=>Math.max(lo,Math.min(v,hi));
@@ -43,7 +44,7 @@ export async function paintedSources(){
   plates.push(await paintedSheet(a,hunter[plates.length]));
   critters.push(await cells(a==='e'?'pets':'turns/pets-'+a,5,3));
  }
- return async(item,d)=>{
+ async function plate(item,d){
   const pet='family' in item?item:null;
   const ix=pet?companions.indexOf(pet.family):painted.indexOf(item.id);
   const family=pet?pet.family:motions[item.id]??cast[item.id].split(' ')[0];
@@ -60,16 +61,38 @@ export async function paintedSources(){
    buffer.writeUInt32LE(data.readUInt32LE(offset),dest);buffer[dest+3]=255;
   }
   if(pet)dye(buffer,pet);
-  else details(buffer,item.id,1,d);
-  const pal=await sharp(buffer,{raw:{width:100,height:100,channels:4}}).png({palette:true,colours:157,dither:0,effort:2}).toBuffer();
+  else{
+   details(buffer,item.id,1,d);
+   paintModel(buffer,item.id,1);
+  }
+  return {buffer,args:[w,h,ix,d,pet,family,item.elements[0],rank]};
+ }
+ async function quantize(buffer,colours){
+  const pal=await sharp(buffer,{raw:{width:100,height:buffer.length/400,channels:4}}).png({palette:true,colours,dither:0,effort:2}).toBuffer();
   const src=await sharp(pal).ensureAlpha().raw().toBuffer();
-  return skeleton(new Uint32Array(src.buffer,src.byteOffset,10000),w,h,ix,d,pet,family,item.elements[0],rank);
+  return new Uint32Array(src.buffer,src.byteOffset,src.length/4);
+ }
+ const drawings=new Map();
+ async function champion(item){
+  const views=await Promise.all(angles.map((_,d)=>plate(item,d)));
+  const paint=await quantize(Buffer.concat(views.map(v=>v.buffer)),256);
+  const nearest=battlePalette(paint);
+  return {paint,nearest,views};
+ }
+ return async(item,d)=>{
+  if('family' in item){
+   const {buffer,args}=await plate(item,d);
+   return skeleton(await quantize(buffer,157),...args);
+  }
+  if(!drawings.has(item.id))drawings.set(item.id,champion(item));
+  const {paint,nearest,views}=await drawings.get(item.id);
+  return skeleton(paint.subarray(d*10000,(d+1)*10000),...views[d].args,nearest);
  };
 }
 
 // Bake overlapping rigid pieces. The overlap gives a knee, wrist or collar an
 // underpainting as it opens. The anchor stays at (50,82) in every view.
-function skeleton(source,w,h,index,d,pet,kind,aura,rank){
+function skeleton(source,w,h,index,d,pet,kind,aura,rank,nearest){
  const sign=d<3?1:-1,depth=[1,0,-1,-1,0,1][d];
  const forward=sign*(depth?.61:1);
  const [spine,grip,boot,tail,pitch]=pet?[.5,.28,.22,.24,anatomy[kind][2]]:joints[index];
@@ -320,12 +343,13 @@ function skeleton(source,w,h,index,d,pet,kind,aura,rank){
   const final=parts.slice();
   for(let i=101;i<9899;i++){
    const arms=Number(!!parts[i-1])+Number(!!parts[i+1])+Number(!!parts[i-100])+Number(!!parts[i+100]);
-   if(!parts[i]&&arms&&inkEdge(parts,i))final[i]=0xff140f19;
+   if(!parts[i]&&arms&&inkEdge(parts,i))final[i]=pet?0xff140f19:outline;
    if(parts[i]&&!arms)final[i]=0;
   }
   // Transform the lead knuckle by the exact hand matrix before drawing
   // particles. Even at peak cast, a bright spark can't steal the weapon.
-  if(palm&&onGrip){
+  let wrist;
+  if(palm&&(onGrip||casting)){
    const x=xgrip+dx+gripDX-Math.sin(fistAngle)*(gripY-shoulder);
    const y=shoulder+dy+gripDY+Math.cos(fistAngle)*(gripY-shoulder);
    let best=Infinity,point;
@@ -337,7 +361,8 @@ function skeleton(source,w,h,index,d,pet,kind,aura,rank){
     }
    }
    if(!point)throw Error('Grip outside '+painted[index]+' '+[d,action,frame]);
-   onGrip(...point);
+   wrist=point;
+   if(onGrip)onGrip(...point);
   }
   function dot(x,y,c){
    x=Math.round(x);y=Math.round(y);if(x>1&&x<98&&y>1&&y<98)final[y*100+x]=c;
@@ -346,7 +371,19 @@ function skeleton(source,w,h,index,d,pet,kind,aura,rank){
    dot(x,y,0xffffffff);
    for(let j=1;j<=r;j++){dot(x,y-j,ink);dot(x,y+j,ink);if(j<=Math.ceil(r*.68)){dot(x-j,y,ink);dot(x+j,y,ink)}}
   }
-  if(casting&&frame>=3&&frame<=12){
+  if(casting&&wrist&&frame>=3&&frame<=12){
+   // Strike, borrowed spells and the signature share this strip. Only
+   // the live projectile knows its element. Do not imply an opening spell.
+   const [x,y]=wrist;
+   bounceLight(final,1,x,y,frame,release,nearest);
+   const t=frame-8;
+   const r=t<0?3-2*t:3+t*2.7;
+   for(let j=0;j<3;j++){
+    const theta=j*tau/3+phase+a*sign;
+    star(clamp(x+Math.cos(theta)*r,3,96),clamp(y+Math.sin(theta)*r*.77,3,96),1,release);
+   }
+   if(Math.abs(t)<=2)star(clamp(x+forward*(t+2),6,93),clamp(y+depth*t*.8,6,93),[5,3,1][Math.abs(t)],release);
+  }else if(pet&&casting&&frame>=3&&frame<=12){
    const f=clamp((frame-3)/5,0,1);
    const cx=clamp(xgrip+dx+gripDX+forward*(frame-7)*2,9,90);
    const cy=clamp(gripY+dy+gripDY+depth*(frame-6)*1.5,10,78);
@@ -358,7 +395,7 @@ function skeleton(source,w,h,index,d,pet,kind,aura,rank){
    if(frame<=10)star(cx,cy,frame===8?7:frame===7||frame===9?4:2);
   }
   if(hit&&frame>=1&&frame<=6){
-   for(let i=-1;i<=1;i++)star(centre+forward*(h*.28-frame*2)+i*8,Math.max(4,top+18-i*i*8-frame*2),i?1:3,0xff85e3ff);
+   for(let i=-1;i<=1;i++)star(centre+forward*(h*.28-frame*2)+i*8,Math.max(4,top+18-i*i*8-frame*2),i?1:3,hitSpark);
   }
   if(pet&&(pet.elements.length>1||rank===2)&&!out)
    star(50+shift,Math.max(6,top-4-rise+Math.sin(a+phase)*1.6),rank===2?4:2,color[pet.elements.at(-1)]);

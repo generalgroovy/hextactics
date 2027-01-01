@@ -47,7 +47,7 @@ export function ArmedPreview({id,weapon,size=120,facing=2,action='idle',still=fa
    }
   }
   sprite.onload=paint;
-  sprite.src='/pixel/turns/'+id+'.webp?v=spritegen109';
+  sprite.src='/pixel/turns/'+id+'.webp?v=spritegen110';
   return ()=>{active=false;sprite.onload=null;window.clearTimeout(timer)};
  },[id,weapon,facing,action,still]);
  return <canvas aria-hidden="true" ref={ref} data-hero={id} data-weapon={weapon} width={100} height={100} style={{...pixel,width:size,height:size}}/>;

@@ -19,6 +19,7 @@ export type Seat=Squad & {
 type FreeRead={unit:string;target:string};
 export type Replay={freeReads?:FreeRead[];before:Battle;events:Beat[];orders:Order[]};
 export type Front={
+ surveyReport?:string;followUp?:true;
  strain?:number;freeReads?:FreeRead[];
  door:Door; seats:number[]; game?:Battle; replay?:Replay; draft:Order[];
  warning?:{fighter:string;rival:string;round:number};
@@ -28,6 +29,7 @@ export type Front={
 type Trade={from:number;to:number;perk:string};
 export type Deal={from:number;to:number;weapon:WeaponId;want?:WeaponId};
 export type Run={
+ teamwork?:true;
  partners?:true;tides?:true;craft?:true;cleanFloors?:number[];rules?:2; pairs?:true; rings?:true;bonds?:true; trail?:true;guided?:true;relay?:true;fatigue?:true; endurance?:true; falls?:number;
  firstFall?:{floor:number;hero:string};
  format:'forge-1';seed:string;floor:number;phase:'lobby'|'map'|'rooms'|'won'|'lost';
@@ -82,7 +84,7 @@ export function begin(seed:string,build:Build,lobby=false):Run{
  check(typeof seed==='string'&&/^[A-Z0-9-]{1,14}$/.test(seed),'Use a 1–14 character seed with letters or numbers.');
  const leader=member(build,0);
  if(leader.sign)leader.rules=2;
- return {...(leader.rules?{rules:leader.rules,partners:true as const,tides:true as const,craft:true as const,pairs:true as const,rings:true as const,bonds:true as const,...(lobby?{trail:true as const,guided:true as const,relay:true as const}:{})}:{}),format:'forge-1',seed,floor:1,phase:lobby?'lobby':'map',linked:lobby,seats:[leader],fronts:[],scouts:{},rounds:0,offers:[]};
+ return {...(leader.rules?{rules:leader.rules,partners:true as const,tides:true as const,craft:true as const,pairs:true as const,rings:true as const,bonds:true as const,...(lobby?{teamwork:true as const,trail:true as const,guided:true as const,relay:true as const}:{})}:{}),format:'forge-1',seed,floor:1,phase:lobby?'lobby':'map',linked:lobby,seats:[leader],fronts:[],scouts:{},rounds:0,offers:[]};
 }
 export function enroll(run:Run,build:Build):Run{
  check(run.phase==='lobby','The climb has started.');
@@ -109,6 +111,9 @@ export const frontOf=(run:Run,seat:number)=>run.fronts.find(f=>f.seats.includes(
 // A camp can still send a shield, but cannot unlock early aid in a lone battle.
 export const separateFights=(r:Run)=>!!r.relay&&r.floor>=3&&r.fronts.filter(f=>f.game).length>1;
 export const healingAid=(r:Run)=>!!r.trail&&(r.fronts.length===3||separateFights(r));
+function aidFor(r:Run,from:number,unit:string){
+ return {unit,from,...(healingAid(r)?{heal:true as const}:{}),...(r.teamwork?{reserve:true as const}:{})};
+}
 export function canAssist(r:Run,f:Front){
  return !f.sent&&(canClaim(f)||separateFights(r)&&!!f.game?.units.some(u=>u.seat<0&&!u.hp));
 }
@@ -126,13 +131,17 @@ export function rescueTarget(r:Run,from:Front){
    const projected=hp(after,u.id);
    let saved=0;
    if(!projected){
-    const aid=[...b.aid??[],{unit:u.id,from:from.seats[0],...(healingAid(r)?{heal:true as const}:{})}];
+    const aid=[...b.aid??[],aidFor(r,from.seats[0],u.id)];
     saved=hp(resolve({...b,aid},orders).battle,u.id);
    }
-   return {f,u,projected,saved};
+   // When nobody faces a knockout, prefer a known incoming hit. At
+   // equal exposure, protect the most outnumbered group before topping up.
+   const incoming=r.teamwork?Math.max(0,u.hp-projected):0;
+   const pressure=r.teamwork?b.units.reduce((n,x)=>n+(x.hp?(x.seat<0?1:-1):0),0):0;
+   return {f,u,projected,saved,incoming,pressure};
   });
  }).sort((a,b)=>Number(!!b.saved)-Number(!!a.saved)||Number(!a.projected)-Number(!b.projected)||
-   a.projected-b.projected||a.u.hp-b.u.hp||b.u.maxHp-a.u.maxHp)[0];
+   a.projected-b.projected||b.incoming-a.incoming||b.pressure-a.pressure||a.u.hp-b.u.hp||b.u.maxHp-a.u.maxHp)[0];
 }
 export const liveSeats=(run:Run)=>run.seats.filter(s=>!s.retired);
 export const alive=(b:Battle,seat:number)=>b.units.filter(u=>u.seat===seat&&u.hp>0);
@@ -163,8 +172,8 @@ export function scoutSteps(r:Run,d:Door){
 export function surveyed(r:Run,lane:number){
  return sharedScouting(r)&&!!r.scouts[lane]?.includes(2);
 }
-// A three-way split can already reveal every order. The map should
-// offer the remaining layout information without promising a duplicate.
+// Whether a survey can reveal an order on the first turn. If all
+// are already known, new parties bank the information until turn two.
 export function surveyGain(r:Run,d:Door){
  if(!sharedScouting(r)||!r.scouts[d.lane]?.includes(1)||d.kind==='camp')return false;
  const free=(d.form==='crown'?2:r.rings&&d.floor===3?1:0)+Math.max(0,(chart(r).completed.at(-1)?.size??1)-1);
@@ -215,10 +224,20 @@ function launch(r:Run){
   }
   // Splitting on the preceding floor supplies one opening report for
   // every extra path. No door's enemies or rewards change with attendance.
-  const extra=(chart(r).completed.at(-1)?.size??1)-1+Number(surveyed(r,door.lane));
+  const bonus=Math.max(0,(chart(r).completed.at(-1)?.size??1)-1);
+  const survey=surveyed(r,door.lane);
+  const extra=bonus+Number(survey);
   const reports=game?sentryOrders(game):[];
-  if(game&&r.floor>2&&extra>0)reports.push(...choose(game,'foes').filter(o=>!reports.some(k=>k.unit===o.unit)).slice(0,extra));
-  return [{door,seats:team.map(s=>s.seat),game,ready:[],draft:[],reports,spent:{}}];
+  const front:Front={door,seats:team.map(s=>s.seat),game,ready:[],draft:[],reports,spent:{}};
+  if(game&&r.floor>2&&extra>0){
+   const hidden=choose(game,'foes').filter(o=>!reports.some(k=>k.unit===o.unit));
+   reports.push(...hidden.slice(0,extra));
+   if(r.teamwork&&survey){
+    if(hidden[bonus])front.surveyReport=hidden[bonus].unit;
+    else front.followUp=true;
+   }
+  }
+  return [front];
  });
  for(const f of r.fronts)if(!f.game)salvage(r,f);
 }
@@ -348,6 +367,16 @@ function advanceTurn(r:Run,f:Front){
  f.replay={before:b,events,orders:all,...(f.freeReads?{freeReads:f.freeReads}:{})};delete f.freeReads;
  f.game=next;f.ready=[];f.spent={};f.draft=[];f.reports=next.winner?[]:sentryOrders(next);r.rounds++;
  warnOfRival(f);
+ // A survey should always be useful, even if the opening is already
+ // public. Read the next board only after the simultaneous turn resolves.
+ delete f.surveyReport;
+ if(f.followUp){
+  delete f.followUp;
+  if(!next.winner){
+   const report=choose(next,'foes').find(o=>!f.reports.some(k=>k.unit===o.unit));
+   if(report){f.reports.push(report);f.surveyReport=report.unit}
+  }
+ }
  const pickup=events.find(e=>e.kind==='pickup');
  if(pickup&&b.find){
   const actor=next.units.find(a=>a.id===pickup.actor)!;
@@ -537,7 +566,7 @@ export function step(previous:Run,seat:number,m:Command):Run{
   check(game&&!game.winner&&game.round===m.round,'That fight has moved on.');
   const unit=game.units.find(u=>u.id===m.target&&u.seat>=0&&u.hp>0);
   check(unit&&!game.aid?.some(a=>a.unit===unit.id),'Pick a living ally without a shield.');
-  (game.aid??=[]).push({unit:unit.id,from:seat,...(healingAid(r)?{heal:true as const}:{})});f.sent={by:seat,to:unit.id};
+  (game.aid??=[]).push(aidFor(r,seat,unit.id));f.sent={by:seat,to:unit.id};
   if(r.trail)s.shields=(s.shields??0)+1;
   return r;
  }

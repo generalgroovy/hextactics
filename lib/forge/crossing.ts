@@ -1,4 +1,5 @@
 import type {Run,Seat} from './run.ts';
+import type {Door} from './model.ts';
 import {heroes} from './content.ts';
 import {doors} from './world.ts';
 import {trailHealth,wideHealth} from './travel-health.ts';
@@ -166,17 +167,87 @@ export function splitOptions(r:Run){
  if(two&&three)return {2:two,3:three};
 }
 
+// On an optional fork, a lone traveller fields their recruit. Two friends
+// can therefore cover two ordinary rooms without either fighting alone.
+// Only offer it when the two rosters are public, and regroup after a split.
+function smallParty(r:Run,team:Seat[],seen:Door[]){
+ if(team.length<2||team.length>3)return;
+ const canGo=(s:Seat,l:number)=>s.locked?s.lane===l:s.paths.includes(l);
+ const plan:number[]=[];
+ if(rendezvous(team)){
+  if(!team.every(s=>canGo(s,1)))return;
+  for(const s of team)plan[s.seat]=1;
+  return plan;
+ }
+ if(team.some(s=>!s.allies.some(a=>a!==s.hero)))return;
+ const safe=seen.filter(d=>d.kind==='battle'&&d.enemies.length<=2);
+ if(!safe.some(d=>d.lane===1))return;
+ const side=safe.find(d=>d.lane!==1)?.lane;
+ if(side===undefined)return;
+ // A wing with no choice of exit goes first. Keep voluntary picks
+ // together when the entire group has already picked the same room.
+ if(team.every(s=>s.lane!==undefined&&s.lane===team[0].lane))return;
+ const wing=team.filter(s=>canGo(s,side)).sort((a,b)=>
+  Number(canGo(a,1))-Number(canGo(b,1))||Number(b.lane===side)-Number(a.lane===side)||
+  Number(a.lane===1)-Number(b.lane===1)||a.seat-b.seat)[0];
+ if(!wing)return;
+ for(const s of team){
+  const l=s===wing||!canGo(s,1)?side:1;
+  if(!canGo(s,l))return;
+  plan[s.seat]=l;
+ }
+ if(plan.includes(1))return plan;
+}
+
+// When scouting changes the risk of a complete draft, prefer one clear
+// volunteer over reshuffling the whole team. Never close a chosen route.
+function backup(r:Run,team:Seat[],seen:Door[]){
+ if(r.proposal||team.some(s=>s.lane===undefined))return;
+ const elite=seen.find(d=>d.kind==='elite'&&d.enemies.length===3);
+ if(!elite)return;
+ const assigned=team.filter(s=>s.lane===elite.lane).length;
+ // After the volunteer accepts, do not immediately tell them to leave
+ // again for an optional regroup. Preserve the supported draft.
+ if(assigned>=3&&!crossing(r)){
+  const picked:number[]=[];
+  for(const s of team)picked[s.seat]=s.lane!;
+  return picked;
+ }
+ if(assigned!==2)return;
+ const camp=seen.find(d=>d.kind==='camp')?.lane;
+ const volunteers=team.filter(s=>{
+  if(s.locked||s.lane===elite.lane||!s.paths.includes(elite.lane))return false;
+  const left=team.filter(a=>a!==s&&a.lane===s.lane);
+  return left.length>=2||left.length===1&&(s.lane===camp||left[0].allies.some(a=>a!==left[0].hero));
+ });
+ const hp=(s:Seat)=>trailHealth(s,s.hero).hp;
+ volunteers.sort((a,b)=>Number(b.lane===camp)-Number(a.lane===camp)||hp(b)-hp(a)||a.seat-b.seat);
+ for(const helper of volunteers){
+  const plan:number[]=[];
+  for(const s of team)plan[s.seat]=s===helper?elite.lane:s.lane!;
+  // Verify the whole draft together. The final pick must still leave
+  // enough exits to finish the second half of a linked crossing.
+  const draft={...r,seats:r.seats.map(s=>s.retired?s:{...s,lane:plan[s.seat],locked:true})};
+  if(canLock(draft,-1,-1))return plan;
+ }
+}
+
 // Advisory only. The same planner can run in every browser. It sees map
 // connections, the party's picks and revealed rosters, never a hidden enemy.
 export function suggestions(r:Run):number[]|undefined{
  const leg=crossing(r);
  if(r.phase!=='map')return;
  const members=r.seats.filter(s=>!s.retired);
+ const rooms=doors(r.seed,r.floor,r.rules,!!r.tides);
+ if(r.guided&&r.partners&&r.floor>=3&&r.floor<9){
+  const seen=rooms.filter(d=>r.scouts[d.lane]?.includes(1));
+  const chosen=backup(r,members,seen)??(!leg?smallParty(r,members,seen):undefined);
+  if(chosen)return chosen;
+ }
  if(!leg){
   if(r.proposal?.paths===3)return freePlan(r,members,true)??freePlan(r,members);
   return freePlan(r,members)??(r.relay&&members.length>=7?freePlan(r,members,true):undefined);
  }
- const rooms=doors(r.seed,r.floor,r.rules,!!r.tides);
  const kinds=rooms.map(d=>r.scouts[d.lane]?.includes(1)?d.kind:undefined);
  const need=leg.next?Math.ceil(leg.goal/2):Math.max(1,leg.goal-leg.earned);
  const reach=rooms.map(d=>d.paths);
@@ -222,6 +293,10 @@ export function suggestions(r:Run):number[]|undefined{
    // shield straight away. Otherwise prefer pairs and reunite across routes.
    if(elite)cost+=25+Math.max(0,3-n)*65;
    if(camp)cost+=Math.max(0,n-1)*23;
+   // Before scouting, cover both wings evenly. This protects either
+   // flank without disclosing which one will be harder on this seed.
+   if(r.guided&&r.partners&&members.length===8&&r.floor>=5&&total===3&&
+      lane!==1&&!kind&&n<3)cost+=8;
    if(!camp&&n===1&&r.floor>2){
     cost+=30;
     // In a late five-player split the player sent alone fields both
@@ -241,4 +316,65 @@ export function suggestions(r:Run):number[]|undefined{
  }
  fill(0,0);
  return plan;
+}
+
+export type RouteAdvice={
+ scout?:number;survey?:number;reinforce?:number;counts:number[];here:number[];
+ fighters:number[];projected:number[];
+ reason?:'elite'|'camp'|'rejoin'|'pair'|'cover';
+};
+
+// Shared, deterministic map cues. Each pending clue has at most one
+// highlighted volunteer. Anyone can still scout, survey, pick or decline.
+export function routeAdvice(r:Run,seat:number,layout=suggestions(r)):RouteAdvice{
+ const team=r.seats.filter(s=>!s.retired),me=team.find(s=>s.seat===seat);
+ const counts=[0,0,0],here=[0,0,0];
+ for(const s of team){
+  if(s.lane!==undefined)here[s.lane]++;
+  if(layout?.[s.seat]!==undefined)counts[layout[s.seat]]++;
+ }
+ const deployed=(numbers:number[],pick:(s:Seat)=>number|undefined)=>numbers.map((n,l)=>
+  n===1&&team.some(s=>pick(s)===l&&s.allies.some(a=>a!==s.hero))?2:n);
+ const fighters=deployed(here,s=>s.lane),projected=deployed(counts,s=>layout?.[s.seat]);
+ const hint:RouteAdvice={counts,here,fighters,projected};
+ if(!me||me.locked||team.length<2||r.phase!=='map'||!r.guided||r.floor<3)return hint;
+ const rooms=doors(r.seed,r.floor,r.rules,!!r.tides);
+ const chosen=layout?.[seat];
+ const known=(lane:number)=>r.scouts[lane]?.includes(1);
+ if(chosen!==undefined){
+  const door=known(chosen)?rooms.find(d=>d.lane===chosen):undefined;
+  const group=team.filter(s=>layout?.[s.seat]===chosen);
+  hint.reason=door?.kind==='elite'?'elite':door?.kind==='camp'?'camp':
+   rendezvous(group)?'rejoin':group.length===1&&me.allies.length?'pair':'cover';
+  if(door?.kind==='elite'&&me.lane!==chosen&&here[chosen]>0&&fighters[chosen]<door.enemies.length&&
+     projected[chosen]>=door.enemies.length){
+   // A recruit steps back when the second player joins. Use seat
+   // count for additional volunteers, combatants for the risk check.
+   const incoming=group.filter(s=>s.lane!==chosen).slice(0,door.enemies.length-here[chosen]);
+   if(incoming.includes(me))hint.reinforce=chosen;
+  }
+ }
+ if(!me.clues)return hint;
+ const scouts=team.filter(s=>s.clues&&!s.locked);
+ // Cover risky side doors before surveying. In Free climb the middle
+ // fight is the anchor for comparing alternative routes.
+ const order=crossing(r)?[0,2,1]:[1,0,2];
+ const available=(lane:number)=>scouts.filter(s=>s.paths.includes(lane)).length;
+ const pending=order.filter(l=>rooms.some(d=>d.lane===l)&&!known(l)).sort((a,b)=>available(a)-available(b));
+ const surveys=rooms.filter(d=>known(d.lane)&&d.kind!=='camp'&&!r.scouts[d.lane].includes(2)&&
+    (counts[d.lane]||here[d.lane]||!layout&&!here.some(Boolean)))
+  .sort((a,b)=>Number(b.kind==='elite')-Number(a.kind==='elite')||
+   counts[b.lane]-counts[a.lane]).map(d=>d.lane);
+ for(const lane of [...pending,...surveys]){
+  const rank=(s:Seat)=>s.paths.length-Number(s.lane===lane)*4-Number(layout?.[s.seat]===lane)*2;
+  const lead=scouts.filter(s=>s.paths.includes(lane)).sort((a,b)=>rank(a)-rank(b)||a.seat-b.seat)[0];
+  if(!lead)continue;
+  if(lead===me){
+   if(known(lane))hint.survey=lane;
+   else hint.scout=lane;
+   break;
+  }
+  scouts.splice(scouts.indexOf(lead),1);
+ }
+ return hint;
 }

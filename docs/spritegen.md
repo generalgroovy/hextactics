@@ -34,6 +34,8 @@ The [appearance table](../lib/forge/appearance.ts) gives each actor a cell and a
 
 The [accent pass](../scripts/spritegen-details.mjs) places details such as Spai's horns in model space. Check each of the six views and the front portrait. The [movement rig](../scripts/turn-rig.mjs) lets the trailing foot lift, keeps the stance over the ground and leaves room for the hand on the casting arc. The [pixel tests](../tests/forge-spritegen.test.ts) check frame edges, scale, stride and weapon contact on the packed art. Watch a full cycle in combat as well, including the transition back to rest.
 
+The shared [lighting pass](../scripts/spritegen-light.mjs) treats portrait and facing art consistently. Keep highlights on upper edges and keep the lower silhouette readable over dark ground. The small glint follows the hand and stays neutral so it cannot be mistaken for a spell element. Pack each champion’s combat sheet with a single 256-colour palette across all frames to keep the colours steady in motion. Recheck alpha at fingers, fins and the outline after packing. The [v110 checks](expedition-v110.md) record transfer sizes and animation coverage.
+
 ## Add a painting
 
 Each expedition sheet has three columns. Read left to right, then top to bottom. Row one contains Dash Kins, Ler Ahh and Maar Ihk. Row two contains Din Ihs, Kirtap Reburg and Der Scheer. Only the front sheet has a third row, containing Ohp Ah, Ohm Ah and Mah Mah. Use independent transparent cells, one connected figure per cell. Keep a clear margin at every edge.
