@@ -286,12 +286,23 @@ async function run(){
  const volunteers=wing.seats.filter(s=>routeAdvice(wing,s.seat,plan).reinforce===2);
  if(volunteers.length!==1)throw Error('Expected one volunteer, got '+volunteers.length);
  volunteer=volunteers[0].seat;
- drawWing();await wait(()=>q('[data-reinforce="2"]'));if(!q('.x-matchup[data-under]')?.textContent.includes('2 vs 3'))throw Error('Missing public matchup');
+ drawWing();await wait(()=>q('.x-matchup[data-under]'));
+ if(q('[data-reinforce]')||q('[data-state="Suggested"]'))throw Error('Automatic plan overrode player picks');
+ await press(()=>q('[data-show-plan]'));
+ await wait(()=>q('[data-reinforce="2"]'));if(!q('.x-matchup[data-under]')?.textContent.includes('2 vs 3'))throw Error('Missing public matchup');
  await shot('reinforce');
  const before=wing.seats.map(s=>s.lane);
  await press(()=>q('[data-reinforce="2"]'));await wait(()=>!q('[data-reinforce]'));
  if(wing.seats[volunteer].lane!==2||wing.seats.some(s=>s.locked||s.seat!==volunteer&&s.lane!==before[s.seat]))throw Error('Reinforcement changed another seat');
  await shot('supported');record('Shared scout and one-player reinforcement OK');
+ const caller=volunteer;
+ await press(()=>q('[data-call="2"]'));
+ if(!wing.seats[caller].calling)throw Error('Call did not open');
+ volunteer=wing.seats.find(s=>s.lane!==2&&s.paths.includes(2)).seat;
+ drawWing();await wait(()=>q('[data-answer]'));await shot('friend-call');
+ await press(()=>q('[data-answer]').closest('button'));
+ if(wing.seats[caller].calling||wing.seats[volunteer].lane!==2||wing.seats[volunteer].locked)throw Error('Call did not resolve');
+ record('A friend answered a call without committing the team');
  let free=step(step(five,0,{op:'mode',floor:1,linked:false}),0,{op:'start',floor:1});
  free.floor=6;
  for(const s of free.seats){s.routes=[1,1,1,1,s.seat%2];s.clues=2}
@@ -385,7 +396,12 @@ async function run(){
  if(q('[data-spread="3"]'))throw Error('Suggested a third fight at 50 HP');
  if(!q('[data-rest-swap]'))throw Error('Missing swap to a rested recruit');
  trek=fresh;
- drawTrail();await wait(()=>q('.x-suggestion'));await shot('survey');
+ drawTrail();await wait(()=>q('[data-show-plan]'));
+ if(q('[data-state="Suggested"]')||!q('[data-hex-enter]').disabled)throw Error('Unrequested plan picked a route');
+ const door=q('[data-lane="1"] .x-pick');
+ door.focus();await wait(()=>q('[data-arrival="1"]')?.textContent.includes('HP'));await shot('compare');
+ if(trek.seats.some(s=>s.lane!==undefined))throw Error('Preview changed a path');
+ await press(()=>q('[data-show-plan]'));await wait(()=>q('.x-suggestion'));await shot('survey');
  if(!q('[data-spread="2"][aria-pressed="true"]'))throw Error('Third scout escalated risk');
  await press(()=>q('[data-spread="3"]'));
  await wait(()=>q('[data-spread="3"][aria-pressed="true"]'));
@@ -453,7 +469,10 @@ async function run(){
  final.scouts={0:[1],1:[1],2:[1]};
  for(const s of final.seats)s.routes=[1,1,1,1,1,1,s.seat%3];
  screen(8,<Trail key="final" session={{view:{run:final,seat:0},send(){}}}/>);
- await wait(()=>q('.x-count')&&q('.x-suggestion'));await shot('final-fork');
+ await wait(()=>q('.x-count')&&q('[data-show-plan]'));await shot('free-picks');
+ await press(()=>q('[data-show-plan]'));await wait(()=>q('.x-suggestion'));await shot('final-fork');
+ await press(()=>q('[data-show-plan]'));if(q('[data-state="Suggested"]')||final.seats.some(s=>s.lane!==undefined))throw Error('Hide plan changed the party');
+ record('Optional plans, live picks and arrival preview OK');
  run=step(run,0,{op:'mode',floor:1,linked:false});
  run.floor=8;run=step(run,0,{op:'start',floor:8});
  for(const s of run.seats){
@@ -710,6 +729,7 @@ async function run(){
  Object.assign(injured,{q:-1,r:1,hp:3});
  Object.assign(rival,{q:2,r:1,spells:['jet'],trait:''});
  danger.reports=[{unit:'e0',action:'cast',spell:'jet',aim:{q:-1,r:1}}];
+ danger.plays=[]; // The same exposed pair in a large expedition.
  danger.warning={fighter:'p1',rival:'e0',round:1};
  rings();
  const save=await wait(()=>q('[data-replan="protect"]'));
@@ -718,8 +738,11 @@ async function run(){
  await shot('protect-preview');
  if(danger.draft.length)throw Error('Focus sent an order');
  await press(()=>save);await wait(()=>q('[data-protecting="p1"]'));
+ await wait(()=>q('[data-team-play="Protect"][data-banked="false"]'));
+ if(pulse.fronts[0].plays.length)throw Error('Preview granted a real rest');
  await shot('protected');
  await press(()=>btn('Undo'));
+ if(q('[data-team-play]'))throw Error('Undo retained the promised rest');
  await press(()=>q('.x-protect'));
  await wait(()=>q('.x-combatant[data-shield="target"]'));
  await shot('protect-target');

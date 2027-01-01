@@ -55,6 +55,7 @@ test('All six benchmark towers preserve the board, opposition, cache and same-se
 
 test('Two combat routes heal wounds and restore two max HP once. Three or a rest restore all',()=>{
  const r=group(),s=r.seats[0],id=s.hero;r.floor=6;
+ delete r.teamPlays; // This saved climb predates individual travel costs.
  s.wounds={[id]:3};s.fatigue={[id]:6};
  const base=heroes[id].hp;
  r.seats[1].routes.push(0);r.seats[2].routes.push(2);

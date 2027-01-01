@@ -12,6 +12,7 @@ function group(n=8,linked=true,floor=6,legacy=false){
  const build=(hero:string)=>({hero,sign:'comet' as const,name:''});
  let r=begin('TIDE',build('oh_tipi'),true);
  for(const h of ['steezo','s_wayne','treevor_mason','red_baron','oll_i','wa_bidi','ha_rekt'].slice(0,n-1))r=enroll(r,build(h));
+ delete r.teamPlays; // Keep these launch fixtures on v115 provisions.
  if(legacy)delete r.provisions;
  if(!linked)r=act(r,0,{op:'mode',linked:false});
  r=act(r,0,{op:'start'});r.floor=floor;

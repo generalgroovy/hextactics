@@ -18,14 +18,15 @@ import {reaction} from '../../lib/forge/reactions';
 import {trailHealth,wideHealth,strainFloor} from '../../lib/forge/travel-health';
 import {terms} from './terms';
 import {RallyMark,shieldHelp} from './Rally';
-import {bringsRally,ownPath,finalSupport,reserveBonus,chosenEcho,echoChoices,swept,cleanSweep,entryHealth,foughtApart,partialRally,departureHealth,recovery,campAid} from '../../lib/forge/journey';
+import {partnerPlay} from '../../lib/forge/team-plays';
+import {bringsRally,comparePath,ownPath,finalSupport,reserveBonus,chosenEcho,echoChoices,swept,cleanSweep,entryHealth,foughtApart,partialRally,departureHealth,recovery,campAid} from '../../lib/forge/journey';
 import {canLock,crossing,rendezvous,suggestions,routeAdvice,splitOptions,threePathBonus,splitBonus,routeOutlook} from '../../lib/forge/crossing';
 import type {Door} from '../../lib/forge/model';
 import {StarChoice,ProfileBook} from './Traditions';
 import {SignIcon} from './SignIcon';
 import {signs,learned,repertoire,chapters} from '../../lib/forge/schools';
 import {heritage} from '../../lib/forge/heritage';
-import {openingBattle,rescueTarget,scoutSteps,surveyGain,surveyed,sharedScouting,canRetune,healingAid,frontOf,chart,facts,rewards,savedReward,liveSeats,type Seat} from '../../lib/forge/run';
+import {canCall,openingBattle,rescueTarget,scoutSteps,surveyGain,surveyed,sharedScouting,canRetune,healingAid,frontOf,chart,facts,rewards,savedReward,liveSeats,type Seat} from '../../lib/forge/run';
 import {Face,PowerList,KitRow,Badges,Glyph,Modal,description,spellTip,tone,Keywords,cap} from './Pieces';
 import {loans} from './loadout';
 import type {Session} from './session';
@@ -93,10 +94,16 @@ export function Trail({session}:{session:Session}){
  const reunited=choice>=0&&rendezvous(active.filter(s=>s.lane===choice||s===me));
  const combatKnown=r.floor===9||(r.scouts[choice]??[]).some(i=>i>0)&&now.find(d=>d.lane===choice)?.kind!=='camp';
  const availableClues=now.reduce((n,d)=>n+(me.paths.includes(d.lane)?scoutSteps(r,d):0),0);
- const layout=useMemo(()=>r.trail?suggestions(r):undefined,[r]);
+ // Suggestions are a local overlay. A proposal from a real player is
+ // shared, and is still only a proposal. A hint never changes a pick.
+ const [showPlan,revealPlan]=useState(false);
+ const plan=useMemo(()=>r.trail?suggestions(r):undefined,[r]);
+ const independent=!!r.teamPlays&&r.floor>=3&&r.floor<9;
+ const showing=!independent||showPlan||!!r.proposal;
+ const layout=showing?plan:undefined;
  const routes=useMemo(()=>splitOptions(r),[r]);
  const advised=layout?.[seat];
- const advice=useMemo(()=>routeAdvice(r,seat,layout),[r,seat,layout]);
+ const advice=useMemo(()=>routeAdvice(r,seat,plan),[r,seat,plan]);
  const {counts,here,fighters,reinforce}=advice;
  const unpicked=active.filter(s=>s.lane===undefined);
  const planned=!!layout&&friends&&unpicked.length>0&&r.floor<9;
@@ -131,15 +138,15 @@ export function Trail({session}:{session:Session}){
  const relay=r.relay&&r.floor>=3;
  const lasting=!!(r.partners&&r.fatigue);
  const recovering=lasting&&rally&&partialRally(r,groupAt(choice));
- const returnLabel=!rally?'Camp aid':recovering&&health.missing?'Heal to '+points(health.max)+' HP':'Full HP';
- const recoveryTip=lasting?'Two fights heal wounds and restore up to '+points(recovery)+' max HP. Reunite all three fighting paths, swap out or camp to clear fatigue.':'Two fighting paths restore full HP on reunion.';
+ const returnLabel=r.teamPlays?points(health.hp)+'/'+points(health.max)+' HP':!rally?'Camp aid':recovering&&health.missing?'Heal to '+points(health.max)+' HP':'Full HP';
+ const recoveryTip=r.teamPlays?'Meeting again heals up to 20 HP. Two fighting paths also restore 10 max HP. Three fighting paths, a bench rest or camp restore all HP.':lasting?'Two fights heal wounds and restore up to '+points(recovery)+' max HP. Reunite all three fighting paths, swap out or camp to clear fatigue.':'Two fighting paths restore full HP on reunion.';
  const tired=lasting&&cleanGoal&&!routes&&active.length>=7&&!hasSplit?
    active.filter(s=>trailHealth(s,s.hero).hp<wideHealth):[];
- const together=layout&&counts.filter(Boolean).length===1,wide=relay&&counts.filter(Boolean).length===3;
+ const together=layout&&counts.filter(Boolean).length===1,wide=!!(showing&&relay&&counts.filter(Boolean).length===3);
  const spare=advised!==undefined&&choice<0&&open.includes(advised);
- const canHelp=reinforce!==undefined&&open.includes(reinforce);
+ const canHelp=showing&&reinforce!==undefined&&open.includes(reinforce);
  const coveredByPlan=weak&&layout&&advice.projected[weak.lane]>=weak.enemies.length;
- const volunteer=advice.backup!==undefined?r.seats[advice.backup]:undefined;
+ const volunteer=showing&&advice.backup!==undefined?r.seats[advice.backup]:undefined;
  const warning=weak?laneName[weak.lane]+' · '+fighters[weak.lane]+' vs '+weak.enemies.length+' rivals. '+
   (canHelp?'You can reinforce.':volunteer?volunteer.name+' can reinforce.':coveredByPlan?'Send '+(weak.enemies.length-here[weak.lane])+' more.':'Regroup or change paths.'):'';
  const scoutsLeft=Math.min(me.clues,availableClues);
@@ -161,11 +168,11 @@ export function Trail({session}:{session:Session}){
  const allThree=leg&&!leg.next&&leg.goal-leg.earned===3;
  const backUp=r.rescues&&r.floor>=4;
  const status=leg?.start===8?
-  preview||(allThree&&sideSeen&&leg.remaining&&now.some(d=>d.kind==='elite'&&counts[d.lane]>=3)?
+  preview||(showing&&allThree&&sideSeen&&leg.remaining&&now.some(d=>d.kind==='elite'&&counts[d.lane]>=3)?
    'Send one to camp and at least three to the elite.':outlook):
-  bonus?'Three paths · +'+points(bonus)+' HP each. '+(backUp?'Defeat a rival to help another room.':'Shields also heal.'):allThree&&sideSeen&&active.length>=5&&now.some(d=>d.kind==='elite'&&d.enemies.length===3&&r.scouts[d.lane]?.includes(1))?
+  bonus?'Three paths · +'+points(bonus)+' HP each. '+(backUp?'Defeat a rival to help another room.':'Shields also heal.'):showing&&allThree&&sideSeen&&active.length>=5&&now.some(d=>d.kind==='elite'&&d.enemies.length===3&&r.scouts[d.lane]?.includes(1))?
   (threePathBonus(r)?'All 3 paths · +'+points(threePathBonus(r))+' HP each. ':'')+'Send three to the elite.':outlook;
- const hint=warning||((clean||rallyHint)&&preview)||status||preview||(new Set(active.map(a=>a.lane).filter(l=>l!==undefined)).size===3&&r.trail?'Three paths · shields also heal 20 HP.':'')||(!leg?'':leg.next?
+ const hint=warning||((clean||rallyHint||r.teamPlays)&&preview)||status||preview||(new Set(active.map(a=>a.lane).filter(l=>l!==undefined)).size===3&&r.trail?'Three paths · shields also heal 20 HP.':'')||(!leg?'':leg.next?
   (leg.goal===6?'Cover all three paths on both floors.':leg.goal===5?'Clear three rooms now and two next, or the reverse.':
    leg.goal===4?'Two rooms per floor, or three now and reunite.':'Split now or next floor. Reunite for a free Bend.'):
   leg.remaining?'Choose '+leg.remaining+' more '+(leg.remaining===1?'path':'paths')+' on this floor.':'Covered. Join a friend or explore another door.');
@@ -179,15 +186,15 @@ export function Trail({session}:{session:Session}){
  const freeHint=warning||preview||(knownCamp(choice)?'Camp · both champions rest.':
    regroup&&regroupHP>health.hp?<span data-recovery-preview="" tabIndex={0} data-tip={recoveryTip}>Reunite in a fight · <b className="plus">{points(health.hp)} → {points(regroupHP)} HP</b>{r.rescues&&r.floor>=4?' + Rally':''}</span>:
    clean?'Clean sweep · reunite to borrow any element.':
-   tired.length?<span tabIndex={0} data-wide-rest="" data-tip={tired.map(s=>s.name+' · '+heroes[s.hero].name+' · '+points(trailHealth(s,s.hero).hp)+' HP').join('\n')+'\nSwap to a rested champion to compare three fights. You can still pick any open path.'}>3 fights suggested at {points(wideHealth)}+ HP each · {tired.length===1?tired[0].name+' has '+points(trailHealth(tired[0],tired[0].hero).hp):tired.length+' below'}</span>:
-   cleanGoal&&(!routes||wide)?'Win all three without a knockout → borrow any element.':returning?lasting&&partialRally(r,active)?'Reunite to heal wounds and recover up to '+points(recovery)+' max HP.':'Reunite for full HP and a borrowed element.':
+   tired.length?<span tabIndex={0} data-wide-rest="" data-tip={tired.map(s=>s.name+' · '+heroes[s.hero].name+' · '+points(trailHealth(s,s.hero).hp)+' HP').join('\n')+'\nSwap to a rested champion to compare three fights. You can still pick any open path.'}>{tired.length===1?tired[0].name+' · '+points(trailHealth(tired[0],tired[0].hero).hp)+' HP':tired.length+' below '+points(wideHealth)+' HP'} · Swap in a group to rest</span>:
+   cleanGoal&&(!routes||wide)?'Win all three without a knockout → borrow any element.':returning?r.teamPlays&&partialRally(r,active)?'Reunite for 20 HP and up to 10 max HP.':lasting&&partialRally(r,active)?'Reunite to heal wounds and recover up to '+points(recovery)+' max HP.':'Reunite for full HP and a borrowed element.':
    relay&&hasSplit&&r.floor>3?'Regroup with campers for '+points(campAid)+' HP and a borrowed element.':
    hasSplit&&r.floor>=3?(r.endurance?'Reunite to heal and borrow an element.':'Reunite for a free Bend and an echo.'):
    r.floor===9?'All paths lead to the summit.':r.floor===1?'Choose the same path to fight together.':
    r.bonds&&wide?'Win all three to borrow more elements on reunion.':
    twoFights?'Defeat a rival to shield and heal the other team.':
    wide?'Three fights · more weapons and 2 opening plans next floor.':
-   relay&&layout&&!together?lasting?'Win two fights. Regroup to heal and restore up to '+points(recovery)+' max HP.':'Win two fights, then reunite for full HP.':
+   relay&&layout&&!together?r.teamPlays?'Win two fights. Meet next floor for healing and Rally.':lasting?'Win two fights. Regroup to heal and restore up to '+points(recovery)+' max HP.':'Win two fights, then reunite for full HP.':
    relay&&!nextClues&&(!exhausted||r.floor===3)?'Scout two fights. Win both and regroup to heal.':
    exhausted?'Scout Centre and a side fight to split, or swap to rest.':
    nextClues?'Each fight next floor starts with '+nextClues+' rival '+(nextClues===1?'plan':'plans')+' revealed.':
@@ -201,15 +208,34 @@ export function Trail({session}:{session:Session}){
  const swapHP=reserve&&r.endurance&&r.floor>3?entryHealth(r,me,reserve,groupAt(choice),knownCamp(choice)).hp:0;
  // A swap rests the leader only in a group. Alone, both still deploy.
  const restSwap=lasting&&swapHP>health.hp&&health.hp<wideHealth&&!regroup&&!knownCamp(choice)&&
-  (choice>=0?groupAt(choice).length>1:advised!==undefined&&counts[advised]>1);
+  (choice>=0?groupAt(choice).length>1:active.some(s=>s!==me&&(s.lane===undefined||open.includes(s.lane))));
  const busy=me.locked||session.busy;
  const others=active.filter(s=>s!==me&&!s.locked&&(s.lane!==undefined&&s.lane===me.lane||me.routes.length&&s.routes.at(-1)===me.routes.at(-1)));
- const pickPath=(lane:number)=>session.send({op:'pick',lane});
+ const caller=(lane:number)=>active.find(s=>s.lane===lane&&s.calling);
+ const pickPath=(lane:number)=>{
+  const from=caller(lane);
+  if(from&&choice!==lane&&open.includes(lane))session.send({op:'pick',lane,answer:from.seat});
+  else session.send({op:'pick',lane});
+ };
  const hoverLane=(lane:number)=>({
   onPointerEnter:()=>point(lane),onPointerLeave:()=>point(undefined),
   onFocus:()=>point(lane),onBlur:()=>point(undefined)
  });
  const ready=active.filter(s=>s.locked).length;
+ const callButton=!me.locked&&(me.calling||canCall(r,me,choice))?
+  <button type="button" className="x-call" data-call={choice} aria-pressed={!!me.calling} disabled={busy}
+   data-tip="Ask one friend to join you here. The first arrival clears the call. You can still change paths."
+   onClick={()=>session.send({op:'call',open:!me.calling,lane:choice})}>{me.calling?'Cancel call':'Ask for help'}</button>:null;
+ const planButton=independent&&!r.proposal&&plan&&!me.locked?
+  <button type="button" className="x-plan-toggle" data-show-plan="" aria-pressed={showPlan}
+   data-tip={'Only you see this overlay. Faded portraits are suggestions. Solid portraits are real picks.\n'+routePlan}
+   onClick={()=>revealPlan(!showPlan)}>{showPlan?'Hide plan':'Show plan'}</button>:null;
+ const lane=hover!==undefined&&open.includes(hover)&&hover!==choice&&!me.locked?hover:undefined;
+ const compare=lane===undefined||!r.teamPlays||r.floor<=3?undefined:comparePath(r,me,lane,knownCamp(lane));
+ const foe=lane===undefined||!r.scouts[lane]?.includes(1)?undefined:now.find(d=>d.lane===lane);
+ const arrival=compare&&lane!==undefined?<span data-arrival={lane}>
+  {laneName[lane]} · {knownCamp(lane)?'Camp':foe?compare.fighters+' vs '+foe.enemies.length:'If you fight'} · <strong className={compare.hp<health.hp?'minus':'plus'}>{points(compare.hp)}/{points(compare.max)} HP</strong>{compare.rally?' + Rally':''}
+ </span>:null;
  return <div className="x-route x-paths">
   <section className="x-map" aria-label="Nine floors">
    {path.map((_,i)=><span className="x-floor-index" aria-hidden key={i} data-now={i+1===r.floor||undefined} style={{top:y(i+1)+'%'}}>{i+1}</span>)}
@@ -226,7 +252,7 @@ export function Trail({session}:{session:Session}){
      data-tip={here?laneName[d.lane]+(group.length?' · '+group.map(s=>s.name+(s.locked?' ✓':'')).join(' · '):''):undefined}
      className={'x-node '+(here?'now':visited?'visited':'')+(scouted?' seen '+d.kind:'')}
      style={{left:x(d.lane)+'%',top:y(d.floor)+'%'}} aria-pressed={here&&d.lane===choice}
-     disabled={busy||!here||!me.paths.includes(d.lane)} onClick={()=>session.send({op:'pick',lane:d.lane})}>
+     disabled={busy||!here||!me.paths.includes(d.lane)} onClick={()=>pickPath(d.lane)}>
      {here&&d.lane===choice?<Face id={me.hero} size={61} still/>:d.floor===9?<svg width="24" height="22" viewBox="0 0 24 22" fill="currentColor" role="img" aria-label="Summit"><path d="M2 5h2v2h2v2h2V7h2V4h1V2h2v2h1v3h2v2h2V7h2V5h2v4h-1v4h-1v2H4v-2H3V9H2zm2 12h16v3H4z"/></svg>:scouted?<Signal door={d}/>:here?'?':visited?'✓':null}
      {here&&d.floor<9&&<span className="x-lane-tab">{laneName[d.lane]}</span>}
      {friends&&!!group.length&&<span className="x-headcount">{group.length}</span>}</button>
@@ -239,18 +265,20 @@ export function Trail({session}:{session:Session}){
    {leg?<div className="x-route-goal" data-tip="Each door counts once. Camps count too. Gold means cleared or ready, teal means planned. Each extra path reveals a rival’s first move next floor.">
     <b>{leg.start===8?'Floor 8':'Floors '+leg.start+'–'+(leg.start+1)}</b><span className="x-count" aria-label={leg.earned+leg.planned+' of '+leg.goal+' paths'}>{Array.from({length:leg.goal},(_,i)=><i key={i} className={i<leg.earned+coverage?'done':i<leg.earned+leg.planned?'planned':''}/>)}</span>
     <span>{leg.earned+leg.planned} / {leg.goal} rooms</span>
-    {planned&&<small className="x-split" tabIndex={0} data-tip={'Suggested · '+routePlan+'\nA lone player brings their recruit. Everyone chooses their own room.'}>Faded · suggested</small>}
-    <p role="status" data-danger={!!warning||undefined}>{choice>=0&&!open.includes(choice)&&!me.locked?'Choose '+open.map(l=>laneName[l]).join(' or ')+' so the team can cross.':hint}</p>
+    {callButton}{planButton}{!independent&&planned&&<small className="x-split" tabIndex={0} data-tip={'Suggested · '+routePlan+'\nA lone player brings their recruit. Everyone chooses their own room.'}>Faded · suggested</small>}
+    <p role="status" data-danger={!!warning||undefined}>{choice>=0&&!open.includes(choice)&&!me.locked?'Choose '+open.map(l=>laneName[l]).join(' or ')+' so the team can cross.':arrival||hint}</p>
    </div>:friends?<div className="x-route-goal">
     {routes&&<div className="x-path-vote" role="group" aria-label="Suggest a split to the party">
-     {([2,3] as const).map(n=><button key={n} data-spread={n} aria-pressed={wide===(n===3)} disabled={me.locked||session.busy}
+     {([2,3] as const).map(n=><button key={n} data-spread={n} aria-pressed={showing&&wide===(n===3)} disabled={me.locked||session.busy}
       data-tip={(n===2?'Larger teams. '+recoveryTip:cleanGoal?'Win three fights to borrow innate elements.'+(lasting?' Regroup all three to clear fatigue.':'')+' Keep everyone standing to choose from all six.':r.bonds?'Win all three fights to borrow innate elements on reunion and reveal two opening plans.':'Smaller teams. Win all three for another weapon chance and two revealed plans next floor.')+' This changes advice for everyone. Each player still picks their own path.'}
-      onClick={()=>{if(wide!==(n===3))session.send({op:'propose',paths:n})}}>{n===2?'2 fights':'3 · risky'}</button>)}
+      onClick={()=>{if(!showing||wide!==(n===3))session.send({op:'propose',paths:n})}}>{n===2?'2 fights':'3 · risky'}</button>)}
     </div>}
-    {layout&&r.floor<9&&(planned||together)&&<small className="x-split" tabIndex={0} data-tip={together?'Join a friend from the other path to borrow an element.':relay?'All chosen fights must be won. Defeat a rival to shield and heal a friend on another path.':'Optional split. Clear both fights to recover max HP on reunion.'}>{together?'Regroup · '+laneName[advised!]:'Faded · suggested'}</small>}<p role="status" data-danger={!!warning||undefined}>{routes&&r.proposal&&!warning&&!preview&&!twoFights&&<b>{r.seats[r.proposal.seat].name} · </b>}{freeHint}</p>
+    {callButton}{planButton}{(!independent||r.proposal)&&layout&&r.floor<9&&(planned||together)&&<small className="x-split" tabIndex={0} data-tip={together?'Join a friend from the other path to borrow an element.':relay?'All chosen fights must be won. Defeat a rival to shield and heal a friend on another path.':'Optional split. Clear both fights to recover max HP on reunion.'}>{together?'Regroup · '+laneName[advised!]:'Faded · suggested'}</small>}<p role="status" data-danger={!!warning||undefined}>{routes&&r.proposal&&!warning&&!preview&&!twoFights&&<b>{r.seats[r.proposal.seat].name} · </b>}{arrival||freeHint}</p>
    </div>:r.floor===8?<p>Scout a side path for camp.</p>:null}
    <div className="x-doors">{now.map(d=>{
     const allowed=me.paths.includes(d.lane),scouts=r.scouts[d.lane]??[],group=active.filter(s=>s.lane===d.lane);
+    const invited=caller(d.lane);
+    const answering=invited&&!me.locked&&choice!==d.lane&&open.includes(d.lane);
     const proposed=planned?unpicked.filter(s=>layout?.[s.seat]===d.lane):[];
     const readyHere=group.filter(m=>m.locked).length;
     const reserveHere=group.length===1&&group[0].allies[0]&&group[0].allies[0]!==group[0].hero;
@@ -283,11 +311,11 @@ export function Trail({session}:{session:Session}){
     const stance=ring&&approach(r.seed,d);
     const hint=ring?(stance==='wings'?'Rivals on both flanks. ':stance==='guard'?'Rivals open in cover. ':d.floor===3?'One rival aims at a ring. ':'')+'Cast on a gold ring · '+ring.action+'.':'';
     const tip=seen?[checked?d.title+' · '+d.hint:'',hint,d.kind==='camp'?'Rest both champions. Change your sign next floor. If friends fight elsewhere, send one shield.':threat+' · '+detail,matchup?strength+' fighters'+(estimate?' if suggested picks hold':'')+' against '+d.enemies.length+' rivals. A lone player brings their recruit.':'',checked&&gain?'One extra opening plan revealed.':checked&&follow?'Turn 2 · one extra plan.':'',support?'Join this fight to help the outnumbered team.':''].filter(Boolean).join('\n'):undefined;
-    return <div key={d.id} {...hoverLane(d.lane)} data-lane={d.lane} data-preview={hover===d.lane||undefined} data-short={weak===d||undefined} className={'x-door '+(choice===d.lane?'chosen ':'')+(!allowed?'closed ':'')+(suggested?'advised ':'')+(seen?'seen '+d.kind:'')}>
+    return <div key={d.id} {...hoverLane(d.lane)} data-lane={d.lane} data-preview={hover===d.lane||undefined} data-short={weak===d||undefined} data-invited={answering||undefined} className={'x-door '+(choice===d.lane?'chosen ':'')+(!allowed?'closed ':'')+(suggested?'advised ':'')+(seen?'seen '+d.kind:'')}>
      <button className="x-pick" aria-pressed={choice===d.lane} disabled={!allowed||busy} data-rally-path={offerRally||undefined}
-      data-tip={offerRally?[tip,'Regroup here for Rally'+(masked(d.lane)?' if this is a fight.':'.')+' '+terms.Rally].filter(Boolean).join('\n'):tip} onClick={()=>session.send({op:'pick',lane:d.lane})}>
+      data-tip={offerRally?[tip,'Regroup here for Rally'+(masked(d.lane)?' if this is a fight.':'.')+' '+terms.Rally].filter(Boolean).join('\n'):tip} onClick={()=>pickPath(d.lane)}>
       {known?<span className="x-ring-sketch" data-tip={hint||d.hint}><Sketch door={d}/></span>:seen?<Signal door={d}/>:null}{find&&<span data-tip={weaponTip(find)} aria-label={weapons[find].name}><WeaponIcon weapon={find} size={29}/></span>}
-      <span className="x-door-info"><b>{laneName[d.lane]}{offerRally&&<RallyMark/>}{seen?<span className="x-risk"> · {threat}</span>:known?' · '+known.name:scouts.includes(0)?' · '+d.title:''}{suggested&&<em className="x-suggestion">{support?'Reinforce':advice.reason==='rejoin'?'Regroup':'For you'}</em>}{checked&&(gain||follow)&&<em className="x-suggestion">{clue}</em>}</b>
+      <span className="x-door-info"><b>{laneName[d.lane]}{offerRally&&<RallyMark/>}{seen?<span className="x-risk"> · {threat}</span>:known?' · '+known.name:scouts.includes(0)?' · '+d.title:''}{answering?<em className="x-invite" data-answer={invited.seat}>Join {invited.name}</em>:suggested&&<em className="x-suggestion">{support?'Reinforce':advice.reason==='rejoin'?'Regroup':'For you'}</em>}{!answering&&checked&&(gain||follow)&&<em className="x-suggestion">{clue}</em>}</b>
       <small><Keywords inline text={detail}/></small></span>
       {friends&&heads>0&&<span className="x-cluster">
        <Banners members={group} proposed={proposed} mine={seat}/>
@@ -351,6 +379,8 @@ export function Payout({session,watch}:{session:Session;watch:(seat:number)=>voi
  const pending=liveSeats(r).filter(m=>!m.claimed);
  const own=frontOf(r,seat);
  const rescue=useMemo(()=>own&&rescueTarget(r,own),[r,own]);
+ const fighter=own?.game?.units.find(u=>u.seat===seat&&u.hero===s.hero);
+ const earned=fighter&&partnerPlay(own?.plays,fighter.id);
  const leaving=!saved&&r.partners&&r.fatigue&&floor>=3&&own?.game?departureHealth(r,s,own.game,own.strain):undefined;
  const elite=(savedReward(r,s)??own?.door)?.kind==='elite';
  const equipped=s.hands?.[s.hero];
@@ -363,7 +393,7 @@ export function Payout({session,watch}:{session:Session;watch:(seat:number)=>voi
  return <div className="x-centre"><div className="x-sheet x-prizes">
   {saved?<b>Saved from floor {saved}</b>:<Found session={session}/>}
   <h2>{picks[0]?.kind==='pass'?'Ready to leave':floor===2?'Recruit a companion':'Choose a reward'}</h2>
-  {!saved&&r.endurance&&floor>=3&&<p>{!own?.game?'Camp · both champions fully healed':leaving?<span data-departure="" tabIndex={0} data-tip="Before your next pick. Swap leaders to rest, visit camp or meet friends from another fight.">Leaving · {points(leaving.hp)}/{points(leaving.max)} HP{leaving.missing>0?' · −'+points(leaving.missing)+' max from fatigue':''}</span>:r.fatigue?(own.strain?'Extra hits · −'+points(own.strain)+' max HP (minimum '+points(s.travelMin??strainFloor)+'). Swap or camp to recover.':'Max HP preserved. Rest or camp to recover.'):(own.strain?'Extra hits · −'+points(own.strain)+' HP on departure. ':'')+(r.relay?'Rest, camp or reunite after two fights for full HP.':'Wounds carry. Camp, rest a fighter or reunite to heal.')}</p>}
+  {!saved&&r.endurance&&floor>=3&&<p>{!own?.game?'Camp · both champions fully healed':leaving?<span data-departure="" tabIndex={0} data-tip={own.plays?terms['Team play']+' '+terms.Fatigue:'Before your next pick. Swap leaders to rest, visit camp or meet friends from another fight.'}>{earned?<b className="plus" data-earned={earned.play}>{earned.play} · no travel cost · </b>:'Leaving · '}{points(leaving.hp)}/{points(leaving.max)} HP{leaving.missing>0?' · −'+points(leaving.missing)+' max from fatigue':''}</span>:r.fatigue?(own.strain?'Extra hits · −'+points(own.strain)+' max HP (minimum '+points(s.travelMin??strainFloor)+'). Swap or camp to recover.':'Max HP preserved. Rest or camp to recover.'):(own.strain?'Extra hits · −'+points(own.strain)+' HP on departure. ':'')+(r.relay?'Rest, camp or reunite after two fights for full HP.':'Wounds carry. Camp, rest a fighter or reunite to heal.')}</p>}
   {floor===2&&<p>{r.partners?'Your recruit fights beside you on a solo path. With friends, they lend a perk.':'Fights beside you when alone. Lends a perk in a group.'}</p>}
   <div className="x-cards">{picks.map((a,index)=>{
    const sage=elite?'Mah Mah':index===0?'Ohp Ah':index===picks.length-1?'Ohm Ah':'Both sages';

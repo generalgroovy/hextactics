@@ -85,6 +85,7 @@ export function packedTogether(r:Run){
 // Seven and eight have consecutive three-way crossings. The travelling
 // bonus follows the expedition's route, never the number inside a room.
 export function threePathBonus(r:Run){
+ if(r.teamPlays&&r.linked&&r.floor>=4&&r.floor<=7)return 2;
  if(r.provisions&&r.linked&&r.floor>=4&&r.floor<=7)return 3;
  return packedTogether(r)?2:0;
 }
@@ -99,7 +100,10 @@ export function routeOutlook(r:Run){
   if(![0,2].every(l=>r.scouts[l]?.includes(1)))return 'Cover all three paths. Scout the sides before splitting.';
   return 'One at camp can heal a teammate. Regroup at the summit.';
  }
- if(leg.next&&leg.goal===6)return threePathBonus(r)===3?'Cover all 3 paths on both floors · +30 HP each fight.':'Cover all 3 paths on both floors.';
+ if(leg.next&&leg.goal===6){
+  const supply=threePathBonus(r);
+  return 'Cover all 3 paths on both floors'+(supply?' · +'+points(supply)+' HP each fight.':'.');
+ }
  if(leg.next&&leg.goal>=4&&leg.planned>0&&leg.goal-leg.planned>=3){
   return leg.goal===4?'Stay together now → all 3 paths next floor.':'Cover 2 paths now → all 3 next floor.';
  }

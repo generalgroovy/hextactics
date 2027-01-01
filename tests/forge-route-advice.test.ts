@@ -136,6 +136,7 @@ test('Pre-relay climbs retain their old strain limits and a single splash never 
 
 test('Recovery is per fighter. Camp and rest remove fatigue. Meeting after two fights restores two lost max HP',()=>{
  const r=map(8,7,true);
+ delete r.teamPlays; // Previously saved Free climb.
  const s=r.seats[0],base=heroes[s.hero].hp;
  s.fatigue={[s.hero]:6};s.wounds={[s.hero]:4};
  const last=doors(r.seed,6,2),camp=last.find(d=>d.kind==='camp')!.lane;

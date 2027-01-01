@@ -9,6 +9,9 @@
 // "hold" spends the exact same scouts but declines the transfer.
 // "team" follows the shared scout, survey and route suggestions each floor.
 import {protectPlans} from './forge-protect.mjs';
+import {issue} from '../lib/forge/geometry.ts';
+import {preview} from '../lib/forge/planning.ts';
+import {entryHealth} from '../lib/forge/journey.ts';
 import assert from 'node:assert/strict';
 import {begin,enroll,step,frontOf,alive,rewards,canClaim,rescueTarget,healingAid} from '../lib/forge/run.ts';
 import {suggestions,splitBonus,splitOptions,crossing,routeAdvice} from '../lib/forge/crossing.ts';
@@ -47,6 +50,32 @@ function laneFor(size,route,floor,i,pass){
  if(floor%2!==Number(!early))return 1;
  return [1,0,2][(i+Number(rotate))%(size>=5?3:2)];
 }
+// Compare the normal route pilot with a party that rotates worn leaders
+// and spends spare effort covering a hit they can already see. Never inspect
+// a rival's hidden order or a room that has not been scouted.
+const adapt=process.argv.includes('--adapt');
+function cover(f,orders,stats){
+ if(!adapt||!f.plays||!f.reports.length)return orders;
+ const b=f.game,team=b.units.filter(u=>u.hp&&u.seat>=0);
+ for(const u of team){
+  const draft=orders.find(o=>o.unit===u.id);
+  if(!draft||draft.protect||draft.action==='guard'||draft.guard)continue;
+  const before=preview(b,orders,f.reports,u.seat,f.spent,true).outcome;
+  const after=(result,id)=>result.battle.units.find(v=>v.id===id);
+  const hurt=team.filter(v=>v!==u&&after(before,v.id).hp<v.hp)
+   .sort((a,c)=>after(before,a.id).hp-after(before,c.id).hp);
+  for(const friend of hurt){
+   const order={...draft,protect:friend.id};
+   if(issue(b,order,f.spent[u.id]??0))continue;
+   const mix=orders.map(o=>o===draft?order:o);
+   const next=preview(b,mix,f.reports,u.seat,f.spent,true).outcome;
+   if(after(next,friend.id).hp<=after(before,friend.id).hp)continue;
+   if(team.some(v=>after(next,v.id).hp<after(before,v.id).hp))continue;
+   orders=mix;stats.covers++;break;
+  }
+ }
+ return orders;
+}
 function expedition(seed,size,route,id){
  const draft=route==='volunteer'||route==='hold';
  const scoutWing=route==='reinforce'||route==='flank';
@@ -56,7 +85,7 @@ function expedition(seed,size,route,id){
  const act=(seat,m)=>r=step(r,seat,{...m,floor:r.floor});
  if(['free','tour','rest','relay','wide'].includes(route))act(0,{op:'mode',linked:false});
  act(0,{op:'start'});
- const stats={matches:{},seed,size,id,route,sign,gifts:0,strain:0,rested:0,healingShields:0,echoes:0,infused:0,pickups:0,armedStrikes:0,relay:0,aid:0,earlyAid:0,lateHits:0,freeBends:0,rallies:0,scouts:0,protected:0,restored:0,ko:0,reported:0,rounds:0,peak:0,log:[]};
+ const stats={adapt,swaps:0,covers:0,rests:0,plays:{},matches:{},seed,size,id,route,sign,gifts:0,strain:0,rested:0,healingShields:0,echoes:0,infused:0,pickups:0,armedStrikes:0,relay:0,aid:0,earlyAid:0,lateHits:0,freeBends:0,rallies:0,scouts:0,protected:0,restored:0,ko:0,reported:0,rounds:0,peak:0,log:[]};
  for(let floor=1;floor<=9;floor++){
   assert.equal(r.floor,floor);assert.equal(r.phase,'map');
   // Both variants follow the late split and spend real scouts. Only
@@ -136,7 +165,18 @@ function expedition(seed,size,route,id){
    // A volunteer crossing from the west camp to east no longer has
    // a path straight back west. Rejoin through the connected centre.
    const rejoin=route==='volunteer'&&floor===7&&stats.volunteer===i&&!r.seats[i].paths.includes(lane);
-   act(i,{op:'lock',lane:rejoin?1:lane});
+   if(adapt&&r.teamPlays&&floor>=4)act(i,{op:'pick',lane:rejoin?1:lane});
+   else act(i,{op:'lock',lane:rejoin?1:lane});
+  }
+  if(adapt&&r.teamPlays&&floor>=4){
+   for(const s of r.seats){
+    const group=r.seats.filter(t=>t.lane===s.lane),other=s.allies[0];
+    if(!other||group.length<2)continue;
+    if(r.scouts[s.lane]?.includes(1)&&doors(seed,floor,r.rules,true).find(d=>d.lane===s.lane).kind==='camp')continue;
+    const hp=id=>entryHealth(r,s,id,group).hp;
+    if(hp(s.hero)<7&&hp(other)>=hp(s.hero)+2){act(s.seat,{op:'switch'});stats.swaps++}
+   }
+   for(const s of r.seats)act(s.seat,{op:'lock',lane:s.lane});
   }
   const entries=r.fronts.map(f=>({door:f.door.id,kind:f.door.kind,form:f.door.form,turns:0,team:f.seats.length,fallen:0,seats:f.seats}));
   for(const f of r.fronts)if(f.game?.reunion){
@@ -168,7 +208,7 @@ function expedition(seed,size,route,id){
    for(const e of entries){
     const f=r.fronts.find(g=>g.door.id===e.door);
     if(canClaim(f))continue;
-    const b=f.game,plans=protectPlans(f,choose(b,'party'),stats);
+    const b=f.game,plans=cover(f,protectPlans(f,choose(b,'party'),stats),stats);
     if(b.round===1&&b.reunion){stats.rallies++;stats.freeBends+=plans.filter(o=>o.via).length}
     for(const seat of f.seats){
      const friends=alive(b,seat);
@@ -177,6 +217,11 @@ function expedition(seed,size,route,id){
     const result=frontOf(r,f.seats[0]);
     assert.equal(result.game.round,b.round+1);e.turns++;e.winner=result.game.winner;
     stats.strain+=(result.strain??0)-(f.strain??0);
+    if(result.plays){
+     const count=f=>new Set(f.plays.flatMap(p=>[p.a,p.b])).size;
+     stats.rests+=count(result)-count(f);
+     for(const p of result.plays.slice(f.plays.length))stats.plays[p.play]=(stats.plays[p.play]??0)+1;
+    }
     stats.peak=Math.max(stats.peak,e.turns);
     stats.infused+=result.replay.orders.filter(o=>o.echo).length;
     for(const beat of result.replay.events){

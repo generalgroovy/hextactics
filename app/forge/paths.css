@@ -73,3 +73,10 @@
  .x-game .x-paths .x-map line.next{animation:route-guide 1.4s linear infinite}
 }
 @keyframes route-guide{to{stroke-dashoffset:-18}}
+.x-game .x-paths .x-door[data-invited] .x-pick{border-color:var(--mint);box-shadow:inset 3px 0 var(--mint)}
+.x-game .x-paths .x-invite{margin-left:.5em;color:var(--mint);font-style:normal;font-size:.92em}
+.x-game .x-route-goal .x-call[aria-pressed=true]{color:var(--mint)}
+.x-game .x-route-goal .x-plan-toggle{margin-left:auto}
+.x-game .x-route-goal .x-call,.x-game .x-route-goal .x-plan-toggle{font-size:.9em;line-height:1.24;padding:.3em .65em;--accent:var(--mint)}
+.x-game .x-route-goal .x-plan-toggle[aria-pressed=true]{color:var(--mint);border-color:currentColor}
+.x-game .x-route-goal [data-arrival]{font-variant-numeric:tabular-nums;color:#e3edf3}

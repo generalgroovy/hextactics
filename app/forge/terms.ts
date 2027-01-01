@@ -42,7 +42,9 @@ export const terms:Record<string,string>={
  'Max HP':'The most health a fighter can have. Healing cannot go above it.',
  KO:'Knocked out. This fighter cannot act again until the next fight.',
  Imprint:'A perk that adds an element when a spell lands. Each hex can hold up to two elements.',
- Wounds:'Lost HP carried to the next fight in Free climb. Rest the fighter or camp to heal.',
+ Wounds:'Lost HP carried into the next fight. Swap leaders in a group or visit camp to heal.',
+ 'Team play':'Protect a friend from damage, bend a two-element hit through a guarding ally, or land a Strike and a spell on the same rival together. Both fighters avoid the 20 max HP travel cost. Once per fighter per room.',
+ Pincer:'A Strike and a spell from different allies both damage the same rival in one turn.',
  Reinforce:'Join the suggested path. Only your pick changes. Everyone can adjust until ready.',
  'Line of sight':'The route a shot needs to reach its target. Ridges, trees and walls block it. Bend can go around a corner.',
  Reach:'Farthest hex you can aim at from where you finish moving. Cast downhill for +1 reach, uphill for −1.',
@@ -135,7 +137,7 @@ export const guideTerms:Record<string,string>={
  'Summit':'Floor 9. Wet a vent or push a sentry away from its post to silence it.',
  'Regroup':'Meet after separate paths for a free Bend on turn one. From floor 3 also borrow an echo.',
  'Elite':'A tougher room. Scout to see who is inside. A teammate can join your path before the group enters.',
- 'Fatigue':'In Free climb with 6–8 players, extra hits lower max HP after the fight. Rest a champion or visit camp to clear it.',
+ 'Fatigue':'With 6–8 players, fights on floors 3–8 cost 20 max HP unless you earn a team play. Free climb also charges for extra attacks. Rest or camp to clear fatigue. Max HP stays at least 40.',
  'Wounded':'Once per fight, a hit that leaves a friend at half HP or less reveals the attacker’s next order.',
 };
 export function searchGuide<T extends [string,string,...unknown[]]>(entries:T[],input:string){

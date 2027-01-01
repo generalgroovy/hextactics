@@ -25,7 +25,7 @@ export function holdFire(r:Run,strain:number,b:Battle,current:Forecast,seen:Orde
  const order:Order={unit:id,...(draft.move?{move:draft.move}:{}),guard:true};
  if(issue(b,order,spent[id]??0))return;
  const result=preview(b,submitted.map(o=>o.unit===id?order:o),seen,seat,spent,true);
- const gain=departureCost(r,b,departureStrain(r,strain,b,result.outcome.events),before);
+ const gain=departureCost(r,b,departureStrain(r,strain,b,result.outcome.events),before,result.outcome.events);
  if(gain<=0)return;
  for(const v of outcome.battle.units){
   const next=result.outcome.battle.units.find(a=>a.id===v.id)!;

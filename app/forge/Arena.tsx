@@ -14,6 +14,7 @@ import {protectBlock,terrainLoan,walks,tileMap} from '../../lib/forge/geometry';
 import {guardLink,protectFriend,replan,holdFire} from '../../lib/forge/replan';
 import {RallyMark,rallyLabel,shieldHelp} from './Rally';
 import {healingAid,lendsRally} from '../../lib/forge/run';
+import {partnerPlay,teamPlays} from '../../lib/forge/team-plays';
 import {departureCost,departureStrain,maxStrain} from '../../lib/forge/journey';
 import {nextField} from '../../lib/forge/terrain';
 import {terrain} from '../../lib/forge/reactions';
@@ -433,7 +434,7 @@ export default function Arena({session,f,muted,speed,playing,end,onPhase}:Props)
  const ringLabel=rings&&b.round===1?(demonstration?'Aim at one gold ring to reach the other':'Cast on a ring · '+rings.action):undefined;
  const relay=forecast?.events.find(e=>e.kind==='relay'&&e.actor===id);
  const extra=forecast?.events.find(e=>e.kind==='excess'&&e.actor===id)??forecast?.events.find(e=>e.kind==='excess'&&orders.some(o=>o.unit===e.actor));
- const penalty=run.endurance&&forecast?departureCost(run,b,f.strain??0,departureStrain(run,f.strain??0,b,forecast.events)):0;
+ const penalty=run.endurance&&forecast?departureCost(run,b,f.strain??0,departureStrain(run,f.strain??0,b,forecast.events),forecast.events):0;
  const collected=forecast?.events.find(e=>e.kind==='pickup');
  const warning=f.warning?.round===stage.round?f.warning:undefined;
  const aboutShield=visible?.events.find(e=>e.kind==='protect'&&(e.actor===id||e.target===id||hovered?.id===e.target));
@@ -461,6 +462,16 @@ export default function Arena({session,f,muted,speed,playing,end,onPhase}:Props)
  const useRally=rally&&visible?.events.find(e=>e.kind==='rally');
  const finished=playing&&previous;
  const credits=finished?relayCredit(stage,finished,replayNames,k=>run.seats[k]?.name??'Ally'):[];
+ // Reveal a team play only when it involves the selected champion. Use
+ // the same public volley as the board, including unresolved enemy orders.
+ const earned=f.plays&&!watch&&unit?partnerPlay(f.plays,id):undefined;
+ const pending=f.plays&&unit&&!watch&&!earned&&visible?partnerPlay(teamPlays(b,visible.events),id):undefined;
+ const play=earned||pending;
+ const teachPlay=f.plays&&!watch&&unit&&!play&&b.round===1&&b.floor===3;
+ if(f.plays&&finished)for(const p of f.plays){
+  if(p.round!==stage.round)continue;
+  credits.unshift(p.play+' · '+replayNames(p.a)+' + '+replayNames(p.b)+' · no travel cost');
+ }
  const cue=unit&&cueFor(unit);
  const guardingSeat=left.filter(u=>!issue(b,{...(draft.find(o=>o.unit===u.id)??{unit:u.id}),guard:true},f.spent[u.id]??0));
  const threat=forecast?.battle.units.find(u=>u.id===id&&!u.hp);
@@ -480,11 +491,15 @@ export default function Arena({session,f,muted,speed,playing,end,onPhase}:Props)
     {rally&&<span className="x-rally" tabIndex={0} data-rally={useRally?.target??'ready'} data-tip={savedBy+' · '+terms.Rally}>
      <RallyMark/>{useRally?.target?(uncertain?'~':'')+'Rally saves '+replayNames(useRally.target)+' · '+points(useRally.amount!)+' HP':rallyLabel}
     </span>}
+    {play?<span tabIndex={0} data-team-play={play.play} data-banked={!!earned} className={earned?'plus':'x-draft'}
+     data-tip={(earned?'Earned. ':hazard+'. ')+terms['Team play']+(run.relay?' Extra hits still cost fatigue.':'')}>
+     {earned?'✓':uncertain?'~':'Planned'} {pending&&play.play==='Protect'&&aboutShield?null:play.play+' · '+replayNames(play.a===id?play.b:play.a)+' · '}No travel cost
+    </span>:teachPlay?<span tabIndex={0} data-team-lesson="" data-tip={terms['Team play']}>Team play · <b>Strike + spell</b> on one rival saves 20 max HP each</span>:null}
     {dusk(b.round)>0&&<b className="minus">Dusk · −{points(dusk(b.round))} HP · half healing</b>}
     {example?<span data-shot-preview={sample} className="plus">{example.loss?'Step out of red → '+points(example.loss)+' damage':'Both shots stop'+(example.caught?' · keep '+cap(example.caught):'')}</span>:
      intercept?<span className="plus" data-counter-preview={intercept.enemy}>{intercept.elements.map(e=><Glyph key={e} e={e}/>)}<b>{intercept.mix}</b> · shots stop{intercept.caught?' · keep '+cap(intercept.caught):''}</span>:
      saved?<span className="plus" data-save-preview={saved.label}>{saved.elements.map(e=><Glyph key={e} e={e}/>)}<b>{saved.mix}</b> · {saved.detail}</span>:
-     alternative?<span className="plus">Preview · {alternative.reason==='rest'?'Guard instead · save up to '+points(alternative.gain)+' max HP':alternative.reason==='protect'?alternative.name+' · prevent '+points(alternative.gain)+' HP loss':alternative.reason==='guardLink'?'Guard with '+alternative.name+' · +1 charge each':alternative.reason==='collision'?'Your path is clear':'+'+points(alternative.gain)+' damage'}</span>:caution?<span className="minus">{caution}</span>:extra?<span tabIndex={0} data-tip={'Only two direct hits count. Other shots still push and change the ground.'+(run.fatigue?(run.relay?' Each extra attacker costs up to 10 max HP on departure. Up to 30 per floor.'+(run.seats[seat]?.travelMin?' Max HP stays at least 40.':''):' Extra hits lower max HP by 20 once per floor. Rest, camp or reunite after separate fights.'):run.endurance?' Extra hits cost your room 20 HP on departure, up to '+points(maxStrain)+' per floor.':'')}>{replayNames(extra.actor!)} · {penalty?<b className="minus">{run.fatigue?'Up to ':''}−{points(penalty)} {run.fatigue?'max ':''}HP on departure · </b>:null}{replayNames(extra.target!)} gains Ward + charge. {!edit&&(enemy.some(v=>v.id!==extra.target)?'Switch targets':'Try Guard')}</span>:
+     alternative?<span className="plus">Preview · {alternative.reason==='rest'?'Guard instead · save up to '+points(alternative.gain)+' max HP':alternative.reason==='protect'?alternative.name+' · prevent '+points(alternative.gain)+' HP loss':alternative.reason==='guardLink'?'Guard with '+alternative.name+' · +1 charge each':alternative.reason==='collision'?'Your path is clear':'+'+points(alternative.gain)+' damage'}</span>:caution?<span className="minus">{caution}</span>:extra?<span tabIndex={0} data-tip={'Only two direct hits count. Other shots still push and change the ground.'+(run.fatigue&&!run.linked?(run.relay?' Each extra attacker costs up to 10 max HP on departure. Up to 30 per floor.'+(run.seats[seat]?.travelMin?' Max HP stays at least 40.':''):' Extra hits lower max HP by 20 once per floor. Rest, camp or reunite after separate fights.'):run.endurance&&!run.linked?' Extra hits cost your room 20 HP on departure, up to '+points(maxStrain)+' per floor.':'')}>{replayNames(extra.actor!)} · {penalty?<b className="minus">{run.fatigue?'Up to ':''}−{points(penalty)} {run.fatigue?'max ':''}HP on departure · </b>:null}{replayNames(extra.target!)} gains Ward + charge. {!edit&&(enemy.some(v=>v.id!==extra.target)?'Switch targets':'Try Guard')}</span>:
      mode==='via'&&carried&&borrow?<span data-corner-mix={carried.name} tabIndex={0} data-tip={fieldDetail(carried.detail)}><Glyph e={chosen.element}/><Glyph e={borrow}/><b>{carried.name}</b> · borrow {cap(borrow)} here</span>:
      learn&&hovered?<span data-inspect-counter={hovered.id}><b>{fieldNames[hovered.name]??hovered.name}</b> · {learn}</span>:
      reading?<span data-rival-habit={reading.name}><b>{reading.name}</b> · {reading.tip}</span>:

@@ -1,4 +1,5 @@
 import {elements,type Battle,type Beat,type Element} from './model.ts';
+import {partnerPlay,teamPlays,teamRecovery,travelCost,type TeamPlay} from './team-plays.ts';
 import {tenths} from './points.ts';
 import type {Run,Seat} from './run.ts';
 import {heroes} from './content.ts';
@@ -65,25 +66,28 @@ export function strainAfter(current:number,game:Battle,events:Beat[],cost=2){
 // change either the rules of the expedition or the occupants of a room.
 export const strainLimit=(r:Run)=>r.fatigue?(r.relay?3:2):maxStrain;
 export function departureStrain(r:Run,current:number,b:Battle,events:Beat[]){
- return r.endurance?Math.min(strainLimit(r),strainAfter(current,b,events,r.relay&&r.fatigue?1:2)):0;
+ return r.endurance&&!r.linked?Math.min(strainLimit(r),strainAfter(current,b,events,r.relay&&r.fatigue?1:2)):0;
 }
 // A tired fighter at the floor cannot lose another point of maximum HP.
 // Quote the largest actual loss across the group, including deployed recruits.
 // Keep the real strain counter independent of this presentation calculation.
-export function departureCost(r:Run,b:Battle,before:number,after:number){
+export function departureCost(r:Run,b:Battle,before:number,after:number,forecast?:Beat[]){
  if(after<=before)return 0;
  if(!r.fatigue)return after-before;
+ const plays=forecast&&r.teamPlays?r.fronts.find(f=>f.game===b)?.plays:undefined;
+ const covered=plays&&forecast?[...plays,...teamPlays(b,forecast)]:undefined;
  let room=0;
  for(const u of b.units){
   if(u.seat<0)continue;
   const s=r.seats[u.seat];
   if(!s?.travelMin)return after-before;
   const spare=baseHp(s,u.hero)-(s.fatigue?.[u.hero]??0)-s.travelMin;
-  room=Math.max(room,spare-before);
+  const cost=covered&&!partnerPlay(covered,u.id)?travelCost:0;
+  room=Math.max(room,spare-before-cost);
  }
  return Math.min(room,after-before);
 }
-export function travel(s:Seat,game?:Battle,strain=0,fatigue=false,partners=false){
+export function travel(s:Seat,game?:Battle,strain=0,fatigue=false,partners=false,plays?:TeamPlay[]){
  // Only deployed champions carry injury forward. Camp and reserve rest both.
  const carried=s.fatigue;
  delete s.wounds;
@@ -95,7 +99,8 @@ export function travel(s:Seat,game?:Battle,strain=0,fatigue=false,partners=false
   if(fatigue){
    // Track a deficit, never a derived maximum. Trading a weapon or a perk
    // cannot heal the deficit or charge it twice.
-   const load=(carried?.[u.hero]??0)+Math.min(strain,3);
+   const cost=plays&&!partnerPlay(plays,u.id)?travelCost:0;
+   const load=(carried?.[u.hero]??0)+Math.min(strain,3)+cost;
    // Beyond the visible floor there is no hidden debt to pay off later.
    const debt=partners?Math.min(load,baseHp(s,u.hero)-(s.travelMin??strainFloor)):load;
    if(debt>0)(s.fatigue??={})[u.hero]=debt;
@@ -119,9 +124,9 @@ function meeting(r:Run,team:Seat[]){
 type Meeting=ReturnType<typeof meeting>;
 export const foughtApart=(r:Run,team:Seat[])=>!!meeting(r,team);
 export const partialRally=(r:Run,team:Seat[])=>meeting(r,team)==='partial';
-function afterRally(s:Seat,id:string,rest:Meeting){
+function afterRally(r:Run,s:Seat,id:string,rest:Meeting){
  const debt=s.fatigue?.[id]??0;
- return !rest?debt:rest==='partial'?Math.max(0,debt-recovery):0;
+ return !rest?debt:rest==='partial'?Math.max(0,debt-(r.teamPlays?teamRecovery:recovery)):0;
 }
 // Only champions meeting from two completed battles bring a Rally. A
 // camp counts for the crossing, but never substitutes for a second win.
@@ -141,7 +146,7 @@ export function bankRally(r:Run,team:Seat[]){
  for(const s of team){
   if(!s.fatigue)continue;
   for(const id of Object.keys(s.fatigue)){
-   const remaining=afterRally(s,id,rest);
+   const remaining=afterRally(r,s,id,rest);
    if(remaining)s.fatigue[id]=remaining;
    else delete s.fatigue[id];
   }
@@ -151,7 +156,8 @@ export function bankRally(r:Run,team:Seat[]){
 // Display what leaves the room before the next team has chosen a route.
 export function departureHealth(r:Run,s:Seat,game:Battle,strain=0){
  const copy={...s};
- travel(copy,game,strain,r.fatigue,r.partners);
+ const front=r.fronts.find(f=>f.seats.includes(s.seat));
+ travel(copy,game,strain,r.fatigue,r.partners,front?.plays);
  return trailHealth(copy,copy.hero);
 }
 // Floor seven has three battles and no camp. Count everyone who took the
@@ -174,9 +180,20 @@ export function entryHealth(r:Run,s:Seat,id:string,team:Seat[],camp=false){
  const bonus=camp?0:arrivalBonus(r,s,id,team);
  return projectedHealth(r,s,id,rendezvous(team),meeting(r,team),bonus,camp);
 }
+// Recompute the entire three-path bonus for the proposed move. This preview
+// may read a visited room, never the contents of a destination under fog.
+export function comparePath(r:Run,s:Seat,lane:number,camp=false){
+ const me={...s,lane};
+ const seats=r.seats.map(v=>v.seat===me.seat?me:v);
+ const team=seats.filter(v=>!v.retired&&v.lane===lane);
+ const preview={...r,seats};
+ const view=entryHealth(preview,me,me.hero,team,camp);
+ const fighters=team.length+Number(team.length===1&&!!s.allies.length);
+ return {...view,fighters,rally:!camp&&bringsRally(preview,team)};
+}
 function projectedHealth(r:Run,s:Seat,id:string,joined:boolean,rest:Meeting,bonus:number,camp=false){
- const patch=!!r.relay&&joined&&!rest&&r.floor>3&&!camp;
- const view=trailHealth(s,id,camp||joined&&!patch,camp,bonus,afterRally(s,id,rest));
+ const patch=joined&&r.floor>3&&!camp&&(r.teamPlays?rest!=='full':!!r.relay&&!rest);
+ const view=trailHealth(s,id,camp||joined&&!patch,camp,bonus,afterRally(r,s,id,rest));
  if(patch)view.hp=Math.min(view.max,tenths(view.hp+campAid));
  return view;
 }

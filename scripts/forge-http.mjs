@@ -3,6 +3,7 @@
 // node --experimental-strip-types scripts/forge-http.mjs http://127.0.0.1:8787 4 FIRE --split
 // --smoke stops after three floors. Default follows the tower to victory or loss.
 import assert from 'node:assert/strict';
+import {teamPlays,recordPlays,onTrail} from '../lib/forge/team-plays.ts';
 import {randomBytes,randomUUID} from 'node:crypto';
 import {setTimeout as wait} from 'node:timers/promises';
 import {isDeepStrictEqual} from 'node:util';
@@ -35,7 +36,7 @@ const roster=['oh_tipi','steezo','s_wayne','treevor_mason','red_baron','oll_i','
 if(flags.includes('--originals'))roster.splice(0,2,'der_scheer','kirtap_reburg');
 const builds=seats.map(i=>({name:'Tester '+(i+1),hero:roster[i],sign:flags.includes('--originals')?['lantern','moth','owl'][i%3]:['comet','oak','owl'][i%3]}));
 const tokens=seats.map(()=>randomBytes(32).toString('hex'));
-const checks={assignments:0,proposals:0,early:0,lent:0,met:0,saves:0,surveys:0,shared:0,bonus:0,restored:0,forms:0,echoes:0,blends:0,orders:0,views:0,scouts:0,plans:0,concurrent:0,reads:0,observed:0,locks:0,claims:0,trades:0,shields:0,reunions:0,equips:0,weaponGifts:0,weaponSwaps:0};
+const checks={calls:0,plays:0,witnessed:0,assignments:0,proposals:0,early:0,lent:0,met:0,saves:0,surveys:0,shared:0,bonus:0,restored:0,forms:0,echoes:0,blends:0,orders:0,views:0,scouts:0,plans:0,concurrent:0,reads:0,observed:0,locks:0,claims:0,trades:0,shields:0,reunions:0,equips:0,weaponGifts:0,weaponSwaps:0};
 const log=[],started=Date.now(),writes=[];
 let code,version=0,run;
 
@@ -291,6 +292,25 @@ async function travel(floor){
   }
  }
  for(const s of run.seats)assert.ok(s.paths.includes(lanes[s.seat]),'No path on floor '+floor+' for seat '+s.seat);
+ if(onTrail(run)){
+  const group=doors(seed,floor,run.rules,true).find(d=>d.kind!=='camp'&&run.scouts[d.lane]?.includes(1)&&lanes.filter(l=>l===d.lane).length>=2);
+  if(group){
+   const lane=group.lane,[from,answer]=seats.filter(i=>lanes[i]===lane);
+   await act(from,{op:'pick',lane});
+   await act(from,{op:'call',open:true,lane});
+   assert.equal((await watch(answer)).seats[from].calling,true);
+   const stale=command({op:'pick',lane,answer:from});
+   await act(answer,{op:'pick',lane,answer:from});
+   assert.equal((await watch(from)).seats[from].calling,undefined);
+   const third=seats.find(i=>i!==from&&i!==answer&&run.seats[i].paths.includes(lane));
+   if(third!==undefined){
+    const was=run.seats[third].lane;
+    await request(third,stale,409);
+    assert.equal((await watch(third)).seats[third].lane,was);
+   }
+   checks.calls++;
+  }
+ }
  const wear=run.seats.map(s=>s.fatigue?.[s.hero]??0);
  if(floor>=3)await exercisePack(lanes);
  if(floor<=2){
@@ -328,8 +348,8 @@ async function travel(floor){
   assert.equal(splitBonus(run),expected);
   if(expected)checks.bonus++;
  }
- if(run.provisions&&floor>=4&&floor<=7&&run.fronts.length===3){
-  assert.equal(splitBonus(run),3);checks.bonus++;
+ if((run.provisions||run.teamPlays&&run.linked)&&floor>=4&&floor<=7&&run.fronts.length===3){
+  assert.equal(splitBonus(run),run.teamPlays?2:3);checks.bonus++;
  }
  if(relay)checks.restored+=run.seats.filter(s=>wear[s.seat]&&!s.fatigue?.[s.hero]).length;
  for(const seat of seats)assert.equal(frontOf(run,seat).door.lane,lanes[seat]);
@@ -385,6 +405,17 @@ async function round(lane){
   }
  }
  const next=frontOf(run,first);
+ if(onTrail(run)){
+  const expected=structuredClone(front.plays);
+  assert.ok(expected);
+  recordPlays(expected,teamPlays(b,next.replay.events));
+  assert.deepEqual(next.plays,expected);
+  if(expected.length>front.plays.length){
+   checks.plays+=expected.length-front.plays.length;
+   assert.deepEqual(frontOf(await watch(friend),first).plays,expected);
+   checks.witnessed++;
+  }
+ }else assert.equal(next.plays,undefined);
  if(next.replay.events.some(e=>e.kind==='rally')){
   assert.ok(b.rally&&!b.rally.spent&&next.game.rally.spent);
   assert.equal(next.replay.events.filter(e=>e.kind==='rally').length,1);

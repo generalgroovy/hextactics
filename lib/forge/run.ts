@@ -8,6 +8,7 @@ import {readyOrders} from './planning.ts';
 import {sentryOrders} from './encounters.ts';
 import {choose} from './ai.ts';
 import {arrive,echoChoices,travel,departureStrain,bankRally} from './journey.ts';
+import {onTrail,recordPlays,teamPlays,type TeamPlay} from './team-plays.ts';
 import {travelMinimum} from './travel-health.ts';
 import {canLock,rendezvous,splitOptions} from './crossing.ts';
 
@@ -15,12 +16,13 @@ export type Seat=Squad & {
  name:string; paths:number[]; lane?:number; locked:boolean; clues:number;
  claimed?:string; retired?:boolean; reserves:Record<string,string[]>; routes:number[];
  saved?:{floor:number;lane:number}[];
- reserveReady?:true;travelMin?:number;
+ reserveReady?:true;travelMin?:number;calling?:true;
  borrow?:Element;wounds?:Record<string,number>;fatigue?:Record<string,number>;reunions?:number;shields?:number;
 };
 type FreeRead={unit:string;target:string};
 export type Replay={freeReads?:FreeRead[];before:Battle;events:Beat[];orders:Order[]};
 export type Front={
+ plays?:TeamPlay[];
  surveyReport?:string;followUp?:true;
  strain?:number;freeReads?:FreeRead[];
  door:Door; seats:number[]; game?:Battle; replay?:Replay; draft:Order[];
@@ -31,6 +33,7 @@ export type Front={
 type Trade={from:number;to:number;perk:string};
 export type Deal={from:number;to:number;weapon:WeaponId;want?:WeaponId};
 export type Run={
+ teamPlays?:true;
  provisions?:true;
  rescues?:true;
  foresight?:true;
@@ -52,7 +55,8 @@ export type Move=
  | {op:'unlock';round?:number}
  | {op:'borrow';element:Element;lane:number}
  | {op:'propose';paths:2|3}
- | {op:'pick';lane:number}
+ | {op:'call';lane:number;open:boolean}
+ | {op:'pick';lane:number;answer?:number}
  | {op:'scout';lane:number;seen?:number}
  | {op:'offer';perk:string;to:number}
  | {op:'equip';hero:string;weapon:WeaponId|null}
@@ -90,7 +94,7 @@ export function begin(seed:string,build:Build,lobby=false):Run{
  check(typeof seed==='string'&&/^[A-Z0-9-]{1,14}$/.test(seed),'Use a 1–14 character seed with letters or numbers.');
  const leader=member(build,0);
  if(leader.sign)leader.rules=2;
- return {...(leader.rules?{rules:leader.rules,foresight:true as const,currents:true as const,surges:true as const,partners:true as const,tides:true as const,craft:true as const,pairs:true as const,rings:true as const,bonds:true as const,...(lobby?{provisions:true as const,rescues:true as const,teamwork:true as const,trail:true as const,guided:true as const,relay:true as const}:{})}:{}),format:'forge-1',seed,floor:1,phase:lobby?'lobby':'map',linked:lobby,seats:[leader],fronts:[],scouts:{},rounds:0,offers:[]};
+ return {...(leader.rules?{rules:leader.rules,foresight:true as const,currents:true as const,surges:true as const,partners:true as const,tides:true as const,craft:true as const,pairs:true as const,rings:true as const,bonds:true as const,...(lobby?{teamPlays:true as const,provisions:true as const,rescues:true as const,teamwork:true as const,trail:true as const,guided:true as const,relay:true as const}:{})}:{}),format:'forge-1',seed,floor:1,phase:lobby?'lobby':'map',linked:lobby,seats:[leader],fronts:[],scouts:{},rounds:0,offers:[]};
 }
 export function enroll(run:Run,build:Build):Run{
  check(run.phase==='lobby','The climb has started.');
@@ -234,10 +238,21 @@ export function openingBattle(r:Run,door:Door,team:Seat[]){
  if(r.trail||r.foresight&&!r.linked)arrive(r,game,team);
  return game;
 }
+// A call belongs to a visible fight and one real player. Nobody is
+// reassigned until a volunteer actually picks it. A race to answer the
+// same call cannot accidentally draw two players off their paths.
+export function canCall(r:Run,s:Seat,lane:number){
+ if(!r.teamPlays||r.phase!=='map'||r.floor<3||r.floor>8||s.retired||s.locked||
+    s.lane!==lane||!r.scouts[lane]?.includes(1)||!canLock(r,s.seat,lane))return false;
+ if(!doors(r.seed,r.floor,r.rules,!!r.tides).some(d=>d.lane===lane&&d.kind!=='camp'))return false;
+ const team=liveSeats(r);
+ return !team.some(a=>a.lane===lane&&a.calling)&&team.some(a=>!a.locked&&a.lane!==lane&&canLock(r,a.seat,lane));
+}
 function launch(r:Run){
  const active=liveSeats(r);
  if(!active.length||!active.every(s=>s.locked))return;
  r.phase='rooms';r.offers=[];delete r.deals;delete r.proposal;
+ for(const a of active)delete a.calling;
  r.fronts=doors(r.seed,r.floor,r.rules,!!r.tides).flatMap(door=>{
   const team=active.filter(s=>s.lane===door.lane);
   if(!team.length)return [];
@@ -255,6 +270,7 @@ function launch(r:Run){
   const extra=bonus+Number(survey);
   const reports=game?sentryOrders(game):[];
   const front:Front={door,seats:team.map(s=>s.seat),game,ready:[],draft:[],reports,spent:{}};
+  if(game&&onTrail(r))front.plays=[];
   if(game&&r.floor>2&&extra>0){
    const hidden=choose(game,'foes').filter(o=>!reports.some(k=>k.unit===o.unit));
    reports.push(...hidden.slice(0,extra));
@@ -309,7 +325,7 @@ function advance(r:Run){
  }
  for(const s of liveSeats(r)){
   const front=frontOf(r,s.seat)!,d=front.door;
-  if(r.endurance)travel(s,front.game,front.strain,r.fatigue,r.partners);
+  if(r.endurance)travel(s,front.game,front.strain,r.fatigue,r.partners,front.plays);
   // Use the finished battle, not today's roster. A newly recruited or
   // belatedly claimed companion did not fight on the preceding floor.
   if(r.currents&&r.trail&&front.game?.units.some(u=>u.seat===s.seat&&u.id==='a'+s.seat))s.reserveReady=true;
@@ -386,6 +402,7 @@ function advanceTurn(r:Run,f:Front){
  const allies=f.seats.some(x=>r.seats[x].retired)?choose(b,'party').filter(o=>r.seats[b.units.find(u=>u.id===o.unit)!.seat]?.retired):[];
  const all=[...f.draft,...allies,...choose(b,'foes')];
  const {battle:next,events}=resolve(b,all);
+ if(f.plays)recordPlays(f.plays,teamPlays(b,events));
  if(r.endurance)f.strain=departureStrain(r,f.strain??0,b,events);
  // The clean-climb goal is a record only. It never changes an encounter,
  // a reward, or whether the party can continue.
@@ -480,7 +497,7 @@ export function step(previous:Run,seat:number,m:Command):Run{
  check(r.phase!=='lost'&&r.phase!=='won');
  if(m.op==='leave'){
   check(liveSeats(r).length>1,'You are the last player.');
-  s.retired=true;r.offers=r.offers.filter(o=>o.to!==seat&&o.from!==seat);
+  s.retired=true;delete s.calling;r.offers=r.offers.filter(o=>o.to!==seat&&o.from!==seat);
   if(r.deals)r.deals=r.deals.filter(o=>o.to!==seat&&o.from!==seat);
   if(r.phase==='lobby'&&(r.host??0)===seat)r.host=liveSeats(r)[0].seat;
   if(r.phase==='map'){
@@ -527,13 +544,14 @@ export function step(previous:Run,seat:number,m:Command):Run{
   check(m.op==='start');
   check(liveSeats(r).length>1,'Invite another player first.');
   if(!r.guided||!r.relay||liveSeats(r).length<4)delete r.rescues;
-  if(r.trail&&!r.linked&&liveSeats(r).length>=3)r.endurance=true;
+  if(!r.provisions||!r.relay||liveSeats(r).length<6)delete r.teamPlays;
+  if(r.teamPlays||r.trail&&!r.linked&&liveSeats(r).length>=3)r.endurance=true;
   if(r.guided&&r.endurance&&liveSeats(r).length>=6)r.fatigue=true;
   // Fix travel rules once, before the first pick. Moving a player to a
   // different room or losing a connection never changes a room's stats.
   if(r.provisions&&r.fatigue)for(const member of liveSeats(r))member.travelMin=travelMinimum;
   if(!r.rescues||!r.linked||liveSeats(r).length<7)delete r.provisions;
-  if(!r.guided||!r.endurance||liveSeats(r).length<4)delete r.relay;
+  if(r.linked||!r.guided||!r.endurance||liveSeats(r).length<4)delete r.relay;
   r.phase='map';return r;
  }
  if(r.phase==='map'){
@@ -544,6 +562,14 @@ export function step(previous:Run,seat:number,m:Command):Run{
    const team=liveSeats(r).filter(a=>a.lane===m.lane||r.floor===9);
    check(echoChoices(r,s,team).some(o=>o.element===m.element),'That element is no longer available.');
    s.borrow=m.element;
+   return r;
+  }
+  if(m.op==='call'){
+   check(Number.isInteger(m.lane)&&m.lane===s.lane&&typeof m.open==='boolean','Choose a fight first.');
+   if(m.open){
+    check(canCall(r,s,m.lane),'Scout a fight and choose it before calling a friend.');
+    s.calling=true;
+   }else{check(s.calling);delete s.calling}
    return r;
   }
   if(m.op==='propose'){
@@ -583,6 +609,15 @@ export function step(previous:Run,seat:number,m:Command):Run{
    if(m.op==='lock'){
     check(canLock(r,seat,m.lane),'Cover another path or undo ready to regroup.');
     check(!r.offers.some(o=>o.from===seat||o.to===seat)&&!r.deals?.some(o=>o.from===seat||o.to===seat),'Accept or cancel pending trades first.');
+   }
+   if(m.op==='pick'&&m.answer!==undefined){
+    const from=r.seats[m.answer];
+    check(Number.isInteger(m.answer)&&from?.calling&&!from.retired&&from.lane===m.lane&&s.lane!==m.lane&&
+     canLock(r,seat,m.lane),'That call has ended. Your path is unchanged.');
+   }
+   if(m.lane!==s.lane){
+    delete s.calling;
+    for(const a of liveSeats(r))if(a.lane===m.lane)delete a.calling;
    }
    if(m.lane!==s.lane)r.offers=r.offers.filter(o=>o.from!==seat&&o.to!==seat);
    if(m.lane!==s.lane&&r.deals)r.deals=r.deals.filter(o=>o.from!==seat&&o.to!==seat);

@@ -199,14 +199,14 @@ test('Prewarming a late reunion is read-only, matches launch exactly and never g
   const arrived=enter(r,Array(8).fill(1)),front=arrived.fronts[0],g=front.game!;
   const expected=entryHealth(r,s,s.hero,r.seats),u=g.units[0];
   assert.deepEqual([u.hp,u.maxHp],[expected.hp,expected.max]);
-  assert.equal(u.hp,origin===1?4:origin===camp?6:11);
+  assert.equal(u.hp,origin===1?4:origin===camp?6:7);
   assert.deepEqual(g,preview);assert.deepEqual(publicPreview(front).exact,front.reports);
   const plain=battle(r.seed,d,r.seats);
   assert.deepEqual(g.tiles,plain.tiles);
   assert.deepEqual(g.units.filter(u=>u.seat<0),plain.units.filter(u=>u.seat<0));
   assert.deepEqual(g.find,plain.find);
-  assert.equal(arrived.seats[0].fatigue?.[s.hero],origin===2-camp?2:4);
-  const old=structuredClone(r);delete old.partners;
+  assert.equal(arrived.seats[0].fatigue?.[s.hero],origin===2-camp?3:4);
+  const old=structuredClone(r);delete old.partners;delete old.teamPlays;
   const legacy=enter(old,Array(8).fill(1));
   assert.equal(legacy.fronts[0].game!.units[0].hp,origin===1?4:origin===camp?6:13);
   assert.equal(!!legacy.seats[0].fatigue,origin!==2-camp);

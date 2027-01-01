@@ -11,7 +11,7 @@ import {prepareIslands} from './painting';
 import {doors} from '../../lib/forge/world';
 import {begin,openingBattle,liveSeats,type Seat} from '../../lib/forge/run';
 import {reaction} from '../../lib/forge/reactions';
-import {fieldCue,fieldDetail} from './terms';
+import {fieldCue,fieldDetail,terms} from './terms';
 import type {Sign,Element} from '../../lib/forge/model';
 import {elements as elementOrder} from '../../lib/forge/model';
 import {heritage} from '../../lib/forge/heritage';
@@ -321,7 +321,7 @@ export function Lobby({session}:{session:Session}){
   {run.pairs&&<button className="x-text" onClick={()=>pick(me.hero)}>Change champion</button>}
   {active.length>=3&&<div className="x-route-mode">
    <div className="x-tabs">{[true,false].map(on=><button key={String(on)} disabled={!host||session.busy} aria-pressed={!!run.linked===on} onClick={()=>session.send({op:'mode',linked:on})}>{on?'Crossings':'Free climb'}</button>)}</div>
-   <p>{run.linked?crossingTip+' '+(finalFork(run)?'Cover all paths on 8. ':'')+'Camps count.':run.partners&&active.length>=6?'Any path. Spread attacks to avoid fatigue. Split up and regroup to heal.':run.relay&&active.length>=4?'Any path. Wounds carry after floor 3. Win separate fights and regroup for full HP.':run.guided&&active.length>=6?'Any route. Wounds carry after floor 3. Extra hits cost 20 max HP. Swap, camp or regroup after separate fights.':run.trail?'Any route. After floor 3, wounds carry over. Camp, rest a fighter or regroup to heal.':'Stay together or split up. Everyone advances together.'}</p>
+   <p>{run.teamPlays&&active.length>=6?<>{run.linked?crossingTip+' Cover every path on 8.':'Any path. Spread attacks to avoid extra fatigue.'} <span tabIndex={0} data-tip={terms['Team play']}>From floor 3, wounds carry. Team plays save 20 max HP.</span></>:run.linked?crossingTip+' '+(finalFork(run)?'Cover all paths on 8. ':'')+'Camps count.':run.partners&&active.length>=6?'Any path. Spread attacks to avoid fatigue. Split up and regroup to heal.':run.relay&&active.length>=4?'Any path. Wounds carry after floor 3. Win separate fights and regroup for full HP.':run.guided&&active.length>=6?'Any route. Wounds carry after floor 3. Extra hits cost 20 max HP. Swap, camp or regroup after separate fights.':run.trail?'Any route. After floor 3, wounds carry over. Camp, rest a fighter or regroup to heal.':'Stay together or split up. Everyone advances together.'}</p>
   </div>}
   {host?<button className="x-primary" disabled={active.length<2||session.busy} onClick={()=>session.send({op:'start'})}>{active.length<2?'Waiting for a friend':'Start with '+active.length+' players'}</button>:<p>Waiting for {run.seats[run.host??0]?.name} to start</p>}
   </>}
