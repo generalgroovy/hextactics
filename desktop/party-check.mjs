@@ -37,13 +37,21 @@ const server=createServer(async(req,res)=>{
    const write=req.method==='POST';
    if(write)writes++;else reads++;
    if(write)overlap=Math.max(overlap,++current);
-   let reply;
+   let reply,data;
    try{
     reply=await fetch(destination.origin+key+uri.search,{method:req.method,
      headers:{origin:destination.origin,authorization:req.headers.authorization,'content-type':'application/json'},
      body:write?bytes:undefined,signal:AbortSignal.timeout(17000),redirect:'error'});
+    data=Buffer.from(await reply.arrayBuffer());
+   }catch(error){
+    // A disconnected poll belongs to the individual WebView. Pass it
+    // through so the actual session hook exercises its reconnect logic.
+    // Never replay a mutation with an unknown result.
+    const fault=error.cause?.code||error.name;
+    if(write)throw Error('Room write interrupted · '+fault);
+    console.warn('Room poll interrupted · '+fault+' · floor '+last);
+    res.destroy();return;
    }finally{if(write)current--}
-   const data=Buffer.from(await reply.arrayBuffer());
    if(reply.status===200)version=Math.max(version,JSON.parse(data).version);
    res.writeHead(reply.status,{'content-type':'application/json','cache-control':'no-store'});
    res.end(data);return;
