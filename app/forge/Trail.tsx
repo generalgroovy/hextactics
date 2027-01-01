@@ -17,7 +17,8 @@ import {forms,runes} from '../../lib/forge/forms';
 import {reaction} from '../../lib/forge/reactions';
 import {trailHealth,wideHealth,strainFloor} from '../../lib/forge/travel-health';
 import {terms} from './terms';
-import {ownPath,finalSupport,reserveBonus,chosenEcho,echoChoices,swept,cleanSweep,entryHealth,foughtApart,partialRally,departureHealth,recovery,campAid} from '../../lib/forge/journey';
+import {RallyMark,shieldHelp} from './Rally';
+import {bringsRally,ownPath,finalSupport,reserveBonus,chosenEcho,echoChoices,swept,cleanSweep,entryHealth,foughtApart,partialRally,departureHealth,recovery,campAid} from '../../lib/forge/journey';
 import {canLock,crossing,rendezvous,suggestions,routeAdvice,splitOptions,packedTogether,splitBonus,routeOutlook} from '../../lib/forge/crossing';
 import type {Door} from '../../lib/forge/model';
 import {StarChoice,ProfileBook} from './Traditions';
@@ -115,6 +116,8 @@ export function Trail({session}:{session:Session}){
  const masked=(lane:number)=>r.floor!==9&&!(r.scouts[lane]??[]).some(i=>i>0);
  const knownCamp=(lane:number)=>!masked(lane)&&now.some(d=>d.lane===lane&&d.kind==='camp');
  const health=entryHealth(r,me,me.hero,groupAt(choice),knownCamp(choice));
+ const rallyHere=(lane:number)=>lane>=0&&!knownCamp(lane)&&bringsRally(r,groupAt(lane));
+ const rallyHint=choice>=0&&rallyHere(choice)?<span className="x-rally-cue" data-map-rally="" tabIndex={0} data-tip={'Reunited after two wins. '+terms.Rally}><RallyMark/>Rally</span>:null;
  const weak=now.find(d=>{
   if(!r.scouts[d.lane]?.includes(1)||d.kind!=='elite')return false;
   const n=fighters[d.lane];
@@ -147,18 +150,19 @@ export function Trail({session}:{session:Session}){
      disabled={me.locked||session.busy} data-echo-pick={element} onClick={()=>session.send({op:'borrow',element,lane:choice})}
      data-tip={(wild?'Clean sweep':from.name)+' · '+cap(element)+' for one cast'+(a&&mix?'\n'+a.name+' → '+mix.name+' · '+mix.detail:'')+'\nFree Bend on turn one.'}><Glyph e={element} size={19}/></button>;
    })}
-   <span>{cap(gift.element)}{sample&&<> + {cap(sample.element)} → {reaction([sample.element,gift.element]).name}</>}{relay&&r.floor>3?' · '+returnLabel:' · Free Bend'}{shield}{masked(choice)?' in combat':''}</span>
+   <span>{cap(gift.element)}{sample&&<> + {cap(sample.element)} → {reaction([sample.element,gift.element]).name}</>}{relay&&r.floor>3?' · '+returnLabel:' · Free Bend'}{shield}</span>{rallyHint}{masked(choice)?' in combat':''}
   </span>:
   <span className="x-return" tabIndex={0} data-tip={'Rejoin '+gift.from.name+'. Borrow their weapon or first element for one cast. Bend for free on turn one.'+reserveTip+(relay&&r.floor>3?(rally?' '+recoveryTip:' A returning camper restores '+points(campAid)+' HP.'):'')}>
-   <Glyph e={gift.element} size={19}/>{cap(gift.element)} echo · free Bend{shield}{relay&&r.floor>3?' · '+returnLabel:r.endurance?' · '+points(health.hp)+'/'+points(health.max)+' HP':''}{masked(choice)?' in combat':''}</span>:undefined;
+   <Glyph e={gift.element} size={19}/>{cap(gift.element)} echo · free Bend{shield}{relay&&r.floor>3?' · '+returnLabel:r.endurance?' · '+points(health.hp)+'/'+points(health.max)+' HP':''}{rallyHint}{masked(choice)?' in combat':''}</span>:undefined;
  const sideSeen=[0,2].every(l=>r.scouts[l]?.includes(1));
  const allThree=leg&&!leg.next&&leg.goal-leg.earned===3;
+ const backUp=r.rescues&&r.floor>=4;
  const status=leg?.start===8?
   preview||(allThree&&sideSeen&&leg.remaining&&now.some(d=>d.kind==='elite'&&counts[d.lane]>=3)?
    'Send one to camp and at least three to the elite.':outlook):
-  bonus?'Three paths · +'+points(bonus)+' HP each this fight. Shields also heal.':allThree&&sideSeen&&active.length>=5&&now.some(d=>d.kind==='elite'&&d.enemies.length===3&&r.scouts[d.lane]?.includes(1))?
+  bonus?'Three paths · +'+points(bonus)+' HP each. '+(backUp?'Defeat a rival to help another room.':'Shields also heal.'):allThree&&sideSeen&&active.length>=5&&now.some(d=>d.kind==='elite'&&d.enemies.length===3&&r.scouts[d.lane]?.includes(1))?
   (packedTogether(r)?'Split bonus · +20 HP each. ':'')+'Send three to the elite. Lone players bring their recruit.':outlook;
- const hint=warning||(clean&&preview)||status||preview||(new Set(active.map(a=>a.lane).filter(l=>l!==undefined)).size===3&&r.trail?'Three paths · shields also heal 20 HP.':'')||(!leg?'':leg.next?
+ const hint=warning||((clean||rallyHint)&&preview)||status||preview||(new Set(active.map(a=>a.lane).filter(l=>l!==undefined)).size===3&&r.trail?'Three paths · shields also heal 20 HP.':'')||(!leg?'':leg.next?
   (leg.goal===6?'Cover all three paths on both floors.':leg.goal===5?'Clear three rooms now and two next, or the reverse.':
    leg.goal===4?'Two rooms per floor, or three now and reunite.':'Split now or next floor. Reunite for a free Bend.'):
   leg.remaining?'Choose '+leg.remaining+' more '+(leg.remaining===1?'path':'paths')+' on this floor.':'Covered. Join a friend or explore another door.');
@@ -238,6 +242,7 @@ export function Trail({session}:{session:Session}){
     const heads=group.length+proposed.length;
     const known=d.form&&scouts.includes(2)?forms[d.form]:undefined;
     const joins=rendezvous(groupAt(d.lane))&&allowed&&!knownCamp(d.lane),find=scouts.includes(2)||intel&&knownCamp(d.lane)?cache(r.seed,d):undefined;
+    const offerRally=joins&&open.includes(d.lane)&&rallyHere(d.lane);
     const steps=scoutSteps(r,d),seen=scouts.includes(1),checked=surveyed(r,d.lane);
     const threat=seen?d.kind==='elite'?'Elite':d.kind==='camp'?'Camp':d.kind==='boss'?'Summit':'Rivals':'';
     const detail=!allowed?'No path':!open.includes(d.lane)&&!me.locked?'Another path needed':seen?
@@ -257,9 +262,10 @@ export function Trail({session}:{session:Session}){
     const hint=ring?(stance==='wings'?'Rivals on both flanks. ':stance==='guard'?'Rivals open in cover. ':d.floor===3?'One rival aims at a ring. ':'')+'Cast on a gold ring · '+ring.action+'.':'';
     const tip=seen?[checked?d.title+' · '+d.hint:'',hint,d.kind==='camp'?'Rest both champions. Change your sign next floor. If friends fight elsewhere, send one shield.':threat+' · '+detail,checked&&gain?'One extra opening plan revealed.':checked&&follow?'Turn 2 · one extra plan.':'',support?'Join this fight to help the outnumbered team.':''].filter(Boolean).join('\n'):undefined;
     return <div key={d.id} {...hoverLane(d.lane)} data-lane={d.lane} data-preview={hover===d.lane||undefined} data-short={weak===d||undefined} className={'x-door '+(choice===d.lane?'chosen ':'')+(!allowed?'closed ':'')+(suggested?'advised ':'')+(seen?'seen '+d.kind:'')}>
-     <button className="x-pick" aria-pressed={choice===d.lane} disabled={!allowed||busy} data-tip={tip} onClick={()=>session.send({op:'pick',lane:d.lane})}>
+     <button className="x-pick" aria-pressed={choice===d.lane} disabled={!allowed||busy} data-rally-path={offerRally||undefined}
+      data-tip={offerRally?[tip,'Regroup here for Rally'+(masked(d.lane)?' if this is a fight.':'.')+' '+terms.Rally].filter(Boolean).join('\n'):tip} onClick={()=>session.send({op:'pick',lane:d.lane})}>
       {known?<span className="x-ring-sketch" data-tip={hint||d.hint}><Sketch door={d}/></span>:seen?<Signal door={d}/>:null}{find&&<span data-tip={weaponTip(find)} aria-label={weapons[find].name}><WeaponIcon weapon={find} size={29}/></span>}
-      <span className="x-door-info"><b>{laneName[d.lane]}{seen?<span className="x-risk"> · {threat}</span>:known?' · '+known.name:scouts.includes(0)?' · '+d.title:''}{suggested&&<em className="x-suggestion">{support?'Reinforce':advice.reason==='rejoin'?'Regroup':'For you'}</em>}{checked&&(gain||follow)&&<em className="x-suggestion">{clue}</em>}</b>
+      <span className="x-door-info"><b>{laneName[d.lane]}{offerRally&&<RallyMark/>}{seen?<span className="x-risk"> · {threat}</span>:known?' · '+known.name:scouts.includes(0)?' · '+d.title:''}{suggested&&<em className="x-suggestion">{support?'Reinforce':advice.reason==='rejoin'?'Regroup':'For you'}</em>}{checked&&(gain||follow)&&<em className="x-suggestion">{clue}</em>}</b>
       <small><Keywords inline text={detail}/></small></span>
       {friends&&heads>0&&<span className="x-cluster">
        <Banners members={group} proposed={proposed} mine={seat}/>
@@ -325,7 +331,7 @@ export function Payout({session,watch}:{session:Session;watch:(seat:number)=>voi
  const borrowed=loans(s.hero,s.kit,equipped,!!s.sign);
  const helpline=!saved&&own&&!own.sent&&r.fronts.some(f=>f.game&&!f.game.winner)?<div className="x-line x-rescue">
    {r.fronts.filter(f=>f.game&&!f.game.winner).map(f=><button key={f.door.id} onClick={()=>watch(f.seats[0])} data-tip="Watch this fight to pick anyone. Each cleared room can send one shield.">Watch {laneName[f.door.lane]}</button>)}
-   {rescue&&<button className="x-primary" disabled={session.busy} data-tip={'Block 20 damage this turn.'+(r.teamwork?' An unused shield grants Ward next turn.':'')+(healingAid(r)?' Heal 20 HP.':'')+(rescue.saved?' Forecast with aid · '+points(rescue.saved)+' HP. Hidden orders may change this.':'')+' Once per path.'} onClick={()=>session.send({op:'aid',round:rescue.f.game!.round,door:rescue.f.door.id,target:rescue.u.id})}>{rescue.saved?'Save ':healingAid(r)?'Shield + heal ':'Shield '}{rescue.u.name} · {points(rescue.u.hp)} HP</button>}
+   {rescue&&<button className="x-primary" disabled={session.busy} data-tip={rescue.u.name+' · '+points(rescue.u.hp)+' HP. '+shieldHelp(healingAid(r),r.teamwork,rescue.rally)+(rescue.keep?' Protect them now to keep Rally.':'')+(rescue.saved?' Forecast with aid · '+points(rescue.saved)+' HP. Hidden orders may change this.':'')+' Once per path.'} onClick={()=>session.send({op:'aid',round:rescue.f.game!.round,door:rescue.f.door.id,target:rescue.u.id})}>{rescue.rally&&<RallyMark/>}{rescue.saved?'Save ':rescue.keep?'Keep Rally · ':healingAid(r)?'Shield + heal ':'Shield '}{rescue.u.name} · {laneName[rescue.f.door.lane]}</button>}
   </div>:null;
  if(!saved&&s.claimed)return <section className="x-centre"><div className="x-sheet"><Face id={s.hero} size={108}/><h2>{s.claimed}</h2><p>Waiting for {pending.map(m=>m.name).join(', ')}</p><Banners members={pending}/>{helpline}</div></section>;
  return <div className="x-centre"><div className="x-sheet x-prizes">

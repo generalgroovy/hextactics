@@ -12,6 +12,11 @@ export function impactHealth(u:Fighter,events:Beat[]){
   if(e.kind==='hit')hp-=e.amount;
   if(e.kind==='heal')hp+=e.amount;
  }
+ // A champion who rallies never plays a defeat or flashes KO on the rail.
+ if(hp<=0){
+  const save=events.find(e=>e.target===u.id&&e.kind==='rally');
+  if(save?.amount)return save.amount;
+ }
  return Math.min(u.maxHp,Math.max(0,tenths(hp)));
 }
 

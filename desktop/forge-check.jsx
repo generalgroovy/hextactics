@@ -328,6 +328,34 @@ async function run(){
  onFront();await wait(()=>q('[data-help="p3"]'));await delay(640);await shot('early-aid');
  await press(()=>q('[data-help="p3"]'));
  if(!rescue.fronts[1].game.aid?.[0]?.heal||q('[data-help]'))throw Error('Shield was not spent');
+ if(rescue.fronts[1].game.rally?.from!==0)throw Error('Missing credit on the receiving path');
+ {
+  // A five-friend reunion, first with hidden rooms, then a lethal burn.
+  let joined=step(five,0,{op:'start',floor:1});
+  joined.floor=5;
+  for(const s of joined.seats){s.routes=[1,1,1,s.seat%2];s.clues=2}
+  const lanes=[1,1,2,2,2];
+  for(const [i,lane] of lanes.entries())joined=step(joined,i,{op:'pick',floor:5,lane});
+  const present=()=>screen(5,<Trail key="rally-route" session={{view:{run:joined,seat:0},send(){}}}/>);
+  present();
+  await wait(()=>q('[data-map-rally]'));
+  if(q('.x-door.seen')||!q('[data-rally-path]')?.dataset.tip.includes('if this is a fight'))throw Error('Rally revealed a hidden room');
+  joined=structuredClone(joined);
+  joined.scouts={0:[1],1:[1],2:[1]};present();await wait(()=>q('.x-door.seen'));
+  await shot('rally-route');
+  for(const [i,lane] of lanes.entries())joined=step(joined,i,{op:'lock',floor:5,lane});
+  const f=joined.fronts.find(g=>g.seats.includes(0)),b=f.game;
+  if(b.rally?.from!=='reunion')throw Error('Reunion did not match preview');
+  const unit=b.units.find(u=>u.id==='p1');
+  Object.assign(unit,{hp:1,status:{burn:1},perks:[],sign:'comet'});
+  Object.assign(b.tiles.find(t=>same(t,unit)),{ground:'grass',field:undefined,rune:undefined});
+  f.reports=[];
+  screen(5,<Arena key="rally-lifeline" session={{view:{run:joined,seat:0},send(){throw Error('Rally committed')}}} f={f} muted speed={1} playing={false} end={()=>{}} onPhase={()=>{}}/>);
+  await wait(()=>q('[data-rally="p1"]')?.textContent.includes('30 HP'));
+  if(b.rally.spent)throw Error('Preview spent the rescue');
+  await shot('rally-forecast');
+  record('Early aid, private route preview and one shared Rally OK');
+ }
  // A five-seat group can still change its mind before committing.
  let warning=step(five,0,{op:'start',floor:1});
  warning.floor=4;

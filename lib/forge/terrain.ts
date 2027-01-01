@@ -125,7 +125,7 @@ export function shove(forces:Map<string,Force>,unit:Fighter,from:Hex,steps:numbe
 
 /** Forces from all shots sum before displacement. During each substep,
  * blocked destinations and ties stop the participating bodies together. */
-export function displace(b:Battle,forces:Map<string,Force>,guards:Set<string>,events:Beat[]){
+export function displace(b:Battle,forces:Map<string,Force>,guards:Set<string>,events:Beat[],reserved?:Hex){
  const tiles=tileMap(b);
  const pending=b.units.filter(u=>alive(u)&&!guards.has(u.id)&&forces.has(u.id)).map(u=>{
   const f=forces.get(u.id)!;
@@ -134,6 +134,7 @@ export function displace(b:Battle,forces:Map<string,Force>,guards:Set<string>,ev
  while(pending.some(p=>p.left>0)){
   const next=pending.filter(p=>p.left>0).map(p=>({p,z:tiles.get(key(add(p.u,p.d)))}));
   const taken=new Set(b.units.filter(alive).map(key));
+  if(reserved)taken.add(key(reserved));
   for(const {p,z} of next){
    const start=tiles.get(key(p.u))!;
    if(!z||solid(z)||z.height>start.height+1||taken.has(key(z))||next.some(x=>x.p!==p&&x.z===z)){

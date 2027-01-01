@@ -30,6 +30,7 @@ export type Front={
 type Trade={from:number;to:number;perk:string};
 export type Deal={from:number;to:number;weapon:WeaponId;want?:WeaponId};
 export type Run={
+ rescues?:true;
  foresight?:true;
  currents?:true;
  teamwork?:true;
@@ -87,7 +88,7 @@ export function begin(seed:string,build:Build,lobby=false):Run{
  check(typeof seed==='string'&&/^[A-Z0-9-]{1,14}$/.test(seed),'Use a 1–14 character seed with letters or numbers.');
  const leader=member(build,0);
  if(leader.sign)leader.rules=2;
- return {...(leader.rules?{rules:leader.rules,foresight:true as const,currents:true as const,surges:true as const,partners:true as const,tides:true as const,craft:true as const,pairs:true as const,rings:true as const,bonds:true as const,...(lobby?{teamwork:true as const,trail:true as const,guided:true as const,relay:true as const}:{})}:{}),format:'forge-1',seed,floor:1,phase:lobby?'lobby':'map',linked:lobby,seats:[leader],fronts:[],scouts:{},rounds:0,offers:[]};
+ return {...(leader.rules?{rules:leader.rules,foresight:true as const,currents:true as const,surges:true as const,partners:true as const,tides:true as const,craft:true as const,pairs:true as const,rings:true as const,bonds:true as const,...(lobby?{rescues:true as const,teamwork:true as const,trail:true as const,guided:true as const,relay:true as const}:{})}:{}),format:'forge-1',seed,floor:1,phase:lobby?'lobby':'map',linked:lobby,seats:[leader],fronts:[],scouts:{},rounds:0,offers:[]};
 }
 export function enroll(run:Run,build:Build):Run{
  check(run.phase==='lobby','The climb has started.');
@@ -112,10 +113,20 @@ export function chart(run:Run){
 export const frontOf=(run:Run,seat:number)=>run.fronts.find(f=>f.seats.includes(seat));
 // One rescue per path, even if several people try to send it at once.
 // A camp can still send a shield, but cannot unlock early aid in a lone battle.
-export const separateFights=(r:Run)=>!!r.relay&&r.floor>=3&&r.fronts.filter(f=>f.game).length>1;
+export const separateFights=(r:Run)=>!!(r.relay&&r.floor>=3||r.rescues&&r.floor>=4)&&r.fronts.filter(f=>f.game).length>1;
 export const healingAid=(r:Run)=>!!r.trail&&(r.fronts.length===3||separateFights(r));
 function aidFor(r:Run,from:number,unit:string){
  return {unit,from,...(healingAid(r)?{heal:true as const}:{}),...(r.teamwork?{reserve:true as const}:{})};
+}
+// The shield belongs to one target. The Rally belongs to the whole room.
+// A resting camp can still send a shield, but cannot earn a rescue.
+export function lendsRally(r:Run,from:Front,game:Battle){
+ return !!(r.rescues&&r.floor>=4&&from.game&&from.game!==game&&!game.rally);
+}
+function withAid(r:Run,from:Front,seat:number,b:Battle,unit:string):Battle{
+ const next={...b,aid:[...b.aid??[],aidFor(r,seat,unit)]};
+ if(lendsRally(r,from,b))next.rally={from:seat};
+ return next;
 }
 export function canAssist(r:Run,f:Front){
  return !f.sent&&(canClaim(f)||separateFights(r)&&!!f.game?.units.some(u=>u.seat<0&&!u.hp));
@@ -128,23 +139,30 @@ export function rescueTarget(r:Run,from:Front){
   const b=f.game;
   if(f.door.id===from.door.id||!b||b.winner)return [];
   const orders=[...f.draft,...f.reports];
-  const after=resolve(b,orders).battle;
+  const outcome=resolve(b,orders),after=outcome.battle;
+  const needsRally=outcome.events.find(e=>e.kind==='rally')?.target;
   const hp=(game:Battle,id:string)=>game.units.find(v=>v.id===id)?.hp??0;
   return b.units.filter(u=>u.hp>0&&u.seat>=0&&!b.aid?.some(a=>a.unit===u.id)).map(u=>{
    const projected=hp(after,u.id);
-   let saved=0;
-   if(!projected){
-    const aid=[...b.aid??[],aidFor(r,from.seats[0],u.id)];
-    saved=hp(resolve({...b,aid},orders).battle,u.id);
+   let saved=0,keep=false;
+   if(!projected||needsRally===u.id){
+    const covered=resolve(withAid(r,from,from.seats[0],b,u.id),orders).battle;
+    if(!projected)saved=hp(covered,u.id);
+    else keep=!!covered.rally&&!covered.rally.spent&&hp(covered,u.id)>0;
    }
    // When nobody faces a knockout, prefer a known incoming hit. At
    // equal exposure, protect the most outnumbered group before topping up.
    const incoming=r.teamwork?Math.max(0,u.hp-projected):0;
    const pressure=r.teamwork?b.units.reduce((n,x)=>n+(x.hp?(x.seat<0?1:-1):0),0):0;
-   return {f,u,projected,saved,incoming,pressure};
+   const rally=lendsRally(r,from,b);
+   // Save a life, then preserve an existing Rally. When both rooms are
+   // safe, cover the exposed team before topping up an ally at full HP.
+   const priority=!r.rescues||r.floor<4?0:
+    keep?4:projected<=u.maxHp/2?3:rally&&pressure>0?2:rally?1:0;
+   return {f,u,projected,saved,incoming,pressure,rally,keep,priority};
   });
  }).sort((a,b)=>Number(!!b.saved)-Number(!!a.saved)||Number(!a.projected)-Number(!b.projected)||
-   a.projected-b.projected||b.incoming-a.incoming||b.pressure-a.pressure||a.u.hp-b.u.hp||b.u.maxHp-a.u.maxHp)[0];
+   b.priority-a.priority||a.projected-b.projected||b.incoming-a.incoming||b.pressure-a.pressure||a.u.hp-b.u.hp||b.u.maxHp-a.u.maxHp)[0];
 }
 export const liveSeats=(run:Run)=>run.seats.filter(s=>!s.retired);
 export const alive=(b:Battle,seat:number)=>b.units.filter(u=>u.seat===seat&&u.hp>0);
@@ -506,6 +524,7 @@ export function step(previous:Run,seat:number,m:Command):Run{
   if(m.op==='mode'){check(typeof m.linked==='boolean');r.linked=m.linked;return r}
   check(m.op==='start');
   check(liveSeats(r).length>1,'Invite another player first.');
+  if(!r.guided||!r.relay||liveSeats(r).length<4)delete r.rescues;
   if(r.trail&&!r.linked&&liveSeats(r).length>=3)r.endurance=true;
   if(r.guided&&r.endurance&&liveSeats(r).length>=6)r.fatigue=true;
   if(!r.guided||!r.endurance||liveSeats(r).length<4)delete r.relay;
@@ -576,7 +595,7 @@ export function step(previous:Run,seat:number,m:Command):Run{
   check(game&&!game.winner&&game.round===m.round,'That fight has moved on.');
   const unit=game.units.find(u=>u.id===m.target&&u.seat>=0&&u.hp>0);
   check(unit&&!game.aid?.some(a=>a.unit===unit.id),'Pick a living ally without a shield.');
-  (game.aid??=[]).push(aidFor(r,seat,unit.id));f.sent={by:seat,to:unit.id};
+  other!.game=withAid(r,f,seat,game,unit.id);f.sent={by:seat,to:unit.id};
   if(r.trail)s.shields=(s.shields??0)+1;
   return r;
  }

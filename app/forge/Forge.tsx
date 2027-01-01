@@ -3,6 +3,7 @@ import {useEffect,useMemo,useState} from 'react';
 import {healingAid,frontOf,liveSeats,canClaim,rescueTarget,chart,savedReward,type Front} from '../../lib/forge/run';
 import {points} from '../../lib/forge/points';
 import {prepareIslands} from './painting';
+import {RallyMark,shieldHelp} from './Rally';
 import {Party} from './Party';
 import {SignIcon} from './SignIcon';
 import {signCue} from './signCues';
@@ -74,9 +75,9 @@ export function Expedition({session,guide}:{session:Session;guide:()=>void}){
    </div>
    {room&&r.fronts.length>1&&<div className="x-line x-watch">
     {rescue&&<button className="x-relief" data-help={rescue.u.id} disabled={session.busy}
-      data-tip={'Protect '+rescue.u.name+' on '+['West','Centre','East'][rescue.f.door.lane]+'. Block 20.'+(healingAid(r)?' Heal 20.':'')+(r.teamwork?' An unused shield grants Ward next turn.':'')+(rescue.saved?' Forecast · down → '+points(rescue.saved)+' HP. Hidden orders may change this.':'')+' Once per path. Watch to choose.'}
-      onClick={()=>session.send({op:'aid',round:rescue.f.game!.round,door:rescue.f.door.id,target:rescue.u.id})}>{rescue.saved?'Save ':'Shield '}{rescue.u.name} · {points(rescue.u.hp)} HP</button>}
-    <label>{!rescue&&'Watch '}<select aria-label="Watch a room" value={id} onChange={e=>{skip();tune(r.fronts.find(g=>g.door.id===e.target.value)!.seats[0])}}>{r.fronts.map(g=><option key={g.door.id} value={g.door.id}>{g===own?'My room':r.seats[g.seats[0]].name+' · '+g.door.title}{canClaim(g)?' ✓':''}</option>)}</select></label></div>}
+      data-tip={'Protect '+rescue.u.name+' ('+points(rescue.u.hp)+' HP) on '+['West','Centre','East'][rescue.f.door.lane]+'. '+shieldHelp(healingAid(r),r.teamwork,rescue.rally)+(rescue.keep?' Protect them now to keep Rally.':'')+(rescue.saved?' Forecast · down → '+points(rescue.saved)+' HP. Hidden orders may change this.':'')+' Once per path. Watch to choose.'}
+      onClick={()=>session.send({op:'aid',round:rescue.f.game!.round,door:rescue.f.door.id,target:rescue.u.id})}>{rescue.rally&&<RallyMark/>}{rescue.saved?'Save ':rescue.keep?'Keep Rally · ':'Shield '}{rescue.u.name} · {['West','Centre','East'][rescue.f.door.lane]}</button>}
+    <label data-tip={r.rescues&&r.floor>=4?'Defeat a rival to shield another fight. Watch to choose who gets the shield. The first shield from a battle also gives their team Rally.':undefined}>{!rescue&&'Watch '}<select aria-label="Watch a room" value={id} onChange={e=>{skip();tune(r.fronts.find(g=>g.door.id===e.target.value)!.seats[0])}}>{r.fronts.map(g=><option key={g.door.id} value={g.door.id}>{g===own?'My room':r.seats[g.seats[0]].name+' · '+g.door.title}{canClaim(g)?' ✓':''}</option>)}</select></label></div>}
    <div className="x-line">
     {f?.replay&&!playing&&<><button onClick={()=>review(true)} className="x-quiet">Last turn</button><button onClick={()=>replay(stamp)} className="x-quiet">Replay</button></>}
     {playing&&<button onClick={skip}>Skip</button>}
@@ -133,7 +134,7 @@ function RecordBook({f,close}:{f:Front;close:()=>void}){
     if(e.kind==='excess'&&e.actor===u.id)return ['Third hit · no direct damage'];
     if(e.kind==='relay'&&e.actor===u.id)return ['Via '+unit(e.target)?.name];
     if(e.target!==u.id||e.kind==='clash'||e.kind==='strike')return [];
-    if(['aid','relay','rune','pickup','steal','echo'].includes(e.kind))return [e.text];
+    if(['aid','rally','relay','rune','pickup','steal','echo'].includes(e.kind))return [e.text];
     if(e.kind==='status')return [cap(e.text!)];
     if(e.kind==='hit'||e.kind==='heal')return [(unit(e.actor)?.name??'')+' '+e.text];
     return e.kind==='blocked'?[e.text]:[];

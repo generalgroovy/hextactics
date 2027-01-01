@@ -107,6 +107,15 @@ function afterRally(s:Seat,id:string,rest:Meeting){
  const debt=s.fatigue?.[id]??0;
  return !rest?debt:rest==='partial'?Math.max(0,debt-recovery):0;
 }
+// Only champions meeting from two completed battles bring a Rally. A
+// camp counts for the crossing, but never substitutes for a second win.
+// Never look at the new room here. Before scouting, its contents are private.
+export function bringsRally(r:Run,team:Seat[]){
+ if(!r.rescues||r.floor<4||team.length<2)return false;
+ const origins=new Set(team.flatMap(s=>s.retired?[]:s.routes.slice(r.floor-2,r.floor-1)));
+ return origins.size>=2&&doors(r.seed,r.floor-1,r.rules,!!r.tides)
+  .filter(d=>d.kind!=='camp'&&origins.has(d.lane)).length>=2;
+}
 // Called exactly once after projecting the board. The next departure
 // accumulates new fatigue from this reduced balance, never from the preview.
 export function bankRally(r:Run,team:Seat[]){
@@ -164,6 +173,7 @@ export function reserveBonus(r:Run,s:Seat,team:Seat[]){
 }
 export function arrive(r:Run,game:Battle,team:Seat[]){
  const join=rendezvous(team),rest=meeting(r,team);
+ if(bringsRally(r,team))game.rally={from:'reunion'};
  for(const u of game.units){
   if(u.seat<0)continue;
   const seat=r.seats[u.seat];

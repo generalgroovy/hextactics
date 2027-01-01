@@ -90,7 +90,7 @@ export function timeline(events:Beat[],ms:number):Time|undefined {
  const last=shots.length?Math.max(.16,...shots.map(e=>e.time??1)):0;
  const durations:[Beat['phase'],number][]=[
   ['move',maxStep?Math.min(980,360+maxStep*118):0],['cast',last?windup+last*flight:420],
-  ['impact',events.some(e=>e.kind==='defeat')?960:775],['field',events.some(e=>e.phase==='field'&&e.kind!=='field')?465:210]];
+  ['impact',events.some(e=>e.kind==='defeat')?960:775],['field',events.some(e=>e.kind==='rally')?800:events.some(e=>e.phase==='field'&&e.kind!=='field')?465:210]];
  for(const [phase,duration] of durations){
   if(ms<duration)return {phase,offset:ms,duration,flight:phase==='cast'?clamp((ms-windup)/flight):phase==='move'?0:phase==='impact'?last:1};
   ms-=duration;

@@ -5,7 +5,7 @@ import {ringWaves,pulseElements} from './rings.ts';
 import {spells} from './content.ts';
 import {arm,nearestPatient,relaySchool,weapons,type WeaponId} from './weapons.ts';
 import {canStrike,protectBlock,terrainLoan} from './geometry.ts';
-import {at,key,same,dist,type Battle,type Beat,type Element,type Fighter,type Hex,type Order,type Outcome,type Sign} from './model.ts';
+import {at,key,same,dist,rallyHp,type Battle,type Beat,type Element,type Fighter,type Hex,type Order,type Outcome,type Sign} from './model.ts';
 import {alive,canCast,guarding,hostile,issue,path,tileMap} from './geometry.ts';
 import {contacts,ingredients,flying,type Shot} from './flight.ts';
 import {dusk,fieldRules,terrain,ordered,reaction,pair} from './reactions.ts';
@@ -419,7 +419,14 @@ export function resolve(b:Battle,orders:Order[]):Outcome{
    mark(u,'ward');
   }
  }
- displace(battle,force,guards,impacts);
+ // A Rally catches one would-be defeat. Reserve that fighter's landing
+ // through the shove phase so another body can't move onto their tile.
+ // Resolve ties in the same stable order as every other simultaneous hit.
+ const armed=battle.rally&&!battle.rally.spent;
+ const down=()=>actors.find(u=>u.seat>=0&&!alive(u));
+ const struck=armed?down():undefined;
+ displace(battle,force,guards,impacts,struck);
+ const fallen=struck??(armed?down():undefined);
  for(const u of actors){
   if(alive(u))ground(battle,u,!same(u,original(u)),fields);
   if(alive(u)&&u.hp*2<=u.maxHp&&activate(u,'spring','field','water','Spring · recover')){
@@ -430,6 +437,11 @@ export function resolve(b:Battle,orders:Order[]):Outcome{
   if(alive(u)&&charged.has(u.id)&&u.charge<3){
    u.charge++;
    fields.push({phase:'field',kind:'ringCharge',actor:charged.get(u.id),target:u.id,to:at(u),amount:1,text:'Guard link · +1 charge'});
+  }
+  if(!alive(u)&&u.seat>=0&&battle.rally&&!battle.rally.spent&&(!fallen||fallen===u)){
+   u.hp=Math.min(u.maxHp,rallyHp);
+   battle.rally.spent=true;
+   fields.push({phase:'field',kind:'rally',target:u.id,to:at(u),amount:u.hp,text:'Rally · '+points(u.hp)+' HP'});
   }
   if(!alive(u)){
    fields.push({phase:'field',kind:'defeat',target:u.id,to:at(u),text:u.name+' down'});

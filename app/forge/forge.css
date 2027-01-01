@@ -207,6 +207,11 @@
 .x-float>span,.x-float>b{background:#091621ea;padding:.28em .78em;border:1px solid #38515b;border-radius:5px}
 .x-float span[data-tip]{pointer-events:auto}
 .x-float b{color:var(--gold)}
+.x-game .x-rally-mark{display:inline-block;vertical-align:-.18em;flex:none;margin-inline-end:.28em;image-rendering:pixelated}
+.x-game .x-float .x-rally{border-color:#408981;color:#9cf4db;gap:.12em;font-weight:650}
+.x-game .x-float .x-rally:not([data-rally="ready"]){background:#133d39;border-color:#94ebca}
+.x-game .x-pick .x-rally-mark{margin-inline:5px 0}
+.x-game .x-rally-cue{margin-inline-start:.35em;color:var(--mint);white-space:nowrap;display:inline-flex;align-items:center}
 .x-game .plus{color:var(--mint)}
 .x-game .minus{color:var(--red)}
 .x-dock,.x-play{background:linear-gradient(#112737,#081722);border-top:1px solid #425561;padding:6px 1vw 10px}

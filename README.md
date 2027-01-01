@@ -66,7 +66,7 @@ Each player controls one champion in a shared room. You can see teammates’ com
 | Reach across cover | From floor three, cast at the centre of one **gold ring**. Its partner spreads a field. In the Furnace, Water Jet can turn the distant vent into Steam. |
 | Help a friend charge a signature | **Guard** on the receiving ring. A friendly spell reaching the other end gives both champions 1 charge, up to three. Moving onto the ring and letting Auto Guard take over works too. |
 | Fix a conflict | **Sidestep** separates two fighters heading to the same hex. **Aim ahead** aims where a revealed rival lands. **Target** moves a wasted third hit to another rival. Hover or focus to preview, click to use, then **Undo** to go back. |
-| Help another room | Use **Watch** to see a friend’s fight. Each room can send one shield. It blocks up to 20 damage that turn. If the shield goes untouched, it leaves **Ward** to block 10 next turn. A three-way split adds 20 healing, or 10 after dusk. In [Free climb](#free-climb), groups of four or more can earn a healing shield while both fights are still going. |
+| Help another room | Each path can send one shield. Use **Watch** to choose a friend. Block 20 this turn. An unused shield grants **Ward**. Three paths add 20 healing, or 10 after dusk. With 4+ players, [send help early and earn Rally](#rally). |
 
 <details>
 <summary>See a shot turn through a guarding teammate</summary>
@@ -122,7 +122,7 @@ In Crossings, count each occupied door once per floor. Camps count too. For a fo
 **Five friends, one choice** · If you stayed together on floor 4, you need all three paths on floor 5. Scout West and East. Try three people against the elite and one in each other room. Both lone players bring their recruits into battle. On floors 3–7, going straight from one room to all three gives every fighter **+20 HP** for that fight. The map warns you a floor ahead.
 
 - **Split up** to find more weapons and see more opening plans. Each extra path cleared reveals another enemy order next floor once the first two lessons are over.
-- **Use a three-way split** for stronger rescue shields. The first team through can shield and heal a fighter in a tougher room. Try sending a single champion to a scouted camp so they can help straight away.
+- **Cover each other.** Send a shield across the map. A camper can help immediately. A fighting team can also give the other room a Rally.
 - **Fight separately** at your own pace. The whole party moves on once every room is clear and everyone has chosen a reward.
 - **Choose a borrowed element** when different options appear on reunion. Hover an icon for the lender and a spell pairing. Skip the choice to accept the highlighted one. If the lender changes routes, your echo comes from someone who actually joins you.
 - **Win three fights on one floor** to borrow any of your returning friends’ natural elements as well. A camp still counts toward Crossings. It cannot earn this bonus.
@@ -130,13 +130,28 @@ In Crossings, count each occupied door once per floor. Camps count too. For a fo
 - **Bring both recruits.** If two players each fought alongside a recruit in separate rooms, then go into the same battle on the next floor, both returning leaders start with **+20 HP** for that fight. Camp expires the bonus. The map shows it alongside the borrowed element. When both fights are scouted, duo suggestions avoid putting a champion opposite their double if the routes allow it.
 - **Reunite** with someone who came from another room. Each fighter can Bend for free on turn one, preserving Comet. From floor 3 you also start with an echo of a returning teammate’s weapon element or, if they are unarmed, their first element.
 
+### Rally
+
+**Four to eight players, from floor 4.** Look for the mint shield with a gold cross. The first champion or recruit who would fall in that fight finishes the turn with **30 HP**, capped at their maximum. Each room can use Rally **once**. A simultaneous second knockout still counts.
+
+| How you earn it | What to do |
+| --- | --- |
+| Split up | Defeat one rival to unlock aid. Send a shield while both fights are still going. The chosen ally gets protection and healing. Their whole room gets Rally. |
+| Regroup | Win two separate battles. Meet in the same fight on the next floor. The map shows where your team can bring Rally along with your borrowed element. |
+
+A camper can send a shield, but a camp never earns Rally. A second shield still protects its target. **Keep Rally** means the shield can prevent the team from using its one save. The forecast checks revealed attacks and shared plans. Point at the shield to see who helped.
+
+![A Rally is ready to save S. Wayne from Burn.](docs/expedition/rally-forecast.png)
+
+[See the five-player route and results](docs/expedition-v114.md)
+
 ### Free climb
 
 Solo, two-player and Crossings parties start each fight at full health. With **three or more in Free climb**, you can take any route. Watch the party’s health on floors 3–8. In every mode, a **Clean climb** means finishing without a single friendly knockout, companions included. The results show who fell first and on which floor. You can still win after a knockout.
 
 **Try this with friends from floor 3.** Scout Centre and a side fight. Split up and defeat one rival. Look above the battlefield for **Save** when a shield would prevent a knockout, or **Shield** to help a wounded friend. The forecast uses shared drafts and revealed attacks. Open **Watch** to choose someone else. The other room can help you too. Each team gets one use. The shield blocks 20 and restores 20 HP, reduced to 10 healing after dusk.
 
-![A rescue is available for a friend on East with 20 HP remaining.](docs/expedition/early-aid.png)
+![A shield from a fighting team can help a friend on East and give their room Rally.](docs/expedition/early-aid.png)
 
 **Next floor**, bring fighters from separate fights together to heal wounds, Bend for free on turn one and borrow an element. A returning camper restores just 20 HP to friends instead. In **6–8 player Free climb**, meeting after two fights restores up to **20 lost max HP**. Bring back all three fighting teams to recover your entire maximum. Camp and resting in reserve still clear all fatigue.
 
@@ -555,4 +570,4 @@ Simulation measures the decisions of a particular automated player. Verify compr
 
 </details>
 
-[Damage rolls, counterplay, summit support and 288 climbs](docs/expedition-v113.md) · [Reusing pairs and the final crossing](docs/expedition-v112.md) · [Split decisions and tower trials](docs/expedition-v110.md) · [Affinity groups, combat scale and tower results](docs/expedition-v109.md) · [Seakin, spirits and SpriteGen](docs/spritegen.md) · [Partners, recovery and the six-seed comparison](docs/expedition-v106.md) · [New champions, spirit gifts and climb results](docs/expedition-v105.md) · [Rival habits, trails and full climbs](docs/expedition-v104.md) · [Protect, reunion choices and 162 comparisons](docs/expedition-v103.md) · [Gold rings and encounter tests](docs/expedition-v102.md) · [Turn planning and shared routes](docs/expedition-v101.md) · [Free climb and rescue checks](docs/expedition-v100.md) · [Pair rules and release checks](docs/expedition-v99.md) · [Earlier affinity, playback and eight-client checks](docs/expedition-v98.md) · [Battlefield and frame timing checks](docs/expedition-v97.md) · [Tower balance report](docs/expedition-v94.md) · [Results by party](docs/expedition-v94.csv) · [Previous sign comparison](docs/expedition-v93.md) · [Results by starter and sign](docs/expedition-signs.csv) · [Earlier Expedition measurements](docs/expedition-v92.md) · [Rebuild notes](docs/rebuild-v87.md) · [Operations](docs/handbook/DEVELOPMENT.md) · [Back to play](#first-climb)
+[Rally and 356 matched climbs](docs/expedition-v114.md) · [Damage rolls, counterplay, summit support and 288 climbs](docs/expedition-v113.md) · [Reusing pairs and the final crossing](docs/expedition-v112.md) · [Split decisions and tower trials](docs/expedition-v110.md) · [Affinity groups, combat scale and tower results](docs/expedition-v109.md) · [Seakin, spirits and SpriteGen](docs/spritegen.md) · [Partners, recovery and the six-seed comparison](docs/expedition-v106.md) · [New champions, spirit gifts and climb results](docs/expedition-v105.md) · [Rival habits, trails and full climbs](docs/expedition-v104.md) · [Protect, reunion choices and 162 comparisons](docs/expedition-v103.md) · [Gold rings and encounter tests](docs/expedition-v102.md) · [Turn planning and shared routes](docs/expedition-v101.md) · [Free climb and rescue checks](docs/expedition-v100.md) · [Pair rules and release checks](docs/expedition-v99.md) · [Earlier affinity, playback and eight-client checks](docs/expedition-v98.md) · [Battlefield and frame timing checks](docs/expedition-v97.md) · [Tower balance report](docs/expedition-v94.md) · [Results by party](docs/expedition-v94.csv) · [Previous sign comparison](docs/expedition-v93.md) · [Results by starter and sign](docs/expedition-signs.csv) · [Earlier Expedition measurements](docs/expedition-v92.md) · [Rebuild notes](docs/rebuild-v87.md) · [Operations](docs/handbook/DEVELOPMENT.md) · [Back to play](#first-climb)

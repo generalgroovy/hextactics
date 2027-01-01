@@ -1021,7 +1021,7 @@ function planning(c:Brush,s:Scene,p:BoardProps,now:number){
  }
 }
 
-type Body={unit:Fighter;pos:Point;offset?:Point;action:FrameAction;elapsed:number;facing:number;alpha:number;guard:boolean;hp:number;delta:number;blocked:number;charge:number;crit:number};
+type Body={unit:Fighter;pos:Point;offset?:Point;action:FrameAction;elapsed:number;facing:number;alpha:number;guard:boolean;hp:number;delta:number;blocked:number;charge:number;crit:number;rally?:number};
 function perform(s:Scene,p:BoardProps,u:Fighter,now:number,time?:Time):Body{
  const g=s.g,orders=[...p.orders,...p.revealed];
  const order=orders.find(o=>o.unit===u.id);
@@ -1036,6 +1036,7 @@ function perform(s:Scene,p:BoardProps,u:Fighter,now:number,time?:Time):Body{
  const fallback=u.seat<0?7:1;
  const body:Body={unit:u,pos:g.place(before),action:'idle',elapsed:now+hash(u.id+id)%3000,
   facing:direction?hexFacing(release,direction,fallback):fallback,alpha:1,hp:u.hp,delta:0,blocked:0,charge:u.charge,
+  rally:time?.phase==='field'?reports.find(e=>e.kind==='rally')?.amount:undefined,
   crit:!time||time.phase==='impact'?reports.reduce((n,e)=>e.kind==='hit'&&e.crit?n+(e.amount??0):n,0):0,
   guard:!!(order?.action==='guard'||order?.guard)};
  if(!time){
@@ -1126,7 +1127,7 @@ function perform(s:Scene,p:BoardProps,u:Fighter,now:number,time?:Time):Body{
   body.alpha=1-clamp((death-560)/320);
  }else if(body.delta<0){
   body.action='hit';body.elapsed=offset;
- }else if(!body.delta&&time.phase==='field'){
+ }else if(!body.rally&&!body.delta&&time.phase==='field'){
   const tag=reports.find(e=>e.kind==='ringCharge')?.text??reports.find(e=>e.kind==='relay'||e.kind==='aid'||e.kind==='rune'||e.kind==='echo'||e.kind==='sign'||e.kind==='status'||e.kind==='steal')?.text;
   if(tag)s.marks.push({at:{x:body.pos.x,y:body.pos.y-31},fill:'#ffeab1',t:tag,priority:1});
  }
@@ -1213,7 +1214,9 @@ function drawBody(c:Brush,s:Scene,p:BoardProps,b:Body,now:number,time?:Time){
 }
 function life(c:Brush,s:Scene,p:BoardProps,b:Body,cam:Camera,positions:Point[],time?:Time){
  const {unit:u,pos,hp,delta}=b,col=team(u,p);
- if(b.crit||time&&(delta||b.blocked)){
+ if(b.rally){
+  s.marks.push({at:{x:pos.x,y:pos.y-36},t:'Rally · '+points(b.rally)+' HP',fill:'#88ffda',priority:5});
+ }else if(b.crit||time&&(delta||b.blocked)){
   const t=time?1-Math.pow(1-clamp(time.offset/480),2):0;
   // Highlight only actual critical hits. The rail keeps the net change,
   // including other attackers and simultaneous healing.

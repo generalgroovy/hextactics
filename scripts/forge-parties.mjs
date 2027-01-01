@@ -154,6 +154,7 @@ function expedition(seed,size,route,id){
     if(!help)continue;
     const {u:target,f:other}=help;
     act(front.seats[0],{op:'aid',door:other.door.id,round:other.game.round,target:target.id});
+    if(help.rally)stats.lent=(stats.lent??0)+1;
     stats.aid++;
     if(!canClaim(front))stats.earlyAid++;
     if(healingAid(r))stats.healingShields++;
@@ -201,6 +202,10 @@ function expedition(seed,size,route,id){
      if(beat.kind==='strike'&&beat.elements?.length&&b.units.find(u=>u.id===beat.actor)?.seat>=0)stats.armedStrikes++;
      if(beat.kind==='relay'&&b.units.find(u=>u.id===beat.actor)?.seat>=0)stats.relay++;
      if(beat.kind==='excess')stats.lateHits++;
+     if(beat.kind==='rally'){
+      const source=b.rally?.from==='reunion'?'reunionSaves':'shieldSaves';
+      stats[source]=(stats[source]??0)+1;
+     }
      if(beat.kind==='defeat'&&b.units.find(u=>u.id===beat.target)?.seat>=0){stats.ko++;e.fallen++}
     }
     if(r.phase==='won'||r.phase==='lost')break;

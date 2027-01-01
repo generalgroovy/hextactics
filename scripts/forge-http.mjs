@@ -6,12 +6,12 @@ import assert from 'node:assert/strict';
 import {randomBytes,randomUUID} from 'node:crypto';
 import {setTimeout as wait} from 'node:timers/promises';
 import {isDeepStrictEqual} from 'node:util';
-import {begin,enroll,step,frontOf,alive,rewards} from '../lib/forge/run.ts';
+import {begin,enroll,step,frontOf,alive,rewards,rescueTarget,canClaim} from '../lib/forge/run.ts';
 import {choose} from '../lib/forge/ai.ts';
 import {issue} from '../lib/forge/engine.ts';
 import {heroes} from '../lib/forge/content.ts';
 import {doors} from '../lib/forge/world.ts';
-import {entryHealth,finalSupport} from '../lib/forge/journey.ts';
+import {entryHealth,finalSupport,bringsRally} from '../lib/forge/journey.ts';
 import {crossing,suggestions,splitBonus} from '../lib/forge/crossing.ts';
 
 const [base='http://127.0.0.1:8787',count='2',seed='FIRE',...flags]=process.argv.slice(2);
@@ -33,7 +33,7 @@ const roster=['oh_tipi','steezo','s_wayne','treevor_mason','red_baron','oll_i','
 if(flags.includes('--originals'))roster.splice(0,2,'der_scheer','kirtap_reburg');
 const builds=seats.map(i=>({name:'Tester '+(i+1),hero:roster[i],sign:flags.includes('--originals')?['lantern','moth','owl'][i%3]:['comet','oak','owl'][i%3]}));
 const tokens=seats.map(()=>randomBytes(32).toString('hex'));
-const checks={surveys:0,shared:0,bonus:0,restored:0,forms:0,echoes:0,blends:0,orders:0,views:0,scouts:0,plans:0,concurrent:0,reads:0,observed:0,locks:0,claims:0,trades:0,shields:0,reunions:0,equips:0,weaponGifts:0,weaponSwaps:0};
+const checks={early:0,lent:0,met:0,saves:0,surveys:0,shared:0,bonus:0,restored:0,forms:0,echoes:0,blends:0,orders:0,views:0,scouts:0,plans:0,concurrent:0,reads:0,observed:0,locks:0,claims:0,trades:0,shields:0,reunions:0,equips:0,weaponGifts:0,weaponSwaps:0};
 const log=[],started=Date.now(),writes=[];
 let code,version=0,run;
 
@@ -348,6 +348,11 @@ async function round(lane){
   }
  }
  const next=frontOf(run,first);
+ if(next.replay.events.some(e=>e.kind==='rally')){
+  assert.ok(b.rally&&!b.rally.spent&&next.game.rally.spent);
+  assert.equal(next.replay.events.filter(e=>e.kind==='rally').length,1);
+  checks.saves++;
+ }
  checks.echoes+=next.replay.events.filter(e=>e.kind==='echo').length;
  checks.blends+=next.replay.orders.filter(o=>o.echo).length;
  assert.equal(next.game.round,b.round+1);assert.equal(next.replay.before.round,b.round);
@@ -362,7 +367,7 @@ async function round(lane){
 
 for(let floor=1;floor<=(smoke?3:9);floor++){
  await travel(floor);
- const entry={floor,rooms:run.fronts.map(f=>f.door.id),claims:[]};
+ const entry={floor,rooms:run.fronts.map(f=>f.door.id),claims:[],assists:[]};
  if(floor>=8)for(const front of run.fronts){
   const team=front.seats.map(i=>run.seats[i]);
   for(const u of front.game?.units??[]){
@@ -372,24 +377,38 @@ for(let floor=1;floor<=(smoke?3:9);floor++){
    (entry.health??=[]).push({seat:u.seat,hp:u.hp,max:u.maxHp,support:finalSupport(run,who,u.hero)});
   }
  }
+ for(const front of run.fronts)if(front.game){
+  const earned=bringsRally(run,front.seats.map(i=>run.seats[i]));
+  assert.equal(front.game.rally?.from==='reunion',earned);
+  if(earned)checks.met++;
+ }
  log.push(entry);
  checks.reunions+=run.fronts.filter(f=>f.game?.reunion).length;
  // Resolve one turn per occupied room, including early prizes. A completed
  // room must be able to watch the others without leaving its floor.
  const remaining=new Set(seats);
+ let lastFronts=run.fronts;
  while(run.phase==='rooms'&&run.floor===floor){
   for(const from of run.fronts){
-   if(from.sent||from.game&&from.game.winner!=='party')continue;
-   const dest=run.fronts.find(g=>g.game&&!g.game.winner&&g.game.units.some(u=>u.seat>=0&&u.hp&&!g.game.aid?.some(a=>a.unit===u.id)));
-   if(!dest)continue;
-   const target=dest.game.units.find(u=>u.seat>=0&&u.hp&&!dest.game.aid?.some(a=>a.unit===u.id));
+   // A previous sender may already have helped a room in this loop.
+   const source=frontOf(run,from.seats[0]);
+   const help=rescueTarget(run,source);
+   if(!help)continue;
+   const {f:dest,u:target}=help;
    const m={op:'aid',door:dest.door.id,target:target.id,round:dest.game.round};
    await act(from.seats[0],m);
    const other=frontOf(await watch(target.seat),target.seat);
    assert.ok(other.game.aid.some(a=>a.unit===target.id&&a.from===from.seats[0]));
-   if(!checks.shields)await request(from.seats.at(-1),command(m),409);
+   entry.assists.push({from:source.door.lane,to:dest.door.lane,round:m.round,early:!canClaim(source),rally:help.rally,keep:help.keep});
+   if(!canClaim(source))checks.early++;
+   if(help.rally){
+    assert.deepEqual(other.game.rally,{from:from.seats[0]});
+    checks.lent++;
+   }
+   if(!checks.shields||help.rally&&checks.lent===1)await request(from.seats.at(-1),command(m),409);
    checks.shields++;
   }
+  lastFronts=run.fronts;
   const claims=Array.from(remaining).filter(s=>{
    const f=frontOf(run,s);
    return !f.game||f.game.winner==='party';
@@ -421,6 +440,8 @@ for(let floor=1;floor<=(smoke?3:9);floor++){
    if(run.phase!=='rooms')break;
   }
  }
+ entry.results=(run.floor===floor?run.fronts:lastFronts).map(f=>({lane:f.door.lane,seats:f.seats.length,
+  status:f.game?.winner??(f.game?'active':'camp'),rally:f.game?.rally?.spent?'used':f.game?.rally?'ready':'none'}));
  entry.totalTurns=run.rounds;
  if(run.phase==='lost'||run.phase==='won')break;
  assert.equal(remaining.size,0);assert.equal(run.floor,floor+1);

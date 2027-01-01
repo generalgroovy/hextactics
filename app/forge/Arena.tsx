@@ -12,7 +12,8 @@ import {chamber,otherRing} from '../../lib/forge/rings';
 import {spellGlints,nextPlay,pairAims,pairCorners} from '../../lib/forge/field-plays';
 import {protectBlock,terrainLoan,walks,tileMap} from '../../lib/forge/geometry';
 import {guardLink,protectFriend,replan,holdFire} from '../../lib/forge/replan';
-import {healingAid} from '../../lib/forge/run';
+import {RallyMark,rallyLabel,shieldHelp} from './Rally';
+import {healingAid,lendsRally} from '../../lib/forge/run';
 import {departureStrain,maxStrain} from '../../lib/forge/journey';
 import {nextField} from '../../lib/forge/terrain';
 import {terrain} from '../../lib/forge/reactions';
@@ -28,7 +29,7 @@ import {identity,stature} from '../../lib/forge/appearance';
 import {runes} from '../../lib/forge/forms';
 import {opportunity,sharedField,type Link} from './pairing';
 import {impactHealth} from './volley';
-import {fieldCue,fieldDetail,wordTip} from './terms';
+import {fieldCue,fieldDetail,terms,wordTip} from './terms';
 import {prepareOpening,publicPreview} from './intent-preview';
 import {frontOf,canAssist,alive,type Front} from '../../lib/forge/run';
 import {same,at,key,type Fighter,type Hex,type Order} from '../../lib/forge/model';
@@ -62,7 +63,7 @@ function Portrait({id,number,effects}:{id:string;number?:number;effects?:string[
 type Mode=BoardProps['mode'];
 type Props={session:Session;f:Front;muted:boolean;speed:number;playing:boolean;end:()=>void;onPhase:(name:string)=>void};
 const contains=(a:Hex[],v:Hex)=>a.some(t=>same(t,v));
-const aidTip=(heal?:boolean,reserve?:boolean)=>'Block up to 20 this turn'+(heal?' and heal 20 HP':'')+'.'+(reserve?' If it blocks nothing, gain Ward next turn.':'');
+
 const conditionTip=(u:Fighter,k:string)=>cap(k)+' · '+u.status[k]+(u.status[k]===1?' turn':' turns')+' · '+statusTips[k];
 const caption=(o?:Order)=>!o?'':[(o.move?'Move':''),(o.spell?spells[o.spell]?.name:o.action==='strike'?'Strike':''),o.protect?'Protect':o.guard||o.action==='guard'?'Guard':''].filter(Boolean).join(' + ')||'Wait';
 
@@ -102,6 +103,7 @@ export default function Arena({session,f,muted,speed,playing,end,onPhase}:Props)
  const ready=!!unit&&!blocked,price=unit?bendPrice(b,unit):1;
  const own=frontOf(run,seat);
  const support=watch&&own&&canAssist(run,own)&&!playing;
+ const giveRally=!!support&&lendsRally(run,own!,b);
  const canBend=!!chosen?.damage&&!!chosen.range&&b.floor>1;
  const route=useMemo(()=>ready&&canBend&&canPay(chosen.ap+price)?corners(b,shot):[],
   [ready,canBend,b,id,spell,plan.move,plan.guard,plan.protect,spent,price]);
@@ -384,7 +386,7 @@ export default function Arena({session,f,muted,speed,playing,end,onPhase}:Props)
    cue?.tip,
    u.echo?(o?.echo?'Blending ':'')+cap(u.echo)+' echo':'',
    u.weapon?weaponTip(u.weapon):'',...effects.map(k=>conditionTip(u,k)),...u.perks.map(k=>perks[k]?.detail),
-   shield?'Shield from '+run.seats[shield.from].name+' · '+aidTip(shield.heal,shield.reserve):'',
+   shield?'Shield from '+run.seats[shield.from].name+' · '+shieldHelp(shield.heal,shield.reserve):'',
    !playing&&o&&f.surveyReport===u.id?'Plan revealed by the party’s survey.':'',
    canRead?'Click to scout · '+report.price:''].filter(Boolean).join('\n');
   return <button key={u.id} data-tip={text} data-habit={habitCard?habitCard.name:undefined} className="x-combatant" data-shield={canSend?'target':source?'protected':undefined} data-partner={link?.mate===u.seat||undefined} data-side={!ally?'foe':u.seat===seat?'own':'ally'} data-inspect={hovered?.id===u.id||undefined} aria-pressed={id===u.id}
@@ -454,6 +456,9 @@ export default function Arena({session,f,muted,speed,playing,end,onPhase}:Props)
  const warn=forecast?.events.find(e=>(e.kind==='miss'||e.kind==='bounce')&&e.actor===id);
  const when=unit?cost(b,inspectPlan?.order??shown)+spent:0;
  function replayNames(k:string){return stage.units.find(u=>u.id===k)?.name??run.seats[Number(k.slice(1))]?.name??'Ally'}
+ const rally=b.rally&&!b.rally.spent?b.rally:undefined;
+ const savedBy=rally&&(rally.from==='reunion'?'Won separate fights':run.seats[rally.from]?.name);
+ const useRally=rally&&visible?.events.find(e=>e.kind==='rally');
  const finished=playing&&previous;
  const credits=finished?relayCredit(stage,finished,replayNames,k=>run.seats[k]?.name??'Ally'):[];
  const cue=unit&&cueFor(unit);
@@ -472,6 +477,9 @@ export default function Arena({session,f,muted,speed,playing,end,onPhase}:Props)
    <aside className="x-rail foes">{units.filter(u=>u.seat<0).map(rail)}
     {!playing&&<button className="x-fit" onClick={()=>fit(reset+1)} data-tip="Wheel to zoom · drag to pan · Home to reset">Fit map</button>}</aside>
    {!playing&&<div className="x-float" aria-live="polite">
+    {rally&&<span className="x-rally" tabIndex={0} data-rally={useRally?.target??'ready'} data-tip={savedBy+' · '+terms.Rally}>
+     <RallyMark/>{useRally?.target?(uncertain?'~':'')+'Rally saves '+replayNames(useRally.target)+' · '+points(useRally.amount!)+' HP':rallyLabel}
+    </span>}
     {dusk(b.round)>0&&<b className="minus">Dusk · −{points(dusk(b.round))} HP · half healing</b>}
     {example?<span data-shot-preview={sample} className="plus">{example.loss?'Step out of red → '+points(example.loss)+' damage':'Both shots stop'+(example.caught?' · keep '+cap(example.caught):'')}</span>:
      intercept?<span className="plus" data-counter-preview={intercept.enemy}>{intercept.elements.map(e=><Glyph key={e} e={e}/>)}<b>{intercept.mix}</b> · shots stop{intercept.caught?' · keep '+cap(intercept.caught):''}</span>:
@@ -514,8 +522,8 @@ export default function Arena({session,f,muted,speed,playing,end,onPhase}:Props)
    })}</div>
    {credits.length>0&&<b data-tip={credits.join('\n')}>{credits.slice(0,2).join('   ·   ')}{credits.length>2?'  +'+(credits.length-2):''}</b>}</div>
    </div>:!unit||watch?<div className="x-play x-aid">
-    {support?<><div><b>Send a shield</b><small>{healingAid(run)?'Block 20 and heal 20 · once per path':'Block 20 this turn · once per room'}</small></div>
-     {units.filter(u=>u.seat>=0).map(u=><button key={u.id} disabled={session.busy||!!b.aid?.some(a=>a.unit===u.id)} data-tip={run.seats[u.seat].name+' · '+u.name+' · '+points(u.hp)+' / '+points(u.maxHp)+' HP\n'+aidTip(healingAid(run),run.teamwork)} onPointerEnter={()=>inspect(u.id)} onPointerLeave={()=>inspect('')} onClick={()=>{inspect('');session.send({op:'aid',round:b.round,door:f.door.id,target:u.id})}}>
+    {support?<><div><b>{giveRally?<><RallyMark/>Shield + Rally</>:'Send a shield'}</b><small>{healingAid(run)?'Block 20 and heal 20 · once per path':'Block 20 this turn · once per room'}</small></div>
+     {units.filter(u=>u.seat>=0).map(u=><button key={u.id} disabled={session.busy||!!b.aid?.some(a=>a.unit===u.id)} data-tip={run.seats[u.seat].name+' · '+u.name+' · '+points(u.hp)+' / '+points(u.maxHp)+' HP\n'+shieldHelp(healingAid(run),run.teamwork,giveRally)} onPointerEnter={()=>inspect(u.id)} onPointerLeave={()=>inspect('')} onClick={()=>{inspect('');session.send({op:'aid',round:b.round,door:f.door.id,target:u.id})}}>
        {u.weapon?<ArmedPreview size={Math.round(stature(u.hero).cell*.45)} still id={u.hero} weapon={u.weapon} facing={1}/>:<Face id={nameOf(u)} size={40} still/>}<span>{run.seats[u.seat].name}<small>{points(u.hp)} HP</small></span></button>)}</>:watch&&own?.sent?'Shield sent by '+run.seats[own.sent.by].name:guidance}
    </div>:
   <section className="x-dock">

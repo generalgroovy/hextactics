@@ -1,5 +1,5 @@
 import {points} from '../../lib/forge/points.ts';
-import {elements,type Element,type Spell} from '../../lib/forge/model.ts';
+import {elements,rallyHp,type Element,type Spell} from '../../lib/forge/model.ts';
 import {matchLabel,matches} from '../../lib/forge/matches.ts';
 import {fieldRules,reaction,statusTips} from '../../lib/forge/reactions.ts';
 import {runes} from '../../lib/forge/forms.ts';
@@ -79,6 +79,7 @@ export const terms:Record<string,string>={
  Affinity:'A weapon gives spells of its element 1 extra hex of reach.',
  Keepsake:'A champion’s favourite weapon lends them a special spell while equipped.',
  Rune:'A marked hex. Finish the turn on it to trigger its effect.',
+ Rally:'The first ally who would fall ends the turn with up to '+points(rallyHp)+' HP. Once per fight, shared by the team.',
  Crossings:'Cover the marked paths over two floors. Camps count. With 6+ players, cover all available paths on floor 8, then reunite.',
  Seed:'A map code. Use the same code to play the same tower again.',
  ...Object.fromEntries(Object.entries(statusTips).map(([k,v])=>[cap(k),v])),
