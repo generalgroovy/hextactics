@@ -13,7 +13,7 @@ const usePaint=typeof window==='undefined'?useEffect:useLayoutEffect;
 function pose(id:string,file:string){
  const {ids,cols,rows}=rosterArt,index=ids.indexOf(id);
  return {
-  backgroundImage:'url("/pixel/field/'+file+'.webp?v=spritegen107")',backgroundSize:cols*100+'% '+rows*100+'%',
+  backgroundImage:'url("/pixel/field/'+file+'.webp?v=spritegen108")',backgroundSize:cols*100+'% '+rows*100+'%',
   backgroundPosition:index%cols*100/(cols-1)+'% '+Math.floor(index/cols)*100/(rows-1)+'%'
  };
 }

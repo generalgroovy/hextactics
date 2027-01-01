@@ -2,7 +2,7 @@
 // but the arm in front, parts obscured by the cloak and lighting differ.
 import sharp from 'sharp';
 import {cells,inkEdge,hunterViews} from './folio-source.mjs';
-import {fitPainting,motions,paintedSheet,painted,palms} from './spritegen-cast.mjs';
+import {fitPainting,motions,paintedSheet,painted,palms,seakin} from './spritegen-cast.mjs';
 import {body,companions,dye} from './folio-rig.mjs';
 import {cast} from './champion-art.mjs';
 import {motion} from './performances.mjs';
@@ -76,6 +76,7 @@ function skeleton(source,w,h,index,d,pet,kind,aura,rank){
  const [spine,grip,boot,tail,pitch]=pet?[.5,.28,.22,.24,anatomy[kind][2]]:joints[index];
  const [stride,flex,,,performance]=pet?anatomy[kind]:[0,0,0,0,kind];
  const palm=pet?undefined:palms[painted[index]]?.[d];
+ const webbed=!pet&&seakin.has(painted[index]);
  const glide=pet?['moth','bird','heron'].includes(kind):['angel','sylph','moon','lich','geode','herald'].includes(kind);
  const wings=glide||kind==='drake'||kind==='weaver';
  const seed=pet?[...pet.id].reduce((n,c)=>(n*31+c.charCodeAt(0))>>>0,3):index;
@@ -109,7 +110,8 @@ function skeleton(source,w,h,index,d,pet,kind,aura,rank){
    const arm=Math.hypot((x-xgrip)/(.138*w),(y-gripY)/(.155*h));
    if(arm<1.38)add(5,x,y,ink);
    if(arm<.77)continue;
-   if(foot>=-4&&Math.abs(dx)<w*.48){
+   // Even the outer toe of a wide stride belongs to the leg.
+   if(foot>=-4&&(webbed||Math.abs(dx)<w*.48)){
     add(far?0:1,x,y,ink);
     if(foot>=4)continue;
    }
@@ -144,6 +146,15 @@ function skeleton(source,w,h,index,d,pet,kind,aura,rank){
   if(helm>=-2)add(4,x,y,ink);
   if(helm<=3)add(3,x,y,ink);
  }
+ // Store the lower edge of each foot in the original drawing. The
+ // trailing heel often sits higher, especially in the side paintings.
+ const soles=webbed?bits.slice(0,2).map(part=>{
+  const edge=[];
+  for(let x=part.x0;x<=part.x1;x++)for(let y=part.y1;y>=part.y0;y--){
+   if(part.pixels[100*y+x]){edge.push([x,y]);break}
+  }
+  return edge;
+ }):null;
  // Sample in the local coordinates of a rigid part. Inverse rotation keeps
  // the contour closed at subpixel joint angles and never swaps handedness.
  function paint(canvas,id,px,py,tx,ty,rotation){
@@ -187,6 +198,19 @@ function skeleton(source,w,h,index,d,pet,kind,aura,rank){
   function leg(id){
    const side=id===0?-1:1;
    const lift=walk&&!glide?Math.max(0,side*cycle)*(pet?flex:pose.flex)*.94:0;
+   if(walk&&soles){
+    // Roll around the shin, keeping the lowest transformed toe or
+    // heel on the ground through weight transfer. Only the free foot rises.
+    const part=bits[id],px=(part.x0+part.x1)*.5,py=knee+1;
+    const roll=sign*side*passing*Math.min(.22,strideSize*.024);
+    const sn=Math.sin(roll),cs=Math.cos(roll);
+    let floor=0;
+    for(const [x,y] of soles[id])floor=Math.max(floor,py+(x-px)*sn+(y-py)*cs);
+    const gap=(81-part.y1)*clamp(1+side*cycle*2,0,1);
+    const offset=Math.min(4,81-floor-Math.max(gap,lift*.85));
+    paint(parts,id,px,py,shift*.34-roll*1.6,offset,roll);
+    return;
+   }
    const angle=walk&&!glide?sign*side*passing*Math.min(.47,strideSize*.039):0;
    const liftAt=glide||jump?baseY:fall*3-lift+(walk?depth*passing*side*1.3:0);
    paint(parts,id,hip+side*sign*w*.13,knee+1,shift*.34-(walk?angle*1.6:0),liftAt,angle+side*fall*.45);

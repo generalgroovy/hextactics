@@ -4,9 +4,9 @@
 
 ## Visual rules
 
-- Every Seakin has blue skin, ear fins and two walking legs. Oh Tipi has swept spines. Dash Kins has dark brown hair and emerald armor. Ler Ahh has black hair, a ruby circlet and red armor. All three gain one hex of cast range while Wet.
+- Every Seakin has blue skin, ear fins and two walking legs. Three short toes share a low web on each foot. Keep the ankle under the shin and the toes close together. Oh Tipi has swept spines and a separate curled tail behind his legs. Dash Kins has dark brown hair and emerald armor. Ler Ahh has black hair, a ruby circlet and red armor. All three gain one hex of cast range while Wet.
 - Crokeh Taas is small. Din Ihs is medium, with a low brow, small amber eyes, a water lily and a red scarf. Keep the two faces distinct at board size.
-- Ohp Ah wears jade, Ohm Ah wears violet and Mah Mah wears blue and gold. Their trailing hems move independently of their faces. Only the spirits use this floating hem.
+- Ohp Ah is clean-shaven with white eyebrows and a jade hat. Ohm Ah has silver hair buns, a violet mantle and no glasses. Mah Mah wears blue and gold. Their trailing hems move independently of their faces. Only the spirits use this floating hem.
 - Use the shared [stature table](../lib/forge/appearance.ts). Target heights are 59, 66 and 73 pixels on the 100-pixel board cell. Feet meet the ground at y = 82 before inking. Portraits use the same proportions at twice the resolution. All sizes still occupy one hex.
 - Keep visible, empty hands. An equipped weapon follows the wrist and must clear the face and health gauge. Use the actual painting for each direction. A flipped image will reverse the costume, lighting and grip.
 
@@ -18,6 +18,8 @@ Run with the project's installed dependencies from the repository root.
 npm run spritegen
 npm run spritegen -- --check
 ```
+
+For just the Seakin and spirit portraits, use `npm run spritegen -- oh_tipi dash_kins ler_ahh`. The [movement rig](../scripts/turn-rig.mjs) measures the painted sole after rotation, holding the planted foot at the ground line as the opposite heel lifts.
 
 Add `--expedition` after the argument separator for the six newer champions and the three spirits. This still rebuilds or checks the shared roster, grips, portraits and first poses. Check mode compares decoded pixels and generated indexes without writing files.
 

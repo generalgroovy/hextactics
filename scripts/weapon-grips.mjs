@@ -9,7 +9,6 @@ import {paintedSources} from './turn-rig.mjs';
 import {palms,champions as PLAYABLE_CHAMPIONS} from './spritegen-cast.mjs';
 
 const fists={
- oh_tipi:       [78,54,72,55,76,53,26,34,24,53,25,51],
  s_wayne:       [72,56,70,57,73,56,29,39,28,55,28,53],
  red_baron:     [82,47,78,48,80,46,21,24,21,46,23,46],
  grace_reava:   [74,53,71,55,74,52,27,34,27,53,31,51],

@@ -2,12 +2,16 @@
 // No source generation, external service, or GUI is required to reproduce it.
 import {spawnSync} from 'node:child_process';
 import {fileURLToPath} from 'node:url';
-import {newcomers} from './spritegen-cast.mjs';
+import {champions,newcomers} from './spritegen-cast.mjs';
 const root=fileURLToPath(new URL('../',import.meta.url));
 const args=process.argv.slice(2);
-for(const arg of args)if(!['--check','--expedition'].includes(arg))throw Error('Unknown SpriteGen option '+arg);
+const requested=args.filter(arg=>!arg.startsWith('--'));
+for(const arg of args)if(!['--check','--expedition'].includes(arg)&&!champions.some(h=>h.id===arg)){
+ throw Error('Unknown SpriteGen option or champion '+arg);
+}
+if(requested.length&&args.includes('--expedition'))throw Error('Choose a list of champions or --expedition');
 const mode=args.includes('--check')?['--check']:[];
-const ids=args.includes('--expedition')?newcomers:[];
+const ids=args.includes('--expedition')?newcomers:requested;
 for(const stage of ['showcase','turns','folio-actors','weapon-grips','forge-roster','field-cells']){
  const subset=['showcase','turns','folio-actors'].includes(stage)?ids:[];
  const result=spawnSync(process.execPath,['--experimental-strip-types','scripts/'+stage+'.mjs',...mode,...subset],{cwd:root,stdio:'inherit'});

@@ -2,7 +2,7 @@
 // trimmed sprite, not page coordinates. Each row has its own stance and gesture.
 import sharp from 'sharp';
 import {sheet,split,inkEdge} from './folio-source.mjs';
-import {fitPainting,frontSheet,motions,newcomers,spirits} from './spritegen-cast.mjs';
+import {fitPainting,frontSheet,motions,newcomers,seakin,spirits} from './spritegen-cast.mjs';
 import {stature} from '../lib/forge/appearance.ts';
 import {motion} from './performances.mjs';
 import {cast} from './champion-art.mjs';
@@ -59,7 +59,7 @@ export async function roster(scale=1){
  const stepEdges=[-size-1,-size,-size+1,-1,1,size-1,size,size+1];
  const front=await frontSheet(),pets=split(await sheet('pets'),15);
  return async(id,pet)=>{
-  const spirit=spirits.includes(id);
+  const spirit=spirits.includes(id),webbed=seakin.has(id);
   const kind=pet?pet.family:motions[id]??cast[id].split(' ')[0],fly=['moth','bird','heron'].includes(kind);
   const [hip,spread,petHeight,lead,aura]=pet?[.5,.34,pet.strengthClass==='lesser'?61:pet.strengthClass==='greater'?76:70,1,pet.elements[0]]:body[id];
   const img=(pet?pets[companions.indexOf(kind)]:front.get(id)).clone();
@@ -120,7 +120,9 @@ export async function roster(scale=1){
      const grip=clamp((dist-spread*.41)/(.155))*(1-foot)*(1-fin);
      const wing=feathered?clamp((dist-.16)*4.3)*(1-foot):0;
      const hand=lead===dir;
-     const boot=foot*clamp((.36-dist)*14);
+     // Move the whole forefoot with the ankle. A tapered mask across
+     // the toes would stretch the webbing on each passing step.
+     const boot=webbed?foot:foot*clamp((.36-dist)*14);
      const arm=grip*(hand?fore:rear)*clamp((torso-top+1)*.075,.25,1);
      const armX=hand?z.lead*.36*lead:rear*.24*lead;
      const hipY=82-h*.44;

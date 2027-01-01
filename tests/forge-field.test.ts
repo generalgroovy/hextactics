@@ -16,7 +16,7 @@ test('Entry poses and face badges include every directional sprite with no empty
  assert.deepEqual(cells,ids);
  assert.equal(cells.length,132);
  for(const id of Object.keys(heroes)){
-  assert.ok(cells.includes(id));assert.match(strip(id),/spritegen107$/);
+  assert.ok(cells.includes(id));assert.match(strip(id),/spritegen108$/);
   if(shifts[id]){
    assert.match(shifts[id],/^[0-4]{96}$/);
    for(let r=0;r<6;r++)assert.equal(shifts[id][16*r],'2');
