@@ -90,7 +90,7 @@ table(['Sign','Trigger and benefit','Suggested for'],signIds.map(id=>[
 ]));
 
 chapter('Spell effects','Reach is the base distance from your landing to the centre. Radius counts rings around it. Radius 0 affects one hex, 1 reaches up to 7 hexes and 2 reaches up to 19. Damage to rivals and healing for allies drop by 1 per ring, to a minimum of 1 for a positive base value. The numbers below exclude equipment, traits, protection and ground effects.');
-table(['Effect','Rule'],['Push','Pull','Cleanse','Drain','Pierce','Freeze','Wall','Signature','Charge','Scout','Intercept','Echo','Blend','Bend','Relay'].map(k=>[k,terms[k]]));
+table(['Effect','Rule'],['Push','Pull','Cleanse','Drain','Pierce','Freeze','Wall','Signature','Charge','Guard','Protect','Scout','Intercept','Echo','Blend','Bend','Relay'].map(k=>[k,terms[k]]));
 note('The tables contain '+(book.length-owner.size)+' common spells and '+owner.size+' signatures. A dash means no direct damage or healing. Each spell also leaves its element on the affected ground. A signature belongs to the champion named in the final column.');
 for(const el of elements){
  chapter(cap(el)+' spells');

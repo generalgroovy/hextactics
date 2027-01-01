@@ -155,11 +155,13 @@ Reach is the base distance from your landing to the centre. Radius counts rings 
 | Pull | Drag a rival toward impact. A direct hit pulls toward the caster or the last corner. Guard stops the pull. |
 | Cleanse | Remove Burn, Blind and Root. |
 | Drain | The caster recovers 1 HP for each rival hit. |
-| Pierce | Ignore Guard, Ward and cover. |
+| Pierce | Ignore Guard, Protect, Ward and cover. |
 | Freeze | Turn wet ground into ice. Slide to the end of the ice. Fire melts it. |
 | Wall | Aim at an empty hex to raise a temporary obstacle. It blocks movement and sight. |
 | Signature | Your champion’s special spell. Available from floor 3. It costs 3 AP and spends 3 charge. |
 | Charge | Guard, land an attack, help an ally or intercept a shot to gain 1 per turn. Save 3 for your signature. |
+| Guard | Spend 1 AP to block 2 damage and resist pushes and pulls. Adjacent allies without Guard block 1. |
+| Protect | From floor 3, spend 1 AP instead of Guard to block 3 direct damage for a friend anywhere. Pierce, ground and pushes still apply. |
 | Scout | On the map, uncover a room clue. From floor 3, spend 1 AP in battle to show everyone a rival’s plan. Owl gets one free scout per fight. |
 | Intercept | Opposing shots that meet at the same time stop there and leave a patch of their elements. |
 | Echo | Intercept a different element to catch it. Reuniting from floor 3 also gives an echo. Hold one at a time until you spend it or leave the room. |
