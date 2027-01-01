@@ -240,8 +240,8 @@
 .x-game .x-lesson .x-two-plans button:is(:hover,:focus-visible){border-color:var(--mint);background:#143f49}
 .x-lesson .x-two-plans button span{font-size:.92em;color:#e4edee}
 @media (max-width:1180px){.x-game .x-lesson .x-two-plans button{padding:4px}}
-.x-ledger>div{display:grid;grid-template-columns:42px 1.1fr 1.4fr 1.55fr 74px;gap:10px;align-items:center;padding:5px;border-top:1px solid #2e4655}
-.x-ledger strong{text-align:right}
+.x-ledger>div{display:grid;grid-template-columns:42px 1.1fr 1.4fr 1.55fr 10ch;gap:10px;align-items:center;padding:5px;border-top:1px solid #2e4655}
+.x-ledger strong{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
 .x-cluster .x-flags{flex-wrap:wrap;justify-content:end}
 .x-cluster .x-flags>span{width:26px}
 .x-cluster .x-flags .pf-champion{flex-shrink:0}

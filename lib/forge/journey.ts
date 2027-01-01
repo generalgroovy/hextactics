@@ -1,4 +1,5 @@
 import {elements,type Battle,type Beat,type Element} from './model.ts';
+import {tenths} from './points.ts';
 import type {Run,Seat} from './run.ts';
 import {heroes} from './content.ts';
 import {rendezvous,splitBonus} from './crossing.ts';
@@ -73,7 +74,7 @@ export function travel(s:Seat,game?:Battle,strain=0,fatigue=false,partners=false
  delete s.fatigue;
  if(!game||game.floor<3)return;
  for(const u of game.units)if(u.seat===s.seat){
-  const lost=u.maxHp-u.hp+(fatigue?0:strain);
+  const lost=tenths(u.maxHp-u.hp+(fatigue?0:strain));
   if(lost>0)(s.wounds??={})[u.hero]=Math.min(lost,u.maxHp-1);
   if(fatigue){
    // Track a deficit, never a derived maximum. Trading a weapon or a perk
@@ -151,7 +152,7 @@ export function entryHealth(r:Run,s:Seat,id:string,team:Seat[],camp=false){
 function projectedHealth(r:Run,s:Seat,id:string,joined:boolean,rest:Meeting,bonus:number,camp=false){
  const patch=!!r.relay&&joined&&!rest&&r.floor>3&&!camp;
  const view=trailHealth(s,id,camp||joined&&!patch,camp,bonus,afterRally(s,id,rest));
- if(patch)view.hp=Math.min(view.max,view.hp+campAid);
+ if(patch)view.hp=Math.min(view.max,tenths(view.hp+campAid));
  return view;
 }
 // Two returning recruits cover their leads as they step off the board.

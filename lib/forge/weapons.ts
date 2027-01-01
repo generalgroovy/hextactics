@@ -8,7 +8,7 @@ export const weapons={
  trident:{name:'Tidefork',element:'water',spell:'jet',reach:2,detail:'Strike wets the target and pulls it from two hexes away.'},
  maul:{name:'Fault Maul',element:'earth',spell:'stone',reach:1,detail:'Strike pushes 2 hexes. Crush rivals against walls.'},
  bow:{name:'Gale Bow',element:'air',spell:'gust',reach:3,detail:'Strike up to 3 hexes away across clear ground.'},
- staff:{name:'Sunwood Staff',element:'light',spell:'bolt',reach:1,detail:'Strike restores 2 HP to the most injured ally within 2 hexes, including you.'},
+ staff:{name:'Sunwood Staff',element:'light',spell:'bolt',reach:1,detail:'Strike restores 20 HP to the most injured ally within 2 hexes, including you.'},
  sickle:{name:'Dusk Sickle',element:'dark',spell:'shade',reach:1,detail:'Strike pierces Guard and steals 1 signature charge if available.'},
 } as const satisfies Record<string,Arm>;
 export type WeaponId=keyof typeof weapons;

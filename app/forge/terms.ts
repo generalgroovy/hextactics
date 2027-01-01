@@ -1,3 +1,4 @@
+import {points} from '../../lib/forge/points.ts';
 import {elements,type Element,type Spell} from '../../lib/forge/model.ts';
 import {matchLabel,matches} from '../../lib/forge/matches.ts';
 import {fieldRules,reaction,statusTips} from '../../lib/forge/reactions.ts';
@@ -10,11 +11,11 @@ export const colors={fire:'#ff9468',water:'#79d5ff',earth:'#eab16d',air:'#b5ed83
 export function fieldCue(es:Element[],routeShown=false){
  const f=fieldRules(es);
  return [
-  f.cover&&'Block 1 spell damage',f.wet&&!f.cleanse&&'Put out Burn',
-  f.heal&&'Heal '+f.heal+' HP',f.harm&&'Lose '+f.harm+' HP',
+  f.cover&&'Block 10 spell damage',f.wet&&!f.cleanse&&'Put out Burn',
+  f.heal&&'Heal '+points(f.heal)+' HP',f.harm&&'Lose '+points(f.harm)+' HP',
   f.cleanse&&'Clear Burn, Blind and Root',f.burn&&!f.cleanse&&'Burn '+f.burn+' turn'+(f.burn===1?'':'s'),
   !routeShown&&f.wet&&!f.ice&&!f.steam&&(f.mud?'3 steps to enter':'2 steps to enter'),f.ice&&'Slide to the edge',f.vortex&&'Pull inward',
-  f.haste&&'+1 step',f.lift&&'Move here to heal 1 HP',f.ward&&'Gain Ward',
+  f.haste&&'+1 step',f.lift&&'Move here to heal 10 HP',f.ward&&'Gain Ward',
   f.blind&&!f.cleanse&&'Blind 1 turn',f.prism&&'+1 spell reach',f.drain&&'Lose '+f.drain+' charge',
  ].filter(Boolean).join(' · ');
 }
@@ -27,15 +28,15 @@ export const terms:Record<string,string>={
  Steps:'How far you can move. Normally 1 AP buys up to 2 steps, 2 AP up to 4. Flood takes 2 steps, Mud takes 3. Uphill adds 1.',
  Ice:'Slide to the far edge in one step. A fighter or cliff can stop you early. Fire melts ice.',
  Height:'Uphill adds 1 step. Cast downhill for +1 reach, uphill for −1. Trees, walls and tall ridges block sight.',
- Splash:'Hexes around the aim. Each ring away from the centre loses 1 damage or healing and 1 turn of ground magic.',
+ Splash:'Hexes around the aim. Each ring away from the centre loses 10 damage or healing and 1 turn of ground magic.',
  'Auto Guard':'Ending the turn without attacking spends 1 remaining AP on Guard if possible. Choosing an attack can use that point.',
  'Direct damage':'A hit from a spell or Strike. Guard helps against these hits. Ground damage, collisions and Burn get through.',
  'Gold ring':'Aim at one. Its partner spreads your spell element and the room element. Guard the far ring for a friend to gain 1 charge each.',
  'Twin marks':'From floor 4, land a spell here to spread a pair up to 3 hexes forward. Follow the preview to see which way.',
  'Focus fire':'Only the two strongest direct hits count. A third gives the target Ward and charge. Switch targets or Guard.',
  'High ground':'A raised hex. Standing above your target increases spell reach by 1.',
- Counterplay:'Turn a threat into an advantage. For example, cast Water on Fire for Steam. It stops ground damage and blocks 1 spell damage.',
- 'Summit support':'Fight on your own path on floor 7. On floors 8 and 9, carrying 3 different weapons gives each armed champion another 2 HP. This replaces the reunion HP bonus.',
+ Counterplay:'Turn a threat into an advantage. For example, cast Water on Fire for Steam. It stops ground damage and blocks 10 spell damage.',
+ 'Summit support':'Fight on your own path on floor 7. On floors 8 and 9, carrying 3 different weapons gives each armed champion another 20 HP. This replaces the reunion HP bonus.',
  'Clean sweep':'Win three fights on the same floor without a knockout. Camps do not count.',
  'Free climb':'Take any path. With 3 or more players, injuries can carry between rooms. Rest a fighter or visit camp to recover.',
  'Max HP':'The most health a fighter can have. Healing cannot go above it.',
@@ -45,10 +46,10 @@ export const terms:Record<string,string>={
  Reinforce:'Join the suggested path. Only your pick changes. Everyone can adjust until ready.',
  'Line of sight':'The route a shot needs to reach its target. Ridges, trees and walls block it. Bend can go around a corner.',
  Reach:'Farthest hex you can aim at from where you finish moving. Cast downhill for +1 reach, uphill for −1.',
- Radius:'How many rings around the aim are affected. Damage and healing drop by 1 per ring, to a minimum of 1.',
- Protect:'From floor 3, spend 1 AP instead of Guard to block 3 direct damage for a friend anywhere. Pierce, ground and pushes still apply.',
- Guard:'Spend 1 AP to block 2 damage and resist pushes and pulls. Adjacent allies without Guard block 1.',
- Strike:'Spend 1 AP for a close attack. Unarmed, hit an adjacent rival for 2. A weapon can change the reach and hit. Moving out of reach dodges it.',
+ Radius:'How many rings around the aim are affected. Damage and healing drop by 10 per ring, to a minimum base of 10.',
+ Protect:'From floor 3, spend 1 AP instead of Guard to block 30 direct damage for a friend anywhere. Pierce, ground and pushes still apply.',
+ Guard:'Spend 1 AP to block 20 damage and resist pushes and pulls. Adjacent allies without Guard block 10.',
+ Strike:'Spend 1 AP for a close attack. Unarmed, hit an adjacent rival for 20 base damage. A weapon can change the reach and hit. Moving out of reach dodges it.',
  Survey:'Scout a known fight to reveal terrain, any weapon and one enemy plan. If all opening plans are visible, see one on turn 2 instead.',
  Scout:'On the map, uncover a room clue. From floor 3, spend 1 AP in battle to show everyone a rival’s plan. Owl gets one free scout per fight.',
  Bend:'From floor 2, turn a damaging shot around a corner for 1 extra AP. Free on the turn friends reunite or once per fight with Comet.',
@@ -56,20 +57,22 @@ export const terms:Record<string,string>={
  Intercept:'Opposing shots that meet at the same time stop there and leave a patch of their elements.',
  Echo:'Intercept a different element to catch it. Reuniting from floor 3 also gives an echo. Hold one at a time until you spend it or leave the room.',
  Blend:'Add your echo to another element for no extra AP. This spends it. Moth keeps the echo and adds 1 charge on the first blend each fight.',
+ Crit:'A critical hit deals 25% more after protection. Each fighter has a 5% chance per turn. Fully blocked hits stay blocked.',
+ 'Damage roll':'After protection, a direct hit may vary by 1 point. One roll per fighter each turn. The preview uses that roll, even if you change targets. Healing and ground effects stay fixed.',
  Charge:'Guard, land an attack, help an ally or intercept a shot to gain 1 per turn. Save 3 for your signature.',
  Signature:'Your champion’s special spell. Available from floor 3. It costs 3 AP and spends 3 charge.',
  Form:'A spell in an element. Choose the element first, then the spell. Learned spells stay with that champion for this climb.',
  Field:'Ground magic affects either team. Two elements mix per hex. Each fades on its own timer.',
- Cover:'Ground that stops 1 spell damage this turn. A piercing attack ignores it.',
+ Cover:'Ground that stops 10 spell damage this turn. A piercing attack ignores it.',
  Cleanse:'Remove Burn, Blind and Root.',
- Drain:'A Drain spell heals the caster 1 HP per rival hit. Dark ground removes signature charge.',
+ Drain:'A Drain spell heals the caster 10 HP per rival hit. Dark ground removes signature charge.',
  Pierce:'Ignore Guard, Protect, Ward and cover.',
  Freeze:'Turn wet ground into ice. Slide to the end of the ice. Fire melts it.',
  Wall:'Aim at an empty hex to raise a temporary obstacle. It blocks movement and sight.',
- Push:'Move a rival away from impact. A wall or tree collision costs them 2 HP. Guard stops the push.',
+ Push:'Move a rival away from impact. A wall or tree collision costs them 20 HP. Guard stops the push.',
  Pull:'Drag a rival toward impact. A direct hit pulls toward the caster or the last corner. Guard stops the pull.',
  Mark:'A harmful effect such as Burn, Blind or Root.',
- Dusk:'From turn 9, healing is halved. Everyone loses 1 HP at the end of turn 9, 2 on turn 10 and so on.',
+ Dusk:'From turn 9, healing is halved. Everyone loses 10 HP at the end of turn 9, 20 on turn 10 and so on.',
  Sign:'One bonus for each of your champions in every fight. You can change it after a camp.',
  Perk:'A bonus for your active champion. Swap leaders and the perk follows the new leader.',
  Companion:'Your second champion fights with you in solo rooms. With friends, they lend a perk instead.',
@@ -79,9 +82,9 @@ export const terms:Record<string,string>={
  Crossings:'Cover the marked paths over two floors. Camps count. With 6+ players, cover all available paths on floor 8, then reunite.',
  Seed:'A map code. Use the same code to play the same tower again.',
  ...Object.fromEntries(Object.entries(statusTips).map(([k,v])=>[cap(k),v])),
- Burn:'Lose 1 HP each turn. Wet or Cleanse ends it.',
+ Burn:'Lose 10 HP each turn. Wet or Cleanse ends it.',
  Haste:'Take one extra step when moving. Uphill or flooded ground still slows you.',
- Ward:'Block 1 damage each turn while active. Guard blocks 2 more.',
+ Ward:'Block 10 damage each turn while active. Guard blocks 20 more.',
  Wet:'Puts out Burn. Some champions gain extra movement or spell reach while Wet.',
  ...Object.fromEntries(Object.values(runes).map(r=>[r.name,r.detail])),
  ...Object.fromEntries(elements.map(e=>[cap(e),fieldDetail(reaction([e]).detail)])),
@@ -95,7 +98,7 @@ const aliases:Record<string,string>={
  'action points':'AP',burning:'Burn',wets:'Wet',rooted:'Root',shielded:'Ward',guarding:'Guard',guards:'Guard',
  'bent shots':'Bend',affinities:'Affinity',pierces:'Pierce',piercing:'Pierce',cleanses:'Cleanse',marks:'Mark',forms:'Form',
  pushes:'Push',pulls:'Pull',hexes:'Hex',runes:'Rune',intercepting:'Intercept',perks:'Perk',fields:'Field',
- wind:'Air',imprints:'Imprint',flood:'Water',flooded:'Water',stone:'Earth',effort:'Steps',step:'Steps',knockout:'KO',
+ critical:'Crit','critical hit':'Crit','critical hits':'Crit',roll:'Damage roll',rolls:'Damage roll',crits:'Crit',wind:'Air',imprints:'Imprint',flood:'Water',flooded:'Water',stone:'Earth',effort:'Steps',step:'Steps',knockout:'KO',
  'gold rings':'Gold ring','max health':'Max HP',wound:'Wounds','health points':'HP','action point':'AP',
 };
 const lookup=new Map([...Object.keys(terms).map(k=>[k.toLowerCase(),k] as const),...Object.entries(aliases)]);
@@ -146,7 +149,7 @@ export function searchGuide<T extends [string,string,...unknown[]]>(entries:T[],
 }
 
 export function description(s:Spell){
- return [s.damage?s.damage+' damage':'',s.heal?'+'+s.heal+' HP':'',s.push?(s.push>0?'Push ':'Pull ')+Math.abs(s.push):'',s.effect?.split(' ').map(cap).join(' · ')].filter(Boolean).join(' · ');
+ return [s.damage?points(s.damage)+' damage':'',s.heal?'+'+points(s.heal)+' HP':'',s.push?(s.push>0?'Push ':'Pull ')+Math.abs(s.push):'',s.effect?.split(' ').map(cap).join(' · ')].filter(Boolean).join(' · ');
 }
 export function spellTip(s:Spell){
  // Signature descriptions already contain the same tags as the stat line.
@@ -154,5 +157,5 @@ export function spellTip(s:Spell){
  const extra=matchLabel(s);
  return [s.name+' · '+cap(s.element)+' · '+s.ap+' AP',description(s),!s.signature&&s.description,
   'Reach '+s.range+' · '+(s.radius?'Radius '+s.radius+' · weaker at the edge':'One hex'),
-  ...(tags??[]),extra&&('Floor 2 · Aim at '+extra.field+' for '+extra.name+'. '+extra.detail)].filter(Boolean).join('\n');
+  ...(tags??[]),s.damage>0&&'Base damage · ±1 after protection · 5% chance of a critical hit (+25%).',extra&&('Floor 2 · Aim at '+extra.field+' for '+extra.name+'. '+extra.detail)].filter(Boolean).join('\n');
 }

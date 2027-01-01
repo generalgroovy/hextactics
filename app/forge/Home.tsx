@@ -1,5 +1,6 @@
 import {preload} from 'react-dom';
 import {identity,stature} from '../../lib/forge/appearance';
+import {points} from '../../lib/forge/points';
 import {Miniature,Showcase,RosterPose} from './AffinityHex';
 import {crossingGoal,finalFork} from '../../lib/forge/crossing';
 import {preparePortraits} from './stage-art';
@@ -94,7 +95,7 @@ function Gallery({id,pick}:{id:string;pick:(id:string)=>void}){
    }} style={{'--portraits':Math.ceil(roster.length/3)} as React.CSSProperties}>
    {all&&rows.map((text,i)=><span className="x-affinity-count" key={i} style={{gridRow:i+1}} data-tip={text} aria-label={text}>{i+1}</span>)}
    {visible.map(h=><button key={h.id} style={tone(h.elements[0])} tabIndex={focus===h.id?0:-1}
-     aria-label={h.name} aria-description={h.elements.map(cap).join(', ')} data-tip={id===h.id?undefined:h.name+' · '+h.race+' · '+h.hp+' HP\n'+h.elements.map(cap).join(' + ')+(h.elements.length===2?' → '+reaction(h.elements).name:'')+'\n'+h.passive} aria-pressed={id===h.id} onClick={()=>pick(h.id)}>
+     aria-label={h.name} aria-description={h.elements.map(cap).join(', ')} data-tip={id===h.id?undefined:h.name+' · '+h.race+' · '+points(h.hp)+' HP\n'+h.elements.map(cap).join(' + ')+(h.elements.length===2?' → '+reaction(h.elements).name:'')+'\n'+h.passive} aria-pressed={id===h.id} onClick={()=>pick(h.id)}>
      <Miniature id={h.id}/>
      {!all&&starters[h.id]&&<span><b>{h.id==='treevor_mason'?'Treevor':h.name}</b><small>{starters[h.id]}</small></span>}
     </button>)}
@@ -189,7 +190,7 @@ export function Home({session,guide}:{session:Session;guide:()=>void}){
     <Showcase id={id} casting={press} onCast={()=>cast(true)} settle={settle}/>
     <div className="x-identity">
      <div className="x-line"><span data-tip={identity(id)+' · Every champion occupies one hex.'} tabIndex={0}>{stature(id).label} {hero.race}</span>
-      <strong><Keywords text={hero.hp+' HP'}/></strong></div>
+      <strong><Keywords text={points(hero.hp)+' HP'}/></strong></div>
      <h2>{hero.name}</h2>
      <Affinities key={id} elements={hero.elements}/>
      <p><Keywords text={hero.passive}/></p>
@@ -275,6 +276,10 @@ export function Lobby({session}:{session:Session}){
  const [copied,mark]=useState(false),[fallback,show]=useState(false);
  const href=location.origin+'/tower?join='+code;
  const active=liveSeats(run),host=seat===(run.host??0);
+ const goals=[2,4,6].map(f=>crossingGoal(active.length,f,run.trail,run.partners));
+ const choice=run.foresight&&run.trail&&run.partners&&(active.length===5||active.length>=7);
+ const crossingTip=choice?'Floors 2–3 · '+goals[0]+' rooms. Clear '+goals[1]+' on 4–5 and '+(goals[2]+1)+' on 6–7, or take one extra early to save one later.':
+  'Clear '+goals.join(' / ')+' rooms across floors 2–3, 4–5 and 6–7.';
  const me=run.seats[seat];
  const [comparison,compare]=useState<number>();
  const [candidate,pick]=useState<string>();
@@ -316,7 +321,7 @@ export function Lobby({session}:{session:Session}){
   {run.pairs&&<button className="x-text" onClick={()=>pick(me.hero)}>Change champion</button>}
   {active.length>=3&&<div className="x-route-mode">
    <div className="x-tabs">{[true,false].map(on=><button key={String(on)} disabled={!host||session.busy} aria-pressed={!!run.linked===on} onClick={()=>session.send({op:'mode',linked:on})}>{on?'Crossings':'Free climb'}</button>)}</div>
-   <p>{run.linked?'Clear '+[2,4,6].map(f=>crossingGoal(active.length,f,run.trail,run.partners)).join(' / ')+' rooms across floors 2–3, 4–5 and 6–7. '+(finalFork(run)?'Cover all paths on 8. ':'')+'Camps count.':run.partners&&active.length>=6?'Any path. Spread attacks to avoid fatigue. Split up and regroup to heal.':run.relay&&active.length>=4?'Any path. Wounds carry after floor 3. Win separate fights and regroup for full HP.':run.guided&&active.length>=6?'Any route. Wounds carry after floor 3. Extra hits cost 2 max HP. Swap, camp or regroup after separate fights.':run.trail?'Any route. After floor 3, wounds carry over. Camp, rest a fighter or regroup to heal.':'Stay together or split up. Everyone advances together.'}</p>
+   <p>{run.linked?crossingTip+' '+(finalFork(run)?'Cover all paths on 8. ':'')+'Camps count.':run.partners&&active.length>=6?'Any path. Spread attacks to avoid fatigue. Split up and regroup to heal.':run.relay&&active.length>=4?'Any path. Wounds carry after floor 3. Win separate fights and regroup for full HP.':run.guided&&active.length>=6?'Any route. Wounds carry after floor 3. Extra hits cost 20 max HP. Swap, camp or regroup after separate fights.':run.trail?'Any route. After floor 3, wounds carry over. Camp, rest a fighter or regroup to heal.':'Stay together or split up. Everyone advances together.'}</p>
   </div>}
   {host?<button className="x-primary" disabled={active.length<2||session.busy} onClick={()=>session.send({op:'start'})}>{active.length<2?'Waiting for a friend':'Start with '+active.length+' players'}</button>:<p>Waiting for {run.seats[run.host??0]?.name} to start</p>}
   </>}

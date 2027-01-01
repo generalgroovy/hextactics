@@ -1,5 +1,6 @@
 import {useEffect,useState} from 'react';
 import {canLock} from '../../lib/forge/crossing';
+import {points} from '../../lib/forge/points';
 import {entryHealth} from '../../lib/forge/journey';
 import {doors} from '../../lib/forge/world';
 import {grace,waiting} from '../../lib/forge/recovery';
@@ -36,7 +37,7 @@ export function Party({session,close}:{session:Session;close:()=>void}){
    const cover=(lane?:number)=>session.send({op:'cover',target,revision:version,lane});
    return <div key={target} className="x-spread">
     <div className="x-line"><Face id={s.hero} size={42} still/>
-     {(active||next)&&<small className={(active?active.hp*2<=active.maxHp:next!.hp*2<=next!.max)?'minus':'plus'}>{active?active.hp+'/'+active.maxHp:next!.hp+'/'+next!.max} HP</small>}
+     {(active||next)&&<small className={(active?active.hp*2<=active.maxHp:next!.hp*2<=next!.max)?'minus':'plus'}>{points(active?.hp??next!.hp)}/{points(active?.maxHp??next!.max)} HP</small>}
      <b>{s.name}{target===seat?' · You':''}</b><small>{label}</small>
     </div>
     {target!==seat&&gate&&<div className="x-line">

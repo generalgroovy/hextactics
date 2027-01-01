@@ -97,7 +97,7 @@ export function routeOutlook(r:Run){
   return leg.goal===4?'Stay together now → all 3 paths next floor.':'Cover 2 paths now → all 3 next floor.';
  }
  if(!leg.next&&leg.goal-leg.earned===3){
-  return packedTogether(r)?'All 3 paths · +2 HP each. Scout both sides before choosing.':'All 3 paths · scout both sides before choosing.';
+  return packedTogether(r)?'All 3 paths · +20 HP each. Scout both sides before choosing.':'All 3 paths · scout both sides before choosing.';
  }
  if(leg.start===4){
   const target=earlyTarget(r,r.seats.filter(s=>!s.retired).length);

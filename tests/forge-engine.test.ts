@@ -169,7 +169,7 @@ test('force, collision damage, Guard anchoring and persistent hazards use the fi
  cell(b,p(2)).ground='wall';cell(b,p(1)).field=['fire'];cell(b,p(1)).ttl=2;
  const pushed=go(b,gust);
  assert.equal(actor(pushed.battle,'b').q,1);
- assert.ok(pushed.events.some(e=>e.text==='Impact −2'));
+ assert.ok(pushed.events.some(e=>e.text==='Impact −20'));
  assert.ok(pushed.events.some(e=>e.phase==='field'&&e.kind==='hit'&&e.target==='b'));
  const stayed=go(b,gust,{unit:'b',guard:true});
  assert.equal(actor(stayed.battle,'b').q,0);

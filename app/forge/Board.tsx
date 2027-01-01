@@ -2,6 +2,7 @@
 import {useLayoutEffect,useRef} from 'react';
 import {beginPresentation} from './stage-art';
 import {key,same,type Battle,type Hex,type Order,type Outcome} from '../../lib/forge/model.ts';
+import {points} from '../../lib/forge/points';
 import {cameraAt,clamp,focus,frame,geometry,sameScene,keyboardStep,panClamp,timeline,viewToWorld,zoomAt,type Camera,type Point,type Viewport} from './projection.ts';
 import {paint,scene} from './painting.ts';
 import {battleSound} from './board-sound.ts';
@@ -212,6 +213,6 @@ export default function Board(props:BoardProps){
  return <canvas ref={node} className="forge-field" data-mode={props.mode}
   tabIndex={0} role="application" aria-label={props.battle.title+' · '+(selected?.name??'Battle')+'. Arrow keys to look around, Enter to choose. Wheel to zoom, drag to pan, Home to fit.'}
   style={{position:'absolute',inset:0,width:'100%',height:'100%',display:'block',touchAction:'none',cursor:'grab',background:'#081824'}}>
-  {props.battle.units.filter(u=>u.hp>0).map(u=><span key={u.id}>{u.name} {u.hp} HP at {key(u)}</span>)}
+  {props.battle.units.filter(u=>u.hp>0).map(u=><span key={u.id}>{u.name} {points(u.hp)} HP at {key(u)}</span>)}
  </canvas>;
 }

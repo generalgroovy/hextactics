@@ -2,6 +2,7 @@
 // Run with Node 22.13+ and --experimental-strip-types. Pass --check in CI.
 import assert from 'node:assert/strict';
 import {readFileSync,writeFileSync} from 'node:fs';
+import {points} from '../lib/forge/points.ts';
 import {identity} from '../lib/forge/appearance.ts';
 import {heroes,spells,perks,bonds,imprints,supportPerk} from '../lib/forge/content.ts';
 import {elements} from '../lib/forge/model.ts';
@@ -67,7 +68,7 @@ table(['Look up','Where to start'],[
 chapter('Champions','HP is starting health before perks and equipment. All sizes occupy one hex and refresh 4 AP each turn. The first element is the one an unarmed Guard lends to a teammate’s shot. Each player champion has both a personal trait and a race trait.');
 table(['Champion','Race','Size','HP','Elements','Suggested sign','Personal trait'],cast.map(h=>{
  const sign=defaultSign(h.id);
- return [anchor('hero-'+h.id)+link(h.name,'book-'+h.id)+'<br>'+h.role,link(h.race,'race-'+h.race),identity(h.id),h.hp,
+ return [anchor('hero-'+h.id)+link(h.name,'book-'+h.id)+'<br>'+h.role,link(h.race,'race-'+h.race),identity(h.id),points(h.hp),
   h.elements.map(school).join(', '),link(signs[sign].name,'sign-'+sign),h.passive];
 }));
 
@@ -90,8 +91,8 @@ table(['Sign','Trigger and benefit','Suggested for'],signIds.map(id=>[
  anchor('sign-'+id)+signs[id].name,signs[id].detail,cast.filter(h=>defaultSign(h.id)===id).map(h=>champion(h.id)).join(', ')||'—',
 ]));
 
-chapter('Spell effects','Reach is the base distance from your landing to the centre. Radius counts rings around it. Radius 0 affects one hex, 1 reaches up to 7 hexes and 2 reaches up to 19. Damage to rivals and healing for allies drop by 1 per ring, to a minimum of 1 for a positive base value. The numbers below exclude equipment, traits, protection and ground effects.');
-table(['Effect','Rule'],['Push','Pull','Cleanse','Drain','Pierce','Freeze','Wall','Signature','Charge','Guard','Protect','Scout','Intercept','Echo','Blend','Bend','Relay'].map(k=>[k,terms[k]]));
+chapter('Spell effects','Reach is the base distance from your landing to the centre. Radius counts rings around it. Radius 0 affects one hex, 1 reaches up to 7 hexes and 2 reaches up to 19. Damage to rivals and healing for allies drop by 10 per ring, to a minimum of 10 for a positive base value. The numbers below exclude equipment, traits, protection and ground effects.');
+table(['Effect','Rule'],['Damage roll','Crit','Push','Pull','Cleanse','Drain','Pierce','Freeze','Wall','Signature','Charge','Guard','Protect','Scout','Intercept','Echo','Blend','Bend','Relay'].map(k=>[k,terms[k]]));
 note('The tables contain '+(book.length-owner.size)+' common spells and '+owner.size+' signatures. A dash means no direct damage or healing. Each spell also leaves its element on the affected ground. A signature belongs to the champion named in the final column.');
 chapter('Match the ground','From floor 2, aim your basic spell at a star. The target must already hold its single element. A pair takes precedence. A stopped projectile never triggers the extra effect.');
 table(['Spell','Aim at','Technique','Result'],elements.map(e=>{
@@ -105,7 +106,7 @@ for(const el of elements){
   assert(Boolean(s.signature)===Boolean(h),s.id);
   const force=s.push?(s.push>0?'Push ':'Pull ')+Math.abs(s.push):'';
   const effects=[force,...(s.effect||'').split(' ').filter(Boolean).map(cap)].filter(Boolean);
-  return [anchor('spell-'+s.id)+s.name,s.ap,s.range,s.radius,s.damage||'—',s.heal||'—',effects.join(', ')||s.description||'—',h?champion(h.id):'—'];
+  return [anchor('spell-'+s.id)+s.name,s.ap,s.range,s.radius,points(s.damage)||'—',points(s.heal??0)||'—',effects.join(', ')||s.description||'—',h?champion(h.id):'—'];
  }));
 }
 
@@ -131,9 +132,9 @@ table(['Mark','Effect'],Object.values(runes).map(r=>[r.name,r.detail]));
 chapter('Rivals','A rival champion uses a different book from your starting champion. The map can reveal who is behind a door. In battle, scouting reveals what they are about to do. The first two floors show every enemy order for free.');
 table(['Floor','Ordinary room','Elite side room'],[
  ['1–2','One elemental. On floor 1 it has a single spell.','—'],
- ['3–4','One champion with 2 fewer HP and one elemental.','The champion carries a weapon. The elemental has 6 HP.'],
- ['5–6','One champion and one 6 HP elemental.','Two armed champions and an elemental. The leader has Ward, 1 charge and a signature.'],
- ['7–8','Two champions. On floor 7 the second one has 2 fewer HP.','Two armed champions and an elemental. Both have signatures.'],
+ ['3–4','One champion with 20 fewer HP and one elemental.','The champion carries a weapon. The elemental has 60 HP.'],
+ ['5–6','One champion and one 60 HP elemental.','Two armed champions and an elemental. The leader has Ward, 1 charge and a signature.'],
+ ['7–8','Two champions. On floor 7 the second one has 20 fewer HP.','Two armed champions and an elemental. Both have signatures.'],
  ['9','Two champions start with 2 charge. The second is armed. Two sentries use '+spell('flare')+'.','—'],
 ]);
 note('Elementals can change a technique to suit the room. Expect pushes or pulls near ice and vents, and spells that block, pin or blind at gates and bridges.');
@@ -144,11 +145,11 @@ table(['Rival','From floor 3','Added on 5','Signature','When armed'],cast.map(h=
 ]));
 note('</details>');
 
-chapter('Weapons','A Strike costs 1 AP and deals 2 base damage. Weapon effects need a hit that gets through protection. Holding a weapon gives matching spells +1 reach. It supplies the spell below only if the champion currently lacks an ordinary spell of that element.');
+chapter('Weapons','A Strike costs 1 AP and deals 20 base damage. Weapon effects need a hit that gets through protection. Holding a weapon gives matching spells +1 reach. It supplies the spell below only if the champion currently lacks an ordinary spell of that element.');
 table(['Weapon','Element','Strike reach','Loan','On a landed hit'],Object.entries(weapons).map(([id,w])=>[
  anchor('weapon-'+id)+w.name,school(w.element),w.reach,spell(w.spell),w.detail,
 ]));
-note('Guard lends the held weapon’s element. With three or more different weapons in your inventory each armed champion starts the next fight with 2 extra HP.');
+note('Guard lends the held weapon’s element. With three or more different weapons in your inventory each armed champion starts the next fight with 20 extra HP. After clearing your own path on floor 7, that rises to 40 on floors 8 and 9.');
 chapter('Keepsakes','Each favourite weapon also lends a particular spell while equipped. If the champion already learned it, the book keeps one copy through trades.');
 table(['Champion','Weapon','Borrowed spell','Use'],cast.map(h=>{
  const b=keepsake(h.id);

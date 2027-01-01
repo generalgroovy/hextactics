@@ -6,13 +6,13 @@ export const signs={
  oak:{name:'Oak',detail:'Your first Guard gives you and adjacent allies Ward next turn.',hint:'Guard to share Ward'},
  owl:{name:'Owl',detail:'Scout one rival for free each fight from floor three.',hint:'Scout for free'},
  hare:{name:'Hare',detail:'Your first move reaches 2 steps farther.',hint:'Longer first move'},
- ram:{name:'Ram',detail:'Your first Strike to get past protection deals 2 extra damage and pushes 1 hex.',hint:'Shove on Strike'},
+ ram:{name:'Ram',detail:'Your first Strike to get past protection deals 20 extra damage and pushes 1 hex.',hint:'Shove on Strike'},
  mirror:{name:'Mirror',detail:'Intercept an enemy spell to gain Ward and 1 extra charge, once per fight.',hint:'Ward on interception'},
- sun:{name:'Sun',detail:'Deal 1 extra damage on your first unblocked spell hit at the centre.',hint:'Stronger centre hit'},
+ sun:{name:'Sun',detail:'Deal 10 extra damage on your first unblocked spell hit at the centre.',hint:'Stronger centre hit'},
  lantern:{name:'Lantern',detail:'Reach up to 2 hexes farther once. Short casts save Lantern.',hint:'One longer cast'},
- spring:{name:'Spring',detail:'The first turn you finish at half health or less, recover 2 HP if still standing.',hint:'Recover 2 HP'},
+ spring:{name:'Spring',detail:'The first turn you finish at half health or less, recover 20 HP if still standing.',hint:'Recover 20 HP'},
  anchor:{name:'Anchor',detail:'Ignore the first push or pull that gets past Guard and gain Ward.',hint:'Resist a shove'},
- wolf:{name:'Wolf',detail:'Hit a wounded rival with a spell to heal 2 HP. Saves the heal at full HP.',hint:'Hunt to heal'},
+ wolf:{name:'Wolf',detail:'Hit a wounded rival with a spell to heal 20 HP. Saves the heal at full HP.',hint:'Hunt to heal'},
  moth:{name:'Moth',detail:'Keep the first echo you blend and gain 1 charge.',hint:'Use an echo twice'}
 } as const;
 // Recommendations are starting choices only. Never recalculate a saved sign on load.

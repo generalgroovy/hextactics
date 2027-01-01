@@ -14,15 +14,15 @@ function explain(old:Element[],elements:Element[],before:Beat[],after:Beat[],ven
  const healing=(events:Beat[])=>events.find(e=>e.phase==='field'&&e.kind==='heal'&&!e.actor)?.amount??0;
  const blocked=(events:Beat[])=>events.find(e=>e.kind==='blocked')?.amount??0;
  if(vent&&!was.wet&&now.wet&&before.some(groundHit)&&after.some(e=>e.kind==='rune'))
-  return {label:'Cool vent',detail:'Water prevents 2 damage from the vent.'};
+  return {label:'Cool vent',detail:'Water prevents 20 damage from the vent.'};
  if(now.steam&&!was.steam&&was.harm&&before.some(groundHit)&&!after.some(groundHit))
-  return {label:'Make Steam',detail:'Water turns Fire into Steam. It puts out the flames and blocks 1 spell damage.'};
+  return {label:'Make Steam',detail:'Water turns Fire into Steam. It puts out the flames and blocks 10 spell damage.'};
  if(before.some(burn)&&!after.some(burn)&&(now.wet||now.cleanse))
   return {label:'Put out Burn',detail:(now.wet?'Water':'Flare')+' clears Burn before it deals damage.'};
  if(now.cover&&!was.cover&&blocked(after)>blocked(before)&&before.some(e=>e.kind==='hit'&&e.actor&&e.elements))
-  return {label:now.steam?'Make Steam':'Raise cover',detail:(now.steam?'Fire and Water make Steam. It':'Earth')+' blocks 1 spell damage.'};
+  return {label:now.steam?'Make Steam':'Raise cover',detail:(now.steam?'Fire and Water make Steam. It':'Earth')+' blocks 10 spell damage.'};
  if(healing(after)>healing(before)){
-  if(now.heal===2&&was.heal<2)return {label:'Make Spring',detail:'Water and Light restore up to 2 HP at turn end.'};
+  if(now.heal===2&&was.heal<2)return {label:'Make Spring',detail:'Water and Light restore up to 20 HP at turn end.'};
   if(now.lift&&!was.lift)return {label:'Make Current',detail:'Air and Water heal anyone moving here this turn.'};
  }
 }

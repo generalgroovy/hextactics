@@ -218,7 +218,7 @@ async function run(){
  if(q('[data-hex-blend]').getAttribute('aria-pressed')!=='true')throw Error('Blend not armed');
  c.dispatchEvent(new PointerEvent('pointermove',p));
  await wait(()=>q('[data-echo-compare]'));
- if(!q('[data-echo-compare]').textContent.includes('Plain 1 HP')||!q('[data-echo-compare]').textContent.includes('Blend 2 HP'))throw Error('Incorrect echo comparison');
+ if(!q('[data-echo-compare]').textContent.includes('Plain 10 HP')||!q('[data-echo-compare]').textContent.includes('Blend 20 HP'))throw Error('Incorrect echo comparison');
  await shot('compare');
  await press(()=>btn('Replay'));await wait(()=>btn('Skip'));await press(()=>btn('Skip'));
  await press(()=>btn('Menu'));await press(()=>btn('Save &'));
@@ -249,9 +249,9 @@ async function run(){
  bonusRun.floor=8;
  Object.assign(bonusRun.seats[0],{routes:[1,1,1,1,1,1,1],weapons:['trident','bow','maul'],hands:{oh_tipi:'trident'}});
  screen(8,<Trail key="support-stats" session={{view:{run:bonusRun,seat:0},send(){}}}/>);
- await wait(()=>q('[data-summit-support="2"]')?.textContent==='+4 HP');
+ await wait(()=>q('[data-summit-support="2"]')?.textContent==='+40 HP');
  await shot('summit-support');
- await press(()=>q('.x-open-pack'));await wait(()=>q('.x-stock')?.textContent.includes('+4 HP'));
+ await press(()=>q('.x-open-pack'));await wait(()=>q('.x-stock')?.textContent.includes('+40 HP'));
  await press(()=>btn('Close'));
  record('Optional crossing, concealed doors and summit HP in inventory OK');
  const five=structuredClone(run);five.seats=five.seats.slice(0,5);
@@ -295,9 +295,9 @@ async function run(){
  Object.assign(free.seats[0],{wounds:{oh_tipi:7},allies:['haara'],reserves:{haara:heroes.haara.kit}});
  free=step(free,1,{op:'pick',floor:6,lane:1});
  const journey=()=>screen(6,<Trail key="endurance" session={{view:{run:free,seat:0},send(m){free=step(free,0,{...m,floor:6});journey()}}}/>);
- journey();await wait(()=>q('.x-bio-link')?.textContent.includes('4/11 HP'));await shot('wounds');
+ journey();await wait(()=>q('.x-bio-link')?.textContent.includes('40/110 HP'));await shot('wounds');
  await press(()=>q('.x-door:nth-child(2) .x-pick'));
- await wait(()=>q('.x-bio-link')?.textContent.includes('11/11 HP')&&q('.x-return')?.textContent.includes('echo'));
+ await wait(()=>q('.x-bio-link')?.textContent.includes('110/110 HP')&&q('.x-return')?.textContent.includes('echo'));
  await shot('reunion');
  let trip=step(step(run,0,{op:'mode',floor:1,linked:false}),0,{op:'start',floor:1});
  trip.floor=6;
@@ -350,7 +350,7 @@ async function run(){
  const fresh=trek;
  trek=structuredClone(trek);trek.seats[0].wounds.oh_tipi=2;
  drawTrail();await wait(()=>q('[data-wide-rest]'));await shot('hp-gate');
- if(q('[data-spread="3"]'))throw Error('Suggested a third fight at 5 HP');
+ if(q('[data-spread="3"]'))throw Error('Suggested a third fight at 50 HP');
  trek=fresh;
  drawTrail();await wait(()=>q('.x-suggestion'));await shot('survey');
  if(!q('[data-spread="2"][aria-pressed="true"]'))throw Error('Third scout escalated risk');
@@ -475,6 +475,9 @@ async function run(){
  const partner=battle.units.find(u=>u.seat===2);
  const aim=battle.units.find(u=>u.seat===0);
  const propose=orders=>{run=step(run,2,{op:'plan',round:1,floor:8,orders});link()};
+ // Isolate player pairing from revealed enemy attacks. A competing rescue
+ // can rightly veto Steam if it costs even one HP. Test intercepts below.
+ run.fronts[0].reports=[];
  run.fronts[0].draft=[];
  propose([{unit:partner.id,action:'cast',spell:'ember',aim:{q:aim.q,r:aim.r}}]);
  await wait(()=>q('[data-team-plan="Steam"]'));
@@ -623,7 +626,7 @@ async function run(){
  inspectFriend.blur();await delay(90);
  await press(()=>q('[data-hex-spell="jet"]'));
  const save=await wait(()=>q('[data-counterplay="Put out Burn"]'));
- if(!save.textContent.includes('KO → 1 HP'))throw Error('Incorrect Burn prediction');
+ if(!save.textContent.includes('KO → 10 HP'))throw Error('Incorrect Burn prediction');
  save.focus();await wait(()=>q('[data-save-preview]'));
  if(pulse.fronts[0].draft.length)throw Error('Preview cast a spell');
  await shot('save-friend');await press(()=>save);
@@ -631,6 +634,24 @@ async function run(){
  await press(()=>btn('Undo'));
  if(pulse.fronts[0].draft.length)throw Error('Water rescue not reversible');
  record('Real movement cost, counterplay preview and reversible rescue OK');
+ }
+ // A fresh fight with a known critical Water Jet. Inspect the same roll
+ // twice without spending a point or editing the draft.
+ {
+ const criticalRun=chamberRun(5),front=criticalRun.fronts[0],criticalBattle=front.game;
+ criticalBattle.seed='BOLT8';
+ for(const t of criticalBattle.tiles)Object.assign(t,{ground:'grass',height:0,rune:undefined,field:undefined,ttl:undefined,remaining:undefined});
+ criticalBattle.units=criticalBattle.units.filter(u=>['p0','p1','e0'].includes(u.id));
+ for(const u of criticalBattle.units)Object.assign(u,{q:u.id==='p0'?-3:u.id==='p1'?-3:0,r:u.id==='p1'?2:0,
+   perks:[],trait:'',status:{},weapon:undefined,sign:'comet',hp:10,maxHp:10});
+ front.reports=[];front.draft=[{unit:'p0',action:'cast',spell:'jet',aim:{q:0,r:0}}];
+ screen(5,<Arena key="crit" session={{view:{run:criticalRun,seat:0},send(){throw Error('Inspected roll committed')}}} f={front} muted speed={1} playing={false} end={()=>{}} onPhase={()=>{}}/>);
+ await wait(()=>q('[data-side="foe"] [data-crit]')?.textContent.includes('39'));
+ const target=q('[data-side="foe"]');
+ if(!target.dataset.tip.includes('Crit from Oh Tipi')||!target.textContent.includes('100'))throw Error('Missing critical damage or HP');
+ target.focus();await delay(200);target.blur();await shot('crit-preview');
+ if(!q('[data-side="foe"] [data-crit]')?.textContent.includes('39'))throw Error('Preview rerolled the critical');
+ record('Seeded critical 39, 100 HP and stable forecast OK');
  }
  // A Light bolt can safely activate the far ring without igniting the receiver's tile.
  pulse=chamberRun(8,heroes.nico_lai);
@@ -705,7 +726,7 @@ async function run(){
  const getOrder=()=>cap.fronts[0].draft.find(o=>o.unit===last.id);
  watchCap();await delay(400);
  const guardOption=await wait(()=>q('[data-replan="rest"]'));
- guardOption.focus();await wait(()=>q('.x-float')?.textContent.includes('save 1 max HP'));
+ guardOption.focus();await wait(()=>q('.x-float')?.textContent.includes('save 10 max HP'));
  if(getOrder().action!=='strike')throw Error('Guard preview changed a plan');
  await shot('hold-fire');
  await press(()=>guardOption);await wait(()=>getOrder().guard&&!getOrder().action);

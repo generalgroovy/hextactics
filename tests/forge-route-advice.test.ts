@@ -85,7 +85,7 @@ test('A group can change course before a forced three-way split. Only a genuine 
  for(const type of ['together','apart','free','old']){
   let s=map(5,5,type==='free','INK',type==='old');
   if(type==='apart')s.seats[1].routes[3]=0;
-  if(type==='together')assert.match(routeOutlook(s)!,/2 HP/);
+  if(type==='together')assert.match(routeOutlook(s)!,/20 HP/);
   for(const seat of s.seats)s=act(s,seat.seat,{op:'pick',lane:lanes[seat.seat]});
   const bonus=type==='together'?2:0;
   assert.equal(splitBonus(s),bonus);

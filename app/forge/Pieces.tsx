@@ -5,6 +5,7 @@ import {RosterPose} from './AffinityHex';
 import ChampionFrames from '../components/ChampionFrames';
 import CombatCreature from '../components/CombatCreatureV19';
 import type {Element,Fighter} from '../../lib/forge/model';
+import {points} from '../../lib/forge/points';
 import {reaction} from '../../lib/forge/engine';
 import {heroes,perks,spells} from '../../lib/forge/content';
 import {annotate,colors,cap,spellTip} from './terms';
@@ -44,5 +45,5 @@ export function KitRow({ids}:{ids:string[]}){
 }
 export function HeroInfo({id}:{id:string}){
  const h=heroes[id];
- return <><div className="x-line"><Badges list={h.elements}/><span>{h.race} · {h.hp} HP</span></div><h2>{h.name}</h2><p><Keywords text={h.passive}/></p></>
+ return <><div className="x-line"><Badges list={h.elements}/><span>{h.race} · {points(h.hp)} HP</span></div><h2>{h.name}</h2><p><Keywords text={h.passive}/></p></>
 }

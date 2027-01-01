@@ -1,289 +1,289 @@
 build,route,seed,seats,lead,won,floor,turns,knockouts,party_spreads,enemy_spreads,floor8_rooms,floor8_ko,floor4_rooms,floor5_rooms,floor6_rooms,floor7_rooms
-113,solo,FIRE,1,oh_tipi,1,9,43,1,5,7,,,1,1,1,1
-113,solo,FIRE,1,s_wayne,1,9,39,0,2,4,,,1,1,1,1
-113,solo,FIRE,1,red_baron,1,9,33,0,2,7,,,1,1,1,1
-113,solo,FIRE,1,grace_reava,1,9,40,0,7,4,,,1,1,1,1
+113,solo,FIRE,1,oh_tipi,1,9,44,1,5,7,,,1,1,1,1
+113,solo,FIRE,1,s_wayne,1,9,40,0,2,4,,,1,1,1,1
+113,solo,FIRE,1,red_baron,1,9,34,0,3,7,,,1,1,1,1
+113,solo,FIRE,1,grace_reava,1,9,42,0,8,4,,,1,1,1,1
 113,solo,FIRE,1,wa_bidi,1,9,35,0,3,5,,,1,1,1,1
 113,solo,FIRE,1,steezo,1,9,38,1,6,9,,,1,1,1,1
-113,solo,FIRE,1,treevor_mason,1,9,46,0,3,1,,,1,1,1,1
-113,solo,FIRE,1,oll_i,1,9,34,1,6,5,,,1,1,1,1
-113,solo,FIRE,1,fluup,1,9,44,1,6,3,,,1,1,1,1
-113,solo,FIRE,1,nico_lai,0,9,45,2,3,8,,,1,1,1,1
-113,solo,FIRE,1,spai_si,0,8,43,3,5,9,,,1,1,1,1
-113,solo,FIRE,1,leaf_hidden,1,9,35,1,1,6,,,1,1,1,1
-113,solo,FIRE,1,ha_rekt,1,9,42,1,2,5,,,1,1,1,1
-113,solo,FIRE,1,dr_apex,1,9,48,1,4,3,,,1,1,1,1
-113,solo,FIRE,1,haara,1,9,48,0,6,3,,,1,1,1,1
-113,solo,FIRE,1,hesus_christo,1,9,46,1,1,9,,,1,1,1,1
-113,solo,FIRE,1,grimm_bow,1,9,56,0,5,12,,,1,1,1,1
-113,solo,FIRE,1,biggy_bob,1,9,38,0,4,3,,,1,1,1,1
-113,solo,FIRE,1,jan_wicked,1,9,41,0,2,6,,,1,1,1,1
-113,solo,FIRE,1,ba_djoh,1,9,48,1,3,2,,,1,1,1,1
-113,solo,FIRE,1,urzh,1,9,41,1,6,3,,,1,1,1,1
-113,solo,FIRE,1,donnok,1,9,42,0,4,4,,,1,1,1,1
-113,solo,FIRE,1,djonah_thaan,1,9,34,0,3,8,,,1,1,1,1
+113,solo,FIRE,1,treevor_mason,1,9,47,0,3,5,,,1,1,1,1
+113,solo,FIRE,1,oll_i,1,9,35,1,6,5,,,1,1,1,1
+113,solo,FIRE,1,fluup,1,9,45,1,3,5,,,1,1,1,1
+113,solo,FIRE,1,nico_lai,0,9,46,3,3,6,,,1,1,1,1
+113,solo,FIRE,1,spai_si,0,8,43,3,4,9,,,1,1,1,1
+113,solo,FIRE,1,leaf_hidden,1,9,36,1,1,6,,,1,1,1,1
+113,solo,FIRE,1,ha_rekt,0,4,19,2,1,1,,,1,,,
+113,solo,FIRE,1,dr_apex,1,9,47,0,4,3,,,1,1,1,1
+113,solo,FIRE,1,haara,1,9,49,0,6,3,,,1,1,1,1
+113,solo,FIRE,1,hesus_christo,1,9,47,1,2,9,,,1,1,1,1
+113,solo,FIRE,1,grimm_bow,1,9,57,0,5,11,,,1,1,1,1
+113,solo,FIRE,1,biggy_bob,1,9,39,0,3,3,,,1,1,1,1
+113,solo,FIRE,1,jan_wicked,1,9,42,1,2,6,,,1,1,1,1
+113,solo,FIRE,1,ba_djoh,1,9,49,1,3,3,,,1,1,1,1
+113,solo,FIRE,1,urzh,1,9,40,1,5,3,,,1,1,1,1
+113,solo,FIRE,1,donnok,1,9,46,1,5,4,,,1,1,1,1
+113,solo,FIRE,1,djonah_thaan,1,9,33,0,4,8,,,1,1,1,1
 113,solo,FIRE,1,luuh_i_zeh,1,9,40,0,3,4,,,1,1,1,1
-113,solo,FIRE,1,juul_i_yaina,1,9,40,0,6,7,,,1,1,1,1
+113,solo,FIRE,1,juul_i_yaina,1,9,44,0,6,7,,,1,1,1,1
 113,solo,FIRE,1,faab_i_yaina,1,9,36,0,2,2,,,1,1,1,1
-113,solo,FIRE,1,joh_haynes,1,9,49,0,3,12,,,1,1,1,1
-113,solo,FIRE,1,h_le_ne,0,9,42,2,4,3,,,1,1,1,1
-113,solo,FIRE,1,fimu_yashiha,1,9,44,0,4,8,,,1,1,1,1
-113,solo,FIRE,1,sai_laas,1,9,40,1,5,6,,,1,1,1,1
-113,solo,FIRE,1,anh_kaah,1,9,34,0,1,6,,,1,1,1,1
-113,solo,FIRE,1,crokeh_taas,1,9,39,0,2,5,,,1,1,1,1
-113,solo,FIRE,1,pah_ulusz,1,9,36,1,6,4,,,1,1,1,1
-113,solo,FIRE,1,kirtap_reburg,1,9,44,1,9,5,,,1,1,1,1
-113,solo,FIRE,1,der_scheer,1,9,30,0,5,9,,,1,1,1,1
-113,solo,FIRE,1,dash_kins,1,9,45,1,3,2,,,1,1,1,1
-113,solo,FIRE,1,ler_ahh,1,9,42,0,3,7,,,1,1,1,1
-113,solo,FIRE,1,maar_ihk,1,9,42,0,2,8,,,1,1,1,1
-113,solo,FIRE,1,din_ihs,0,8,41,2,5,0,,,1,1,1,1
-113,solo,TIDE,1,oh_tipi,1,9,51,2,7,6,,,1,1,1,1
-113,solo,TIDE,1,s_wayne,1,9,39,1,3,4,,,1,1,1,1
-113,solo,TIDE,1,red_baron,1,9,39,1,4,5,,,1,1,1,1
-113,solo,TIDE,1,grace_reava,1,9,58,3,7,15,,,1,1,1,1
-113,solo,TIDE,1,wa_bidi,1,9,32,0,5,5,,,1,1,1,1
-113,solo,TIDE,1,steezo,1,9,38,1,3,6,,,1,1,1,1
-113,solo,TIDE,1,treevor_mason,1,9,54,2,5,9,,,1,1,1,1
-113,solo,TIDE,1,oll_i,1,9,43,1,3,11,,,1,1,1,1
-113,solo,TIDE,1,fluup,1,9,42,1,4,2,,,1,1,1,1
-113,solo,TIDE,1,nico_lai,0,7,35,2,4,7,,,1,1,1,1
-113,solo,TIDE,1,spai_si,0,8,39,2,2,3,,,1,1,1,1
-113,solo,TIDE,1,leaf_hidden,0,8,53,3,3,8,,,1,1,1,1
-113,solo,TIDE,1,ha_rekt,0,8,38,2,3,0,,,1,1,1,1
-113,solo,TIDE,1,dr_apex,1,9,38,0,4,3,,,1,1,1,1
-113,solo,TIDE,1,haara,1,9,60,1,6,9,,,1,1,1,1
-113,solo,TIDE,1,hesus_christo,1,9,49,1,4,5,,,1,1,1,1
-113,solo,TIDE,1,grimm_bow,1,9,55,2,3,11,,,1,1,1,1
-113,solo,TIDE,1,biggy_bob,1,9,43,1,4,0,,,1,1,1,1
-113,solo,TIDE,1,jan_wicked,1,9,40,1,6,8,,,1,1,1,1
-113,solo,TIDE,1,ba_djoh,1,9,51,1,6,11,,,1,1,1,1
-113,solo,TIDE,1,urzh,1,9,40,0,3,7,,,1,1,1,1
-113,solo,TIDE,1,donnok,1,9,44,1,5,6,,,1,1,1,1
-113,solo,TIDE,1,djonah_thaan,1,9,39,2,5,11,,,1,1,1,1
-113,solo,TIDE,1,luuh_i_zeh,1,9,51,1,6,8,,,1,1,1,1
-113,solo,TIDE,1,juul_i_yaina,0,3,15,2,0,0,,,,,,
-113,solo,TIDE,1,faab_i_yaina,1,9,53,0,4,5,,,1,1,1,1
-113,solo,TIDE,1,joh_haynes,1,9,46,0,3,8,,,1,1,1,1
-113,solo,TIDE,1,h_le_ne,1,9,47,1,7,3,,,1,1,1,1
-113,solo,TIDE,1,fimu_yashiha,1,9,53,1,9,9,,,1,1,1,1
-113,solo,TIDE,1,sai_laas,1,9,53,0,7,7,,,1,1,1,1
-113,solo,TIDE,1,anh_kaah,0,8,47,2,3,6,,,1,1,1,1
-113,solo,TIDE,1,crokeh_taas,0,3,10,2,0,0,,,,,,
-113,solo,TIDE,1,pah_ulusz,1,9,50,1,6,8,,,1,1,1,1
-113,solo,TIDE,1,kirtap_reburg,1,9,47,0,6,9,,,1,1,1,1
-113,solo,TIDE,1,der_scheer,0,8,33,3,1,4,,,1,1,1,1
-113,solo,TIDE,1,dash_kins,0,8,48,4,3,5,,,1,1,1,1
-113,solo,TIDE,1,ler_ahh,1,9,50,0,7,10,,,1,1,1,1
-113,solo,TIDE,1,maar_ihk,1,9,36,0,2,10,,,1,1,1,1
-113,solo,TIDE,1,din_ihs,1,9,57,0,4,8,,,1,1,1,1
-113,team,FIRE,2,juul_i_yaina,1,9,49,0,9,7,2 battle,0,2,1,1,2
-113,team,FIRE,2,oh_tipi,1,9,53,1,8,6,2 battle,0,2,1,1,2
-113,team,FIRE,2,fimu_yashiha,1,9,51,2,5,4,2 battle,0,2,1,1,2
-113,team,FIRE,3,juul_i_yaina,1,9,45,0,6,5,3 battle,0,2,1,2,1
-113,team,FIRE,3,oh_tipi,1,9,48,1,13,7,3 battle,0,2,1,2,1
+113,solo,FIRE,1,joh_haynes,1,9,47,1,2,10,,,1,1,1,1
+113,solo,FIRE,1,h_le_ne,0,9,43,2,7,5,,,1,1,1,1
+113,solo,FIRE,1,fimu_yashiha,1,9,44,0,5,6,,,1,1,1,1
+113,solo,FIRE,1,sai_laas,1,9,42,1,5,7,,,1,1,1,1
+113,solo,FIRE,1,anh_kaah,1,9,34,0,0,6,,,1,1,1,1
+113,solo,FIRE,1,crokeh_taas,1,9,41,0,2,5,,,1,1,1,1
+113,solo,FIRE,1,pah_ulusz,1,9,40,1,6,4,,,1,1,1,1
+113,solo,FIRE,1,kirtap_reburg,1,9,42,1,8,6,,,1,1,1,1
+113,solo,FIRE,1,der_scheer,1,9,32,0,5,9,,,1,1,1,1
+113,solo,FIRE,1,dash_kins,1,9,52,1,4,4,,,1,1,1,1
+113,solo,FIRE,1,ler_ahh,1,9,44,0,3,7,,,1,1,1,1
+113,solo,FIRE,1,maar_ihk,1,9,41,0,3,8,,,1,1,1,1
+113,solo,FIRE,1,din_ihs,0,8,41,2,5,1,,,1,1,1,1
+113,solo,TIDE,1,oh_tipi,1,9,52,1,8,9,,,1,1,1,1
+113,solo,TIDE,1,s_wayne,1,9,40,1,2,4,,,1,1,1,1
+113,solo,TIDE,1,red_baron,1,9,40,1,4,6,,,1,1,1,1
+113,solo,TIDE,1,grace_reava,1,9,63,3,5,13,,,1,1,1,1
+113,solo,TIDE,1,wa_bidi,1,9,35,0,5,6,,,1,1,1,1
+113,solo,TIDE,1,steezo,1,9,39,1,3,6,,,1,1,1,1
+113,solo,TIDE,1,treevor_mason,1,9,57,1,5,9,,,1,1,1,1
+113,solo,TIDE,1,oll_i,1,9,44,1,2,11,,,1,1,1,1
+113,solo,TIDE,1,fluup,1,9,44,0,4,2,,,1,1,1,1
+113,solo,TIDE,1,nico_lai,0,7,39,2,3,8,,,1,1,1,1
+113,solo,TIDE,1,spai_si,0,8,42,2,4,3,,,1,1,1,1
+113,solo,TIDE,1,leaf_hidden,0,8,54,3,3,6,,,1,1,1,1
+113,solo,TIDE,1,ha_rekt,0,8,41,2,3,0,,,1,1,1,1
+113,solo,TIDE,1,dr_apex,1,9,39,1,4,3,,,1,1,1,1
+113,solo,TIDE,1,haara,1,9,63,0,4,10,,,1,1,1,1
+113,solo,TIDE,1,hesus_christo,1,9,54,1,3,5,,,1,1,1,1
+113,solo,TIDE,1,grimm_bow,1,9,56,2,3,10,,,1,1,1,1
+113,solo,TIDE,1,biggy_bob,1,9,46,1,3,0,,,1,1,1,1
+113,solo,TIDE,1,jan_wicked,1,9,41,1,4,8,,,1,1,1,1
+113,solo,TIDE,1,ba_djoh,1,9,52,1,7,11,,,1,1,1,1
+113,solo,TIDE,1,urzh,1,9,41,0,2,7,,,1,1,1,1
+113,solo,TIDE,1,donnok,1,9,45,1,5,6,,,1,1,1,1
+113,solo,TIDE,1,djonah_thaan,1,9,43,2,5,12,,,1,1,1,1
+113,solo,TIDE,1,luuh_i_zeh,0,9,55,3,7,12,,,1,1,1,1
+113,solo,TIDE,1,juul_i_yaina,1,9,49,0,8,9,,,1,1,1,1
+113,solo,TIDE,1,faab_i_yaina,1,9,50,0,4,5,,,1,1,1,1
+113,solo,TIDE,1,joh_haynes,1,9,54,0,3,9,,,1,1,1,1
+113,solo,TIDE,1,h_le_ne,1,9,47,0,8,3,,,1,1,1,1
+113,solo,TIDE,1,fimu_yashiha,1,9,59,1,10,10,,,1,1,1,1
+113,solo,TIDE,1,sai_laas,0,3,16,2,0,0,,,,,,
+113,solo,TIDE,1,anh_kaah,1,9,54,1,6,8,,,1,1,1,1
+113,solo,TIDE,1,crokeh_taas,1,9,47,0,5,7,,,1,1,1,1
+113,solo,TIDE,1,pah_ulusz,1,9,52,1,6,8,,,1,1,1,1
+113,solo,TIDE,1,kirtap_reburg,0,3,14,2,0,0,,,,,,
+113,solo,TIDE,1,der_scheer,0,8,38,3,2,4,,,1,1,1,1
+113,solo,TIDE,1,dash_kins,0,8,45,4,3,6,,,1,1,1,1
+113,solo,TIDE,1,ler_ahh,1,9,50,0,8,10,,,1,1,1,1
+113,solo,TIDE,1,maar_ihk,1,9,37,0,2,10,,,1,1,1,1
+113,solo,TIDE,1,din_ihs,1,9,59,1,8,9,,,1,1,1,1
+113,team,FIRE,2,juul_i_yaina,1,9,47,1,7,9,2 battle,1,2,1,1,2
+113,team,FIRE,2,oh_tipi,0,9,55,2,8,5,2 battle,0,2,1,1,2
+113,team,FIRE,2,fimu_yashiha,1,9,53,2,7,4,2 battle,0,2,1,1,2
+113,team,FIRE,3,juul_i_yaina,1,9,42,0,6,5,3 battle,0,2,1,2,1
+113,team,FIRE,3,oh_tipi,1,9,49,1,13,7,3 battle,0,2,1,2,1
 113,team,FIRE,3,fimu_yashiha,1,9,41,1,8,6,3 battle,0,2,1,2,1
 113,team,FIRE,4,juul_i_yaina,1,9,47,0,13,7,4 battle,0,2,2,2,1
 113,team,FIRE,4,oh_tipi,1,9,50,1,9,3,4 battle,0,2,2,2,1
-113,team,FIRE,4,fimu_yashiha,1,9,48,1,15,7,4 battle,0,2,2,2,1
-113,team,FIRE,5,juul_i_yaina,1,9,59,0,20,3,5 battle,0,2,2,3,2
-113,team,FIRE,5,oh_tipi,1,9,62,0,11,12,5 battle,0,2,2,3,2
-113,team,FIRE,5,fimu_yashiha,1,9,60,1,11,6,5 battle,0,2,2,3,2
-113,team,FIRE,6,juul_i_yaina,1,9,62,0,16,9,1 camp / 2 battle / 3 elite,0,2,2,3,2
-113,team,FIRE,6,oh_tipi,1,9,66,1,17,10,1 camp / 2 battle / 3 elite,1,2,2,3,2
-113,team,FIRE,6,fimu_yashiha,1,9,67,1,18,8,1 camp / 2 battle / 3 elite,1,2,2,3,2
-113,team,FIRE,7,juul_i_yaina,0,7,65,2,6,10,,,3,2,3,3
-113,team,FIRE,7,oh_tipi,1,9,73,0,11,12,1 camp / 3 battle / 3 elite,0,3,2,3,3
-113,team,FIRE,7,fimu_yashiha,1,9,70,0,12,9,1 camp / 3 battle / 3 elite,0,3,2,3,3
-113,team,FIRE,8,juul_i_yaina,1,9,61,1,16,7,1 camp / 4 battle / 3 elite,0,3,2,3,3
-113,team,FIRE,8,oh_tipi,1,9,61,1,18,8,1 camp / 4 battle / 3 elite,0,3,2,3,3
-113,team,FIRE,8,fimu_yashiha,1,9,66,1,17,10,1 camp / 4 battle / 3 elite,0,3,2,3,3
-113,team,MOSS,2,juul_i_yaina,1,9,50,1,4,8,2 battle,0,2,1,1,2
-113,team,MOSS,2,oh_tipi,1,9,56,0,11,8,2 battle,0,2,1,1,2
-113,team,MOSS,2,fimu_yashiha,1,9,49,0,8,7,2 battle,0,2,1,1,2
-113,team,MOSS,3,juul_i_yaina,1,9,36,0,5,2,3 battle,0,2,1,2,1
-113,team,MOSS,3,oh_tipi,1,9,36,0,9,4,3 battle,0,2,1,2,1
-113,team,MOSS,3,fimu_yashiha,1,9,38,1,4,2,3 battle,1,2,1,2,1
-113,team,MOSS,4,juul_i_yaina,1,9,48,1,8,2,4 battle,0,2,2,2,1
-113,team,MOSS,4,oh_tipi,1,9,43,1,10,0,4 battle,0,2,2,2,1
-113,team,MOSS,4,fimu_yashiha,1,9,40,0,5,2,4 battle,0,2,2,2,1
-113,team,MOSS,5,juul_i_yaina,1,9,65,0,4,4,5 battle,0,2,2,3,2
-113,team,MOSS,5,oh_tipi,1,9,55,0,8,3,5 battle,0,2,2,3,2
-113,team,MOSS,5,fimu_yashiha,1,9,53,0,9,5,5 battle,0,2,2,3,2
-113,team,MOSS,6,juul_i_yaina,1,9,63,1,6,6,1 camp / 2 battle / 3 elite,1,2,2,3,2
-113,team,MOSS,6,oh_tipi,1,9,66,2,6,10,1 camp / 2 battle / 3 elite,1,2,2,3,2
-113,team,MOSS,6,fimu_yashiha,1,9,58,1,9,7,1 camp / 2 battle / 3 elite,1,2,2,3,2
-113,team,MOSS,7,juul_i_yaina,1,9,75,0,10,5,1 camp / 3 battle / 3 elite,0,3,2,3,3
-113,team,MOSS,7,oh_tipi,1,9,71,0,11,5,1 camp / 3 battle / 3 elite,0,3,2,3,3
-113,team,MOSS,7,fimu_yashiha,1,9,73,0,11,6,1 camp / 3 battle / 3 elite,0,3,2,3,3
-113,team,MOSS,8,juul_i_yaina,1,9,70,1,8,6,1 camp / 4 battle / 3 elite,0,3,2,3,3
-113,team,MOSS,8,oh_tipi,1,9,73,1,10,6,1 camp / 4 battle / 3 elite,0,3,2,3,3
-113,team,MOSS,8,fimu_yashiha,1,9,69,1,11,8,1 camp / 4 battle / 3 elite,0,3,2,3,3
-113,team,INK,2,juul_i_yaina,1,9,49,0,5,2,2 battle,0,2,1,1,2
-113,team,INK,2,oh_tipi,1,9,49,0,4,4,2 battle,0,2,1,1,2
-113,team,INK,2,fimu_yashiha,1,9,48,0,7,2,2 battle,0,2,1,1,2
-113,team,INK,3,juul_i_yaina,1,9,49,0,8,2,3 battle,0,2,1,2,1
-113,team,INK,3,oh_tipi,1,9,36,0,6,3,3 battle,0,2,1,2,1
-113,team,INK,3,fimu_yashiha,1,9,36,0,7,1,3 battle,0,2,1,2,1
-113,team,INK,4,juul_i_yaina,1,9,38,0,9,4,4 battle,0,2,2,2,1
-113,team,INK,4,oh_tipi,1,9,39,0,7,4,4 battle,0,2,2,2,1
-113,team,INK,4,fimu_yashiha,1,9,33,0,4,4,4 battle,0,2,2,2,1
-113,team,INK,5,juul_i_yaina,1,9,61,1,12,4,5 battle,0,2,2,3,2
-113,team,INK,5,oh_tipi,1,9,58,0,11,5,5 battle,0,2,2,3,2
-113,team,INK,5,fimu_yashiha,1,9,63,1,10,4,5 battle,0,2,2,3,2
-113,team,INK,6,juul_i_yaina,1,9,63,0,12,10,3 elite / 2 battle / 1 camp,0,2,2,3,2
-113,team,INK,6,oh_tipi,0,8,59,3,9,6,3 elite / 2 battle / 1 camp,3,2,2,3,2
-113,team,INK,6,fimu_yashiha,1,9,61,0,11,11,3 elite / 2 battle / 1 camp,0,2,2,3,2
-113,team,INK,7,juul_i_yaina,1,9,67,1,15,6,3 elite / 3 battle / 1 camp,0,3,2,3,3
-113,team,INK,7,oh_tipi,1,9,66,1,13,9,3 elite / 3 battle / 1 camp,0,3,2,3,3
-113,team,INK,7,fimu_yashiha,1,9,69,2,12,8,3 elite / 3 battle / 1 camp,1,3,2,3,3
-113,team,INK,8,juul_i_yaina,1,9,64,0,12,5,4 elite / 3 battle / 1 camp,0,3,2,3,3
-113,team,INK,8,oh_tipi,1,9,65,1,21,5,4 elite / 3 battle / 1 camp,1,3,2,3,3
-113,team,INK,8,fimu_yashiha,1,9,62,0,13,3,4 elite / 3 battle / 1 camp,0,3,2,3,3
-113,team,TIDE,2,juul_i_yaina,1,9,60,0,6,10,2 battle,0,2,1,1,2
-113,team,TIDE,2,oh_tipi,0,7,48,2,6,2,,,2,1,1,2
-113,team,TIDE,2,fimu_yashiha,1,9,55,0,8,5,2 battle,0,2,1,1,2
+113,team,FIRE,4,fimu_yashiha,1,9,54,1,20,8,4 battle,0,2,2,2,1
+113,team,FIRE,5,juul_i_yaina,1,9,58,0,18,3,5 battle,0,2,2,3,2
+113,team,FIRE,5,oh_tipi,1,9,58,0,11,11,5 battle,0,2,2,3,2
+113,team,FIRE,5,fimu_yashiha,1,9,60,0,10,5,5 battle,0,2,2,3,2
+113,team,FIRE,6,juul_i_yaina,1,9,63,0,16,10,1 camp / 2 battle / 3 elite,0,2,2,3,2
+113,team,FIRE,6,oh_tipi,1,9,68,1,17,12,1 camp / 2 battle / 3 elite,1,2,2,3,2
+113,team,FIRE,6,fimu_yashiha,1,9,66,1,20,9,1 camp / 2 battle / 3 elite,1,2,2,3,2
+113,team,FIRE,7,juul_i_yaina,0,7,63,2,5,10,,,3,2,3,3
+113,team,FIRE,7,oh_tipi,1,9,71,0,10,13,1 camp / 3 battle / 3 elite,0,3,2,3,3
+113,team,FIRE,7,fimu_yashiha,1,9,68,0,11,9,1 camp / 3 battle / 3 elite,0,3,2,3,3
+113,team,FIRE,8,juul_i_yaina,1,9,62,0,15,4,1 camp / 4 battle / 3 elite,0,3,2,3,3
+113,team,FIRE,8,oh_tipi,1,9,62,0,18,5,1 camp / 4 battle / 3 elite,0,3,2,3,3
+113,team,FIRE,8,fimu_yashiha,1,9,67,0,13,6,1 camp / 4 battle / 3 elite,0,3,2,3,3
+113,team,MOSS,2,juul_i_yaina,1,9,51,1,4,8,2 battle,0,2,1,1,2
+113,team,MOSS,2,oh_tipi,1,9,57,0,10,10,2 battle,0,2,1,1,2
+113,team,MOSS,2,fimu_yashiha,1,9,53,0,11,7,2 battle,0,2,1,1,2
+113,team,MOSS,3,juul_i_yaina,1,9,38,0,6,3,3 battle,0,2,1,2,1
+113,team,MOSS,3,oh_tipi,1,9,34,0,8,4,3 battle,0,2,1,2,1
+113,team,MOSS,3,fimu_yashiha,1,9,38,1,3,2,3 battle,1,2,1,2,1
+113,team,MOSS,4,juul_i_yaina,1,9,49,1,7,2,4 battle,0,2,2,2,1
+113,team,MOSS,4,oh_tipi,1,9,45,1,8,0,4 battle,0,2,2,2,1
+113,team,MOSS,4,fimu_yashiha,1,9,45,0,7,2,4 battle,0,2,2,2,1
+113,team,MOSS,5,juul_i_yaina,1,9,66,0,4,5,5 battle,0,2,2,3,2
+113,team,MOSS,5,oh_tipi,1,9,62,0,8,5,5 battle,0,2,2,3,2
+113,team,MOSS,5,fimu_yashiha,1,9,58,0,7,7,5 battle,0,2,2,3,2
+113,team,MOSS,6,juul_i_yaina,1,9,63,1,10,7,1 camp / 2 battle / 3 elite,1,2,2,3,2
+113,team,MOSS,6,oh_tipi,1,9,68,1,8,11,1 camp / 2 battle / 3 elite,1,2,2,3,2
+113,team,MOSS,6,fimu_yashiha,1,9,60,1,7,9,1 camp / 2 battle / 3 elite,1,2,2,3,2
+113,team,MOSS,7,juul_i_yaina,1,9,72,0,13,5,1 camp / 3 battle / 3 elite,0,3,2,3,3
+113,team,MOSS,7,oh_tipi,1,9,71,0,10,5,1 camp / 3 battle / 3 elite,0,3,2,3,3
+113,team,MOSS,7,fimu_yashiha,1,9,71,0,12,4,1 camp / 3 battle / 3 elite,0,3,2,3,3
+113,team,MOSS,8,juul_i_yaina,1,9,72,1,7,7,1 camp / 4 battle / 3 elite,0,3,2,3,3
+113,team,MOSS,8,oh_tipi,1,9,76,1,10,8,1 camp / 4 battle / 3 elite,0,3,2,3,3
+113,team,MOSS,8,fimu_yashiha,1,9,74,1,11,9,1 camp / 4 battle / 3 elite,0,3,2,3,3
+113,team,INK,2,juul_i_yaina,1,9,55,0,4,4,2 battle,0,2,1,1,2
+113,team,INK,2,oh_tipi,1,9,51,0,4,4,2 battle,0,2,1,1,2
+113,team,INK,2,fimu_yashiha,1,9,51,0,7,2,2 battle,0,2,1,1,2
+113,team,INK,3,juul_i_yaina,1,9,48,0,6,3,3 battle,0,2,1,2,1
+113,team,INK,3,oh_tipi,1,9,34,0,5,4,3 battle,0,2,1,2,1
+113,team,INK,3,fimu_yashiha,1,9,36,0,6,3,3 battle,0,2,1,2,1
+113,team,INK,4,juul_i_yaina,0,4,15,2,2,1,,,2,,,
+113,team,INK,4,oh_tipi,1,9,42,1,8,4,4 battle,0,2,2,2,1
+113,team,INK,4,fimu_yashiha,1,9,36,1,5,4,4 battle,0,2,2,2,1
+113,team,INK,5,juul_i_yaina,1,9,60,1,13,6,5 battle,0,2,2,3,2
+113,team,INK,5,oh_tipi,1,9,60,0,11,5,5 battle,0,2,2,3,2
+113,team,INK,5,fimu_yashiha,1,9,60,1,12,4,5 battle,0,2,2,3,2
+113,team,INK,6,juul_i_yaina,1,9,62,0,10,9,3 elite / 2 battle / 1 camp,0,2,2,3,2
+113,team,INK,6,oh_tipi,0,8,62,3,9,6,3 elite / 2 battle / 1 camp,3,2,2,3,2
+113,team,INK,6,fimu_yashiha,1,9,58,0,11,11,3 elite / 2 battle / 1 camp,0,2,2,3,2
+113,team,INK,7,juul_i_yaina,1,9,71,1,12,7,3 elite / 3 battle / 1 camp,0,3,2,3,3
+113,team,INK,7,oh_tipi,1,9,68,1,10,10,3 elite / 3 battle / 1 camp,0,3,2,3,3
+113,team,INK,7,fimu_yashiha,1,9,72,2,8,8,3 elite / 3 battle / 1 camp,1,3,2,3,3
+113,team,INK,8,juul_i_yaina,1,9,62,0,11,6,4 elite / 3 battle / 1 camp,0,3,2,3,3
+113,team,INK,8,oh_tipi,1,9,66,0,19,5,4 elite / 3 battle / 1 camp,0,3,2,3,3
+113,team,INK,8,fimu_yashiha,1,9,61,0,11,4,4 elite / 3 battle / 1 camp,0,3,2,3,3
+113,team,TIDE,2,juul_i_yaina,1,9,62,1,3,8,2 battle,0,2,1,1,2
+113,team,TIDE,2,oh_tipi,1,9,58,2,8,6,2 battle,0,2,1,1,2
+113,team,TIDE,2,fimu_yashiha,1,9,57,0,8,5,2 battle,0,2,1,1,2
 113,team,TIDE,3,juul_i_yaina,1,9,46,0,10,1,3 battle,0,2,1,2,1
-113,team,TIDE,3,oh_tipi,1,9,46,0,9,4,3 battle,0,2,1,2,1
-113,team,TIDE,3,fimu_yashiha,1,9,40,0,6,4,3 battle,0,2,1,2,1
-113,team,TIDE,4,juul_i_yaina,1,9,42,0,10,4,4 battle,0,2,2,2,1
-113,team,TIDE,4,oh_tipi,1,9,51,0,12,6,4 battle,0,2,2,2,1
-113,team,TIDE,4,fimu_yashiha,1,9,41,0,8,6,4 battle,0,2,2,2,1
-113,team,TIDE,5,juul_i_yaina,1,9,68,0,11,4,5 battle,0,2,2,3,2
-113,team,TIDE,5,oh_tipi,1,9,54,0,10,5,5 battle,0,2,2,3,2
-113,team,TIDE,5,fimu_yashiha,1,9,58,1,11,5,5 battle,0,2,2,3,2
-113,team,TIDE,6,juul_i_yaina,1,9,55,1,14,5,1 camp / 2 battle / 3 elite,0,2,2,3,2
-113,team,TIDE,6,oh_tipi,1,9,57,3,15,2,1 camp / 2 battle / 3 elite,1,2,2,3,2
-113,team,TIDE,6,fimu_yashiha,1,9,62,1,11,3,1 camp / 2 battle / 3 elite,0,2,2,3,2
-113,team,TIDE,7,juul_i_yaina,1,9,69,0,8,7,1 camp / 3 battle / 3 elite,0,3,2,3,3
-113,team,TIDE,7,oh_tipi,1,9,68,0,8,7,1 camp / 3 battle / 3 elite,0,3,2,3,3
-113,team,TIDE,7,fimu_yashiha,1,9,68,0,9,7,1 camp / 3 battle / 3 elite,0,3,2,3,3
-113,team,TIDE,8,juul_i_yaina,1,9,68,0,16,6,1 camp / 4 battle / 3 elite,0,3,2,3,3
-113,team,TIDE,8,oh_tipi,1,9,65,0,15,3,1 camp / 4 battle / 3 elite,0,3,2,3,3
-113,team,TIDE,8,fimu_yashiha,1,9,61,0,12,3,1 camp / 4 battle / 3 elite,0,3,2,3,3
-113,team,CRAG,2,juul_i_yaina,0,9,53,2,5,2,2 battle,0,2,1,1,2
-113,team,CRAG,2,oh_tipi,1,9,56,1,10,3,2 battle,0,2,1,1,2
-113,team,CRAG,2,fimu_yashiha,1,9,53,0,9,1,2 battle,0,2,1,1,2
-113,team,CRAG,3,juul_i_yaina,1,9,36,0,2,0,3 battle,0,2,1,2,1
-113,team,CRAG,3,oh_tipi,1,9,39,1,6,0,3 battle,0,2,1,2,1
-113,team,CRAG,3,fimu_yashiha,1,9,48,0,7,1,3 battle,0,2,1,2,1
-113,team,CRAG,4,juul_i_yaina,1,9,43,0,9,4,4 battle,0,2,2,2,1
-113,team,CRAG,4,oh_tipi,1,9,39,0,6,0,4 battle,0,2,2,2,1
-113,team,CRAG,4,fimu_yashiha,1,9,40,0,8,0,4 battle,0,2,2,2,1
-113,team,CRAG,5,juul_i_yaina,1,9,46,0,7,4,5 battle,0,2,2,3,2
-113,team,CRAG,5,oh_tipi,1,9,48,0,9,4,5 battle,0,2,2,3,2
-113,team,CRAG,5,fimu_yashiha,1,9,48,0,10,3,5 battle,0,2,2,3,2
-113,team,CRAG,6,juul_i_yaina,1,9,49,0,12,7,3 elite / 2 battle / 1 camp,0,2,2,3,2
-113,team,CRAG,6,oh_tipi,1,9,53,0,13,9,3 elite / 2 battle / 1 camp,0,2,2,3,2
-113,team,CRAG,6,fimu_yashiha,1,9,49,0,16,6,3 elite / 2 battle / 1 camp,0,2,2,3,2
-113,team,CRAG,7,juul_i_yaina,1,9,65,0,14,10,3 elite / 3 battle / 1 camp,0,3,2,3,3
-113,team,CRAG,7,oh_tipi,1,9,63,0,13,8,3 elite / 3 battle / 1 camp,0,3,2,3,3
-113,team,CRAG,7,fimu_yashiha,1,9,68,0,10,9,3 elite / 3 battle / 1 camp,0,3,2,3,3
-113,team,CRAG,8,juul_i_yaina,1,9,59,1,10,7,4 elite / 3 battle / 1 camp,0,3,2,3,3
-113,team,CRAG,8,oh_tipi,1,9,59,1,14,6,4 elite / 3 battle / 1 camp,0,3,2,3,3
-113,team,CRAG,8,fimu_yashiha,1,9,59,1,15,6,4 elite / 3 battle / 1 camp,0,3,2,3,3
-113,team,GALE,2,juul_i_yaina,1,9,57,0,4,5,2 battle,0,2,1,1,2
-113,team,GALE,2,oh_tipi,1,9,58,1,8,6,2 battle,0,2,1,1,2
-113,team,GALE,2,fimu_yashiha,1,9,52,0,5,5,2 battle,0,2,1,1,2
-113,team,GALE,3,juul_i_yaina,1,9,45,0,3,3,3 battle,0,2,1,2,1
-113,team,GALE,3,oh_tipi,1,9,46,0,5,2,3 battle,0,2,1,2,1
-113,team,GALE,3,fimu_yashiha,1,9,46,0,4,3,3 battle,0,2,1,2,1
-113,team,GALE,4,juul_i_yaina,1,9,40,0,10,3,4 battle,0,2,2,2,1
-113,team,GALE,4,oh_tipi,1,9,44,0,7,4,4 battle,0,2,2,2,1
-113,team,GALE,4,fimu_yashiha,1,9,43,0,11,3,4 battle,0,2,2,2,1
-113,team,GALE,5,juul_i_yaina,1,9,49,0,6,3,5 battle,0,2,2,3,2
-113,team,GALE,5,oh_tipi,1,9,62,1,7,5,5 battle,0,2,2,3,2
-113,team,GALE,5,fimu_yashiha,1,9,54,0,15,4,5 battle,0,2,2,3,2
-113,team,GALE,6,juul_i_yaina,1,9,57,1,8,4,3 elite / 2 battle / 1 camp,0,2,2,3,2
-113,team,GALE,6,oh_tipi,1,9,59,1,9,2,3 elite / 2 battle / 1 camp,0,2,2,3,2
-113,team,GALE,6,fimu_yashiha,1,9,61,1,11,3,3 elite / 2 battle / 1 camp,0,2,2,3,2
-113,team,GALE,7,juul_i_yaina,1,9,76,0,13,6,3 elite / 3 battle / 1 camp,0,3,2,3,3
-113,team,GALE,7,oh_tipi,1,9,76,0,10,2,3 elite / 3 battle / 1 camp,0,3,2,3,3
-113,team,GALE,7,fimu_yashiha,1,9,75,0,9,2,3 elite / 3 battle / 1 camp,0,3,2,3,3
+113,team,TIDE,3,oh_tipi,1,9,43,0,5,3,3 battle,0,2,1,2,1
+113,team,TIDE,3,fimu_yashiha,1,9,39,0,6,4,3 battle,0,2,1,2,1
+113,team,TIDE,4,juul_i_yaina,1,9,43,0,10,4,4 battle,0,2,2,2,1
+113,team,TIDE,4,oh_tipi,1,9,52,0,12,6,4 battle,0,2,2,2,1
+113,team,TIDE,4,fimu_yashiha,1,9,42,0,8,6,4 battle,0,2,2,2,1
+113,team,TIDE,5,juul_i_yaina,1,9,66,0,10,4,5 battle,0,2,2,3,2
+113,team,TIDE,5,oh_tipi,1,9,55,0,10,4,5 battle,0,2,2,3,2
+113,team,TIDE,5,fimu_yashiha,1,9,58,0,11,4,5 battle,0,2,2,3,2
+113,team,TIDE,6,juul_i_yaina,1,9,55,0,14,5,1 camp / 2 battle / 3 elite,0,2,2,3,2
+113,team,TIDE,6,oh_tipi,1,9,61,1,13,3,1 camp / 2 battle / 3 elite,1,2,2,3,2
+113,team,TIDE,6,fimu_yashiha,1,9,59,0,11,3,1 camp / 2 battle / 3 elite,0,2,2,3,2
+113,team,TIDE,7,juul_i_yaina,1,9,73,0,14,9,1 camp / 3 battle / 3 elite,0,3,2,3,3
+113,team,TIDE,7,oh_tipi,1,9,69,1,8,8,1 camp / 3 battle / 3 elite,1,3,2,3,3
+113,team,TIDE,7,fimu_yashiha,1,9,69,0,10,8,1 camp / 3 battle / 3 elite,0,3,2,3,3
+113,team,TIDE,8,juul_i_yaina,1,9,68,0,14,7,1 camp / 4 battle / 3 elite,0,3,2,3,3
+113,team,TIDE,8,oh_tipi,1,9,63,0,13,3,1 camp / 4 battle / 3 elite,0,3,2,3,3
+113,team,TIDE,8,fimu_yashiha,1,9,60,0,11,3,1 camp / 4 battle / 3 elite,0,3,2,3,3
+113,team,CRAG,2,juul_i_yaina,1,9,54,1,6,4,2 battle,0,2,1,1,2
+113,team,CRAG,2,oh_tipi,1,9,57,1,10,4,2 battle,0,2,1,1,2
+113,team,CRAG,2,fimu_yashiha,1,9,55,1,11,3,2 battle,1,2,1,1,2
+113,team,CRAG,3,juul_i_yaina,1,9,41,0,3,0,3 battle,0,2,1,2,1
+113,team,CRAG,3,oh_tipi,1,9,41,1,7,0,3 battle,0,2,1,2,1
+113,team,CRAG,3,fimu_yashiha,1,9,49,1,6,1,3 battle,0,2,1,2,1
+113,team,CRAG,4,juul_i_yaina,1,9,47,0,9,4,4 battle,0,2,2,2,1
+113,team,CRAG,4,oh_tipi,1,9,42,0,6,0,4 battle,0,2,2,2,1
+113,team,CRAG,4,fimu_yashiha,1,9,42,0,8,0,4 battle,0,2,2,2,1
+113,team,CRAG,5,juul_i_yaina,1,9,47,0,6,4,5 battle,0,2,2,3,2
+113,team,CRAG,5,oh_tipi,1,9,51,0,8,4,5 battle,0,2,2,3,2
+113,team,CRAG,5,fimu_yashiha,1,9,51,0,13,3,5 battle,0,2,2,3,2
+113,team,CRAG,6,juul_i_yaina,1,9,52,0,11,7,3 elite / 2 battle / 1 camp,0,2,2,3,2
+113,team,CRAG,6,oh_tipi,1,9,53,0,11,9,3 elite / 2 battle / 1 camp,0,2,2,3,2
+113,team,CRAG,6,fimu_yashiha,1,9,56,0,15,7,3 elite / 2 battle / 1 camp,0,2,2,3,2
+113,team,CRAG,7,juul_i_yaina,1,9,68,0,14,10,3 elite / 3 battle / 1 camp,0,3,2,3,3
+113,team,CRAG,7,oh_tipi,1,9,63,0,12,8,3 elite / 3 battle / 1 camp,0,3,2,3,3
+113,team,CRAG,7,fimu_yashiha,1,9,71,0,9,10,3 elite / 3 battle / 1 camp,0,3,2,3,3
+113,team,CRAG,8,juul_i_yaina,1,9,60,1,10,7,4 elite / 3 battle / 1 camp,0,3,2,3,3
+113,team,CRAG,8,oh_tipi,1,9,60,1,15,6,4 elite / 3 battle / 1 camp,0,3,2,3,3
+113,team,CRAG,8,fimu_yashiha,1,9,59,1,16,6,4 elite / 3 battle / 1 camp,0,3,2,3,3
+113,team,GALE,2,juul_i_yaina,1,9,55,0,4,5,2 battle,0,2,1,1,2
+113,team,GALE,2,oh_tipi,1,9,58,0,8,6,2 battle,0,2,1,1,2
+113,team,GALE,2,fimu_yashiha,1,9,53,0,6,5,2 battle,0,2,1,1,2
+113,team,GALE,3,juul_i_yaina,1,9,47,0,4,2,3 battle,0,2,1,2,1
+113,team,GALE,3,oh_tipi,1,9,48,0,6,1,3 battle,0,2,1,2,1
+113,team,GALE,3,fimu_yashiha,1,9,47,0,5,2,3 battle,0,2,1,2,1
+113,team,GALE,4,juul_i_yaina,1,9,40,0,8,2,4 battle,0,2,2,2,1
+113,team,GALE,4,oh_tipi,1,9,45,0,6,3,4 battle,0,2,2,2,1
+113,team,GALE,4,fimu_yashiha,1,9,43,0,10,3,4 battle,0,2,2,2,1
+113,team,GALE,5,juul_i_yaina,1,9,59,0,8,3,5 battle,0,2,2,3,2
+113,team,GALE,5,oh_tipi,1,9,71,1,9,5,5 battle,0,2,2,3,2
+113,team,GALE,5,fimu_yashiha,1,9,57,0,16,4,5 battle,0,2,2,3,2
+113,team,GALE,6,juul_i_yaina,1,9,59,1,7,7,3 elite / 2 battle / 1 camp,0,2,2,3,2
+113,team,GALE,6,oh_tipi,1,9,61,1,9,4,3 elite / 2 battle / 1 camp,0,2,2,3,2
+113,team,GALE,6,fimu_yashiha,1,9,61,1,11,4,3 elite / 2 battle / 1 camp,0,2,2,3,2
+113,team,GALE,7,juul_i_yaina,1,9,74,0,13,6,3 elite / 3 battle / 1 camp,0,3,2,3,3
+113,team,GALE,7,oh_tipi,1,9,75,0,11,3,3 elite / 3 battle / 1 camp,0,3,2,3,3
+113,team,GALE,7,fimu_yashiha,1,9,75,0,10,4,3 elite / 3 battle / 1 camp,0,3,2,3,3
 113,team,GALE,8,juul_i_yaina,1,9,70,1,8,6,4 elite / 3 battle / 1 camp,0,3,2,3,3
-113,team,GALE,8,oh_tipi,1,9,67,1,10,7,4 elite / 3 battle / 1 camp,0,3,2,3,3
-113,team,GALE,8,fimu_yashiha,1,9,69,1,8,6,4 elite / 3 battle / 1 camp,0,3,2,3,3
-113,free,FIRE,5,oh_tipi,1,9,30,1,10,2,5 battle,1,1,1,1,1
-113,free,FIRE,6,oh_tipi,1,9,28,1,12,4,6 battle,0,1,1,1,1
-113,free,FIRE,7,oh_tipi,1,9,24,1,8,0,7 battle,0,1,1,1,1
-113,free,FIRE,8,oh_tipi,1,9,28,6,8,0,8 battle,0,1,1,1,1
-113,free,MOSS,5,oh_tipi,1,9,26,0,5,2,5 battle,0,1,1,1,1
-113,free,MOSS,6,oh_tipi,1,9,30,6,10,0,6 battle,4,1,1,1,1
-113,free,MOSS,7,oh_tipi,1,9,30,2,6,0,7 battle,0,1,1,1,1
-113,free,MOSS,8,oh_tipi,1,9,22,5,6,0,8 battle,1,1,1,1,1
-113,free,INK,5,oh_tipi,1,9,27,0,4,0,5 battle,0,1,1,1,1
-113,free,INK,6,oh_tipi,1,9,26,1,9,0,6 battle,1,1,1,1,1
-113,free,INK,7,oh_tipi,1,9,27,1,10,3,7 battle,0,1,1,1,1
-113,free,INK,8,oh_tipi,1,9,31,9,11,3,8 battle,2,1,1,1,1
-113,free,TIDE,5,oh_tipi,1,9,27,2,7,0,5 battle,1,1,1,1,1
-113,free,TIDE,6,oh_tipi,1,9,31,3,14,0,6 battle,1,1,1,1,1
-113,free,TIDE,7,oh_tipi,1,9,27,0,12,2,7 battle,0,1,1,1,1
-113,free,TIDE,8,oh_tipi,1,9,28,3,9,2,8 battle,2,1,1,1,1
-113,free,CRAG,5,oh_tipi,1,9,26,0,14,2,5 battle,0,1,1,1,1
-113,free,CRAG,6,oh_tipi,1,9,31,0,8,1,6 battle,0,1,1,1,1
-113,free,CRAG,7,oh_tipi,1,9,26,8,8,1,7 battle,3,1,1,1,1
-113,free,CRAG,8,oh_tipi,1,9,25,6,6,0,8 battle,1,1,1,1,1
-113,free,GALE,5,oh_tipi,1,9,29,0,10,1,5 battle,0,1,1,1,1
-113,free,GALE,6,oh_tipi,1,9,33,0,4,1,6 battle,0,1,1,1,1
-113,free,GALE,7,oh_tipi,1,9,28,0,7,2,7 battle,0,1,1,1,1
-113,free,GALE,8,oh_tipi,1,9,27,8,9,0,8 battle,2,1,1,1,1
-113,relay,FIRE,5,oh_tipi,1,9,49,0,12,7,5 battle,0,1,2,1,2
-113,relay,FIRE,6,oh_tipi,1,9,44,0,16,1,6 battle,0,1,2,1,2
-113,relay,FIRE,7,oh_tipi,1,9,40,0,7,7,7 battle,0,1,2,1,2
-113,relay,FIRE,8,oh_tipi,1,9,37,0,13,1,8 battle,0,1,2,1,2
-113,relay,MOSS,5,oh_tipi,1,9,53,1,7,4,5 battle,0,1,2,1,2
-113,relay,MOSS,6,oh_tipi,1,9,37,0,9,2,6 battle,0,1,2,1,2
+113,team,GALE,8,oh_tipi,1,9,71,1,10,7,4 elite / 3 battle / 1 camp,0,3,2,3,3
+113,team,GALE,8,fimu_yashiha,1,9,68,1,9,7,4 elite / 3 battle / 1 camp,0,3,2,3,3
+113,free,FIRE,5,oh_tipi,1,9,30,1,10,1,5 battle,1,1,1,1,1
+113,free,FIRE,6,oh_tipi,1,9,30,2,10,2,6 battle,1,1,1,1,1
+113,free,FIRE,7,oh_tipi,1,9,29,2,5,1,7 battle,1,1,1,1,1
+113,free,FIRE,8,oh_tipi,1,9,29,8,11,0,8 battle,4,1,1,1,1
+113,free,MOSS,5,oh_tipi,1,9,28,0,6,2,5 battle,0,1,1,1,1
+113,free,MOSS,6,oh_tipi,1,9,32,1,6,0,6 battle,1,1,1,1,1
+113,free,MOSS,7,oh_tipi,1,9,34,3,9,0,7 battle,0,1,1,1,1
+113,free,MOSS,8,oh_tipi,1,9,26,2,3,2,8 battle,1,1,1,1,1
+113,free,INK,5,oh_tipi,1,9,28,0,4,0,5 battle,0,1,1,1,1
+113,free,INK,6,oh_tipi,1,9,26,2,4,1,6 battle,1,1,1,1,1
+113,free,INK,7,oh_tipi,1,9,27,3,11,2,7 battle,2,1,1,1,1
+113,free,INK,8,oh_tipi,1,9,29,6,10,0,8 battle,3,1,1,1,1
+113,free,TIDE,5,oh_tipi,1,9,30,4,7,1,5 battle,2,1,1,1,1
+113,free,TIDE,6,oh_tipi,1,9,32,1,16,0,6 battle,0,1,1,1,1
+113,free,TIDE,7,oh_tipi,1,9,28,0,15,2,7 battle,0,1,1,1,1
+113,free,TIDE,8,oh_tipi,1,9,28,3,14,2,8 battle,3,1,1,1,1
+113,free,CRAG,5,oh_tipi,1,9,32,0,15,3,5 battle,0,1,1,1,1
+113,free,CRAG,6,oh_tipi,1,9,28,3,6,3,6 battle,1,1,1,1,1
+113,free,CRAG,7,oh_tipi,1,9,27,4,10,1,7 battle,1,1,1,1,1
+113,free,CRAG,8,oh_tipi,1,9,26,6,6,0,8 battle,1,1,1,1,1
+113,free,GALE,5,oh_tipi,1,9,32,1,6,0,5 battle,1,1,1,1,1
+113,free,GALE,6,oh_tipi,1,9,29,2,4,2,6 battle,0,1,1,1,1
+113,free,GALE,7,oh_tipi,1,9,31,0,12,1,7 battle,0,1,1,1,1
+113,free,GALE,8,oh_tipi,1,9,30,2,11,1,8 battle,0,1,1,1,1
+113,relay,FIRE,5,oh_tipi,1,9,45,0,7,3,5 battle,0,1,2,1,2
+113,relay,FIRE,6,oh_tipi,1,9,43,0,16,1,6 battle,0,1,2,1,2
+113,relay,FIRE,7,oh_tipi,1,9,42,0,8,7,7 battle,0,1,2,1,2
+113,relay,FIRE,8,oh_tipi,1,9,37,0,12,3,8 battle,0,1,2,1,2
+113,relay,MOSS,5,oh_tipi,1,9,54,1,7,4,5 battle,0,1,2,1,2
+113,relay,MOSS,6,oh_tipi,1,9,39,1,7,2,6 battle,0,1,2,1,2
 113,relay,MOSS,7,oh_tipi,1,9,42,1,11,0,7 battle,0,1,2,1,2
-113,relay,MOSS,8,oh_tipi,1,9,41,0,8,3,8 battle,0,1,2,1,2
-113,relay,INK,5,oh_tipi,1,9,45,0,9,5,5 battle,0,1,2,1,2
-113,relay,INK,6,oh_tipi,1,9,40,0,8,1,6 battle,0,1,2,1,2
-113,relay,INK,7,oh_tipi,1,9,37,1,9,0,7 battle,0,1,2,1,2
-113,relay,INK,8,oh_tipi,1,9,35,0,17,0,8 battle,0,1,2,1,2
-113,relay,TIDE,5,oh_tipi,1,9,49,1,10,1,5 battle,0,1,2,1,2
-113,relay,TIDE,6,oh_tipi,1,9,43,2,9,2,6 battle,0,1,2,1,2
-113,relay,TIDE,7,oh_tipi,1,9,43,0,6,1,7 battle,0,1,2,1,2
-113,relay,TIDE,8,oh_tipi,1,9,43,0,15,1,8 battle,0,1,2,1,2
-113,relay,CRAG,5,oh_tipi,1,9,46,0,12,1,5 battle,0,1,2,1,2
-113,relay,CRAG,6,oh_tipi,1,9,51,0,12,6,6 battle,0,1,2,1,2
-113,relay,CRAG,7,oh_tipi,1,9,44,0,9,1,7 battle,0,1,2,1,2
-113,relay,CRAG,8,oh_tipi,1,9,39,0,9,2,8 battle,0,1,2,1,2
-113,relay,GALE,5,oh_tipi,1,9,44,1,2,1,5 battle,0,1,2,1,2
-113,relay,GALE,6,oh_tipi,1,9,46,0,8,1,6 battle,0,1,2,1,2
-113,relay,GALE,7,oh_tipi,1,9,46,0,11,3,7 battle,0,1,2,1,2
-113,relay,GALE,8,oh_tipi,1,9,38,1,5,1,8 battle,0,1,2,1,2
-113,early,FIRE,5,oh_tipi,1,9,62,1,9,0,5 battle,0,3,2,3,1
-113,early,FIRE,7,oh_tipi,1,9,76,1,10,3,1 camp / 3 battle / 3 elite,0,3,3,3,2
-113,early,FIRE,8,oh_tipi,1,9,60,0,11,5,1 camp / 4 battle / 3 elite,0,3,3,3,2
-113,early,MOSS,5,oh_tipi,1,9,60,1,14,6,5 battle,0,3,2,3,1
-113,early,MOSS,7,oh_tipi,1,9,71,1,15,10,1 camp / 3 battle / 3 elite,0,3,3,3,2
-113,early,MOSS,8,oh_tipi,1,9,61,0,10,8,1 camp / 4 battle / 3 elite,0,3,3,3,2
-113,early,INK,5,oh_tipi,1,9,56,0,5,7,5 battle,0,3,2,3,1
-113,early,INK,7,oh_tipi,0,6,54,2,4,5,,,3,3,3,
-113,early,INK,8,oh_tipi,1,9,74,0,8,9,4 elite / 3 battle / 1 camp,0,3,3,3,2
-113,early,TIDE,5,oh_tipi,1,9,58,1,11,8,5 battle,0,3,2,3,1
-113,early,TIDE,7,oh_tipi,1,9,84,3,15,15,1 camp / 3 battle / 3 elite,0,3,3,3,2
-113,early,TIDE,8,oh_tipi,1,9,76,1,13,11,1 camp / 4 battle / 3 elite,0,3,3,3,2
-113,early,CRAG,5,oh_tipi,1,9,59,0,12,5,5 battle,0,3,2,3,1
-113,early,CRAG,7,oh_tipi,1,9,67,0,11,8,3 elite / 3 battle / 1 camp,0,3,3,3,2
-113,early,CRAG,8,oh_tipi,1,9,65,0,9,9,4 elite / 3 battle / 1 camp,0,3,3,3,2
-113,early,GALE,5,oh_tipi,1,9,60,1,9,5,5 battle,0,3,2,3,1
-113,early,GALE,7,oh_tipi,1,9,73,0,13,4,3 elite / 3 battle / 1 camp,0,3,3,3,2
-113,early,GALE,8,oh_tipi,1,9,70,0,15,3,4 elite / 3 battle / 1 camp,0,3,3,3,2
-113,late,FIRE,5,oh_tipi,0,7,62,3,8,11,,,1,3,2,3
-113,late,FIRE,7,oh_tipi,0,7,64,3,7,9,,,2,3,3,3
-113,late,FIRE,8,oh_tipi,0,7,67,2,13,9,,,2,3,3,3
-113,late,MOSS,5,oh_tipi,1,9,84,2,9,10,5 battle,0,1,3,2,3
-113,late,MOSS,7,oh_tipi,1,9,74,1,16,4,1 camp / 3 battle / 3 elite,0,2,3,3,3
-113,late,MOSS,8,oh_tipi,1,9,65,0,9,5,1 camp / 4 battle / 3 elite,0,2,3,3,3
-113,late,INK,5,oh_tipi,1,9,65,0,14,9,5 battle,0,1,3,2,3
+113,relay,MOSS,8,oh_tipi,1,9,41,0,8,4,8 battle,0,1,2,1,2
+113,relay,INK,5,oh_tipi,1,9,52,0,6,4,5 battle,0,1,2,1,2
+113,relay,INK,6,oh_tipi,1,9,37,0,7,1,6 battle,0,1,2,1,2
+113,relay,INK,7,oh_tipi,1,9,35,0,14,1,7 battle,0,1,2,1,2
+113,relay,INK,8,oh_tipi,1,9,37,0,18,1,8 battle,0,1,2,1,2
+113,relay,TIDE,5,oh_tipi,1,9,51,1,10,1,5 battle,0,1,2,1,2
+113,relay,TIDE,6,oh_tipi,1,9,48,0,14,2,6 battle,0,1,2,1,2
+113,relay,TIDE,7,oh_tipi,1,9,43,0,7,1,7 battle,0,1,2,1,2
+113,relay,TIDE,8,oh_tipi,1,9,45,0,19,1,8 battle,0,1,2,1,2
+113,relay,CRAG,5,oh_tipi,1,9,48,0,12,1,5 battle,0,1,2,1,2
+113,relay,CRAG,6,oh_tipi,1,9,52,0,9,8,6 battle,0,1,2,1,2
+113,relay,CRAG,7,oh_tipi,1,9,43,0,8,0,7 battle,0,1,2,1,2
+113,relay,CRAG,8,oh_tipi,1,9,38,0,10,2,8 battle,0,1,2,1,2
+113,relay,GALE,5,oh_tipi,0,7,40,2,8,4,,,1,2,1,2
+113,relay,GALE,6,oh_tipi,1,9,42,1,10,5,6 battle,0,1,2,1,2
+113,relay,GALE,7,oh_tipi,1,9,46,0,10,3,7 battle,0,1,2,1,2
+113,relay,GALE,8,oh_tipi,1,9,34,0,7,3,8 battle,0,1,2,1,2
+113,early,FIRE,5,oh_tipi,1,9,61,1,7,1,5 battle,0,3,2,3,1
+113,early,FIRE,7,oh_tipi,1,9,71,0,9,4,1 camp / 3 battle / 3 elite,0,3,3,3,2
+113,early,FIRE,8,oh_tipi,1,9,63,0,13,3,1 camp / 4 battle / 3 elite,0,3,3,3,2
+113,early,MOSS,5,oh_tipi,1,9,61,0,15,6,5 battle,0,3,2,3,1
+113,early,MOSS,7,oh_tipi,1,9,71,0,16,11,1 camp / 3 battle / 3 elite,0,3,3,3,2
+113,early,MOSS,8,oh_tipi,1,9,62,0,12,8,1 camp / 4 battle / 3 elite,0,3,3,3,2
+113,early,INK,5,oh_tipi,1,9,59,0,6,6,5 battle,0,3,2,3,1
+113,early,INK,7,oh_tipi,1,9,70,1,8,4,3 elite / 3 battle / 1 camp,0,3,3,3,2
+113,early,INK,8,oh_tipi,1,9,65,0,5,4,4 elite / 3 battle / 1 camp,0,3,3,3,2
+113,early,TIDE,5,oh_tipi,1,9,55,0,10,7,5 battle,0,3,2,3,1
+113,early,TIDE,7,oh_tipi,1,9,84,2,16,14,1 camp / 3 battle / 3 elite,0,3,3,3,2
+113,early,TIDE,8,oh_tipi,1,9,77,1,13,12,1 camp / 4 battle / 3 elite,0,3,3,3,2
+113,early,CRAG,5,oh_tipi,1,9,63,0,11,5,5 battle,0,3,2,3,1
+113,early,CRAG,7,oh_tipi,1,9,68,0,12,7,3 elite / 3 battle / 1 camp,0,3,3,3,2
+113,early,CRAG,8,oh_tipi,1,9,67,0,10,9,4 elite / 3 battle / 1 camp,0,3,3,3,2
+113,early,GALE,5,oh_tipi,1,9,64,1,10,7,5 battle,0,3,2,3,1
+113,early,GALE,7,oh_tipi,1,9,76,0,12,6,3 elite / 3 battle / 1 camp,0,3,3,3,2
+113,early,GALE,8,oh_tipi,1,9,72,0,14,5,4 elite / 3 battle / 1 camp,0,3,3,3,2
+113,late,FIRE,5,oh_tipi,0,7,66,3,8,11,,,1,3,2,3
+113,late,FIRE,7,oh_tipi,1,9,77,2,16,9,1 camp / 3 battle / 3 elite,0,2,3,3,3
+113,late,FIRE,8,oh_tipi,1,9,78,1,16,9,1 camp / 4 battle / 3 elite,0,2,3,3,3
+113,late,MOSS,5,oh_tipi,0,7,74,3,8,10,,,1,3,2,3
+113,late,MOSS,7,oh_tipi,0,7,56,3,9,3,,,2,3,3,3
+113,late,MOSS,8,oh_tipi,1,9,66,0,10,5,1 camp / 4 battle / 3 elite,0,2,3,3,3
+113,late,INK,5,oh_tipi,1,9,64,0,10,10,5 battle,0,1,3,2,3
 113,late,INK,7,oh_tipi,1,9,77,2,17,5,3 elite / 3 battle / 1 camp,1,2,3,3,3
-113,late,INK,8,oh_tipi,1,9,68,1,15,2,4 elite / 3 battle / 1 camp,0,2,3,3,3
-113,late,TIDE,5,oh_tipi,1,9,72,2,8,3,5 battle,0,1,3,2,3
-113,late,TIDE,7,oh_tipi,1,9,83,2,18,11,1 camp / 3 battle / 3 elite,0,2,3,3,3
-113,late,TIDE,8,oh_tipi,1,9,80,0,19,10,1 camp / 4 battle / 3 elite,0,2,3,3,3
-113,late,CRAG,5,oh_tipi,1,9,76,2,17,5,5 battle,0,1,3,2,3
-113,late,CRAG,7,oh_tipi,1,9,82,2,16,10,3 elite / 3 battle / 1 camp,0,2,3,3,3
-113,late,CRAG,8,oh_tipi,1,9,79,1,12,9,4 elite / 3 battle / 1 camp,0,2,3,3,3
-113,late,GALE,5,oh_tipi,1,9,64,1,4,5,5 battle,0,1,3,2,3
-113,late,GALE,7,oh_tipi,1,9,82,1,9,9,3 elite / 3 battle / 1 camp,0,2,3,3,3
-113,late,GALE,8,oh_tipi,1,9,72,0,8,5,4 elite / 3 battle / 1 camp,0,2,3,3,3
+113,late,INK,8,oh_tipi,1,9,69,1,15,2,4 elite / 3 battle / 1 camp,0,2,3,3,3
+113,late,TIDE,5,oh_tipi,0,5,41,2,3,2,,,1,3,,
+113,late,TIDE,7,oh_tipi,1,9,92,1,18,11,1 camp / 3 battle / 3 elite,0,2,3,3,3
+113,late,TIDE,8,oh_tipi,1,9,88,0,21,10,1 camp / 4 battle / 3 elite,0,2,3,3,3
+113,late,CRAG,5,oh_tipi,0,5,42,2,2,3,,,1,3,,
+113,late,CRAG,7,oh_tipi,0,7,69,3,8,10,,,2,3,3,3
+113,late,CRAG,8,oh_tipi,0,7,65,2,6,8,,,2,3,3,3
+113,late,GALE,5,oh_tipi,1,9,63,2,3,6,5 battle,0,1,3,2,3
+113,late,GALE,7,oh_tipi,1,9,82,1,8,9,3 elite / 3 battle / 1 camp,0,2,3,3,3
+113,late,GALE,8,oh_tipi,1,9,73,0,7,5,4 elite / 3 battle / 1 camp,0,2,3,3,3

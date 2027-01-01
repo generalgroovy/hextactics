@@ -1,6 +1,7 @@
 'use client';
 import {useEffect,useMemo,useState} from 'react';
 import {healingAid,frontOf,liveSeats,canClaim,rescueTarget,chart,savedReward,type Front} from '../../lib/forge/run';
+import {points} from '../../lib/forge/points';
 import {prepareIslands} from './painting';
 import {Party} from './Party';
 import {SignIcon} from './SignIcon';
@@ -73,8 +74,8 @@ export function Expedition({session,guide}:{session:Session;guide:()=>void}){
    </div>
    {room&&r.fronts.length>1&&<div className="x-line x-watch">
     {rescue&&<button className="x-relief" data-help={rescue.u.id} disabled={session.busy}
-      data-tip={'Protect '+rescue.u.name+' on '+['West','Centre','East'][rescue.f.door.lane]+'. Block 2.'+(healingAid(r)?' Heal 2.':'')+(r.teamwork?' An unused shield grants Ward next turn.':'')+(rescue.saved?' Forecast · down → '+rescue.saved+' HP. Hidden orders may change this.':'')+' Once per path. Watch to choose.'}
-      onClick={()=>session.send({op:'aid',round:rescue.f.game!.round,door:rescue.f.door.id,target:rescue.u.id})}>{rescue.saved?'Save ':'Shield '}{rescue.u.name} · {rescue.u.hp} HP</button>}
+      data-tip={'Protect '+rescue.u.name+' on '+['West','Centre','East'][rescue.f.door.lane]+'. Block 20.'+(healingAid(r)?' Heal 20.':'')+(r.teamwork?' An unused shield grants Ward next turn.':'')+(rescue.saved?' Forecast · down → '+points(rescue.saved)+' HP. Hidden orders may change this.':'')+' Once per path. Watch to choose.'}
+      onClick={()=>session.send({op:'aid',round:rescue.f.game!.round,door:rescue.f.door.id,target:rescue.u.id})}>{rescue.saved?'Save ':'Shield '}{rescue.u.name} · {points(rescue.u.hp)} HP</button>}
     <label>{!rescue&&'Watch '}<select aria-label="Watch a room" value={id} onChange={e=>{skip();tune(r.fronts.find(g=>g.door.id===e.target.value)!.seats[0])}}>{r.fronts.map(g=><option key={g.door.id} value={g.door.id}>{g===own?'My room':r.seats[g.seats[0]].name+' · '+g.door.title}{canClaim(g)?' ✓':''}</option>)}</select></label></div>}
    <div className="x-line">
     {f?.replay&&!playing&&<><button onClick={()=>review(true)} className="x-quiet">Last turn</button><button onClick={()=>replay(stamp)} className="x-quiet">Replay</button></>}
@@ -139,7 +140,7 @@ function RecordBook({f,close}:{f:Front;close:()=>void}){
    });
    return <div key={u.id}><Face id={nameOf(u)} size={40} still/><b className={u.seat<0?'minus':'plus'}>{u.name}</b>
     <span>{cast&&<Glyph e={cast.element} size={19}/>} {actions.join(' + ')||(cue?.trigger&&cue.id==='owl'?'Scout':'Wait')}</span>
-    <span>{cue?.trigger&&<><SignIcon id={cue.id} size={19}/> </>}<Keywords text={[cue?.trigger,...changes].filter(Boolean).join(' · ')}/></span><strong>{u.hp} → {after.hp||'KO'}</strong></div>
+    <span>{cue?.trigger&&<><SignIcon id={cue.id} size={19}/> </>}<Keywords text={[cue?.trigger,...changes].filter(Boolean).join(' · ')}/></span><strong>{points(u.hp)} → {points(after.hp)||'KO'}</strong></div>
   })}</div>
  </Modal>
 }

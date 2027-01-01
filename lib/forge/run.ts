@@ -205,6 +205,7 @@ export function canRetune(r:Run,s:Seat){
 export function openingBattle(r:Run,door:Door,team:Seat[]){
  const game=battle(r.seed,door,team,!!r.rings,!!r.partners);
  if(r.pairs)game.pairs=true;
+ if(r.foresight)game.rolls=true;
  if(r.currents&&game.floor>=4)game.currents=true;
  if(r.surges&&game.floor>=2)game.surges=true;
  if(r.craft&&game.floor>=3)game.craft=true;

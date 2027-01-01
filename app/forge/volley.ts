@@ -1,6 +1,19 @@
-import {dist,key,same,type Beat,type Element,type Hex} from '../../lib/forge/model.ts';
+import {dist,key,same,type Beat,type Element,type Fighter,type Hex} from '../../lib/forge/model.ts';
+import {tenths} from '../../lib/forge/points.ts';
 import {flight,type Time} from './projection.ts';
 import {fieldRules} from '../../lib/forge/reactions.ts';
+
+// Show the same interim HP on the portrait and the board. The field ticks
+// later, while healing, direct hits and collision damage land together.
+export function impactHealth(u:Fighter,events:Beat[]){
+ let hp=u.hp;
+ for(const e of events){
+  if(e.target!==u.id||e.phase!=='impact'||!e.amount)continue;
+  if(e.kind==='hit')hp-=e.amount;
+  if(e.kind==='heal')hp+=e.amount;
+ }
+ return Math.min(u.maxHp,Math.max(0,tenths(hp)));
+}
 
 // The resolver already knows which ingredients reached each hex, including
 // pools, previous fields and allied fire. Preview and replay share its answer.

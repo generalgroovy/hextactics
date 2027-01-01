@@ -129,7 +129,7 @@ test('Magma works past spell range. The threat display includes the extension bu
  assert.ok(danger(b,'e0').some(h=>same(h,tile(3))));
  const out=resolve(b,[order]);
  assert.equal(out.battle.units[1].hp,8);
- assert.equal(out.events.find(e=>e.kind==='hit')?.text,'Magma −2');
+ assert.equal(out.events.find(e=>e.kind==='hit')?.text,'Magma −20');
  assert.deepEqual(preview(b,[],[order],0,{},true).outcome.battle.units[1].hp,8);
  tile(2).ground='wall';
  assert.ok(!danger(b,'e0').some(h=>same(h,tile(3))));

@@ -1,3 +1,4 @@
+import {points} from './points.ts';
 import type {Battle,Order,Hex} from './model.ts';
 import {matchLabel,isSource} from './matches.ts';
 import {issue} from './geometry.ts';
@@ -59,7 +60,7 @@ export function compareEcho(b:Battle,orders:Order[],outcome:Outcome,id:string){
   const delta=z.hp-a.hp,score=delta*value(u);
   return {u,a,z,score,priority:100*Number(!z.hp!==!a.hp)+30*Number(score<0)+10*Number(u.id===id)+Math.abs(delta)};
  }).filter(c=>c.score).sort((a,b)=>b.priority-a.priority);
- const effect=(n:number)=>n?n+' HP':'KO';
+ const effect=(n:number)=>n?points(n)+' HP':'KO';
  const row=changes[0];
  const cast=mixed.events.find(e=>e.kind==='cast'&&e.actor===id)!;
  const place=mixed.events.find(e=>e.kind==='field'&&e.area?.some(h=>same(h,shot.aim!)));

@@ -2,6 +2,7 @@ import {key,at,dist,same,type Battle,type Beat,type Element,type Fighter,type He
 import {add,alive,direction,icy,solid,tileMap} from './geometry.ts';
 import {dusk,fieldRules,terrain,ordered,reaction,pairOnTile} from './reactions.ts';
 import {runes} from './forms.ts';
+import {points,tenths} from './points.ts';
 export const ventDamage=(tile:Tile)=>tile.rune==='ember'&&!terrain(tile).includes('water')?2:0;
 
 export type Imprint={area?:Hex[];centre:Hex;elements:Element[];radius:number;iceRun?:boolean;freeze?:boolean;wall?:boolean};
@@ -148,8 +149,8 @@ export function displace(b:Battle,forces:Map<string,Force>,guards:Set<string>,ev
   const {u,actor,path,start,crash}=p;
   if(path.length)events.push({phase:'impact',kind:'push',actor,target:u.id,from:start,to:at(u),path,text:'Pushed '+path.length});
   if(crash){
-   u.hp=Math.max(0,u.hp-crash);
-   events.push({phase:'impact',kind:'hit',actor,target:u.id,to:at(u),amount:crash,text:'Impact −'+crash});
+   u.hp=Math.max(0,tenths(u.hp-crash));
+   events.push({phase:'impact',kind:'hit',actor,target:u.id,to:at(u),amount:crash,text:'Impact −'+points(crash)});
   }
  }
 }
@@ -179,24 +180,24 @@ export function ground(b:Battle,u:Fighter,moved:boolean,events:Beat[]){
   if(kind==='stride')mark(u,'haste');
   if(kind==='shield')mark(u,'ward');
   if(damage){
-   u.hp=Math.max(0,u.hp-damage);
-   events.push({phase:'field',kind:'hit',to:at(u),target:u.id,amount:damage,text:'Vent −2',elements:['fire']});
+   u.hp=Math.max(0,tenths(u.hp-damage));
+   events.push({phase:'field',kind:'hit',to:at(u),target:u.id,amount:damage,text:'Vent −'+points(damage),elements:['fire']});
    if(!alive(u))return;
   }else if(kind!=='spring')events.push({phase:'field',kind:'rune',to:at(u),target:u.id,text:kind==='ember'?'Cooled':runes[kind].name});
  }
  const recovery=f.heal+Number(f.lift&&moved)+(tile.rune==='spring'?2:0);
- const gain=Math.min(u.maxHp-u.hp,night?Math.floor(recovery/2):recovery);
+ const gain=Math.min(tenths(u.maxHp-u.hp),night?Math.floor(recovery/2):recovery);
  const effect=tile.rune==='spring'?'Spring':reaction(es).name;
  if(gain){
-  u.hp+=gain;
-  events.push({phase:'field',kind:'heal',target:u.id,to:at(u),amount:gain,elements:es,text:effect+' +'+gain});
+  u.hp=tenths(u.hp+gain);
+  events.push({phase:'field',kind:'heal',target:u.id,to:at(u),amount:gain,elements:es,text:effect+' +'+points(gain)});
  }
  if(f.harm){
-  u.hp=Math.max(0,u.hp-f.harm);
-  events.push({phase:'field',kind:'hit',target:u.id,to:at(u),amount:f.harm,elements:es,text:effect+' −'+f.harm});
+  u.hp=Math.max(0,tenths(u.hp-f.harm));
+  events.push({phase:'field',kind:'hit',target:u.id,to:at(u),amount:f.harm,elements:es,text:effect+' −'+points(f.harm)});
  }
  if(night&&alive(u)){
-  u.hp=Math.max(0,u.hp-night);
-  events.push({phase:'field',kind:'hit',target:u.id,to:at(u),amount:night,text:'Dusk −'+night});
+  u.hp=Math.max(0,tenths(u.hp-night));
+  events.push({phase:'field',kind:'hit',target:u.id,to:at(u),amount:night,text:'Dusk −'+points(night)});
  }
 }

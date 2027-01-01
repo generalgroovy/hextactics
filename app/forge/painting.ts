@@ -1,7 +1,8 @@
 import {collect,ready,entrance,strip as atlas} from './stage-art.ts';
 import {border,facets,outer,shore} from './province-art.ts';
 import {emblem,spray,radiance,readySpell} from './spell-pixels.ts';
-import {arrivingFields,fieldPalette,primaryMix,surgeDelay,tint,waves} from './volley.ts';
+import {arrivingFields,fieldPalette,impactHealth,primaryMix,surgeDelay,tint,waves} from './volley.ts';
+import {points} from '../../lib/forge/points.ts';
 import {matchSpark,surgeArt} from './surge-art.ts';
 import {health,interceptionPoint,ribbon} from './field-hud.ts';
 import {actor,actorShade,poseFor} from './field-actors.ts';
@@ -1020,7 +1021,7 @@ function planning(c:Brush,s:Scene,p:BoardProps,now:number){
  }
 }
 
-type Body={unit:Fighter;pos:Point;offset?:Point;action:FrameAction;elapsed:number;facing:number;alpha:number;guard:boolean;hp:number;delta:number;blocked:number;charge:number};
+type Body={unit:Fighter;pos:Point;offset?:Point;action:FrameAction;elapsed:number;facing:number;alpha:number;guard:boolean;hp:number;delta:number;blocked:number;charge:number;crit:number};
 function perform(s:Scene,p:BoardProps,u:Fighter,now:number,time?:Time):Body{
  const g=s.g,orders=[...p.orders,...p.revealed];
  const order=orders.find(o=>o.unit===u.id);
@@ -1029,12 +1030,13 @@ function perform(s:Scene,p:BoardProps,u:Fighter,now:number,time?:Time):Body{
  const move=events.find(e=>e.actor===u.id&&e.kind==='move');
  const cast=events.find(e=>e.actor===u.id&&(e.kind==='cast'||e.kind==='strike'));
  const release=move?.to??u;
- const reports=events.filter(e=>e.target===u.id);
+ const reports=(time?events:p.forecast?.events??[]).filter(e=>e.target===u.id);
  const push=reports.find(e=>e.kind==='push');
  const direction=cast?.via??cast?.to??order?.via??order?.aim??order?.move;
  const fallback=u.seat<0?7:1;
  const body:Body={unit:u,pos:g.place(before),action:'idle',elapsed:now+hash(u.id+id)%3000,
   facing:direction?hexFacing(release,direction,fallback):fallback,alpha:1,hp:u.hp,delta:0,blocked:0,charge:u.charge,
+  crit:!time||time.phase==='impact'?reports.reduce((n,e)=>e.kind==='hit'&&e.crit?n+(e.amount??0):n,0):0,
   guard:!!(order?.action==='guard'||order?.guard)};
  if(!time){
   const next=p.forecast?.battle.units.find(a=>a.id===u.id);
@@ -1088,8 +1090,7 @@ function perform(s:Scene,p:BoardProps,u:Fighter,now:number,time?:Time):Body{
   return body;
  }
  const next=p.playback!.battle.units.find(a=>a.id===u.id)!;
- const firstLoss=reports.filter(e=>e.phase==='impact').reduce((n,e)=>n+(e.kind==='heal'?1:e.kind==='hit'?-1:0)*(e.amount??0),0);
- const left=clamp(u.hp+firstLoss,0,u.maxHp);
+ const left=impactHealth(u,reports);
  const offset=time.offset;
  if(now&&time.phase==='impact'&&left<u.hp&&!push){
   const source=reports.find(e=>e.kind==='hit'&&e.actor)?.actor;
@@ -1210,16 +1211,22 @@ function drawBody(c:Brush,s:Scene,p:BoardProps,b:Body,now:number,time?:Time){
  }
  c.restore();
 }
-function life(c:Brush,s:Scene,p:BoardProps,b:Body,cam:Camera,points:Point[],time?:Time){
+function life(c:Brush,s:Scene,p:BoardProps,b:Body,cam:Camera,positions:Point[],time?:Time){
  const {unit:u,pos,hp,delta}=b,col=team(u,p);
- if(time&&(delta||b.blocked)){
+ if(b.crit||time&&(delta||b.blocked)){
   const t=time?1-Math.pow(1-clamp(time.offset/480),2):0;
-  s.marks.push({at:{x:pos.x+(time?0:26),y:pos.y-29-12*t},t:delta>0?'+'+delta:delta<0?(hp===0?'KO':'−'+Math.abs(delta)):'Block',
-   fill:delta>0?'#99ffc9':delta<0?'#ff9b80':'#f9dfa4',priority:time?4:2});
+  // Highlight only actual critical hits. The rail keeps the net change,
+  // including other attackers and simultaneous healing.
+  const label=b.crit?(!time&&p.uncertain?'~':'')+'Crit −'+points(b.crit):
+   delta>0?'+'+points(delta):delta<0?hp===0?'KO':'−'+points(-delta):'Block '+points(b.blocked);
+  const impact=!time&&p.forecast?.events.find(e=>e.crit&&e.target===u.id);
+  const anchor=impact?s.g.place(impact.to):pos;
+  s.marks.push({at:{x:anchor.x+(time?0:26),y:anchor.y-29-12*t},t:label,
+   fill:b.crit?gold:delta>0?'#99ffc9':delta<0?'#ff9b80':'#f9dfa4',priority:time?4:2});
  }
  if(!hp||b.alpha<=0)return;
  const tag=u.seat>=0&&p.battle.units.filter(a=>a.seat>=0).length>2?u.seat+1:undefined;
- const at=ribbon(pos,points,cam.scale);
+ const at=ribbon(pos,positions,cam.scale);
  health(c,at,col,u.seat<0?'enemy':u.seat===p.seat?'you':'friend',hp,u.maxHp,time?0:delta,!!p.uncertain,tag);
 }
 function labels(c:Brush,s:Scene,v:Viewport,cam:Camera,bodies:Body[]){

@@ -70,16 +70,17 @@ test('Protect travels with a moving ally, consumes 1 AP and never adds Auto Guar
  assert.equal(next.battle.units.find(u=>u.id===z.id)?.status.wet,1);
 });
 
-test('A single 3-point budget covers two hits. Pierce and burning ground pass through',()=>{
+test('Protect uses one 30 HP budget across two hits before the roll. Pierce and ground damage pass through',()=>{
  const {b,z,e,shot,protect}=arena();
  const foe={...e,id:'foe2',q:1,r:1};b.units.push(foe);
  const second:Order={unit:foe.id,action:'strike',aim:at(z)};
  const run=(o:Order[])=>resolve(b,[protect,...o]).battle.units.find(u=>u.id===z.id)!.hp;
- assert.equal(run([shot,second]),8);
+ assert.equal(run([shot,second]),7.9); // FIRE rolls +1 on the remaining 20 points.
+ assert.equal(resolve({...b,rolls:undefined},[protect,shot,second]).battle.units.find(u=>u.id===z.id)!.hp,8);
  const lance={...shot,spell:'lance'};
  const through=resolve(b,[lance]).battle.units.find(u=>u.id===z.id)!.hp;
  assert.equal(run([lance]),through);
- assert.equal(through,5); // Four piercing damage and one from the newly burning ground.
+ assert.equal(through,4.9); // 41 piercing and 10 from the newly burning ground.
  const tile=b.tiles.find(t=>!dist(t,z))!;tile.rune='ember';
  assert.equal(run([]),8);
 });

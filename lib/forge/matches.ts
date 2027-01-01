@@ -15,7 +15,7 @@ export const matches:Record<Element,{name:string;field:string;cue:string;detail:
  air:{name:'Wind Tunnel',field:'Wind',cue:'Push rivals along the shot',
   detail:'Rivals between you and the splash are swept 2 hexes toward it. A Bend turns the last stretch into the tunnel.'},
  light:{name:'Halo',field:'Light',cue:'Cleanse and heal out to 2',
-  detail:'Cleanse allies within 2 hexes. The outer ring also heals 1 HP. Only the normal splash damages rivals.'},
+  detail:'Cleanse allies within 2 hexes. The outer ring also heals 10 HP. Only the normal splash damages rivals.'},
  dark:{name:'Gravity Well',field:'Dark',cue:'Pull the outer ring in',
   detail:'Pull rivals exactly 2 hexes away one step inward. Guard to resist. Only the normal splash drains charge.'}
 };

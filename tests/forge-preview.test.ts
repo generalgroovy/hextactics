@@ -115,7 +115,7 @@ test('FIRE teaches a real interception and an optional blend whose extra cover c
   assert.equal(diff.name,'Steam');
   assert.equal(diff.target,b.units[1].name);
   assert.equal(diff.score,-1);
-  const healthText=(hp:number)=>hp?hp+' HP':'KO';
+  const healthText=(hp:number)=>hp?Math.round(10*hp)+' HP':'KO';
   assert.equal(diff.plain,healthText(plain.next.fronts[0].game!.units[1].hp));
   assert.equal(diff.blend,healthText(blend.next.fronts[0].game!.units[1].hp));
   if(health===3)assert.equal(diff.plain,'KO');

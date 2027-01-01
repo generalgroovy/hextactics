@@ -25,6 +25,7 @@ const actionRows:Row[]=[
  ['Move · 1–2',guideTerms.Move],
  ['Spell · 2–3','Pick an element and spell, then aim at a gold hex. The striped area shows the splash. Aim where rivals will land.'],
  ['Strike · 1',terms.Strike],
+ ['Damage roll',terms['Damage roll']],['Crit',terms.Crit],
  ['Guard · 1',terms.Guard],
  ['Protect · 1',terms.Protect],
  ['Bend · +1',terms.Bend],
@@ -43,7 +44,7 @@ function Start({open}:{open:(p:Page)=>void}){
   <ol className="x-turn-demo">
    <li><span>1</span><div><b>Move</b><p>Pick a teal hex with one dot. Keep 3 points for your spell and Guard.</p></div><i>1 AP</i></li>
    <li><span>2</span><div><b>Cast</b><p>Choose your spell. Point at the rival to preview the hit. Click to aim.</p></div><i>2 AP</i></li>
-   <li><span>3</span><div><b>Guard</b><p>Use your last point to block 2 damage. You can still attack.</p></div><i>1 AP</i></li>
+   <li><span>3</span><div><b>Guard</b><p>Use your last point to block 20 damage. You can still attack.</p></div><i>1 AP</i></li>
   </ol>
   <p>Choose <b>End turn</b> when ready. Everyone moves first, then all shots fly together. Aim where your rival will be.</p>
   <button className="x-demo" onClick={()=>open('Elements')}>
@@ -101,7 +102,7 @@ function Effects(){
   Ground:[
    ['Height','Cast downhill for +1 reach, uphill for −1. Tall ridges, trees and walls block sight. Fire clears trees.'],
    ['Ice','Slide to the far edge. Add Fire to melt it.'],
-   ['Collision','Push into a wall, tree or map edge for 2 more damage. A blocked landing against another fighter costs 1.'],
+   ['Collision','Push into a wall, tree or map edge for 20 more damage. A blocked landing against another fighter costs 10.'],
    ['Trails','From floor 4, hit a different element to spread the pair up to 3 hexes ahead. Hit a pair with either element to spread it again. Ground only.'],
    ['Gold rings','Aim at one. Its partner spreads the room element and yours nearby. A stopped shot never arrives.'],
    ...Object.values(runes).map((r):Row=>[r.name,r.detail,<span key={r.name} className="x-rune-dot" style={{background:r.color}}/>]),
@@ -142,7 +143,7 @@ function Gear(){
    return [w.name,w.detail,<WeaponIcon key={k} weapon={k} size={27}/>];
   })}/>
   <p><b>While equipped</b> · +1 <Keywords text="reach"/> for matching spells. Missing the element? Borrow its basic spell. Your <Keywords text="keepsake"/> lends another spell.</p>
-  <p>Collect 3 different weapons for +2 <Keywords text="HP"/> on each armed champion.</p>
+  <p>Collect 3 different weapons for +20 <Keywords text="HP"/> on each armed champion.</p>
  </>;
 }
 function Climb(){
@@ -155,14 +156,14 @@ function Climb(){
   ['Clean climb','Reach the summit without losing a champion in any fight, including companions. A knockout costs the distinction. You can still win the climb.'],
   ['Split up','Choose the same path to fight together. Each extra path reveals a rival’s plan next floor. Win every room to advance.'],
   ['Reinforce','Faded portraits show suggestions. Solid portraits show picks. A check means ready. Reinforce changes only your pick. A lone player brings their recruit.'],
-  ['Crossings',terms.Crossings+' Go from one room to all three on floors 3–7 for +2 HP each that fight.'],
+  ['Crossings',terms.Crossings+' Go from one room to all three on floors 3–7 for +20 HP each that fight.'],
   ['Free climb','Choose any path. With 3+ players, wounds carry after floor 3. Rest a fighter or camp to heal.'],
-  ['Free climb · 4+','From floor 3, fight in two rooms. Each team can shield and heal the other after its first knockout. Reunite to heal your wounds. Returning campers restore 2 HP instead.'],
-  ['Extra hits','Only the top two direct hits count. In Free climb on floors 3–8 with 3–5 players, each extra hit costs 2 HP on departure, up to 4.'],
-  ['6–8 players','In Free climb, each extra attacker costs 1 max HP on departure. Lose up to 3 per floor, minimum 2 HP. Meet after two fights to recover 2 max HP. Meet after three, rest or camp to recover all.'],
-  ['Help','A cleared room can send one shield to block 2 damage. If unused, it grants Ward next turn. Cover all three paths to heal 2 HP as well.'],
+  ['Free climb · 4+','From floor 3, fight in two rooms. Each team can shield and heal the other after its first knockout. Reunite to heal your wounds. Returning campers restore 20 HP instead.'],
+  ['Extra hits','Only the top two direct hits count. In Free climb on floors 3–8 with 3–5 players, each extra hit costs 20 HP on departure, up to 40.'],
+  ['6–8 players','In Free climb, each extra attacker costs 10 max HP on departure. Lose up to 30 per floor, minimum 20 HP. Meet after two fights to recover 20 max HP. Meet after three, rest or camp to recover all.'],
+  ['Help','A cleared room can send one shield to block 20 damage. If unused, it grants Ward next turn. Cover all three paths to heal 20 HP as well.'],
   ['Trade','Before you both ready up, share a path or have cleared the last room together. Open Weapons to offer a gift or swap.'],
-  ['Regroup','Reunite for a free Bend and, from floor 3, a teammate’s echo. If you both fought with recruits on different paths, each lead gets +2 HP for this fight.'],
+  ['Regroup','Reunite for a free Bend and, from floor 3, a teammate’s echo. If you both fought with recruits on different paths, each lead gets +20 HP for this fight.'],
   ['Floor 7',terms['Summit support']],
   ['Missing friend','Open Party → Check connection. After a minute without a reply, cover their turn or save their prize. They can rejoin.'],
  ];

@@ -52,7 +52,7 @@ test('a duo gets one bonus on reunion, then keeps it against the boss',()=>{
   assert.equal(reserveBonus(r,s,r.seats),2);
   assert.equal(finalSupport(r,s),2);
  }
- assert.deepEqual(preview(r),preview({...r,foresight:undefined}));
+ assert.deepEqual(preview(r).units,preview({...r,foresight:undefined}).units);
  const summit=climb([0,1],9);
  const live=preview(summit),old=preview({...summit,foresight:undefined});
  for(const s of summit.seats){

@@ -1,5 +1,6 @@
 import {useState} from 'react';
 import {heroes,spells} from '../../lib/forge/content';
+import {points} from '../../lib/forge/points';
 import {ownPath} from '../../lib/forge/journey';
 import {terms} from './terms';
 import {stature} from '../../lib/forge/appearance';
@@ -29,7 +30,7 @@ function Changes({changes}:{changes:Change[]}){
  return <>{changes.map(c=><div key={c.hero} className="x-comparison">
   <b>{heroes[c.hero].name}</b>
   {c.before!==c.after&&<span>{c.before?weapons[c.before].name:'Unarmed'} → {c.after?weapons[c.after].name:'Unarmed'}</span>}
-  {!!c.hp&&<strong className={c.hp>0?'plus':'minus'}>{c.hp>0?'+':''}{c.hp} HP</strong>}
+  {!!c.hp&&<strong className={c.hp>0?'plus':'minus'}>{c.hp>0?'+':''}{points(c.hp)} HP</strong>}
   {c.lose.map(k=><span key={k} className="minus" data-tip={spellTip(spells[k])} tabIndex={0}>− {spells[k].name}</span>)}
   {c.learn.map(k=><span key={k} className="plus" data-tip={spellTip({...spells[k],range:spells[k].range+1})} tabIndex={0}>+ {spells[k].name}</span>)}
  </div>)}</>;
@@ -135,6 +136,6 @@ export function Pack({session,close,initial}:{session:Session;close:()=>void;ini
     </div>
    </div>}
   </div>
-  <p className="x-stock" tabIndex={0} data-tip={'A swap keeps your count. A gift can change it.'+(run.foresight?'\n'+terms['Summit support']:'')}>{stockBonus(me)?(ownPath(run,me)?'Summit support · +4 HP total per armed champion':'3 weapons · +2 HP per armed champion'):'Collect 3 different weapons for +'+(ownPath(run,me)?4:2)+' HP per armed champion · '+bag.length+'/3'}</p>
+  <p className="x-stock" tabIndex={0} data-tip={'A swap keeps your count. A gift can change it.'+(run.foresight?'\n'+terms['Summit support']:'')}>{stockBonus(me)?(ownPath(run,me)?'Summit support · +40 HP total per armed champion':'3 weapons · +20 HP per armed champion'):'Collect 3 different weapons for +'+points(ownPath(run,me)?4:2)+' HP per armed champion · '+bag.length+'/3'}</p>
  </Modal>
 }

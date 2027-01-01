@@ -2,17 +2,17 @@ import type {Door,Form,Tile,Hex,Rune} from './model.ts';
 import {key} from './model.ts';
 
 export const runes:Record<Rune,{name:string;detail:string;color:string}>={
- spring:{name:'Spring',detail:'Finish here to recover 2 HP.',color:'#77ffce'},
+ spring:{name:'Spring',detail:'Finish here to recover 20 HP.',color:'#77ffce'},
  spark:{name:'Beacon',detail:'Finish here for 1 signature charge.',color:'#ffdc68'},
  shield:{name:'Bulwark',detail:'Finish here for Ward next turn.',color:'#9cdaff'},
  stride:{name:'Slipway',detail:'Finish here for Haste next turn.',color:'#baf781'},
- ember:{name:'Vent',detail:'Lose 2 HP here. Water cools the vent.',color:'#ff8352'},
+ ember:{name:'Vent',detail:'Lose 20 HP here. Water cools the vent.',color:'#ff8352'},
 };
 export const forms:Record<Form,{name:string;tip:string;rune:Rune;icon:string[]}> = {
  ford:{name:'Split river',tip:'The two bridges grant Haste.',rune:'stride',icon:['1110111','1112111','1110111','1112111','1110111']},
  roost:{name:'Twin peaks',tip:'Climb the ridges to gain charge.',rune:'spark',icon:['0110110','0120210','1111111','0110110','0011100']},
  forge:{name:'Furnace',tip:'Push onto vents. Water cools them.',rune:'ember',icon:['1100011','1112111','1111111','1112111','1100011']},
- garden:{name:'Sunken pools',tip:'Recover 2 HP at the springs.',rune:'spring',icon:['0111110','1121011','1101011','1101211','0111110']},
+ garden:{name:'Sunken pools',tip:'Recover 20 HP at the springs.',rune:'spring',icon:['0111110','1121011','1101011','1101211','0111110']},
  gate:{name:'Shield gate',tip:'Hold a shield tile for Ward.',rune:'shield',icon:['1110111','1120211','1111111','1120211','1110111']},
  mirror:{name:'Ice run',tip:'Slide to the ends for Haste.',rune:'stride',icon:['0001111','0011121','1111111','1211100','1111000']},
  crown:{name:'Sky throne',tip:'The centre feeds charge. Both flanks burn.',rune:'spark',icon:['1010101','1112111','1111111','0111110','0011100']},

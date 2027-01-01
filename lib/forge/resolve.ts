@@ -11,10 +11,21 @@ import {contacts,ingredients,flying,type Shot} from './flight.ts';
 import {dusk,fieldRules,terrain,ordered,reaction,pair} from './reactions.ts';
 import {ground,paint,tickFields,shove,displace,mark,cleanse,type Force,type Imprint} from './terrain.ts';
 import {healingBonus,attackBonus,guardBonus,pushBonus,arrivalElement} from './traits.ts';
+import {points,tenths} from './points.ts';
+import {stream} from './world.ts';
 
 type Blow={actor:string;amount:number;pierce?:boolean;elements?:Element[];weapon?:WeaponId;centre?:boolean};
 type RecordOfHits={blows:Blow[];heals:Blow[];marks:string[]};
 function stable(a:Fighter,b:Fighter){return a.id<b.id?-1:a.id>b.id?1:0}
+
+// One draw per caster and round. Re-aiming, editing an order, hovering
+// a preview or changing the number of targets cannot change the result.
+export function damageRoll(b:Pick<Battle,'rolls'|'seed'|'floor'|'round'>,actor:string){
+ if(!b.rolls)return {crit:false,offset:0};
+ const draw=stream(b.seed+'/damage/'+b.floor+'/'+b.round+'/'+actor);
+ const crit=draw()<.05,spread=draw();
+ return {crit,offset:spread<.25?-1:spread<.75?0:1};
+}
 
 /** Orders are validated against the original snapshot. A failed movement
  * can change a shot's reach, never its original aim. No effect can silence
@@ -258,7 +269,7 @@ export function resolve(b:Battle,orders:Order[]):Outcome{
   cover.set(u.id,(guards.has(u.id)?2+guardBonus(u,battle):Number(!!ally))+Number(!!u.status.ward)+(aid?2:0));
   if(aid){
    if(aid.heal)book(u).heals.push({actor:u.id,amount:2,elements:['light']});
-   events.push({phase:'cast',kind:'aid',target:u.id,to:at(u),text:aid.heal?'Shield +2 · heal':'Shield +2'});
+   events.push({phase:'cast',kind:'aid',target:u.id,to:at(u),text:'Shield +'+points(2)+(aid.heal?' · heal':'')});
   }
  }
  delete battle.aid;
@@ -323,16 +334,21 @@ export function resolve(b:Battle,orders:Order[]):Outcome{
     // of which target or spell happens to appear first in the order list.
     const w=blow.weapon,source=actors.find(a=>a.id===blow.actor)!;
     if(!blow.elements){
-     if(activate(source,'ram','impact','earth','Ram · +2 damage, push 1')){
+     if(activate(source,'ram','impact','earth','Ram · +'+points(2)+' damage, push 1')){
       amount+=2;
       shove(force,u,source,1,source.id);
      }
     }else{
-     if(blow.centre&&activate(source,'sun','impact','light','Sun · +1 centre damage'))amount++;
+     if(blow.centre&&activate(source,'sun','impact','light','Sun · +'+points(1)+' centre damage'))amount++;
      if(u.hp<u.maxHp&&source.sign==='wolf'&&!source.signUsed)hunts.add(source.id);
     }
-    harm+=amount;
-    impacts.push({phase:'impact',kind:'hit',actor:blow.actor,target:u.id,to:at(u),elements:w?[weapons[w].element]:blow.elements,amount,text:'−'+amount});
+    // Roll only the unblocked portion. A hit can spend a sign, a block
+    // cannot. Keep the sum exact across simultaneous fractional hits.
+    const {crit,offset}=damageRoll(b,source.id);
+    const loss=Math.round(points(amount)*(crit?1.25:1))+offset;
+    harm=tenths(harm+loss/10);
+    impacts.push({phase:'impact',kind:'hit',actor:blow.actor,target:u.id,to:at(u),elements:w?[weapons[w].element]:blow.elements,
+     amount:loss/10,...(crit?{crit:true as const}:{}),text:(crit?'Crit ':'')+'−'+loss});
     // Effects require a connecting hit. Stage them before applying any
     // health or charge change, even if the patient acts earlier in the list.
     if(w){
@@ -357,7 +373,7 @@ export function resolve(b:Battle,orders:Order[]):Outcome{
    h.marks.push('ward');
    impacts.push({phase:'impact',kind:'aid',target:u.id,to:at(u),text:'Shield → Ward'});
   }
-  if(blocked)impacts.push({phase:'impact',kind:'blocked',target:u.id,to:at(u),amount:blocked,text:'Blocked '+blocked});
+  if(blocked)impacts.push({phase:'impact',kind:'blocked',target:u.id,to:at(u),amount:blocked,text:'Blocked '+points(blocked)});
   losses.set(u.id,harm);
  }
  for(const u of actors){
@@ -372,25 +388,26 @@ export function resolve(b:Battle,orders:Order[]):Outcome{
   if(purge)cleanse(u);
   if(u.status.wet)delete u.status.burn;
   if(burn){
-   harm++;
-   impacts.push({phase:'impact',kind:'hit',target:u.id,to:at(u),elements:['fire'],amount:1,text:'Burn −1'});
+   harm=tenths(harm+1);
+   impacts.push({phase:'impact',kind:'hit',target:u.id,to:at(u),elements:['fire'],amount:1,text:'Burn −'+points(1)});
   }
   // Apply all direct damage and all healing together, even across a
   // would-be knockout. Overtime reduces this volley of healing once.
   let offered=h.heals.reduce((sum,h)=>sum+h.amount,0);
   // A simultaneous hit can make Wolf useful even at full starting HP.
-  if(hunts.has(u.id)&&u.maxHp-u.hp+harm>(dusk(b.round)?Math.floor(offered/2):offered)){
+  const missing=tenths(u.maxHp-u.hp+harm);
+  if(hunts.has(u.id)&&missing>(dusk(b.round)?Math.floor(offered/2):offered)){
    activate(u,'wolf','impact','dark','Wolf · heal');
    h.heals.push({actor:u.id,amount:2,elements:['dark']});
    offered+=2;
   }
-  let healing=Math.min(u.maxHp-u.hp+harm,dusk(b.round)?Math.floor(offered/2):offered);
-  u.hp=Math.max(0,u.hp+healing-harm);
+  let healing=Math.min(missing,dusk(b.round)?Math.floor(offered/2):offered);
+  u.hp=Math.max(0,tenths(u.hp+healing-harm));
   for(const offer of h.heals){
    const amount=Math.min(healing,offer.amount);
    if(!amount)continue;
-   impacts.push({phase:'impact',kind:'heal',actor:offer.actor,target:u.id,to:at(u),elements:offer.elements,amount,text:'+'+amount});
-   healing-=amount;
+   impacts.push({phase:'impact',kind:'heal',actor:offer.actor,target:u.id,to:at(u),elements:offer.elements,amount,text:'+'+points(amount)});
+   healing=tenths(healing-amount);
   }
   const charge=spent.has(u.id)?Number(h.blows.length>2):u.charge+Number(held.has(u.id))+(chargeDelta.get(u.id)??0);
   u.charge=Math.min(3,charge+Number(reflected.has(u.id))+Number(kept.has(u.id)));
@@ -406,9 +423,9 @@ export function resolve(b:Battle,orders:Order[]):Outcome{
  for(const u of actors){
   if(alive(u))ground(battle,u,!same(u,original(u)),fields);
   if(alive(u)&&u.hp*2<=u.maxHp&&activate(u,'spring','field','water','Spring · recover')){
-   const amount=Math.min(u.maxHp-u.hp,dusk(b.round)?1:2);
-   u.hp+=amount;
-   fields.push({phase:'field',kind:'heal',actor:u.id,target:u.id,to:at(u),amount,elements:['water'],text:'+'+amount});
+   const amount=Math.min(tenths(u.maxHp-u.hp),dusk(b.round)?1:2);
+   u.hp=tenths(u.hp+amount);
+   fields.push({phase:'field',kind:'heal',actor:u.id,target:u.id,to:at(u),amount,elements:['water'],text:'+'+points(amount)});
   }
   if(alive(u)&&charged.has(u.id)&&u.charge<3){
    u.charge++;

@@ -1,5 +1,6 @@
 import {clamp,meeting,type Geometry,type Point} from './projection.ts';
 import {type Beat} from '../../lib/forge/model.ts';
+import {points} from '../../lib/forge/points.ts';
 
 // Fractional cast endpoints have no tile height. Both rays should meet
 // at the same point over the actual field, even when the shot is bent.
@@ -56,24 +57,28 @@ export function ribbon(pos:Point,others:Point[],scale:number){
  return {x:pos.x+clamp(0,31*unit-left,right-31*unit),y:pos.y+31,unit};
 }
 export function health(c:Brush,at:ReturnType<typeof ribbon>,color:string,side:'you'|'friend'|'enemy',hp:number,max:number,change:number,uncertain:boolean,seat?:number){
- const dark='#05111e',enemy=side==='enemy',len=seat?25:38;
+ // Reserve room from the bar, not from the neighbour's hex. Use maximum
+ // health to keep the plate still when a fighter crosses 100 HP.
+ const extra=points(max)>=100?8:0,startX=-10+extra;
+ const dark='#05111e',enemy=side==='enemy',len=(seat?25:38)-extra;
  c.save();c.translate(at.x,at.y);c.scale(at.unit,at.unit);
  c.fillStyle=dark;c.fillRect(-21,-6,51,12);
- c.fillStyle='#283948';c.fillRect(-10,-3,len,6);
- c.fillStyle=color;c.fillRect(-10,-3,len*hp/max,6);
- c.fillStyle='#ffffff76';c.fillRect(-10,-3,len*hp/max,1.5);
+ c.fillStyle='#283948';c.fillRect(startX,-3,len,6);
+ c.fillStyle=color;c.fillRect(startX,-3,len*hp/max,6);
+ c.fillStyle='#ffffff76';c.fillRect(startX,-3,len*hp/max,1.5);
  if(change){
-  const start=-10+len*Math.min(hp,hp+change)/max,amount=len*Math.abs(change)/max;
+  const start=startX+len*Math.min(hp,hp+change)/max,amount=len*Math.abs(change)/max;
   c.fillStyle=change>0?'#e1ff81':'#fff4ee';
   if(uncertain)for(let x=0;x<amount;x+=4)c.fillRect(start+x,-3,Math.min(2,amount-x),6);
   else c.fillRect(start,-3,amount,6);
  }
  c.beginPath();
- const outline=enemy?[[-32,0],[-28,-8],[-13,-8],[-9,0],[-13,8],[-28,8]]:
-  side==='you'?[[-30,-8],[-11,-8],[-11,5],[-20,10],[-30,5]]:[[-30,-8],[-11,-8],[-11,8],[-30,8]];
+ const centre=-20.5+extra/2;
+ const outline=enemy?[[-32,0],[-28,-8],[startX-3,-8],[startX+1,0],[startX-3,8],[-28,8]]:
+  side==='you'?[[-30,-8],[startX-1,-8],[startX-1,5],[centre,10],[-30,5]]:[[-30,-8],[startX-1,-8],[startX-1,8],[-30,8]];
  for(const [x,y] of outline)c.lineTo(x,y);
  c.closePath();c.fillStyle=dark;c.fill();c.strokeStyle=color;c.lineWidth=1.6;c.stroke();
- number(c,hp,-20.5,0,'#ffffff',1.45);
+ number(c,points(hp),centre,0,'#ffffff',extra?1.32:1.45);
  if(seat){
   c.fillStyle=dark;c.fillRect(15,-8,16,16);
   c.fillStyle=color;c.fillRect(17,-6,12,12);

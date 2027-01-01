@@ -23,16 +23,16 @@ On character select, **Water + Fire → Steam** shows what happens when the two 
 3. You caught a **Fire echo**, a copy of the other spell’s element. Aim Water Jet at Cinder again. **Blend** adds the Fire for free. Compare both outcomes before committing.
 4. Finish the fight, take a perk and choose another door. On floor 2 you can turn a shot around a corner and pick up a weapon. After that fight you recruit a second champion.
 
-**Try the other opening.** When Water Jet is selected, hover **Intercept** and **Move + hit**. The first stops both spells. The second steps off the red ground and hits Cinder for 3. Click to draft either plan, then use **Undo** to try the other. The buttons disappear after the opening turn.
+**Try the other opening.** When Water Jet is selected, hover **Intercept** and **Move + hit**. The first stops both spells. The second steps off the red ground and shows how much damage you can deal to Cinder. Click to draft either plan, then use **Undo** to try the other. The buttons disappear after the opening turn.
 
 ![The broken teal line is the move. The blue ray leaves from the new hex after the move.](docs/expedition/step-preview.png)
 
-**Why save the echo?** In this opening a plain Water Jet leaves Cinder at **1 HP**. Blending Fire leaves Cinder at **2 HP** because Steam blocks 1 spell damage. That same trick can save a friend.
+**Why save the echo?** In this opening a plain Water Jet leaves Cinder at **10 HP**. Blending Fire leaves Cinder at **20 HP** because Steam blocks 10 spell damage. That same trick can save a friend.
 
 <details>
 <summary>See the plain and blended forecasts side by side</summary>
 
-![The comparison above Cinder reads Plain 1 HP and Blend 2 HP.](docs/expedition/compare.png)
+![The comparison above Cinder reads Plain 10 HP and Blend 20 HP.](docs/expedition/compare.png)
 
 For another opening, aim one hex beside Cinder on turn one. Look for an angle where the splash reaches Cinder but the incoming shot misses your projectile. Check your own health too.
 
@@ -60,13 +60,13 @@ Each player controls one champion in a shared room. You can see teammates’ com
 | --- | --- |
 | Set up a pair | Let a teammate aim first. Hover the suggested plan to see the shared hexes. Select it to draft your spell, or hover a different teammate to inspect another opportunity. |
 | Set up a relay | One player uses **Guard**. Another picks a damaging spell and uses **Relay** or **Bend** through the guard’s landing. The shot borrows their weapon’s element, or their first element if unarmed. The guard gains Ward next turn if the shot passes them. |
-| Save a friend | From floor 3, press **P** or select the shield beside Guard. Pick an ally or their portrait. Spend 1 AP to block up to 3 direct damage for them anywhere in your room. |
+| Save a friend | From floor 3, press **P** or select the shield beside Guard. Pick an ally or their portrait. Spend 1 AP to block up to 30 direct damage for them anywhere in your room. |
 | Stop a dangerous cast | Reveal the rival’s plan. Send a shot across its flight at the same time. Your friend can now move into the threatened area. Check where the new field will land. |
 | Avoid wasting a third hit | Only the two strongest direct hits on a fighter deal damage. A third gives that target Ward and one charge. Aim elsewhere, lend an element or push the target onto a hazard. |
 | Reach across cover | From floor three, cast at the centre of one **gold ring**. Its partner spreads a field. In the Furnace, Water Jet can turn the distant vent into Steam. |
 | Help a friend charge a signature | **Guard** on the receiving ring. A friendly spell reaching the other end gives both champions 1 charge, up to three. Moving onto the ring and letting Auto Guard take over works too. |
 | Fix a conflict | **Sidestep** separates two fighters heading to the same hex. **Aim ahead** aims where a revealed rival lands. **Target** moves a wasted third hit to another rival. Hover or focus to preview, click to use, then **Undo** to go back. |
-| Help another room | Use **Watch** to see a friend’s fight. Each room can send one shield. It blocks up to 2 damage that turn. If the shield goes untouched, it leaves **Ward** to block 1 next turn. A three-way split adds 2 healing, or 1 after dusk. In [Free climb](#free-climb), groups of four or more can earn a healing shield while both fights are still going. |
+| Help another room | Use **Watch** to see a friend’s fight. Each room can send one shield. It blocks up to 20 damage that turn. If the shield goes untouched, it leaves **Ward** to block 10 next turn. A three-way split adds 20 healing, or 10 after dusk. In [Free climb](#free-climb), groups of four or more can earn a healing shield while both fights are still going. |
 
 <details>
 <summary>See a shot turn through a guarding teammate</summary>
@@ -103,7 +103,7 @@ When you start with **three or more players**, the host chooses a rule in the lo
 
 **When to split.** In a group of five, you can take three paths on floor 4 and two on floor 5. That lets you send two stronger teams on both 6 and 7. Alternatively, keep two teams together early and cover an extra path later, when camp can count. Seven or eight players make the same choice with one more room in each crossing.
 
-**Floor 7 · Summit support.** Win a path without another player. Your recruit can fight alongside you. On floors 8 and 9, hold three different weapons to give each armed champion **+4 HP in total**. That includes the usual +2 from weapons. Reunion HP cannot add to it. Solo players qualify automatically by clearing floor 7. The weapon count is checked at each fight, so look at the HP preview before giving one away.
+**Floor 7 · Summit support.** Win a path without another player. Your recruit can fight alongside you. On floors 8 and 9, hold three different weapons to give each armed champion **+40 HP in total**. That includes the usual +20 from weapons. Reunion HP cannot add to it. Solo players qualify automatically by clearing floor 7. The weapon count is checked at each fight, so look at the HP preview before giving one away.
 
 **Floor 8 · Crossings with 6–8 players.** Cover every reachable path before the summit. Scout the sides to find camp and the elite fight. Send one player to camp to watch both rooms and shield a friend. With six players that usually leaves two for Centre and three for the elite. The suggested split tries to put a healer with a different partner in a two-person fight. Everyone chooses their own path. Reunite on floor 9.
 
@@ -119,7 +119,7 @@ In Crossings, count each occupied door once per floor. Camps count too. For a fo
 
 ![Eight players choose among West, Centre and East. Portraits show where friends plan to go and the pips measure the shared room goal.](docs/expedition/crossing.png)
 
-**Five friends, one choice** · If you stayed together on floor 4, you need all three paths on floor 5. Scout West and East. Try three people against the elite and one in each other room. Both lone players bring their recruits into battle. On floors 3–7, going straight from one room to all three gives every fighter **+2 HP** for that fight. The map warns you a floor ahead.
+**Five friends, one choice** · If you stayed together on floor 4, you need all three paths on floor 5. Scout West and East. Try three people against the elite and one in each other room. Both lone players bring their recruits into battle. On floors 3–7, going straight from one room to all three gives every fighter **+20 HP** for that fight. The map warns you a floor ahead.
 
 - **Split up** to find more weapons and see more opening plans. Each extra path cleared reveals another enemy order next floor once the first two lessons are over.
 - **Use a three-way split** for stronger rescue shields. The first team through can shield and heal a fighter in a tougher room. Try sending a single champion to a scouted camp so they can help straight away.
@@ -127,32 +127,32 @@ In Crossings, count each occupied door once per floor. Camps count too. For a fo
 - **Choose a borrowed element** when different options appear on reunion. Hover an icon for the lender and a spell pairing. Skip the choice to accept the highlighted one. If the lender changes routes, your echo comes from someone who actually joins you.
 - **Win three fights on one floor** to borrow any of your returning friends’ natural elements as well. A camp still counts toward Crossings. It cannot earn this bonus.
 - **Clean sweep** · Win those three fights with every deployed fighter standing, recruits included. Reunite on the next floor to choose any of the six elements for your one echo. A knockout costs the extra choice. Winning all three still earns the usual borrowing options.
-- **Bring both recruits.** If two players each fought alongside a recruit in separate rooms, then go into the same battle on the next floor, both returning leaders start with **+2 HP** for that fight. Camp expires the bonus. The map shows it alongside the borrowed element. When both fights are scouted, duo suggestions avoid putting a champion opposite their double if the routes allow it.
+- **Bring both recruits.** If two players each fought alongside a recruit in separate rooms, then go into the same battle on the next floor, both returning leaders start with **+20 HP** for that fight. Camp expires the bonus. The map shows it alongside the borrowed element. When both fights are scouted, duo suggestions avoid putting a champion opposite their double if the routes allow it.
 - **Reunite** with someone who came from another room. Each fighter can Bend for free on turn one, preserving Comet. From floor 3 you also start with an echo of a returning teammate’s weapon element or, if they are unarmed, their first element.
 
 ### Free climb
 
 Solo, two-player and Crossings parties start each fight at full health. With **three or more in Free climb**, you can take any route. Watch the party’s health on floors 3–8. In every mode, a **Clean climb** means finishing without a single friendly knockout, companions included. The results show who fell first and on which floor. You can still win after a knockout.
 
-**Try this with friends from floor 3.** Scout Centre and a side fight. Split up and defeat one rival. Look above the battlefield for **Save** when a shield would prevent a knockout, or **Shield** to help a wounded friend. The forecast uses shared drafts and revealed attacks. Open **Watch** to choose someone else. The other room can help you too. Each team gets one use. The shield blocks 2 and restores 2 HP, reduced to 1 healing after dusk.
+**Try this with friends from floor 3.** Scout Centre and a side fight. Split up and defeat one rival. Look above the battlefield for **Save** when a shield would prevent a knockout, or **Shield** to help a wounded friend. The forecast uses shared drafts and revealed attacks. Open **Watch** to choose someone else. The other room can help you too. Each team gets one use. The shield blocks 20 and restores 20 HP, reduced to 10 healing after dusk.
 
-![A rescue is available for a friend on East with two HP remaining.](docs/expedition/early-aid.png)
+![A rescue is available for a friend on East with 20 HP remaining.](docs/expedition/early-aid.png)
 
-**Next floor**, bring fighters from separate fights together to heal wounds, Bend for free on turn one and borrow an element. A returning camper restores just 2 HP to friends instead. In **6–8 player Free climb**, meeting after two fights restores up to **2 lost max HP**. Bring back all three fighting teams to recover your entire maximum. Camp and resting in reserve still clear all fatigue.
+**Next floor**, bring fighters from separate fights together to heal wounds, Bend for free on turn one and borrow an element. A returning camper restores just 20 HP to friends instead. In **6–8 player Free climb**, meeting after two fights restores up to **20 lost max HP**. Bring back all three fighting teams to recover your entire maximum. Camp and resting in reserve still clear all fatigue.
 
-With seven or eight players, scout all three battles to compare two routes. A three-fight suggestion needs **6 HP** per leader, including perks and equipment. Hover the warning to find the injured players. They can swap to rested partners. Every reachable door stays open. **2 fights** keeps larger teams. In a seven-player split, the suggestion balances health across the two smaller teams and sends three champions to the elite. **3 · risky** offers a third weapon pickup and reveals two extra enemy orders next floor. Lose one fight and the run ends. Changing the suggestion shows it to friends without moving anyone. Pick your door, then press **Ready**.
+With seven or eight players, scout all three battles to compare two routes. A three-fight suggestion needs **60 HP** per leader, including perks and equipment. Hover the warning to find the injured players. They can swap to rested partners. Every reachable door stays open. **2 fights** keeps larger teams. In a seven-player split, the suggestion balances health across the two smaller teams and sends three champions to the elite. **3 · risky** offers a third weapon pickup and reveals two extra enemy orders next floor. Lose one fight and the run ends. Changing the suggestion shows it to friends without moving anyone. Pick your door, then press **Ready**.
 
-- **Wounds** carry into the next fight. Everyone starts with at least 1 HP.
+- **Wounds** carry into the next fight. Everyone starts with at least 10 HP.
 - **Spread your attacks.** A third direct hit on one rival costs the room health on departure. Healing, guarding and shooting a different rival are safe. Area attacks can hit several rivals. If the preview finds a safer shot, click the suggested target. In large Free climbs, **Guard instead** appears when dropping a redundant attack would save maximum HP without losing projected damage. Hover to compare, click to change, **Undo** to go back. Hidden orders can change the outcome.
 - **Rest** by swapping a tired fighter into reserve for one room. Camp restores both of your champions.
 
 | Party at launch | What an excess hit costs on floors 3–8 | How to recover |
 | --- | --- | --- |
-| 3 | 2 HP per extra attacker per turn, up to 4 HP per floor | Rejoin friends from another path, camp or rest. |
-| 4–5 | 2 HP per extra attacker per turn, up to 4 HP per floor | Meet after winning separate battles, camp or rest. |
-| 6–8 | 1 **max HP** per extra attacker per turn, up to 3 per floor. Your maximum stays at 2 or higher. | Regroup after two fights for **+2 max HP**, up to your normal maximum. Regroup all three fights, camp or rest for full recovery. |
+| 3 | 20 HP per extra attacker per turn, up to 40 HP per floor | Rejoin friends from another path, camp or rest. |
+| 4–5 | 20 HP per extra attacker per turn, up to 40 HP per floor | Meet after winning separate battles, camp or rest. |
+| 6–8 | 10 **max HP** per extra attacker per turn, up to 30 per floor. Your maximum stays at 20 or higher. | Regroup after two fights for **+20 max HP**, up to your normal maximum. Regroup all three fights, camp or rest for full recovery. |
 
-If you finish at 8/11 HP and land a third hit, a party of five starts the next room at **6/11**. A party of six starts at **7/10**. One wide spell counts only once per turn, even if it overhits several rivals. The orange number beside your health shows how much capacity you can recover. In a large party, try [scouting a second fight](docs/expedition/survey.png), splitting evenly, then meeting at Centre to restore health and combine elements.
+If you finish at 80/110 HP and land a third hit, a party of five starts the next room at **60/110**. A party of six starts at **70/100**. One wide spell counts only once per turn, even if it overhits several rivals. The orange number beside your health shows how much capacity you can recover. In a large party, try [scouting a second fight](docs/expedition/survey.png), splitting evenly, then meeting at Centre to restore health and combine elements.
 
 These route and recovery rules apply to new parties. A climb already in progress keeps its previous rules.
 
@@ -164,7 +164,7 @@ If a friend disconnects, open **Party → Check connection**. See [recovery](#sa
 
 **Try an interception.** Reveal a shot, then select a projectile. **Intercept** previews where the two shots meet and who benefits. Click to aim and use **Undo** to change your mind. A rescue from a predicted knockout takes priority over a team combo. Hidden orders can still change the result.
 
-![Oh Tipi can intercept Ember with Water Jet, saving Steezo 2 HP](docs/expedition/counter.png)
+![Oh Tipi can intercept Ember with Water Jet, saving Steezo 20 HP](docs/expedition/counter.png)
 
 ![Oh Tipi sends a shield across the Furnace to save Steezo from Water Jet.](docs/expedition/protect.png)
 
@@ -174,8 +174,8 @@ Every fighter starts each turn with **4 action points (AP)**. Unspent points exp
 | --- | ---: | --- |
 | Move | 1–2 | One dot costs 1 AP, two dots cost 2. Normally those buy up to 2 or 4 steps. Flood takes 2 steps, Mud takes 3, climbing adds 1. Cross connected ice in a single step. |
 | Spell | 2–3 | Pick an element, a spell and a target hex. It lands there even if the rival moves away. Attack spells hurt rivals. Healing helps allies. The resulting ground can affect everyone. |
-| Strike | 1 | Hit an adjacent rival for 2 base damage. A weapon can extend reach. Strike follows the chosen rival and misses if they move out of reach or sight. |
-| Guard | 1 | Block 2 damage and resist pushes and pulls. Adjacent allies without Guard block 1. Guard works alongside an attack. |
+| Strike | 1 | Hit an adjacent rival for 20 base damage. A weapon can extend reach. Strike follows the chosen rival and misses if they move out of reach or sight. |
+| Guard | 1 | Block 20 damage and resist pushes and pulls. Adjacent allies without Guard block 10. Guard works alongside an attack. |
 | Protect | 1 | From floor 3, trade your Guard for a shield on one ally. It follows them as they move. Their own Guard can stack with it. Only one friend can Protect them at a time. Piercing hits, ground effects and pushes get through. |
 | Scout | 1 | From floor 3, reveal one enemy’s move and aim to your room. Scouting is final. Owl grants one free combat scout per fight. |
 | Bend | +1 | From floor 2, turn a damaging spell through a visible corner up to three hexes away, then choose its destination. Both legs together may travel one hex beyond normal reach. |
@@ -193,6 +193,10 @@ Every fighter starts each turn with **4 action points (AP)**. Unspent points exp
 [Preview a rescue with Water Jet](docs/expedition/save-friend.png)
 
 Point at the suggestion to compare health and see the aim. Click to plan it. Undo works until you are ready. The preview compares against ending the turn with your current orders, including any automatic Guard. A **~** marks uncertainty.
+
+**Damage rolls.** A spell with 30 base damage normally hits for 29, 30 or 31. Guard blocks 20 first. A critical hit has a 5% chance and adds 25% to what gets through, rounded to the nearest point, before the final ±1. A full block stays a block. Each fighter rolls once per turn, so switching spells or moving the pointer cannot change the roll. Preview and replay use the same number. Look for **Crit** in gold. Healing, Burn, collisions and ground effects stay fixed.
+
+[See a critical Water Jet in the forecast](docs/expedition/crit-preview.png)
 
 ### Read the board
 
@@ -213,17 +217,17 @@ From floor 3, hover a rival or focus their portrait. The hint explains what they
 
 1. **Movement.** Fighters move together. If two pick the same landing, both stay put. Trees and walls block travel and sight. A ridge can block a shot. Casting downhill adds 1 reach and uphill costs 1.
 2. **Casting.** All legal shots launch together. Opposing projectiles meeting in space **and time** stop there. Friendly shots can overlap safely. A blocked move can put an order out of range.
-3. **Impact.** Damage and healing resolve together. The centre is strongest. Each ring reduces positive damage and healing by 1, down to 1. A direct hit aims its push or pull relative to the caster or last corner. Splash uses the centre.
-4. **Aftermath.** Pushes and pulls add together. Crashing into a tree, wall or map edge costs 2 HP. A blocked shove against a fighter costs 1. The final landing determines ground and rune effects. Survive there to collect a weapon.
+3. **Impact.** Damage and healing resolve together. The centre is strongest. Each ring reduces positive damage and healing by 10, down to a base of 10. A direct hit aims its push or pull relative to the caster or last corner. Splash uses the centre.
+4. **Aftermath.** Pushes and pulls add together. Crashing into a tree, wall or map edge costs 20 HP. A blocked shove against a fighter costs 10. The final landing determines ground and rune effects. Survive there to collect a weapon.
 
-Guard, intercept, land a hit or help a teammate to earn **one charge** for the turn. The cap is three. A beacon or some bonuses can grant extra charge. **Dusk** starts on turn 9. Healing halves and everyone loses 1 HP that turn, 2 the next, then 3 and so on. Defeat every rival before your own team falls.
+Guard, intercept, land a hit or help a teammate to earn **one charge** for the turn. The cap is three. A beacon or some bonuses can grant extra charge. **Dusk** starts on turn 9. Healing halves and everyone loses 10 HP that turn, 20 the next, then 30 and so on. Defeat every rival before your own team falls.
 
 <details>
 <summary>Movement, targeting and defence in close fights</summary>
 
 - A single uphill step costs extra. A climb of more than one height level at once is blocked. Entering Mud costs two extra steps. An ice slide continues to the last reachable icy hex in that direction.
 - Strike needs a target within one height level of your landing. Ranged Strikes also need a clear line. A spell can aim at an empty hex. A spell with radius 1 affects up to 7 hexes and radius 2 reaches up to 19.
-- Guard and Ward block damage across the whole volley. Ward absorbs 1. Cover from Steam or Stone blocks 1 spell damage. A piercing hit ignores these defences. A guarded fighter can still take damage from the ground.
+- Guard and Ward block damage across the whole volley. Ward absorbs 10. Cover from Steam or Stone blocks 10 spell damage. A piercing hit ignores these defences. A guarded fighter can still take damage from the ground.
 - Additional direct hits beyond the strongest two can still mark, push and change the ground. Weapon effects need a Strike that deals damage.
 - Direct healing can save a fighter during impact. A healing tile helps only if the fighter survives until the ground takes effect.
 
@@ -235,11 +239,11 @@ A **field** is magic left on a hex. A **status** stays with a fighter who moves 
 
 | Element | On its own | A combination to try | How to answer it |
 | --- | --- | --- | --- |
-| [Fire](docs/expedition-reference.md#fire-spells) | Lose 1 HP at turn end. Fire also clears trees. | + Earth → **Magma** costs 2 HP at turn end. | Add Water to quench the heat. |
+| [Fire](docs/expedition-reference.md#fire-spells) | Lose 10 HP at turn end. Fire also clears trees. | + Earth → **Magma** costs 20 HP at turn end. | Add Water to quench the heat. |
 | [Water](docs/expedition-reference.md#water-spells) | Flood slows entry and makes the occupant Wet. | + Dark → **Black Ice** makes a slide. | Check the far edge. Avoid lining up with a wall. |
-| [Earth](docs/expedition-reference.md#earth-spells) | Stone blocks 1 spell damage. | + Water → **Mud** slows entry by two extra steps. | Strike from beside it or pull the defender out. |
+| [Earth](docs/expedition-reference.md#earth-spells) | Stone blocks 10 spell damage. | + Water → **Mud** slows entry by two extra steps. | Strike from beside it or pull the defender out. |
 | [Air](docs/expedition-reference.md#air-spells) | Wind gives Haste for extra movement. | + Earth → **Sandstorm** blinds the occupant. | Cleanse or move close enough to Strike. |
-| [Light](docs/expedition-reference.md#light-spells) | Restore 1 HP at turn end. | + Water → **Spring** restores 2 HP. | Push someone off before healing or add Dark. |
+| [Light](docs/expedition-reference.md#light-spells) | Restore 10 HP at turn end. | + Water → **Spring** restores 20 HP. | Push someone off before healing or add Dark. |
 | [Dark](docs/expedition-reference.md#dark-spells) | Lose 1 signature charge. | + Light → **Eclipse** drains 2 charge. | Step away before the end of the turn. |
 
 ### Make a combination
@@ -264,7 +268,7 @@ From floor 2, a **gold star** marks a basic spell with a match in reach. Select 
 | Ember | Fire | **Forkfire** lights two trails. A fork that reaches water turns to Steam. |
 | Stone | Stone field | **Stone Gate** raises temporary walls on the two empty flanks. Leave a path through the middle. |
 | Gust | Wind | **Wind Tunnel** sweeps rivals between the caster and the splash two steps toward it. |
-| Radiant Bolt | Light | **Halo** cleanses allies within two hexes and heals the outer ring for 1 HP. |
+| Radiant Bolt | Light | **Halo** cleanses allies within two hexes and heals the outer ring for 10 HP. |
 | Night Thorn | Dark | **Gravity Well** pulls rivals on the second ring one step closer. Guard resists the pull. |
 
 **Try it with Oh Tipi.** Flood a lane on turn one. On turn two, aim Water Jet at the Flood. Turn the lane with Bend. Your partner can push a rival onto the ice or use the crossing themselves.
@@ -316,8 +320,8 @@ Open **First picks** for eight ways to play, or **All 39** for the [full roster]
 | --- | --- | --- |
 | [Dash Kins](docs/expedition-reference.md#book-dash_kins) | Water + Earth | Guard beside water or ice to block one more. Pull a rival into the mud. |
 | [Ler Ahh](docs/expedition-reference.md#book-ler_ahh) | Water + Fire | Stand in Steam to cast one hex farther. |
-| [Maar Ihk](docs/expedition-reference.md#book-maar_ihk) | Earth + Fire | Corner a rival beside a wall or tree for one more damage. |
-| [Din Ihs](docs/expedition-reference.md#book-din_ihs) | Water + Light | Heal a Wet ally for one extra HP. |
+| [Maar Ihk](docs/expedition-reference.md#book-maar_ihk) | Earth + Fire | Corner a rival beside a wall or tree for 10 more damage. |
+| [Din Ihs](docs/expedition-reference.md#book-din_ihs) | Water + Light | Heal a Wet ally for 10 extra HP. |
 
 **Spirit gifts** · Ohp Ah and Ohm Ah offer ordinary perks. Mah Mah offers the elite picks. After the final boss, pick **Spare spark**, **Night glass** or **Fishing net** to reserve one of the three options at the first reward of your next climb. You can still take either alternative. Each friend chooses separately. Start the next climb in the same browser profile or desktop installation.
 
@@ -394,8 +398,8 @@ Finish your move on a rune and stay there through the pushes and pulls. Both tea
 | --- | --- | --- |
 | Split river | Bridge grants Haste | Air pushes neighbours away from the far bridge. Dark can reverse the gust into a Vortex. |
 | Twin peaks | Beacon grants 1 charge | Dark drains charge. Aim before a rival can use a signature. |
-| Furnace | Hot vent costs 2 HP | Fire ignites the far vent. Water cools it with Steam. |
-| Sunken pools | Spring heals 2 HP | Light heals around the far spring. Dark turns it into Eclipse. |
+| Furnace | Hot vent costs 20 HP | Fire ignites the far vent. Water cools it with Steam. |
+| Sunken pools | Spring heals 20 HP | Light heals around the far spring. Dark turns it into Eclipse. |
 | Shield gate | Bulwark grants Ward | Earth can protect the far approach. Fire turns that cover into Magma. |
 | Ice run | Landing grants Haste | Water floods the far end of the marked lane. Dark lays Black Ice. |
 
@@ -414,7 +418,7 @@ From floor 2 each room has one weapon to share. **End the turn alive on its hex*
 | What changes when I equip one? | Strike gains the [weapon’s effect and reach](docs/expedition-reference.md#weapons). Matching spells reach one hex farther. Guard lends its element to a relay. |
 | Can I use a new element? | If you lack an ordinary spell in its school, the weapon lends one. Each player champion also has a [keepsake](docs/expedition-reference.md#keepsakes) that lends a particular spell. |
 | What if I give it away? | Borrowed spells go with the weapon. Learned spells stay. A Tidefork lends **Undertow** to Oh Tipi but **Warm Tide** to Leaf the Hidden. |
-| How much can I carry? | One of each kind per player. Each champion can equip one. Collect three different weapons for **+2 HP** per armed champion at the next fight. |
+| How much can I carry? | One of each kind per player. Each champion can equip one. Collect three different weapons for **+20 HP** per armed champion at the next fight. |
 
 **Trade on the map** before either player presses Ready. Choose the same path or meet after sharing a room. Open **Weapons → Trade**, pick a friend, then offer a gift or request a swap. Check both champions’ changes before accepting. Finish or cancel the offer before locking your route. **Give perk** transfers a perk with the recipient’s agreement.
 
@@ -551,4 +555,4 @@ Simulation measures the decisions of a particular automated player. Verify compr
 
 </details>
 
-[Counterplay, summit support and 252 matched climbs](docs/expedition-v113.md) · [Reusing pairs and the final crossing](docs/expedition-v112.md) · [Split decisions and tower trials](docs/expedition-v110.md) · [Affinity groups, combat scale and tower results](docs/expedition-v109.md) · [Seakin, spirits and SpriteGen](docs/spritegen.md) · [Partners, recovery and the six-seed comparison](docs/expedition-v106.md) · [New champions, spirit gifts and climb results](docs/expedition-v105.md) · [Rival habits, trails and full climbs](docs/expedition-v104.md) · [Protect, reunion choices and 162 comparisons](docs/expedition-v103.md) · [Gold rings and encounter tests](docs/expedition-v102.md) · [Turn planning and shared routes](docs/expedition-v101.md) · [Free climb and rescue checks](docs/expedition-v100.md) · [Pair rules and release checks](docs/expedition-v99.md) · [Earlier affinity, playback and eight-client checks](docs/expedition-v98.md) · [Battlefield and frame timing checks](docs/expedition-v97.md) · [Tower balance report](docs/expedition-v94.md) · [Results by party](docs/expedition-v94.csv) · [Previous sign comparison](docs/expedition-v93.md) · [Results by starter and sign](docs/expedition-signs.csv) · [Earlier Expedition measurements](docs/expedition-v92.md) · [Rebuild notes](docs/rebuild-v87.md) · [Operations](docs/handbook/DEVELOPMENT.md) · [Back to play](#first-climb)
+[Damage rolls, counterplay, summit support and 288 climbs](docs/expedition-v113.md) · [Reusing pairs and the final crossing](docs/expedition-v112.md) · [Split decisions and tower trials](docs/expedition-v110.md) · [Affinity groups, combat scale and tower results](docs/expedition-v109.md) · [Seakin, spirits and SpriteGen](docs/spritegen.md) · [Partners, recovery and the six-seed comparison](docs/expedition-v106.md) · [New champions, spirit gifts and climb results](docs/expedition-v105.md) · [Rival habits, trails and full climbs](docs/expedition-v104.md) · [Protect, reunion choices and 162 comparisons](docs/expedition-v103.md) · [Gold rings and encounter tests](docs/expedition-v102.md) · [Turn planning and shared routes](docs/expedition-v101.md) · [Free climb and rescue checks](docs/expedition-v100.md) · [Pair rules and release checks](docs/expedition-v99.md) · [Earlier affinity, playback and eight-client checks](docs/expedition-v98.md) · [Battlefield and frame timing checks](docs/expedition-v97.md) · [Tower balance report](docs/expedition-v94.md) · [Results by party](docs/expedition-v94.csv) · [Previous sign comparison](docs/expedition-v93.md) · [Results by starter and sign](docs/expedition-signs.csv) · [Earlier Expedition measurements](docs/expedition-v92.md) · [Rebuild notes](docs/rebuild-v87.md) · [Operations](docs/handbook/DEVELOPMENT.md) · [Back to play](#first-climb)
