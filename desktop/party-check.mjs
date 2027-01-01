@@ -101,8 +101,10 @@ const server=createServer(async(req,res)=>{
       if(seed==='FIRE'){
        assert(confirmed,'Missed acknowledgement did not recover');
        assert(seats[0].guardTest===2&&seats[1].guardTest===2,'Protect preview or undo missing');
-       assert(seats.every(s=>s.echoUsed),'Echo choice was not shared');
-       assert(seats.every(s=>s.proposed.includes(5)),'Guest suggestion did not reach every profile');
+       const fork=final.proposed[0];
+       assert([5,7].includes(fork)&&seats.every(s=>s.proposed.length===1&&s.proposed[0]===fork),'Guest suggestion did not reach every profile');
+       assert(final.echoPick&&seats.every(s=>s.echoUsed&&s.echoPick===final.echoPick),'Echo choice was not shared');
+       console.log('Eight profiles agree on the guest proposal at floor '+fork+' and the '+final.echoPick+' echo at floor '+(fork+1));
        assert(seats.every(s=>s.rings>0),'Missing transmitted field');
        assert(seats.some(s=>s.linkedTurns>0),'No Guard link in the climb');
       }

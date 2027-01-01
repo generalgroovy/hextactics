@@ -73,7 +73,7 @@ function Player(){
     if(!joined){await post('joined',{code,seat});joined=true;return}
     const {floor,phase}=r,me=r.seats[seat];
     if(phase==='won'||phase==='lost'){
-     const summary={trails:trails.size,clean:r.cleanFloors?.length??0,guardTest,echoUsed,version,phase,floor,pairFloors:paired.size,turns:r.rounds,seen:[...seenFloor],resolved:casts.size,regroups:restored.size,rings:transmissions.size,linkedTurns:linkedTurns.size,proposed:[...proposals],aid:aided.size,early:early.size,
+     const summary={trails:trails.size,clean:r.cleanFloors?.length??0,guardTest,echoUsed,echoPick,version,phase,floor,pairFloors:paired.size,turns:r.rounds,seen:[...seenFloor],resolved:casts.size,regroups:restored.size,rings:transmissions.size,linkedTurns:linkedTurns.size,proposed:[...proposals],aid:aided.size,early:early.size,
       boards:painted.size,otherRooms:observed.size,picks:acquired.size,locks:ready.size,shared:shared.size,rejoined:joinedAgain};
      // Verify the exact terminal snapshot on every profile without logging any private data.
      const bytes=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(JSON.stringify(r)));
@@ -123,7 +123,9 @@ function Player(){
       if(!wings.has(floor)){
        // Identical plan on all profiles, including the rejoining guest.
        const blank={...r,seats:r.seats.map(s=>({...s,locked:false,lane:undefined}))};
-       if(floor===5&&splitOptions(blank)){
+       // A wounded team can be below the 6 HP threshold at the middle fork.
+       // Exercise the first legal three-route proposal, then its actual reunion.
+       if((floor===5||floor===7)&&!proposals.size&&splitOptions(blank)){
         if(!r.proposal){
          if(idx===2)document.querySelector('[data-spread="3"]:not(:disabled)')?.click();
          return;
@@ -139,7 +141,7 @@ function Player(){
      const path=lane(floor,idx);
      if(!me.locked&&me.lane!==path){act({op:'pick',lane:path});return}
      if(r.seats.some(s=>s.lane!==lane(floor,s.seat)))return;
-     if(route==='relay'&&floor===6&&proposals.has(5)){
+     if(route==='relay'&&proposals.has(floor-1)){
       if(!r.seats[0].borrow){
        if(!idx)document.querySelector('[data-echo-pick][aria-pressed=false]:not(:disabled)')?.click();
        return;
@@ -194,7 +196,7 @@ function Player(){
      }
      return;
     }
-    if(floor===6&&echoPick&&b?.round===1){
+    if(proposals.has(floor-1)&&echoPick&&b?.round===1){
      if(b.units.find(u=>u.id==='p0')?.echo!==echoPick)throw Error('Selected echo missing in battle');
      echoUsed=true;
     }

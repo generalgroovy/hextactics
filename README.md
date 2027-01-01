@@ -122,7 +122,7 @@ Solo, two-player and Crossings parties start each fight at full health. With **t
 
 **Next floor**, bring fighters from both winning teams into one room. Everyone in the reunion gets full health, their maximum HP back, a free first-turn Bend and one borrowed element. A returning camper restores just 2 HP to companions instead. These changes apply to new Free climb parties starting with at least four players.
 
-With seven or eight healthy players, scout all three battles to compare two routes. **2 fights** keeps larger teams. **3 · risky** offers a third weapon pickup and reveals two extra enemy orders next floor. Lose one fight and the run ends. Changing the suggestion shows it to friends without moving anyone. Pick your door, then press **Ready**.
+With seven or eight players, scout all three battles to compare two routes. Everyone needs at least **6 HP** after wounds and fatigue for the party to suggest three fights. If someone has less, try again at a later fork after regrouping. **2 fights** keeps larger teams. **3 · risky** offers a third weapon pickup and reveals two extra enemy orders next floor. Lose one fight and the run ends. Changing the suggestion shows it to friends without moving anyone. Pick your door, then press **Ready**.
 
 - **Wounds** carry into the next fight. Everyone starts with at least 1 HP.
 - **Spread your attacks.** A third direct hit on one rival costs the room health on departure. Healing, guarding and shooting a different rival are safe. Area attacks can hit several rivals.

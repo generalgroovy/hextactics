@@ -131,6 +131,23 @@ test('New parties can split proactively. Unknown paths stay hidden and no pair i
  }
 });
 
+test('a guest can propose three routes at six travelling HP but not five, on either eligible FIRE fork',()=>{
+ for(const floor of [5,7]){
+  let r=setup(8,floor);
+  for(const lane of [0,1,2])r=play(r,lane,{op:'scout',lane});
+  const leader=r.seats[0],id=leader.hero;
+  leader.fatigue={[id]:3};leader.wounds={[id]:heroes[id].hp-8};
+  assert.equal(splitOptions(r),undefined);
+  assert.throws(()=>play(r,2,{op:'propose',paths:3}),Invalid);
+  assert.equal(new Set(suggestions(r)).size,2);
+  leader.wounds[id]--;
+  assert.ok(splitOptions(r));
+  const offer=play(r,2,{op:'propose',paths:3});
+  assert.equal(new Set(suggestions(offer)).size,3);
+  assert.equal(offer.proposal?.seat,2);
+ }
+});
+
 test('Any unlocked friend can propose a route without choosing a door or altering a commitment',()=>{
  let r=setup();
  for(const lane of [0,1,2])r=play(r,lane,{op:'scout',lane});
