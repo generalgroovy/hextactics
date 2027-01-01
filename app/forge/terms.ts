@@ -26,6 +26,7 @@ export const terms:Record<string,string>={
  Effort:'Steps a move uses. On flat ground 1 AP buys two steps, 2 AP buys four. Floods and slopes use extra steps.',
  Reach:'Farthest hex you can aim at from where you finish moving. Cast downhill for +1 reach, uphill for −1.',
  Radius:'How many rings around the aim are affected. Damage and healing drop by 1 per ring, to a minimum of 1.',
+ Protect:'From floor 3, spend 1 AP instead of Guard to block 3 direct damage for a friend anywhere. Pierce, ground and pushes still apply.',
  Guard:'Spend 1 AP to block 2 damage and resist pushes and pulls. Adjacent allies without Guard block 1.',
  Strike:'Spend 1 AP to hit a nearby rival for 2. If they move out of reach, the hit misses.',
  Survey:'Scout a fight again to see the terrain, weapon and an extra opening plan. Everyone shares the result.',
@@ -42,7 +43,7 @@ export const terms:Record<string,string>={
  Cover:'Ground that stops 1 spell damage this turn. A piercing attack ignores it.',
  Cleanse:'Remove Burn, Blind and Root.',
  Drain:'The caster recovers 1 HP for each rival hit.',
- Pierce:'Ignore Guard, Ward and cover.',
+ Pierce:'Ignore Guard, Protect, Ward and cover.',
  Freeze:'Turn wet ground into ice. Slide to the end of the ice. Fire melts it.',
  Wall:'Aim at an empty hex to raise a temporary obstacle. It blocks movement and sight.',
  Push:'Move a rival away from impact. A wall or tree collision costs them 2 HP. Guard stops the push.',
@@ -76,7 +77,7 @@ const expression=new RegExp('\\b('+[...lookup.keys()].sort((a,b)=>b.length-a.len
 export const wordTip=(word:string)=>terms[lookup.get(word.toLowerCase())??''] as string|undefined;
 const palette:Record<string,string>={
  Wet:'water',Burn:'fire',Haste:'air',Ward:'water',Root:'earth',Blind:'dark',Charge:'light',
- HP:'water',AP:'light',Guard:'water',Bend:'light',Echo:'dark',Blend:'dark',Cleanse:'light',
+ HP:'water',AP:'light',Guard:'water',Protect:'water',Bend:'light',Echo:'dark',Blend:'dark',Cleanse:'light',
 };
 export function annotate(text:string){
  const seen=new Set<string>();

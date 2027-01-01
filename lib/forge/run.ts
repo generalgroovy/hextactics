@@ -1,4 +1,4 @@
-import type {Battle,Beat,Door,Hex,Order,Squad,Prize,Sign} from './model.ts';
+import type {Battle,Beat,Door,Element,Hex,Order,Squad,Prize,Sign} from './model.ts';
 import {heroes,spells,options} from './content.ts';
 import {isSign,repertoire,scoutPrice} from './schools.ts';
 import {battle,doors,prizes,face,cache} from './world.ts';
@@ -7,27 +7,28 @@ import {issue,resolve} from './engine.ts';
 import {readyOrders} from './planning.ts';
 import {sentryOrders} from './encounters.ts';
 import {choose} from './ai.ts';
-import {arrive,travel,departureStrain,foughtApart} from './journey.ts';
+import {arrive,echoChoices,travel,departureStrain,foughtApart} from './journey.ts';
 import {canLock,rendezvous,splitOptions} from './crossing.ts';
 
 export type Seat=Squad & {
  name:string; paths:number[]; lane?:number; locked:boolean; clues:number;
  claimed?:string; retired?:boolean; reserves:Record<string,string[]>; routes:number[];
  saved?:{floor:number;lane:number}[];
- wounds?:Record<string,number>;fatigue?:Record<string,number>;reunions?:number;shields?:number;
+ borrow?:Element;wounds?:Record<string,number>;fatigue?:Record<string,number>;reunions?:number;shields?:number;
 };
 type FreeRead={unit:string;target:string};
 export type Replay={freeReads?:FreeRead[];before:Battle;events:Beat[];orders:Order[]};
 export type Front={
  strain?:number;freeReads?:FreeRead[];
  door:Door; seats:number[]; game?:Battle; replay?:Replay; draft:Order[];
+ warning?:{fighter:string;rival:string;round:number};
  ready:number[]; spent:Record<string,number>; reports:Order[];sent?:{by:number;to:string};
  found?:{seat:number;weapon:WeaponId;hero?:string;field:boolean};
 };
 type Trade={from:number;to:number;perk:string};
 export type Deal={from:number;to:number;weapon:WeaponId;want?:WeaponId};
 export type Run={
- rules?:2; pairs?:true; rings?:true; trail?:true;guided?:true;relay?:true;fatigue?:true; endurance?:true; falls?:number;
+ rules?:2; pairs?:true; rings?:true;bonds?:true; trail?:true;guided?:true;relay?:true;fatigue?:true; endurance?:true; falls?:number;
  format:'forge-1';seed:string;floor:number;phase:'lobby'|'map'|'rooms'|'won'|'lost';
  host?:number;linked?:boolean;proposal?:{seat:number;paths:2|3};
  seats:Seat[];fronts:Front[];scouts:Record<number,number[]>;rounds:number;offers:Trade[];deals?:Deal[];
@@ -40,6 +41,7 @@ export type Move=
  | {op:'aid';door:string;target:string;round:number}
  | {op:'start'|'switch'|'leave'|'cancel'|'withdraw'}
  | {op:'unlock';round?:number}
+ | {op:'borrow';element:Element;lane:number}
  | {op:'propose';paths:2|3}
  | {op:'pick';lane:number}
  | {op:'scout';lane:number;seen?:number}
@@ -79,7 +81,7 @@ export function begin(seed:string,build:Build,lobby=false):Run{
  check(typeof seed==='string'&&/^[A-Z0-9-]{1,14}$/.test(seed),'Use a 1–14 character seed with letters or numbers.');
  const leader=member(build,0);
  if(leader.sign)leader.rules=2;
- return {...(leader.rules?{rules:leader.rules,pairs:true as const,rings:true as const,...(lobby?{trail:true as const,guided:true as const,relay:true as const}:{})}:{}),format:'forge-1',seed,floor:1,phase:lobby?'lobby':'map',linked:lobby,seats:[leader],fronts:[],scouts:{},rounds:0,offers:[]};
+ return {...(leader.rules?{rules:leader.rules,pairs:true as const,rings:true as const,bonds:true as const,...(lobby?{trail:true as const,guided:true as const,relay:true as const}:{})}:{}),format:'forge-1',seed,floor:1,phase:lobby?'lobby':'map',linked:lobby,seats:[leader],fronts:[],scouts:{},rounds:0,offers:[]};
 }
 export function enroll(run:Run,build:Build):Run{
  check(run.phase==='lobby','The climb has started.');
@@ -190,6 +192,7 @@ export function canRetune(r:Run,s:Seat){
 export function openingBattle(r:Run,door:Door,team:Seat[]){
  const game=battle(r.seed,door,team,!!r.rings);
  if(r.pairs)game.pairs=true;
+ if(r.bonds&&game.floor>=3)game.protect=true;
  if(rendezvous(team))game.reunion=true;
  if(r.trail)arrive(r,game,team);
  return game;
@@ -255,7 +258,7 @@ function advance(r:Run){
   const front=frontOf(r,s.seat)!,d=front.door;
   if(r.endurance)travel(s,front.game,front.strain,r.fatigue);
   s.routes.push(d.lane);s.paths=[...d.paths];
-  delete s.lane;delete s.claimed;s.locked=false;s.clues=1+s.allies.length;
+  delete s.lane;delete s.borrow;delete s.claimed;s.locked=false;s.clues=1+s.allies.length;
  }
  r.floor++;r.phase='map';r.scouts={};r.fronts=[];
 }
@@ -285,6 +288,7 @@ function verify(b:Battle,s:Seat,orders:Order[],spent:Front['spent']){
   const a:Order={unit:o.unit};
   if(o.move)a.move=cleanPoint(o.move);
   if(o.guard===true)a.guard=true;
+  if(o.protect!==undefined){check(typeof o.protect==='string');a.protect=o.protect}
   if(o.echo!==undefined){check(typeof o.echo==='boolean');if(o.echo)a.echo=true}
   if(o.action){
    check(['cast','guard','strike'].includes(o.action));a.action=o.action;
@@ -299,6 +303,26 @@ function verify(b:Battle,s:Seat,orders:Order[],spent:Front['spent']){
   return a;
  });
 }
+// First narrow escape per fight. The assailant exposes their next order.
+// Use connected hits only. Ground, self-damage, overkill, an eliminated
+// attacker and an order already public never spend the warning.
+export function warnOfRival(f:Front){
+ const b=f.game,previous=f.replay;
+ if(!b?.protect||b.winner||f.warning||!previous)return;
+ const hurt=b.units.filter(u=>u.seat>=0&&u.hp>0&&u.hp*2<=u.maxHp&&
+  previous.before.units.some(v=>v.id===u.id&&v.hp>u.hp)).sort((a,z)=>a.hp-z.hp||a.id.localeCompare(z.id));
+ for(const u of hurt){
+  const strike=previous.events.filter(e=>e.kind==='hit'&&e.target===u.id&&e.actor&&
+   b.units.some(a=>a.id===e.actor&&a.seat<0&&a.hp)&&!f.reports.some(o=>o.unit===e.actor))
+   .sort((a,z)=>(z.amount??0)-(a.amount??0))[0];
+  if(!strike)continue;
+  const report=choose(b,'foes').find(o=>o.unit===strike.actor);
+  if(!report)continue;
+  f.reports.push(report);
+  f.warning={fighter:u.id,rival:report.unit,round:b.round};
+  return;
+ }
+}
 function advanceTurn(r:Run,f:Front){
  const b=f.game!;
  if(b.winner||f.seats.some(x=>!r.seats[x].retired&&alive(b,x).length&&!f.ready.includes(x)))return;
@@ -312,6 +336,7 @@ function advanceTurn(r:Run,f:Front){
  }
  f.replay={before:b,events,orders:all,...(f.freeReads?{freeReads:f.freeReads}:{})};delete f.freeReads;
  f.game=next;f.ready=[];f.spent={};f.draft=[];f.reports=next.winner?[]:sentryOrders(next);r.rounds++;
+ warnOfRival(f);
  const pickup=events.find(e=>e.kind==='pickup');
  if(pickup&&b.find){
   const actor=next.units.find(a=>a.id===pickup.actor)!;
@@ -439,6 +464,13 @@ export function step(previous:Run,seat:number,m:Command):Run{
  if(r.phase==='map'){
   if(m.op==='unlock'){check(m.round===undefined&&s.locked);s.locked=false;return r}
   check(!s.locked,'Undo ready before changing the route.');
+  if(m.op==='borrow'){
+   check(r.bonds&&(s.lane??(r.floor===9?1:-1))===m.lane&&s.paths.includes(m.lane),'Choose your path first.');
+   const team=liveSeats(r).filter(a=>a.lane===m.lane||r.floor===9);
+   check(echoChoices(r,s,team).some(o=>o.element===m.element),'That element is no longer available.');
+   s.borrow=m.element;
+   return r;
+  }
   if(m.op==='propose'){
    check((m.paths===2||m.paths===3)&&splitOptions(r),'Those routes are no longer available.');
    r.proposal={seat,paths:m.paths};
@@ -479,6 +511,7 @@ export function step(previous:Run,seat:number,m:Command):Run{
    }
    if(m.lane!==s.lane)r.offers=r.offers.filter(o=>o.from!==seat&&o.to!==seat);
    if(m.lane!==s.lane&&r.deals)r.deals=r.deals.filter(o=>o.from!==seat&&o.to!==seat);
+   if(m.lane!==s.lane&&r.floor!==9)delete s.borrow;
    s.lane=m.lane;
    if(m.op==='lock'){s.locked=true;launch(r)}
   }else trade(r,s,m);
@@ -527,6 +560,11 @@ export function step(previous:Run,seat:number,m:Command):Run{
  }
  const verified=verify(b,s,m.orders,f.spent);
  const orders=m.op==='ready'?readyOrders(b,seat,verified,f.spent):verified;
+ const shields=new Set<string>();
+ for(const o of [...f.draft.filter(o=>!own.some(u=>u.id===o.unit)),...orders])if(o.protect){
+  check(!shields.has(o.protect),'A friend is already protecting that fighter.');
+  shields.add(o.protect);
+ }
  if(m.op==='ready')f.ready.push(seat);
  f.draft=[...f.draft.filter(o=>!own.some(u=>u.id===o.unit)),...orders].sort((a,b)=>a.unit.localeCompare(b.unit));
  if(m.op==='ready')advanceTurn(r,f);

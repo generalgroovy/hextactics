@@ -1,7 +1,7 @@
 import {ringWaves,pulseElements} from './rings.ts';
 import {spells} from './content.ts';
 import {arm,nearestPatient,relaySchool,weapons,type WeaponId} from './weapons.ts';
-import {canStrike} from './geometry.ts';
+import {canStrike,protectBlock} from './geometry.ts';
 import {at,key,same,dist,type Battle,type Beat,type Element,type Fighter,type Hex,type Order,type Outcome,type Sign} from './model.ts';
 import {alive,canCast,guarding,hostile,issue,path,tileMap} from './geometry.ts';
 import {contacts,ingredients,flying,type Shot} from './flight.ts';
@@ -49,6 +49,17 @@ export function resolve(b:Battle,orders:Order[]):Outcome{
    events.push({phase:'move',kind:'move',actor:u.id,from,to,path:path(b,o)});
    activate(u,'hare','move','air','Hare · +2 move');
   }
+ }
+ // A shield follows its recipient, even if a move bounced. Apply it
+ // once after terrain and ordinary block, before any hit effects.
+ const shields=new Map<string,Beat>();
+ for(const u of actors){
+  const aim=action(u)?.protect;
+  if(!aim||shields.has(aim))continue;
+  const ally=actors.find(a=>a.id===aim)!;
+  const shield:Beat={phase:'cast',kind:'protect',actor:u.id,target:aim,from:at(u),to:at(ally),amount:0,text:'Protect'};
+  events.push(shield);
+  shields.set(aim,shield);
  }
  const shots:Shot[]=[],paints:Imprint[]=[],force=new Map<string,Force>();
  const lenders=new Map<string,Fighter>();
@@ -225,6 +236,7 @@ export function resolve(b:Battle,orders:Order[]):Outcome{
   if(pull)shove(force,u,pull,-1);
   const h=book(u),f=fieldRules(terrain(cell(u)));
   let sharedBlock=cover.get(u.id)!,spellBlock=f.cover;
+  const shield=shields.get(u.id);
   let blocked=0,harm=0;
   // Two direct hits per target on either side. Other attacks still
   // paint, push, apply marks and intercept. Prefer piercing blows
@@ -242,6 +254,10 @@ export function resolve(b:Battle,orders:Order[]):Outcome{
     const fromGuard=Math.min(amount,sharedBlock);
     amount-=fromGuard;sharedBlock-=fromGuard;
     blocked+=fromGuard+fromCell;
+    if(shield&&amount){
+     const soak=Math.min(amount,protectBlock-shield.amount!);
+     amount-=soak;blocked+=soak;shield.amount!+=soak;
+    }
    }
    if(amount){
     // Connecting hits only. A blocked or excess hit cannot spend a sign.

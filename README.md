@@ -54,6 +54,7 @@ Each player controls one champion in a shared room. You can see teammates’ com
 | --- | --- |
 | Set up a pair | Let a teammate aim first. Hover the suggested plan to see the shared hexes. Select it to draft your spell, or hover a different teammate to inspect another opportunity. |
 | Set up a relay | One player uses **Guard**. Another picks a damaging spell and uses **Relay** or **Bend** through the guard’s landing. The shot borrows their weapon’s element, or their first element if unarmed. The guard gains Ward next turn if the shot passes them. |
+| Save a friend | From floor 3, press **P** or select the shield beside Guard. Pick an ally or their portrait. Spend 1 AP to block up to 3 direct damage for them anywhere in your room. |
 | Stop a dangerous cast | Reveal the rival’s plan. Send a shot across its flight at the same time. Your friend can now move into the threatened area. Check where the new field will land. |
 | Avoid wasting a third hit | Only the two strongest direct hits on a fighter deal damage. A third gives that target Ward and one charge. Aim elsewhere, lend an element or push the target onto a hazard. |
 | Reach across cover | From floor three, cast at the centre of one **gold ring**. Its partner spreads a field. In the Furnace, Water Jet can turn the distant vent into Steam. |
@@ -102,6 +103,8 @@ In Crossings, count each occupied door once per floor. Camps count too. For a fo
 - **Split up** to find more weapons and see more opening plans. Each extra path cleared reveals another enemy order next floor once the first two lessons are over.
 - **Use a three-way split** for stronger rescue shields. The first team through can shield and heal a fighter in a tougher room. Try sending a single champion to a scouted camp so they can help straight away.
 - **Fight separately** at your own pace. The whole party moves on once every room is clear and everyone has chosen a reward.
+- **Choose a borrowed element** when different options appear on reunion. Hover an icon for the lender and a spell pairing. Skip the choice to accept the highlighted one. If the lender changes routes, your echo comes from someone who actually joins you.
+- **Win three fights on one floor** to borrow any of your returning friends’ natural elements as well. A camp still counts toward Crossings. It cannot earn this bonus.
 - **Reunite** with someone who came from another room. Each fighter can Bend for free on turn one, preserving Comet. From floor 3 you also start with an echo of a returning teammate’s weapon element or, if they are unarmed, their first element.
 
 ### Free climb
@@ -134,6 +137,10 @@ If a friend disconnects, open **Party → Check connection**. See [recovery](#sa
 
 ## Combat
 
+**Watch for a wounded friend.** Once per fight from floor 3, a hit that leaves a champion at half health or less can reveal that rival’s next order to everyone. The attacker must survive and have an unrevealed move. Check the line. An ally can duck away, you can intercept, or either of you can use the last point for defence.
+
+![Oh Tipi sends a shield across the Furnace to save Steezo from Water Jet.](docs/expedition/protect.png)
+
 Every fighter starts each turn with **4 action points (AP)**. Unspent points expire. Plan up to one move and one spell **or** Strike. Add Guard, scouting and a Bend in a shot’s path if you can pay for them.
 
 | Action | AP | What to expect |
@@ -142,12 +149,13 @@ Every fighter starts each turn with **4 action points (AP)**. Unspent points exp
 | Spell | 2–3 | Pick an element, a spell and a target hex. It lands there even if the rival moves away. Attack spells hurt rivals. Healing helps allies. The resulting ground can affect everyone. |
 | Strike | 1 | Hit an adjacent rival for 2 base damage. A weapon can extend reach. Strike follows the chosen rival and misses if they move out of reach or sight. |
 | Guard | 1 | Block 2 damage and resist pushes and pulls. Adjacent allies without Guard block 1. Guard works alongside an attack. |
+| Protect | 1 | From floor 3, trade your Guard for a shield on one ally. It follows them as they move. Their own Guard can stack with it. Only one friend can Protect them at a time. Piercing hits, ground effects and pushes get through. |
 | Scout | 1 | From floor 3, reveal one enemy’s move and aim to your room. Scouting is final. Owl grants one free combat scout per fight. |
 | Bend | +1 | From floor 2, turn a damaging spell through a visible corner up to three hexes away, then choose its destination. Both legs together may travel one hex beyond normal reach. |
 | Blend | 0 | Add a caught element to a spell of another element. Usually spends the echo. |
 | Signature | 3 | From floor 3, spend three charge on your champion’s special spell. This uses the turn’s cast. |
 
-**Three ways to spend 4 AP** · Move short + cast for 2 + Guard. Move long + cast for 2. Scout + cast for 2 + Bend. A fighter that ends planning without a spell or Strike automatically guards if it can pay.
+**Three ways to spend 4 AP** · Move short + cast for 2 + Guard. Move long + cast for 2. Scout + cast for 2 + Bend. A fighter that ends planning without a spell, Strike or Protect automatically guards if it can pay.
 
 ### Read the board
 
@@ -328,7 +336,7 @@ Point at a keyword or focus it with **Tab** for its meaning. Open **Field guide*
 | Read a volley | Dashes mark movement. Solid trails show shots. A named burst marks a collision. Small bars on a field count down its remaining turns. |
 | Browse champions | Select a portrait, then use the arrow keys. Click the large champion to preview a cast. |
 | Preview a hex, then pick it | Point and click, or focus the battlefield and use arrows and **Enter** |
-| Move · Guard · Strike · Bend | **M** · **G** · **S** · **B** |
+| Move · Guard · Protect · Strike · Bend | **M** · **G** · **P** · **S** · **B** |
 | Choose element · cycle spells · Blend · signature | **1–6** · **Q** · **E** · **R** |
 | Cancel aim · undo a draft edit | **Esc** · **Ctrl + Z**. Scouting stays revealed and spent. |
 | Ready or skip playback | **Space** |
@@ -441,4 +449,4 @@ Simulation measures the decisions of a particular automated player. Verify compr
 
 </details>
 
-[Gold rings and encounter tests](docs/expedition-v102.md) · [Turn planning and shared routes](docs/expedition-v101.md) · [Free climb and rescue checks](docs/expedition-v100.md) · [Pair rules and release checks](docs/expedition-v99.md) · [Earlier affinity, playback and eight-client checks](docs/expedition-v98.md) · [Battlefield and frame timing checks](docs/expedition-v97.md) · [Tower balance report](docs/expedition-v94.md) · [Results by party](docs/expedition-v94.csv) · [Previous sign comparison](docs/expedition-v93.md) · [Results by starter and sign](docs/expedition-signs.csv) · [Earlier Expedition measurements](docs/expedition-v92.md) · [Rebuild notes](docs/rebuild-v87.md) · [Operations](docs/handbook/DEVELOPMENT.md) · [Back to play](#first-climb)
+[Protect, reunion choices and 162 comparisons](docs/expedition-v103.md) · [Gold rings and encounter tests](docs/expedition-v102.md) · [Turn planning and shared routes](docs/expedition-v101.md) · [Free climb and rescue checks](docs/expedition-v100.md) · [Pair rules and release checks](docs/expedition-v99.md) · [Earlier affinity, playback and eight-client checks](docs/expedition-v98.md) · [Battlefield and frame timing checks](docs/expedition-v97.md) · [Tower balance report](docs/expedition-v94.md) · [Results by party](docs/expedition-v94.csv) · [Previous sign comparison](docs/expedition-v93.md) · [Results by starter and sign](docs/expedition-signs.csv) · [Earlier Expedition measurements](docs/expedition-v92.md) · [Rebuild notes](docs/rebuild-v87.md) · [Operations](docs/handbook/DEVELOPMENT.md) · [Back to play](#first-climb)

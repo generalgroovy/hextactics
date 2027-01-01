@@ -81,6 +81,8 @@ const server=createServer(async(req,res)=>{
      assert(seats[7].rejoined&&overlap>1);
      if(route==='relay'){
       if(seed==='FIRE'){
+       assert(seats[0].guardTest===2&&seats[1].guardTest===2,'Protect preview or undo missing');
+       assert(seats.every(s=>s.echoUsed),'Echo choice was not shared');
        assert(seats.every(s=>s.proposed.includes(5)),'Guest suggestion did not reach every profile');
        assert(seats.every(s=>s.rings>0),'Missing transmitted field');
        assert(seats.some(s=>s.linkedTurns>0),'No Guard link in the climb');

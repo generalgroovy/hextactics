@@ -4,13 +4,41 @@ import {spells} from './content.ts';
 import {preview} from './planning.ts';
 
 type Forecast={submitted:Order[];outcome:Outcome};
-type Edit={order:Order;result:Forecast;reason:'collision'|'lead'|'spread'|'guardLink';name:string;gain:number};
+type Edit={order:Order;result:Forecast;reason:'collision'|'lead'|'spread'|'guardLink'|'protect';name:string;gain:number};
+
+// Suggest insurance only for a visible hit. Forecast the entire change,
+// including the loss of self-Guard, a stopped push and a borrowed element.
+// An unscouted enemy order cannot affect the prompt.
+export function protectFriend(b:Battle,current:Forecast,seen:Order[],seat:number,spent:Record<string,number>,draft:Order):Edit|undefined{
+ if(!b.protect||b.winner||draft.protect||!seen.length)return;
+ const {submitted,outcome}=current;
+ const me=b.units.find(u=>u.id===draft.unit&&u.hp&&u.seat===seat);
+ if(!me||outcome.events.some(e=>(e.kind==='ringCharge'||e.kind==='relay')&&e.target===me.id))return;
+ const allies=outcome.battle.units.filter(u=>u.seat>=0&&u.id!==me.id&&u.hp*2<=u.maxHp&&
+  !submitted.some(o=>o.protect===u.id)&&outcome.events.some(e=>e.kind==='hit'&&e.phase==='impact'&&e.actor&&e.target===u.id))
+  .sort((a,z)=>a.hp-z.hp||a.id.localeCompare(z.id));
+ for(const ally of allies){
+  const order={...draft,protect:ally.id};
+  delete order.guard;
+  if(order.action==='guard')delete order.action;
+  if(issue(b,order,spent[me.id]??0))continue;
+  const result=preview(b,[...submitted.filter(o=>o.unit!==me.id),order],seen,seat,spent,true);
+  const next=result.outcome.battle.units;
+  const gain=next.find(u=>u.id===ally.id)!.hp-ally.hp;
+  if(gain<(ally.hp?2:1)||!result.outcome.events.some(e=>e.kind==='protect'&&e.actor===me.id&&e.amount))continue;
+  if(!outcome.battle.units.every(v=>{
+   const after=next.find(a=>a.id===v.id)!;
+   return v.seat<0?after.hp<=v.hp:after.hp>=v.hp&&(v===ally||same(v,after));
+  }))continue;
+  return {order,reason:'protect',name:ally.name,result,gain};
+ }
+}
 
 // An invitation for an uncommitted fighter. Verify the destination after
 // movement, a live ally's actual cast and both charge gains. A dangerous
 // receiving end or a leaked enemy decision must never drive this shortcut.
 export function guardLink(b:Battle,current:Forecast,seen:Order[],seat:number,spent:Record<string,number>,draft:Order):Edit|undefined{
- if(!b.rings||draft.move||draft.action||draft.guard)return;
+ if(!b.rings||draft.move||draft.action||draft.guard||draft.protect)return;
  const u=b.units.find(v=>v.seat===seat&&v.id===draft.unit&&v.hp);
  if(!u||u.charge>=3)return;
  for(const wave of current.outcome.events){

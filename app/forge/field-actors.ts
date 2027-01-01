@@ -61,7 +61,7 @@ function paintPose(c:Brush,sheet:Source,entry:Source,u:Fighter,row:number,frame:
  }
  return true;
 }
-export function actor(c:Brush,sheet:Source,entry:Source,u:Fighter,row:number,frame:number,team:string,feet:Point,size:number){
+export function poseFor(sheet:Source,entry:Source,u:Fighter,row:number,frame:number,team:string){
  const key=[u.creature??u.hero,u.weapon,team,sheet?row:'still'+(row%6>2),sheet?frame:0].join('/');
  let pose=poses.get(key);
  if(!pose){
@@ -70,9 +70,14 @@ export function actor(c:Brush,sheet:Source,entry:Source,u:Fighter,row:number,fra
    pose=poses.get(oldest);poses.delete(oldest);
   }
   pose??=stamp();
-  if(!paintPose(pose,sheet,entry,u,row,frame,team))return false;
+  if(!paintPose(pose,sheet,entry,u,row,frame,team))return;
   poses.set(key,pose);
  }
+ return pose;
+}
+export function actor(c:Brush,sheet:Source,entry:Source,u:Fighter,row:number,frame:number,team:string,feet:Point,size:number){
+ const pose=poseFor(sheet,entry,u,row,frame,team);
+ if(!pose)return false;
  const unit=size/100;
  // Filter fractional movement and downsampling. At inspection zoom preserve
  // native pixel corners. Never round the moving camera or the feet.

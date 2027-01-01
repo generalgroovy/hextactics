@@ -3,7 +3,7 @@ import {border,facets,outer,shore} from './province-art.ts';
 import {emblem,spray,radiance,readySpell} from './spell-pixels.ts';
 import {arrivingFields,primaryMix,tint,waves} from './volley.ts';
 import {health,ribbon} from './field-hud.ts';
-import {actor} from './field-actors.ts';
+import {actor,poseFor} from './field-actors.ts';
 import {geometry} from './projection.ts';
 import {drawWeaponIcon} from './weapon-paint.ts';
 import {weapons} from '../../lib/forge/weapons';
@@ -69,6 +69,13 @@ export function scene(b:Battle,g:Geometry,refresh:()=>void,previous?:Scene,terra
    working.set(surfaces,bake);
    void bake.then(()=>working.delete(surfaces),()=>working.delete(surfaces));
   }
+  // Overlay sprites on the first frame as soon as the atlas is ready.
+  // Leave the remaining province detail to the sliced bake.
+  if(s.ground&&s.stamp===0){
+   const c=s.ground.getContext('2d')!;
+   for(const p of s.g.points)if(p.tile.ground==='wall'||p.tile.ground==='tree')dressing(c,s,p);
+   s.stamp=1;refresh();
+  }
   const finished=await bake;
   s.under=s.ground;
   s.ground=finished;s.stamp=2;refresh();
@@ -95,12 +102,38 @@ export function prepareIslands(battles:Battle[]){
 }
 // Warm a single selected room. Terrain is fixed regardless of attendance.
 // No draft, order, AI decision or combat state is cached here.
-export function prepareRoom(b:Battle){
+let previewJob=0;
+export function prepareRoom(b:Battle,seat=0){
+ const seq=++previewJob;
  const spellsToWarm=[...new Set(b.units.flatMap(u=>u.spells.map(k=>spells[k]?.element).filter(Boolean)))];
  const work:Parameters<typeof readySpell>[0][]=['ice','mud','steam',...spellsToWarm];
  const next=()=>{const el=work.pop();if(el){readySpell(el);window.setTimeout(next,16)}};
  window.setTimeout(next,0);
- return scene(b,geometry(b),()=>{}).loaded;
+ const art=scene(b,geometry(b),()=>{});
+ // Idle time at the fork is cheaper than outlining a full party on the
+ // first paint. Start from the exact per-fighter animation offset. Only
+ // the newest preview gets to fill the existing bounded pose cache.
+ const queue=b.units.slice();
+ void art.loaded.then(()=>{
+  const warm=()=>{
+   const u=queue.shift();
+   if(!u||seq!==previewJob)return;
+   const id=u.creature??u.hero,asset=art.art.get(atlas(id));
+   const src=asset?.packed??asset?.img;
+   if(src){
+    const row=turnRow('idle',u.seat<0?7:1),clock=actorClock(id,'idle',windup);
+    const color=u.seat<0?foe:u.seat===seat?own:ally;
+    const start=hash(u.id+id)%3000;
+    for(const n of [0,80,160,240]){
+     const idx=clock.frames.findIndex(f=>f.at>(start+n)%clock.duration);
+     poseFor(src,undefined,u,row,idx<0?15:Math.max(0,idx-1),color);
+    }
+   }
+   if(queue.length)window.setTimeout(warm,12);
+  };
+  window.setTimeout(warm,12);
+ });
+ return art.loaded;
 }
 const working=new Map<string,Promise<HTMLCanvasElement>>();
 function bakeInSlices(s:Scene){
@@ -193,7 +226,7 @@ function cliffs(c:Brush,s:Scene,p:Dot){
   polyline(c,[{x:p.x+a.x,y:p.y+a.y+2},{x:p.x+b.x,y:p.y+b.y+2}],t.height?'#eec78d':'#92ac805e',2.4);
  }
 }
-function cap(c:Brush,s:Scene,p:Dot){
+function cap(c:Brush,s:Scene,p:Dot,quick=false){
  const t=p.tile,pal=s.pal,n=hash(key(t)+s.bits);
  c.save();polygon(c,p,1.008);c.fillStyle=surfaceColor(t,pal);c.fill();c.clip();
  const tex=ready(s.art,texture);
@@ -231,17 +264,19 @@ function cap(c:Brush,s:Scene,p:Dot){
  c.restore();
  rim(c,p,'#0b182c88',1.4,1);
  rim(c,p,'#f1f8d739',1,.98);
- border(c,s.g,p,pal.land);
- if(t.height){
-  // Highlight only exposed ledges; a high plateau remains a single shape.
-  const neighbors=[[1,-1],[1,0],[0,1],[-1,1],[-1,0],[0,-1]];
-  neighbors.forEach(([q,r],i)=>{
-   const other=s.g.cells.get(key({q:t.q+q,r:t.r+r}));
-   if(other&&other.height>=t.height)return;
-   const ends=[corners[i],corners[(i+1)%6]].map(d=>({x:p.x+d.x,y:p.y+d.y}));
-   polyline(c,ends,'#3b3426',3.4);polyline(c,ends,'#ffdea2',1.8);
-  });
- }
+ if(!quick)border(c,s.g,p,pal.land);
+ if(!quick&&t.height)ledge(c,s,p);
+}
+function ledge(c:Brush,s:Scene,p:Dot){
+ const t=p.tile;
+ // Highlight only exposed ledges; a high plateau remains a single shape.
+ const neighbors=[[1,-1],[1,0],[0,1],[-1,1],[-1,0],[0,-1]];
+ neighbors.forEach(([q,r],i)=>{
+  const other=s.g.cells.get(key({q:t.q+q,r:t.r+r}));
+  if(other&&other.height>=t.height)return;
+  const ends=[corners[i],corners[(i+1)%6]].map(d=>({x:p.x+d.x,y:p.y+d.y}));
+  polyline(c,ends,'#3b3426',3.4);polyline(c,ends,'#ffdea2',1.8);
+ });
 }
 function dressing(c:Brush,s:Scene,p:Dot){
  const land=s.pal,n=hash(key(p.tile)+s.bits),t=p.tile;
@@ -252,7 +287,28 @@ function dressing(c:Brush,s:Scene,p:Dot){
    if(land.land===2)glow(c,p,64,'#ff7629','bb');
    c.save();c.imageSmoothingEnabled=true;c.drawImage(src,p.x-48,p.y-57,96,96);c.restore();
   }
-  else {plate(c,p,'#223b36',.75);rim(c,p,'#d2bf92',2,.76)}
+  else {
+   // A cold resume must distinguish a blocking tree from a stone wall
+   // even before the province atlas arrives.
+   const wall=t.ground==='wall';
+   c.save();c.translate(p.x,p.y);
+   c.fillStyle=ink;c.fillRect(-18,-31,36,55);
+   c.fillStyle=wall?'#596277':'#835537';c.fillRect(-14,-29,28,49);
+   if(wall){
+    for(let i=0;i<4;i++){
+     c.fillStyle='#aab4bd';c.fillRect(-13,-24+11*i,20,8);
+     c.fillStyle='#d5c38e';c.fillRect(-13,-24+11*i,20,2);
+     c.fillStyle='#596277';c.fillRect(i%2?-6:1,-24+11*i,2,8);
+    }
+    for(let i=-1;i<=1;i++){c.fillStyle=ink;c.fillRect(i*14-6,-37,12,11);c.fillStyle='#c2b483';c.fillRect(i*14-4,-35,8,7)}
+   }else for(let i=2;i>=0;i--){
+    const w=12+8*i,y=-38+i*15;
+    c.fillStyle='#132734';c.fillRect(-w,y,2*w,18);
+    c.fillStyle='#357056';c.fillRect(2-w,y+2,2*w-4,12);
+    c.fillStyle='#83ac62';c.fillRect(2-w,y+2,w,4);
+   }
+   c.restore();
+  }
  }else if(t.ground==='crystal'){
   shadow(c,{x:p.x,y:p.y+12},23,10,'#09223e6e');
   glow(c,p,39,'#87ecff');
@@ -275,15 +331,30 @@ function landscape(s:Scene){
  if(s.ground)return s.ground;
  const b=s.g.bounds;
  const canvas=document.createElement('canvas');
- canvas.width=Math.ceil((b.w+2*pad)*.5);canvas.height=Math.ceil((b.h+2*pad)*.5);
+ // A low-cost intermediate uses the actual terrain palette and facets.
+ // Stamp each surface once. Never show an empty grid or flatten a cliff.
+ const scale=.75;
+ canvas.width=Math.ceil((b.w+2*pad)*scale);canvas.height=Math.ceil((b.h+2*pad)*scale);
  const c=canvas.getContext('2d',{alpha:false,willReadFrequently:true})!;
- c.scale(.5,.5);
- c.fillStyle='#081824';c.fillRect(0,0,canvas.width*2,canvas.height*2);
- c.translate(pad-b.left,pad-b.top);
+ c.scale(scale,scale);c.translate(pad-b.left,pad-b.top);
+ const bg=c.createRadialGradient(b.x,b.y,40,b.x,b.y,Math.max(b.w,b.h)*.69);
+ bg.addColorStop(0,s.pal.edge);bg.addColorStop(.7,s.pal.deep);bg.addColorStop(1,'#081824');
+ c.fillStyle=bg;c.fillRect(b.left-pad,b.top-pad,b.w+pad*2,b.h+pad*2);
+ const stamps=new Map<string,HTMLCanvasElement>();
  for(const p of s.g.points){
-  plate(c,p,surfaceColor(p.tile,s.pal),.99);
-  if(p.tile.ground==='tree'||p.tile.ground==='wall')dressing(c,s,p);
+  const k=p.tile.ground+':'+p.tile.height;
+  let stamp=stamps.get(k);
+  if(!stamp){
+   stamp=document.createElement('canvas');stamp.width=84;stamp.height=120;
+   const x=stamp.getContext('2d',{willReadFrequently:true})!;
+   x.scale(scale,scale);x.translate(56-p.x,56-p.y);
+   cliffs(x,s,p);cap(x,s,p,true);
+   stamps.set(k,stamp);
+  }
+  c.drawImage(stamp,p.x-56,p.y-56,112,160);
+  if(p.tile.height)ledge(c,s,p);
  }
+ for(const p of s.g.points)if(['wall','tree','crystal'].includes(p.tile.ground))dressing(c,s,p);
  return s.ground=canvas;
 }
 function* buildLand(s:Scene){
@@ -705,9 +776,9 @@ function planning(c:Brush,s:Scene,p:BoardProps,now:number){
  const contact=planEvents.find(e=>e.kind==='clash'&&(e.actor===p.selected||e.target===p.selected));
  const marked=contact?undefined:p.marks?.length?p.marks:planEvents.find(e=>e.kind==='cast'&&e.actor===p.selected)?.area;
  if(p.threats?.length)edge(c,s,p.threats,foe,2.5,'#ff573925');
- const moving=p.mode==='move',scout=p.mode==='scout',color=moving?own:scout?foe:gold;
+ const moving=p.mode==='move',scout=p.mode==='scout',rescue=p.mode==='protect',color=moving?own:scout?foe:rescue?ally:gold;
  if(p.options.length){
-  edge(c,s,p.options,color,2.2,moving?'#38efe52b':'#ffcc4512');
+  edge(c,s,p.options,color,2.2,moving?'#38efe52b':rescue?'#70caff3d':'#ffcc4512');
   const occupied=new Set(p.battle.units.filter(u=>u.hp>0).map(key));
   for(const h of p.options){
    if(occupied.has(key(h)))continue;
@@ -770,6 +841,17 @@ function planning(c:Brush,s:Scene,p:BoardProps,now:number){
    ray(c,[g.place(u),...tail.map(g.place)],bounce?foe:col,size+1,now,true);
    landing(c,landed,bounce?foe:col);
    if(bounce)s.marks.push({t:'Blocked',at:landed,fill:foe,priority:3});
+  }
+  if(o.protect){
+   const bond=planEvents.find(e=>e.kind==='protect'&&e.actor===o.unit);
+   if(bond){
+    const end=g.place(bond.to);
+    rim(c,end,ally,3.8,.87);
+    if(isMine||p.selected===o.protect||p.inspect===o.protect||p.inspect===o.unit){
+     ray(c,[dest,end],ally,2.4,0,true);
+     chevron(c,dest,end,.58,ally,9);
+    }
+   }
   }
   if(p.mode==='via'&&!p.skipRelay&&!isMine&&u.seat>=0&&(o.guard||o.action==='guard')&&p.options.some(h=>same(h,o.move??u))){
    rim(c,dest,own,4.2,.83);
@@ -1010,6 +1092,17 @@ function drawBody(c:Brush,s:Scene,p:BoardProps,b:Body,now:number,time?:Time){
   star(c,{x:pos.x,y:pos.y-5},'#fff8d4',9);
  }
  if(u.status.burn&&b.hp)flecks(c,{x:pos.x+18,y:pos.y-12},['fire'],now,4,false,true);
+ const received=time?time.phase==='cast'&&p.playback?.events.some(e=>e.kind==='protect'&&e.target===u.id):
+  p.orders.some(o=>o.protect===u.id);
+ if(received){
+  const x=pos.x-29,y=pos.y;
+  c.save();
+  c.translate(x,y);
+  c.fillStyle='#15394f';c.strokeStyle='#94eaff';c.lineWidth=2;
+  c.beginPath();c.moveTo(-8,-7);c.lineTo(0,-10);c.lineTo(8,-7);c.lineTo(8,3);c.lineTo(0,10);c.lineTo(-8,3);
+  c.closePath();c.fill();c.stroke();c.fillStyle='#adf6ff';
+  c.fillRect(-2,-6,4,10);c.fillRect(-5,-3,10,4);c.restore();
+ }
  if(b.guard){
   const x=pos.x+(u.seat<0?-29:29),y=pos.y;
   c.beginPath();c.moveTo(x-9,y-9);c.lineTo(x+9,y-9);c.lineTo(x+9,y);c.lineTo(x,y+11);c.lineTo(x-9,y);
@@ -1200,6 +1293,17 @@ function playEffects(c:Brush,s:Scene,p:BoardProps,time:Time){
  }
  if(time.phase==='cast'){
   for(const e of events){
+   if(e.kind==='protect'&&e.from){
+    const centre=g.place(e.to),t=clamp(time.offset/300);
+    c.save();c.globalAlpha=.78*(1-clamp((time.offset-285)/210));
+    rim(c,centre,ally,4.2,.62+.35*ease(t));
+    if(e.actor===p.selected||e.target===p.selected){
+     const a=g.place(e.from);
+     const z={x:a.x+(centre.x-a.x)*t,y:a.y+(centre.y-a.y)*t};
+     ray(c,[a,z],ally,2,0,true);glow(c,z,22,ally);star(c,z,'#deffff',7);
+    }
+    c.restore();
+   }
    if(e.kind==='cast'){
     const order=p.orders.find(o=>o.unit===e.actor)??p.revealed.find(o=>o.unit===e.actor);
     const caster=p.battle.units.find(u=>u.id===e.actor);

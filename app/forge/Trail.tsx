@@ -11,7 +11,8 @@ import {doors,cache} from '../../lib/forge/world';
 import {chamber} from '../../lib/forge/rings';
 import {approach} from '../../lib/forge/encounters';
 import {forms,runes} from '../../lib/forge/forms';
-import {reunionGift,entryHealth,foughtApart} from '../../lib/forge/journey';
+import {reaction} from '../../lib/forge/reactions';
+import {chosenEcho,echoChoices,swept,entryHealth,foughtApart} from '../../lib/forge/journey';
 import {canLock,crossing,rendezvous,suggestions,splitOptions,packedTogether,splitBonus,routeOutlook} from '../../lib/forge/crossing';
 import type {Door} from '../../lib/forge/model';
 import {StarChoice,ProfileBook} from './Traditions';
@@ -50,10 +51,10 @@ export function Trail({session}:{session:Session}){
  const equipped=me.hands?.[me.hero],deal=r.deals?.find(d=>d.to===seat||d.from===seat);
  const bond=keepsake(me.hero),upgrade=me.sign&&me.weapons?.includes(bond.weapon)&&!wielder(me,bond.weapon)&&!me.kit.includes(bond.spell);
  const path=Array.from({length:9},(_,i)=>doors(r.seed,i+1,r.rules)),now=path[r.floor-1],choice=me.lane??(friends&&r.floor<9?-1:1);
- const teammates=active.filter(s=>s===me||choice>=0&&s.lane===choice);
+ const teammates=active.filter(s=>s===me||r.floor===9||choice>=0&&s.lane===choice);
  // Readiness and live scouting updates do not change the battle.
- const teamKey=JSON.stringify(teammates.map(({seat,hero,allies,kit,sign,hands,weapons,perks,wounds,fatigue,routes})=>
-  [seat,hero,allies,kit,sign,hands,weapons,perks,wounds,fatigue,routes.at(-1)]));
+ const teamKey=JSON.stringify(teammates.map(({seat,hero,allies,kit,sign,hands,weapons,perks,wounds,fatigue,routes,borrow})=>
+  [seat,hero,allies,kit,sign,hands,weapons,perks,wounds,fatigue,routes.at(-1),borrow]));
  const arrivalBonus=splitBonus(r);
  // A party can spend time deciding at a fork. Keep the roster hot, then
  // queue only their chosen island. Scrubbing across rooms cancels the job.
@@ -67,7 +68,7 @@ export function Trail({session}:{session:Session}){
   let timer=0,preview=0,stop:ReturnType<typeof prepareOpening>;
   const start=()=>{
    const b=openingBattle(r,door,teammates);
-   void prepareRoom(b);
+   void prepareRoom(b,seat);
    preview=window.setTimeout(()=>{stop=prepareOpening(b)},115);
   };
   if(r.floor===1)start();
@@ -86,8 +87,11 @@ export function Trail({session}:{session:Session}){
  const advised=layout?.[seat];
  const counts=now.map(d=>layout?.filter(l=>l===d.lane).length??0);
  const routePlan=now.filter(d=>counts[d.lane]).map(d=>laneName[d.lane]+' '+counts[d.lane]).join(' · ');
- const groupAt=(lane:number)=>active.filter(a=>a.lane===lane||a===me);
- const gift=r.trail&&r.floor>=3&&choice>=0?reunionGift(me,groupAt(choice)):undefined;
+ const groupAt=(lane:number)=>active.filter(a=>a.lane===lane||a===me||r.floor===9);
+ const gift=r.trail&&r.floor>=3&&choice>=0?chosenEcho(r,me,groupAt(choice)):undefined;
+ const echoes=gift?echoChoices(r,me,groupAt(choice)):[];
+ const sweep=gift&&swept(r);
+ const sample=gift&&me.kit.map(k=>spells[k]).find(x=>x.element!==gift.element&&x.damage);
  const masked=(lane:number)=>r.floor!==9&&!(r.scouts[lane]??[]).some(i=>i>0);
  const knownCamp=(lane:number)=>!masked(lane)&&now.some(d=>d.lane===lane&&d.kind==='camp');
  const health=entryHealth(r,me,me.hero,groupAt(choice),knownCamp(choice));
@@ -105,7 +109,19 @@ export function Trail({session}:{session:Session}){
  const together=layout&&counts.filter(Boolean).length===1,wide=relay&&counts.filter(Boolean).length===3;
  const spare=advised!==undefined&&choice<0&&open.includes(advised);
  const warning=weak?laneName[weak.lane]+' · '+active.filter(s=>s.lane===weak.lane).length+' vs '+weak.enemies.length+' rivals. Send backup.':'';
- const preview=gift&&!knownCamp(choice)?<span className="x-return" tabIndex={0} data-tip={'Rejoin '+gift.from.name+'. Borrow their weapon or first element for one cast. Bend for free on turn one.'+(relay&&r.floor>3?(rally?' Both teams fought. Full recovery.':' A returning camper restores 2 HP.'):'')}>
+ const preview=gift&&!knownCamp(choice)?echoes.length>1?
+  <span className="x-echo-picks" role="group" aria-label="Choose an echo for one cast">
+   <b tabIndex={0} data-tip={(sweep?'Three fights cleared. Borrow innate elements too. ':'')+'One cast. Free Bend on turn one. If a friend moves away, the first available echo takes their place.'}>{sweep?'Three wins · ':''}Borrow</b>
+   {echoes.map(({from,element})=>{
+    const a=me.kit.map(k=>spells[k]).find(x=>x.element!==element&&x.damage);
+    const mix=a&&reaction([a.element,element]);
+    return <button key={element} type="button" aria-label={'Borrow '+cap(element)+' from '+from.name} aria-pressed={gift.element===element}
+     disabled={me.locked||session.busy} data-echo-pick={element} onClick={()=>session.send({op:'borrow',element,lane:choice})}
+     data-tip={from.name+' · '+cap(element)+' for one cast'+(a&&mix?'\n'+a.name+' → '+mix.name+' · '+mix.detail:'')+'\nFree Bend on turn one.'}><Glyph e={element} size={19}/></button>;
+   })}
+   <span>{cap(gift.element)}{sample&&<> + {cap(sample.element)} → {reaction([sample.element,gift.element]).name}</>}{relay&&r.floor>3?(rally?' · Full HP':' · Camp aid'):' · Free Bend'}{masked(choice)?' in combat':''}</span>
+  </span>:
+  <span className="x-return" tabIndex={0} data-tip={'Rejoin '+gift.from.name+'. Borrow their weapon or first element for one cast. Bend for free on turn one.'+(relay&&r.floor>3?(rally?' Both teams fought. Full recovery.':' A returning camper restores 2 HP.'):'')}>
    <Glyph e={gift.element} size={19}/>{cap(gift.element)} echo · free Bend{relay&&r.floor>3?(rally?' · Full recovery':' · Camp aid'):r.endurance?' · '+health.hp+'/'+health.max+' HP':''}{masked(choice)?' in combat':''}</span>:undefined;
  const sideSeen=[0,2].every(l=>r.scouts[l]?.includes(1));
  const allThree=leg&&!leg.next&&leg.goal-leg.earned===3;
@@ -121,6 +137,7 @@ export function Trail({session}:{session:Session}){
    relay&&hasSplit&&r.floor>3?'Regroup with campers for 2 HP and a borrowed element.':
    hasSplit&&r.floor>=3?(r.endurance?'Reunite to heal and borrow an element.':'Reunite for a free Bend and an echo.'):
    r.floor===9?'All paths lead to the summit.':r.floor===1?'Choose the same path to fight together.':
+   r.bonds&&wide?'Win all three to borrow more elements on reunion.':
    twoFights?'Defeat a rival to shield and heal the other team.':
    wide?'Three fights · more weapons and 2 opening plans next floor.':
    relay&&layout&&!together?'Win two fights, then reunite for full HP.':
@@ -161,7 +178,7 @@ export function Trail({session}:{session:Session}){
    </div>:friends?<div className="x-route-goal">
     {routes&&<div className="x-path-vote" role="group" aria-label="Suggest a split to the party">
      {([2,3] as const).map(n=><button key={n} data-spread={n} aria-pressed={wide===(n===3)} disabled={me.locked||session.busy}
-      data-tip={(n===2?'Larger teams. Win both fights and reunite for full HP.':'Smaller teams. Win all three for another weapon chance and two revealed plans next floor.')+' This changes advice for everyone. Each player still picks their own path.'}
+      data-tip={(n===2?'Larger teams. Win both fights and reunite for full HP.':r.bonds?'Win all three fights to borrow innate elements on reunion and reveal two opening plans.':'Smaller teams. Win all three for another weapon chance and two revealed plans next floor.')+' This changes advice for everyone. Each player still picks their own path.'}
       onClick={()=>{if(wide!==(n===3))session.send({op:'propose',paths:n})}}>{n===2?'2 fights':'3 · risky'}</button>)}
     </div>}
     {layout&&r.floor<9&&<small className="x-split" tabIndex={0} data-tip={together?'Join a friend from the other path to borrow an element.':relay?'All chosen fights must be won. Defeat a rival to shield and heal a friend on another path.':'Optional split. Clear both fights to recover max HP on reunion.'}>{together?'Regroup · '+laneName[advised!]:(routes?'':wide?'Risky · ':'Suggested · ')+routePlan}</small>}<p role="status">{routes&&r.proposal&&!warning&&!preview&&!twoFights&&<b>{r.seats[r.proposal.seat].name} · </b>}{freeHint}</p>

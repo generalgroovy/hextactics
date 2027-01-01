@@ -2,6 +2,7 @@
 // Usage: node --experimental-strip-types scripts/forge-climbs.mjs FIRE,MOSS 1,2 mixed draft
 // Optional founder, route and first teammate follow the reward policy.
 // Example: ... FIRE 2 mixed fixed haara 111111111 s_wayne
+import {protectPlans} from './forge-protect.mjs';
 import {defaultSign,repertoire,signIds} from '../lib/forge/schools.ts';
 import {begin,enroll,step,frontOf,rewards,alive} from '../lib/forge/run.ts';
 import {issue,resolve} from '../lib/forge/engine.ts';
@@ -9,7 +10,7 @@ import {choose} from '../lib/forge/ai.ts';
 import {heroes,spells} from '../lib/forge/content.ts';
 import assert from 'node:assert/strict';
 
-const [seeds='FIRE,MOSS',sizes='1,2',styles='mixed',policy='draft',who='*',route='111111111',teammate='steezo',sign='comet']=process.argv.slice(2);
+const [seeds='FIRE,MOSS',sizes='1,2',styles='mixed',policy='draft',who='*',route='111111111',teammate='steezo',sign='comet']=process.argv.slice(2).filter(s=>!s.startsWith('--'));
 const roster=Object.keys(heroes);
 assert.ok(roster.includes(teammate),'Unknown teammate '+teammate);
 const party=[teammate,...['steezo','s_wayne','treevor_mason','red_baron','oll_i','wa_bidi','ha_rekt'].filter(h=>h!==teammate)];
@@ -63,6 +64,7 @@ function run(seed,size,style,id){
      }
     }
    }
+   plans=protectPlans(f,plans,totals);
    for(const s of r.seats){
     const units=alive(f.game,s.seat);if(!units.length)continue;
     const orders=plans.filter(o=>units.some(u=>u.id===o.unit));
@@ -70,6 +72,7 @@ function run(seed,size,style,id){
    }
    f=frontOf(r,0);assert.equal(f.game.round,n+1);
    const {orders,events,before}=f.replay;
+   for(const e of events)if(e.kind==='protect'){totals.protect=(totals.protect??0)+1;totals.shielded=(totals.shielded??0)+e.amount}
    for(const e of events)if(e.kind==='ring'||e.kind==='ringCharge'){
     const stat=e.kind==='ringCharge'?'linkCharges':before.units.find(u=>u.id===e.actor)?.seat>=0?'rings':'foeRings';
     totals[stat]=(totals[stat]??0)+1;

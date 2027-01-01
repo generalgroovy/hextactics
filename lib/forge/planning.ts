@@ -8,7 +8,7 @@ export function readyOrders(b:Battle,seat:number,draft:Order[],spent:Record<stri
  for(const u of b.units){
   if(u.seat!==seat||!u.hp)continue;
   const o=result.find(a=>a.unit===u.id);
-  if(o?.action||o?.guard)continue;
+  if(o?.action||o?.guard||o?.protect)continue;
   const guard={unit:u.id,...o,guard:true};
   if(issue(b,guard,spent[u.id]??0))continue;
   if(o)o.guard=true;else result.push(guard);
@@ -84,6 +84,9 @@ export function relayCredit(b:Battle,events:Outcome['events'],names:(id:string)=
   if(e.kind==='clash'&&e.actor&&e.target){
    const pair=[e.actor,e.target].map(actor=>events.find(t=>t.kind==='cast'&&t.actor===actor)?.text??names(actor));
    lines.push(pair.join(' + ')+' · '+e.text);
+  }
+  if(e.kind==='protect'&&e.actor&&e.target){
+   lines.push(names(e.actor)+' protects '+names(e.target));
   }
   if(e.kind==='aid'&&e.target){
    const link=b.aid?.find(a=>a.unit===e.target);

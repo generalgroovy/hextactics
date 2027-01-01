@@ -216,6 +216,13 @@
 .x-minis{display:grid;grid-template-columns:repeat(2,minmax(74px,1fr));gap:4px;min-width:min(16.6vw,304px)}
 .x-game .x-minis button{padding:.29em .5em;white-space:nowrap;font-size:clamp(14px,1.09vw,19px);display:flex;align-items:center;justify-content:space-between;gap:6px}
 .x-game .x-minis button:last-child:nth-child(3){grid-column:span 2}
+.x-brace{display:flex;min-width:0;gap:2px}
+.x-game .x-minis .x-brace button:first-child{flex:1;gap:.14em;padding-inline:.32em}
+.x-game .x-stage .x-minis .x-brace .x-protect{padding:0 .2em;justify-content:center;min-width:22px;color:#90defe}
+.x-game .x-minis .x-brace .x-protect[aria-pressed=true]{color:#fff;background:#1f5274;border-color:#94eaff}
+.x-game .x-combatant[data-shield]{border-color:#92daff;box-shadow:inset 3px 0 #92daff}
+.x-game .x-combatant[data-shield=target]{cursor:pointer;background:#163652}
+@media (max-width:1060px){.x-game .x-minis .x-brace:has(.x-protect) i{display:none}.x-game .x-minis .x-brace .x-protect svg{width:16px}}
 .x-book{display:flex;gap:.47vw;flex:1;max-width:100%;min-width:0}
 .x-lesson{display:grid;align-content:center;gap:3px;padding:0 1.1em;color:#cee0df;flex:1.55;font-size:.98em}
 .x-lesson b{color:var(--gold)}
@@ -503,6 +510,11 @@
 .x-game .x-path-vote button[aria-pressed=true]{color:var(--accent)}
 .x-game .x-route-goal .x-split {color:var(--mint);margin-left:auto;font-size:.93em}
 .x-game .x-door-info .x-suggestion {display:inline-block;font-size:.82em;line-height:1.28;margin-left:.6em;vertical-align:.06em;font-style:normal;font-weight:600;color:var(--mint)}
+.x-game .x-echo-picks{display:inline-flex;align-items:center;gap:.22em;flex-wrap:wrap;font-size:.95em}
+.x-game .x-echo-picks>span{color:var(--mint);margin-left:.24em}
+.x-game .x-echo-picks b{margin-right:.17em}
+.x-game .x-echo-picks button{display:inline-flex;align-items:center;justify-content:center;min-height:28px;width:30px;padding:3px}
+.x-game .x-echo-picks button[aria-pressed=true]{border-color:#ffe286;background:#564328;box-shadow:inset 0 -2px #ffe286}
 .x-game .x-return {display:inline-flex;align-items:center;gap:.32em;color:var(--mint);font-weight:620}
 .x-game .x-routepanel .x-party .x-bio-link span {white-space:nowrap}
 .x-game .x-routepanel .x-party .x-swap {white-space:nowrap}

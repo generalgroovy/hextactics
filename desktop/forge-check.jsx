@@ -217,6 +217,19 @@ async function run(){
  await press(()=>q('.x-door:nth-child(2) .x-pick'));
  await wait(()=>q('.x-bio-link')?.textContent.includes('11/11 HP')&&q('.x-return')?.textContent.includes('echo'));
  await shot('reunion');
+ let trip=step(step(run,0,{op:'mode',floor:1,linked:false}),0,{op:'start',floor:1});
+ trip.floor=6;
+ for(const s of trip.seats){
+  s.routes=[1,1,1,1,s.seat%3];s.clues=2;s.lane=1;
+ }
+ trip.scouts={1:[1,2]};
+ const seeEcho=()=>screen(6,<Trail key="echoes" session={{view:{run:trip,seat:0},send(m){trip=step(trip,0,{...m,floor:6});seeEcho()}}}/>);
+ seeEcho();
+ const choiceEcho=await wait(()=>q('[data-echo-pick][aria-pressed=false]'));
+ await press(()=>choiceEcho);
+ if(trip.seats[0].borrow!==choiceEcho.dataset.echoPick||choiceEcho.getAttribute('aria-pressed')!=='true')throw Error('Echo choice on regroup');
+ await shot('echo-choice');
+ record('Echo selection and three-room reward OK');
  // Take a real knockout opportunity before either fight ends.
  let rescue=step(step(run,0,{op:'mode',floor:1,linked:false}),0,{op:'start',floor:1});
  rescue.floor=5;
@@ -426,6 +439,30 @@ async function run(){
  invite([]);await wait(()=>!q('[data-replan="guardLink"]'));
  if(pulse.fronts[0].draft.length)throw Error('Guard link did not clear');
  record('Ring opener, link preview, Guard, Undo and withdrawal OK');
+ pulse=chamberRun(5);
+ const danger=pulse.fronts[0],injured=danger.game.units.find(v=>v.id==='p1'),rival=danger.game.units.find(v=>v.id==='e0');
+ Object.assign(injured,{q:-1,r:1,hp:3});
+ Object.assign(rival,{q:2,r:1,spells:['jet'],trait:''});
+ danger.reports=[{unit:'e0',action:'cast',spell:'jet',aim:{q:-1,r:1}}];
+ danger.warning={fighter:'p1',rival:'e0',round:1};
+ rings();
+ const save=await wait(()=>q('[data-replan="protect"]'));
+ await shot('protect-offer');
+ save.focus();await wait(()=>q('.x-float')?.textContent.includes('prevent'));
+ await shot('protect-preview');
+ if(danger.draft.length)throw Error('Focus sent an order');
+ await press(()=>save);await wait(()=>q('[data-protecting="p1"]'));
+ await shot('protected');
+ await press(()=>btn('Undo'));
+ await press(()=>q('.x-protect'));
+ await wait(()=>q('.x-combatant[data-shield="target"]'));
+ await shot('protect-target');
+ await press(()=>q('.x-combatant[data-shield="target"]'));
+ if(pulse.fronts[0].draft[0]?.protect!=='p1')throw Error('Protect via the portrait');
+ await press(()=>q('.x-protect'));
+ if(pulse.fronts[0].draft[0]?.protect)throw Error('Cancel Protect');
+ record('Protect preview, Undo, portrait pick and cancel OK');
+
  data.cameraFrame='complete'
 }
 if(window.parent===window)run().catch(fail);

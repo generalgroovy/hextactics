@@ -6,6 +6,7 @@ import {affinity,strikeReach} from './weapons.ts';
 
 export const hostile=(a:Fighter,b:Fighter)=>(a.seat<0)!==(b.seat<0);
 export const alive=(u:Fighter)=>u.hp>0;
+export const protectBlock=3;
 export const guarding=(o:Order)=>o.action==='guard'||!!o.guard;
 export const tileMap=(b:Battle)=>new Map(b.tiles.map(t=>[key(t),t]));
 export const solid=(t:Tile)=>t.ground==='tree'||t.ground==='wall';
@@ -94,7 +95,7 @@ export function cost(b:Battle,o:Order):number{
  if(!u)return Infinity;
  const move=o.move&&!same(u,o.move)?walks(b,u).get(key(o.move))?.cost??Infinity:0;
  const main=o.action==='strike'?1:o.action==='cast'||o.spell?spells[o.spell??'']?.ap??0:0;
- return move+main+Number(guarding(o))+(o.via?bendPrice(b,u):0);
+ return move+main+Number(guarding(o)||!!o.protect)+(o.via?bendPrice(b,u):0);
 }
 export function reach(u:Fighter,s:Spell,a:Tile,z:Tile):number{
  if(!s.range)return 0;
@@ -156,6 +157,11 @@ export function issue(b:Battle,o:Order,spent=0):string|undefined{
  if(o.move!==undefined&&!point(o.move))return 'Cannot reach that hex';
  if(o.via!==undefined&&!point(o.via))return 'Choose a corner';
  if(o.echo!==undefined&&typeof o.echo!=='boolean'||o.echo&&(o.action!=='cast'||!u.sign||!u.echo||u.echo===spells[o.spell??'']?.element))return 'Choose a different element to blend';
+ if(o.protect!==undefined){
+  const ally=typeof o.protect==='string'&&living(b,o.protect);
+  if(!b.protect||b.floor<3||u.seat<0||!ally||ally.seat<0||ally===u)return 'Choose a living teammate';
+  if(guarding(o))return 'Choose Guard or Protect';
+ }
  if(o.action==='cast'){
   if(!o.spell||!u.spells.includes(o.spell)||!Object.hasOwn(spells,o.spell))return 'Choose a known spell';
   if(spells[o.spell].signature&&u.charge<3)return 'Charge your signature first';
@@ -197,5 +203,12 @@ export function danger(b:Battle,id:string):Hex[]{
   }
  }
  for(const [centre,r] of hits)for(const z of b.tiles)if(dist(centre,z)<=r)out.add(z);
+ // A distant ring is threatened only by an exact reachable centre. Splash
+ // over an unreachable inlet does not send anything to the second ring.
+ if(b.rings)for(const [i,h] of b.rings.entries()){
+  const inlet=tiles.get(key(h)),outlet=tiles.get(key(b.rings[1-i]));
+  if(!inlet||!outlet||solid(inlet)||solid(outlet)||!hits.has(inlet))continue;
+  for(const z of b.tiles)if(!solid(z)&&dist(outlet,z)<=1)out.add(z);
+ }
  return b.tiles.filter(t=>out.has(t)).map(at);
 }

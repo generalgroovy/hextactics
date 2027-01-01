@@ -24,11 +24,12 @@ const actionRows:Row[]=[
  ['Spell · 2–3','Pick an element and spell, then aim at a gold hex. The striped area shows the splash. Aim where rivals will land.'],
  ['Strike · 1',terms.Strike],
  ['Guard · 1',terms.Guard],
+ ['Protect · 1',terms.Protect],
  ['Bend · +1',terms.Bend],
  ['Scout · 1','From floor 3, reveal a rival’s move and aim for everyone. Owl scouts once per fight for free. Scouting is final.'],
 ];
 const keys:Row[]=[
- ['Move / Guard','M / G'],['Strike / Bend','S / B'],['Element','Number keys 1–6'],['Next spell','Q'],
+ ['Move / Guard / Protect','M / G / P'],['Strike / Bend','S / B'],['Element','Number keys 1–6'],['Next spell','Q'],
  ['Blend / Signature','E / R'],['Cancel aim','Esc'],['Undo','Ctrl + Z'],['Ready / Skip','Space'],
  ['Zoom / Pan','Mouse wheel / Drag'],['Fit map','Home'],
 ];
@@ -104,6 +105,7 @@ function Effects(){
    ['Intercept',terms.Intercept],['Echo',terms.Echo],['Blend',terms.Blend],
    ['Bend','Turn within 3 hexes. A chosen echo takes priority over a borrowed element.'],
    ['Relay',terms.Relay],
+   ['Wounded','Once per room, a hit that leaves a friend at half HP or less reveals the attacker’s next order. Move, intercept or Protect.'],
    ['Guard link','Guard the far ring as a friend casts directly on its partner. Both gain 1 signature charge, once per turn.'],
    ['Focus fire','Only the two strongest direct hits count. A third gives the target Ward and charge. Aim elsewhere or Guard.'],
    ['Charge',terms.Charge],
@@ -142,6 +144,7 @@ function Climb(){
  const party:Row[]=[
   ['Invite','Choose With friends → Create invite. Pick a friend’s portrait to compare spells.'],
   ['Plan together','Take the same path. Choose a suggested pair to set your aim. Hover a friend’s portrait to check their cast.'],
+  ['Reunite','Pick an echo from friends arriving by another path. Blend it into one spell. Win three fights on a floor to borrow their other affinities too.'],
   ['Scout a path','From floor 3, scout for rivals or camp. Survey for terrain, the weapon and one more hidden opening plan. Friends share both discoveries.'],
   ['Split up','Each extra path reveals a rival’s plan next floor. If one room falls, the climb ends for everyone.'],
   ['Crossings',terms.Crossings+' Go from one room to all three on floors 3–7 for +2 HP each that fight.'],
@@ -212,7 +215,7 @@ export function Guide({close}:{close:()=>void}){
  const [topic,open]=useState<Page>('First turn'),[query,search]=useState('');
  const contents:Record<Page,ReactNode>={
   'First turn':<Start open={open}/>,
-  Actions:<><p><Keywords text="4 AP"/> per fighter. You can move once and make one attack. Add Guard if you can afford it.</p><List rows={actionRows}/><p>Without an attack, fighters Guard automatically if they have a point left.</p></>,
+  Actions:<><p><Keywords text="4 AP"/> per fighter. You can move once and make one attack. Use spare AP for Guard or Protect.</p><List rows={actionRows}/><p>Without an attack, fighters Guard automatically if they have a point left.</p></>,
   Elements:<Mixtures/>,Spells:<Book/>,Effects:<Effects/>,Signs:<Signs/>,Equipment:<Gear/>,'The climb':<Climb/>,
   Controls:<div className="x-keys"><List rows={keys}/></div>,
  };

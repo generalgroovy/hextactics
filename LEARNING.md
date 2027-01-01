@@ -4,6 +4,13 @@
 
 HEX Tactics is a simultaneous-turn game about predicting where people and spells will meet. An order describes an **intention**. A preview is the consequence of the information currently available. A replay explains what actually happened. Keep those three things separate when extending the game.
 
+## Expedition v103
+
+1. Read [Protect and reunion tests](tests/forge-protect.test.ts). Trace one AP from [cost](lib/forge/geometry.ts) through order validation in [run](lib/forge/run.ts), [Auto Guard](lib/forge/planning.ts) and the shared block calculation in [resolve](lib/forge/resolve.ts).
+2. Compare the same shot with and without a visible report in [protectFriend](lib/forge/replan.ts). The server exposes one order through `warnOfRival`. The client can calculate a rescue using only reports and drafts. Swap in a piercing spell and check that the suggestion vanishes.
+3. In [journey](lib/forge/journey.ts), follow `echoChoices` to `chosenEcho` and `arrive`. Move the lender to another door. The selected echo must still be legal at arrival. Test all three combat doors and two fights plus camp.
+4. Read [the run comparison](docs/expedition-v103.md) before tuning. The automated player can try the visible Protect prompt with `--protect`. It keeps the default echo. [The eight-client check](desktop/party-client.jsx) exercises a deliberate selection and shield withdrawal using the live session hook.
+
 ## Expedition v102
 
 1. Read [forms](lib/forge/forms.ts), [rings](lib/forge/rings.ts) and [encounters](lib/forge/encounters.ts) in that order. The door determines the board, deployment and paired marks. Old runs without the rings flag keep their previous rules.

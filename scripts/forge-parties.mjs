@@ -4,6 +4,7 @@
 // wide explicitly proposes three fights whenever both splits are available.
 // Matched late split: ... FIRE,MOSS,INK,TIDE 7 reinforce,flank
 // The same pilot, founders, seats and prize policy for every route.
+import {protectPlans} from './forge-protect.mjs';
 import assert from 'node:assert/strict';
 import {begin,enroll,step,frontOf,alive,rewards,canClaim,rescueTarget,healingAid} from '../lib/forge/run.ts';
 import {suggestions,splitBonus,splitOptions,crossing} from '../lib/forge/crossing.ts';
@@ -12,7 +13,7 @@ import {heroes} from '../lib/forge/content.ts';
 import {choose} from '../lib/forge/ai.ts';
 import {doors} from '../lib/forge/world.ts';
 
-const [seeds='FIRE,MOSS',sizes='3,4,5,6,7,8',styles='early,late,rotate,pairs,free',leads='oh_tipi,steezo,wa_bidi,s_wayne,haara',sign='comet']=process.argv.slice(2);
+const [seeds='FIRE,MOSS',sizes='3,4,5,6,7,8',styles='early,late,rotate,pairs,free',leads='oh_tipi,steezo,wa_bidi,s_wayne,haara',sign='comet']=process.argv.slice(2).filter(s=>!s.startsWith('--'));
 const roster=['steezo','s_wayne','treevor_mason','red_baron','oll_i','wa_bidi','ha_rekt'];
 const build=hero=>({hero,sign:sign==='default'?defaultSign(hero):sign,name:''});
 function laneFor(size,route,floor,i){
@@ -126,7 +127,7 @@ function expedition(seed,size,route,id){
    for(const e of entries){
     const f=r.fronts.find(g=>g.door.id===e.door);
     if(canClaim(f))continue;
-    const b=f.game,plans=choose(b,'party');
+    const b=f.game,plans=protectPlans(f,choose(b,'party'),stats);
     if(b.round===1&&b.reunion){stats.rallies++;stats.freeBends+=plans.filter(o=>o.via).length}
     for(const seat of f.seats){
      const friends=alive(b,seat);
@@ -138,6 +139,7 @@ function expedition(seed,size,route,id){
     stats.peak=Math.max(stats.peak,e.turns);
     stats.infused+=result.replay.orders.filter(o=>o.echo).length;
     for(const beat of result.replay.events){
+     if(beat.kind==='protect'){stats.protect=(stats.protect??0)+1;stats.shielded=(stats.shielded??0)+beat.amount}
      if(beat.kind==='ring'||beat.kind==='ringCharge'){
       const stat=beat.kind==='ringCharge'?'linkCharges':b.units.find(u=>u.id===beat.actor)?.seat>=0?'rings':'foeRings';
       stats[stat]=(stats[stat]??0)+1;

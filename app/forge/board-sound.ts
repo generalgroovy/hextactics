@@ -44,6 +44,7 @@ export function battleSound(){
   }else if(phase==='field'&&events.some(e=>e.kind==='echo')){
    sweep(320,1480,.19,.19,0,true);sweep(500,1340,.21,.17,.025);
   }else if(phase==='cast'){
+   if(events.some(e=>e.kind==='protect'))sweep(435,1270,.16,.22,.07*rate,true);
    const strike=events.find(e=>e.kind==='strike'&&e.elements?.length);
    if(strike){
     const hz=({earth:96,dark:153,air:2290,water:830,fire:365,light:1380})[strike.elements![0]];

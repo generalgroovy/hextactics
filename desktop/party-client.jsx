@@ -23,7 +23,7 @@ const failed=e=>post('fail',{error:String(e?.message??e).slice(0,130)});
 window.addEventListener('error',e=>failed(e.error));
 window.addEventListener('unhandledrejection',e=>failed(e.reason));
 localStorage.setItem('hex.quiet','1');
-let seed,route,linkStage=0,checked=false;
+let seed,route,linkStage=0,checked=false,guardTest=0,echoPick='',echoUsed=false;
 const transmissions=new Set(),linkedTurns=new Set(),proposals=new Set(),wings=new Map(),restored=new Set(),aided=new Set(),early=new Set();
 function lane(floor,i){
  if(route==='relay')return wings.get(floor)?.[i]??1;
@@ -72,7 +72,7 @@ function Player(){
     if(!joined){await post('joined',{code,seat});joined=true;return}
     const {floor,phase}=r,me=r.seats[seat];
     if(phase==='won'||phase==='lost'){
-     const summary={version,phase,floor,pairFloors:paired.size,turns:r.rounds,seen:[...seenFloor],resolved:casts.size,regroups:restored.size,rings:transmissions.size,linkedTurns:linkedTurns.size,proposed:[...proposals],aid:aided.size,early:early.size,
+     const summary={guardTest,echoUsed,version,phase,floor,pairFloors:paired.size,turns:r.rounds,seen:[...seenFloor],resolved:casts.size,regroups:restored.size,rings:transmissions.size,linkedTurns:linkedTurns.size,proposed:[...proposals],aid:aided.size,early:early.size,
       boards:painted.size,otherRooms:observed.size,picks:acquired.size,locks:ready.size,shared:shared.size,rejoined:joinedAgain};
      // Verify the exact terminal snapshot on every profile without logging any private data.
      const bytes=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(JSON.stringify(r)));
@@ -138,6 +138,13 @@ function Player(){
      const path=lane(floor,idx);
      if(!me.locked&&me.lane!==path){act({op:'pick',lane:path});return}
      if(r.seats.some(s=>s.lane!==lane(floor,s.seat)))return;
+     if(route==='relay'&&floor===6&&proposals.has(5)){
+      if(!r.seats[0].borrow){
+       if(!idx)document.querySelector('[data-echo-pick][aria-pressed=false]:not(:disabled)')?.click();
+       return;
+      }
+      echoPick=r.seats[0].borrow;
+     }
      if(!me.locked)act({op:'lock',lane:path});
      return;
     }
@@ -169,6 +176,26 @@ function Player(){
      }
      checked=(await (await post('pair',{tested:idx===0&&linkStage===3&&!f.draft.length})).json()).checked;
      return;
+    }
+    // At the first reunion one player lends protection. Their partner
+    // must see the shield before replying. Withdraw both drafts afterwards.
+    if(route==='relay'&&floor===4&&b?.round===1&&idx<2&&guardTest<2){
+     const protects=f.draft.some(o=>o.unit==='p0'&&o.protect==='p1');
+     const answers=f.draft.some(o=>o.unit==='p1'&&o.guard);
+     if(!idx&&!guardTest){
+      send({op:'plan',round:1,orders:[{unit:'p0',protect:'p1'}]});guardTest=1;
+     }else if(idx&&!guardTest&&protects&&document.querySelector('[data-shield="protected"]')){
+      send({op:'plan',round:1,orders:[{unit:'p1',guard:true}]});guardTest=1;
+     }else if(!idx&&guardTest===1&&answers&&protects){
+      send({op:'plan',round:1,orders:[]});guardTest=2;
+     }else if(idx&&guardTest===1&&!protects&&answers){
+      send({op:'plan',round:1,orders:[]});guardTest=2;
+     }
+     return;
+    }
+    if(floor===6&&echoPick&&b?.round===1){
+     if(b.units.find(u=>u.id==='p0')?.echo!==echoPick)throw Error('Selected echo missing in battle');
+     echoUsed=true;
     }
     if(r.fronts.some(t=>t!==f&&t.game&&!t.game.winner))observed.add(floor);
     if(document.querySelector('[data-team-plan],[data-paired]'))paired.add(floor);

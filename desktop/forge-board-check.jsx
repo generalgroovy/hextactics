@@ -4,7 +4,7 @@ import '../app/globals.css';
 import {createRoot} from 'react-dom/client';
 import Forge from '../app/forge/Forge.tsx';
 import {Trail} from '../app/forge/Trail.tsx';
-import {begin,enroll,step} from '../lib/forge/run.ts';
+import {begin,enroll,step,openingBattle} from '../lib/forge/run.ts';
 import Board from '../app/forge/Board.tsx';
 import {waves} from '../app/forge/volley.ts';
 import {frame,geometry,timeline} from '../app/forge/projection.ts';
@@ -53,7 +53,16 @@ async function load(b){
  return s;
 }
 async function run(){
- const crowded=create(8,5,0);
+ // Mount the exact board warmed by Trail. Legacy seed rules generate
+ // another map (Twin peaks instead of Ice run). A separate --cold pass
+ // below exercises direct entry with no selection screen.
+ const build=s=>({hero:s.hero,sign:'comet',name:''});
+ let run=begin('FIRE',build(roster[0]),true);
+ for(const s of roster.slice(1))run=enroll(run,build(s));
+ run.floor=5;run=step(run,0,{op:'start',floor:5});
+ for(const s of run.seats){s.lane=0;s.paths=[0,1,2]}
+ const crowded=openingBattle(run,doors(run.seed,run.floor,run.rules)[0],run.seats);
+ expect(crowded.protect&&crowded.rings,'Expected a current tower room');
  const p=base(crowded);
  expect(crowded.units.filter(u=>u.seat>=0).length===8,'Missing party members');
  // Time a real cold mount without hiding network and image preparation
@@ -112,11 +121,6 @@ async function run(){
  }
  if(!cold){
   root.render(<Forge/>);await delay(2900);trace('title');
-  const build=s=>({hero:s.hero,sign:'comet',name:''});
-  let run=begin('FIRE',build(roster[0]),true);
-  for(const s of roster.slice(1))run=enroll(run,build(s));
-  run.floor=5;run=step(run,0,{op:'start',floor:5});
-  for(const s of run.seats){s.lane=0;s.paths=[0,1,2]}
   root.render(<main className="x-game"><div className="x-stage"><header className="x-top">Floor 5</header><Trail session={{view:{run,seat:0},send(){}}}/></div></main>);
   await delay(1900);
   trace('full table at fork');

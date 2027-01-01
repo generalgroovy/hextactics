@@ -49,7 +49,7 @@ export function opportunity(b:Battle,orders:Order[],seen:Order[],seat:number,spe
  if(!u||!mates.length||b.winner)return;
  const plans=orders.filter(o=>o.unit!==u.id);
  const casts=base.spell?[base.spell]:u.spells;
- const budget=4-(spent[u.id]??0)-cost(b,{unit:u.id,move:base.move,guard:base.guard});
+ const budget=4-(spent[u.id]??0)-cost(b,{unit:u.id,move:base.move,guard:base.guard,protect:base.protect});
  const options:{order:Order;value:number}[]=[];
  const positions=b.units.filter(v=>v.hp).map(v=>({actor:v,at:v===u?base.move??v:[...plans,...seen].find(o=>o.unit===v.id)?.move??v}));
  for(const id of casts){

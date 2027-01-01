@@ -16,6 +16,35 @@ export function reunionGift(s:Seat,party:Seat[]):{from:Seat;element:Element}|und
  const w=from.hands?.[from.hero];
  return {from,element:w?weapons[w].element:heroes[from.hero].elements[0]};
 }
+// Pick one school from a friend arriving by another route. A three-battle
+// sweep also lets friends lend their innate schools. Never infer the contents
+// of the next door or award the sweep for a camp.
+export function swept(r:Run){
+ if(!r.bonds||r.floor<4)return false;
+ const visited=new Set(r.seats.map(s=>s.routes.at(-1)));
+ return doors(r.seed,r.floor-1,r.rules).filter(d=>visited.has(d.lane)&&d.kind!=='camp').length===3;
+}
+export function echoChoices(r:Run,s:Seat,party:Seat[]){
+ const options:{element:Element;from:Seat}[]=[];
+ const last=s.routes.at(-1);
+ if(!r.bonds||r.floor<3||last===undefined)return options;
+ const others=party.filter(a=>!a.retired&&a.routes.at(-1)!==undefined&&a.routes.at(-1)!==last)
+  .sort((a,b)=>(a.seat-s.seat+8)%8-(b.seat-s.seat+8)%8);
+ const add=(from:Seat,element:Element)=>{
+  if(!options.some(o=>o.element===element))options.push({from,element});
+ };
+ for(const a of others){
+  const w=a.hands?.[a.hero];
+  add(a,w?weapons[w].element:heroes[a.hero].elements[0]);
+ }
+ if(others.length&&swept(r))for(const a of others)for(const e of heroes[a.hero].elements)add(a,e);
+ return options;
+}
+export function chosenEcho(r:Run,s:Seat,party:Seat[]){
+ const pick=s.borrow&&echoChoices(r,s,party).find(o=>o.element===s.borrow);
+ return pick||reunionGift(s,party);
+}
+
 // Excess direct hits exhaust the whole room on the trail, never in the
 // current battle. One wide spell cannot charge the cost twice in one volley.
 export const maxStrain=4;
@@ -82,7 +111,7 @@ export function arrive(r:Run,game:Battle,team:Seat[]){
   }else if(splitBonus(r)){
    u.maxHp+=splitBonus(r);u.hp=u.maxHp;
   }
-  const gift=join&&game.floor>=3&&u.sign&&reunionGift(seat,team);
+  const gift=join&&game.floor>=3&&u.sign&&chosenEcho(r,seat,team);
   if(gift)u.echo=gift.element;
  }
 }
