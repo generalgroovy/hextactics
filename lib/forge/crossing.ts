@@ -1,12 +1,18 @@
 import type {Run,Seat} from './run.ts';
 import {heroes} from './content.ts';
 import {doors} from './world.ts';
+import {trailHealth,wideHealth} from './travel-health.ts';
 
 const count=(n:number)=>(n&1)+((n>>1)&1)+((n>>2)&1);
 // The middle crossing has no resting doors. In a party of seven or
 // eight, assembling two groups and then three (or the reverse) means
 // even the largest expedition will tackle at least one elite.
-export const crossingGoal=(n:number,first=2,trail=false)=>n>=7&&first===4?5:n>=5||trail&&n===4&&first===4?4:3;
+// On the last crossing a large expedition chooses which fork to cover
+// completely. A scouted camp counts, so the safer route can change by seed.
+export function crossingGoal(n:number,first=2,trail=false,partners=false){
+ if(n>=7&&first===4||partners&&trail&&n>=6&&first===6)return 5;
+ return n>=5||trail&&n===4&&first===4?4:3;
+}
 type Pass={start:number;goal:number;earned:number;planned:number;next:boolean;remaining:number};
 // A crossing spans two floors. The party chooses *when* to split. Existing
 // climbs have no flag, so no additional commitments appear halfway through.
@@ -18,7 +24,7 @@ export function crossing(r:Run):Pass|undefined{
  const planned=new Set(party.flatMap(s=>s.lane===undefined?[]:[s.lane])).size;
  // If an entire wing retires mid-fight, don't demand an unreachable
  // door from the surviving wing. The centre always links all three.
- const goal=Math.min(crossingGoal(party.length,start,r.trail),next?6:earned+new Set(party.flatMap(s=>s.paths)).size);
+ const goal=Math.min(crossingGoal(party.length,start,r.trail,r.partners),next?6:earned+new Set(party.flatMap(s=>s.paths)).size);
  return {start,next,earned,goal,planned,remaining:Math.max(0,goal-earned-planned)};
 }
 // Each bit is one path. For every possible occupied set, add the paths
@@ -94,12 +100,12 @@ function freePlan(r:Run,team:Seat[],wide=false){
  const wear=(s:Seat)=>(s.fatigue?.[s.hero]??0)+(s.wounds?.[s.hero]??0);
  // Scouting the last battle opens a higher-risk line for a healthy party.
  // Each pair gets a different path and the elite gets the extra player.
- if(wide&&r.relay&&team.length>=7&&fights.length===3&&team.every(s=>heroes[s.hero].hp-wear(s)>=6)){
+ const health=(s:Seat)=>r.partners?trailHealth(s,s.hero).hp:heroes[s.hero].hp-wear(s);
+ if(wide&&r.relay&&team.length>=7&&fights.length===3&&team.every(s=>health(s)>=wideHealth)){
   const hard=fights.find(d=>d.kind==='elite')!.lane;
   const order=[hard,1,2-hard],slots=[2,team.length-5,2];
   slots[hard]=3;
   const picks:number[]=[];
-  const health=(s:Seat)=>heroes[s.hero].hp-wear(s);
   const reach=(s:Seat)=>order.filter(l=>canGo(s,l)).length;
   const byNeed=team.slice().sort((a,b)=>reach(a)-reach(b)||health(b)-health(a)||a.seat-b.seat);
   const size=slots.slice();
@@ -109,7 +115,27 @@ function freePlan(r:Run,team:Seat[],wide=false){
    if(lane===undefined)break;
    picks[s.seat]=lane;slots[lane]--;
   }
-  if(!slots.some(Boolean))return picks;
+  if(!slots.some(Boolean)){
+   // Put a healthier leader alongside a wounded partner. Only exchange two
+   // uncommitted places when doing so narrows the teams' HP gap. All
+   // three paths, volunteer choices and the extra elite seat stay intact.
+   // With a single duo, the original allocation already gives that pair
+   // a strong lead. Exchanging leaders there weakened the larger wings.
+   if(r.partners&&size.filter(n=>n===2).length===2){
+    const free=team.filter(s=>!s.locked&&s.lane===undefined);
+    const sum=[0,0,0];
+    for(const s of team)sum[picks[s.seat]]+=health(s);
+    for(const a of free)for(const b of free){
+     const x=picks[a.seat],y=picks[b.seat];
+     if(x===y||!canGo(a,y)||!canGo(b,x))continue;
+     const delta=health(a)-health(b);
+     const gap=sum[x]*size[y]-sum[y]*size[x];
+     if(Math.abs(gap-delta*(size[x]+size[y]))>=Math.abs(gap))continue;
+     sum[x]-=delta;sum[y]+=delta;picks[a.seat]=y;picks[b.seat]=x;
+    }
+   }
+   return picks;
+  }
  }
  if(wide)return;
  for(const side of fights.filter(d=>d!==centre).sort((a,b)=>a.enemies.length-b.enemies.length||Number(a.kind==='elite')-Number(b.kind==='elite'))){

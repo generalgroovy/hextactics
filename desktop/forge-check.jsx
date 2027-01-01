@@ -276,6 +276,11 @@ async function run(){
  await press(()=>q('[aria-label="Survey Centre"]'));
  if(!q('.x-door .x-sketch')||q('[aria-label="Survey Centre"]'))throw Error('Survey did not finish');
  trek=step(trek,2,{op:'scout',lane:0,floor:5});trek=step(trek,3,{op:'scout',lane:2,floor:5});
+ const fresh=trek;
+ trek=structuredClone(trek);trek.seats[0].wounds.oh_tipi=2;
+ drawTrail();await wait(()=>q('[data-wide-rest]'));await shot('hp-gate');
+ if(q('[data-spread="3"]'))throw Error('Suggested a third fight at 5 HP');
+ trek=fresh;
  drawTrail();await wait(()=>q('.x-suggestion'));await shot('survey');
  if(!q('[data-spread="2"][aria-pressed="true"]'))throw Error('Third scout escalated risk');
  await press(()=>q('[data-spread="3"]'));
@@ -510,10 +515,33 @@ async function run(){
  end.seats[0].perks=['pip','boots','cinder','bell','pebble','wick','net'];
  root.render(<main className="x-game"><Expedition session={{view:{run:end,seat:0,version:95,code:'RIVER42'},send(){}}} guide={()=>{}}/></main>);
  await wait(()=>q('[data-spirit="Mah Mah"]'));await press(()=>btn('Spare spark'));
+ if(!q('[data-climb-result]')?.textContent.includes('Clean climb'))throw Error('Missing clean climb result');
  if(localStorage.getItem(giftKey)!=='star')throw Error('Missing gift');
  if(q('.x-legacy').getBoundingClientRect().bottom>innerHeight)throw Error('Summit reward below fold');
  await shot('mah');
  if(old===null)localStorage.removeItem(giftKey);else localStorage.setItem(giftKey,old);
+ // A third strike against one target can turn into a Guard without
+ // touching either teammate's order. Hover first, apply, then undo.
+ {
+ let cap=structuredClone(fresh);
+ for(const s of cap.seats)cap=step(cap,s.seat,{op:'lock',floor:5,lane:1});
+ const room=cap.fronts[0],grid=room.game;
+ const [first,second,last]=grid.units,mark=grid.units.find(u=>u.seat<0);
+ grid.tiles=[];
+ for(let q=-4;q<=4;q++)for(let r=-4;r<=4;r++)if(Math.abs(q+r)<=4)grid.tiles.push({q,r,height:0,ground:'grass'});
+ Object.assign(last,{q:0,r:0});Object.assign(first,{q:1,r:1});Object.assign(second,{q:2,r:0});
+ Object.assign(mark,{q:1,r:0,hp:15,maxHp:15});grid.units=[first,second,last,mark];
+ room.reports=[];room.draft=[first,second,last].map(u=>({unit:u.id,action:'strike',aim:{q:1,r:0}}));
+ const watchCap=()=>screen(5,<Arena key="cap" session={{view:{run:cap,seat:last.seat},send(m){cap=step(cap,last.seat,{...m,floor:5});watchCap()}}} f={cap.fronts[0]} muted speed={1} playing={false} end={()=>{}} onPhase={()=>{}}/>);
+ const getOrder=()=>cap.fronts[0].draft.find(o=>o.unit===last.id);
+ watchCap();await delay(400);
+ const guardOption=await wait(()=>q('[data-replan="rest"]'));
+ guardOption.focus();await wait(()=>q('.x-float')?.textContent.includes('save 1 max HP'));
+ if(getOrder().action!=='strike')throw Error('Guard preview changed a plan');
+ await shot('hold-fire');
+ await press(()=>guardOption);await wait(()=>getOrder().guard&&!getOrder().action);
+ await press(()=>btn('Undo'));await wait(()=>getOrder().action==='strike');
+ }
  data.cameraFrame='complete'
 }
 if(window.parent===window)run().catch(fail);

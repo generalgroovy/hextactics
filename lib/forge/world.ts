@@ -194,7 +194,7 @@ function rival(door:Door,id:string,index:number,p:Hex):Fighter{
 }
 
 type TravellingSquad=Squad&{reserves?:Record<string,string[]>};
-export function battle(seed:string,door:Door,squads:TravellingSquad[],rings=door.rules===2):Battle{
+export function battle(seed:string,door:Door,squads:TravellingSquad[],rings=door.rules===2,partners=false):Battle{
   if(door.kind==='camp'||!door.enemies.length)throw Error('There is no fight at camp.');
   if(!squads.length||squads.length>8||new Set(squads.map(s=>s.seat)).size!==squads.length)throw Error('Choose a party.');
   const seats=squads.slice().sort((a,b)=>a.seat-b.seat),party:Fighter[]=[];
@@ -206,7 +206,9 @@ export function battle(seed:string,door:Door,squads:TravellingSquad[],rings=door
     const id=squad.hero,c=heroes[id];
     const reserve=squad.allies.find(other=>other!==id);
     const book=door.floor<3?(squad.sign?learned(squad.kit,door.floor):squad.kit.slice(0,door.floor)):[...squad.kit,c.signature];
-    const powers=seats.length>1&&reserve?[...squad.perks,supportPerk(reserve)]:squad.perks;
+    // Deployment gives each partner the other's elemental perk. It never
+    // enters the bag, stacks with a duplicate, or changes the prize pool.
+    const powers=(partners||seats.length>1)&&reserve?[...squad.perks,supportPerk(reserve)]:squad.perks;
     const deploy=(fighter:Fighter)=>{
       if(squad.sign)fighter.sign=squad.sign;
       const weapon=squad.hands?.[fighter.hero];
@@ -219,7 +221,7 @@ export function battle(seed:string,door:Door,squads:TravellingSquad[],rings=door
     deploy(champion(id,squad.seat,'p'+squad.seat,posts[(i+offset)%seats.length],book,powers));
     if(seats.length===1&&reserve){
       const saved=squad.reserves?.[reserve]??(squad.sign?repertoire(reserve):heroes[reserve].kit);
-      deploy(champion(reserve,squad.seat,'a'+squad.seat,posts[1],[...saved,heroes[reserve].signature],[]));
+      deploy(champion(reserve,squad.seat,'a'+squad.seat,posts[1],[...saved,heroes[reserve].signature],partners?[...squad.perks,supportPerk(id)]:[]));
     }
   }
   const sentries=enemyPosts(seed,door);

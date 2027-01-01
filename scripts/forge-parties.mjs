@@ -22,6 +22,12 @@ function laneFor(size,route,floor,i){
  if(route==='tour')return [3,6,8].includes(floor)?[1,0][i%2]:1;
  // The middle leg now needs four doors for four seats. Pair up twice.
  if(size===4&&(floor===4||floor===5))return (floor===4?[1,0,1,0]:[1,1,0,0])[i];
+ // On floors 6–7, let the west group reach the centre and send
+ // the east team from the centre. Both orders cover five rooms.
+ if(size>=6&&(floor===6||floor===7)){
+  const three=route==='early'?floor===6:floor===7;
+  return (three?[1,0,2]:[1,0,1])[i%3];
+ }
  const rotate=route==='rotate'&&floor===5;
  const early=route==='early';
  if(size>=7){
@@ -30,7 +36,6 @@ function laneFor(size,route,floor,i){
   // detachments on floor five, keeping all prior picks identical.
   if(floor===4)return (early?[1,0,2]:[1,0,1])[i%3];
   if(floor===5)return (early?[0,1,1]:rotate?[2,0,1]:[1,0,2])[i%3];
-  if(route==='pairs'&&floor===6)return [0,0,1][i%3];
  }
  if(route==='pairs')return [1,0][(i+Math.floor(floor/2))%2];
  if(floor%2!==Number(!early))return 1;
@@ -162,7 +167,7 @@ function expedition(seed,size,route,id){
   if(r.phase==='won'||r.phase==='lost')break;
  }
  assert.ok(['won','lost'].includes(r.phase));
- if(r.endurance)assert.equal(r.falls??0,stats.ko);
+ if(r.endurance||r.partners)assert.equal(r.falls??0,stats.ko);
  console.log(JSON.stringify({...stats,cleanFloors:r.cleanFloors??[],clear:r.phase==='won',floor:r.floor,turns:r.rounds}));
 }
 for(const route of styles.split(','))for(const seed of seeds.split(','))for(const n of sizes.split(',').map(Number))

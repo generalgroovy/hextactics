@@ -149,7 +149,7 @@ table(['Champion','Weapon','Borrowed spell','Use'],cast.map(h=>{
  return [champion(h.id),weapon(b.weapon),spell(b.spell),spells[b.spell].description];
 }));
 
-chapter('Perks and bonds','A reward perk applies to the current leader and follows the role when you swap. A companion in reserve adds one perk in a room with other players. The companion’s first element determines the reserve perk. A duplicate bonus applies once.');
+chapter('Perks and bonds','Each partner lends the other a perk from their first element. With friends, your reserve still lends a perk. On a path alone, both your champions also use the perks you earned. Duplicate bonuses apply once.');
 table(['Perk','Type','Effect'],Object.entries(perks).map(([id,p])=>{
  const source=elements.find(el=>bonds[el]===id);
  return [anchor('perk-'+id)+p.name,source?cap(source)+' reserve or reward':imprints.includes(id)?'Imprint':'Reward',p.detail];

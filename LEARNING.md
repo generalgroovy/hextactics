@@ -4,6 +4,14 @@
 
 HEX Tactics is a simultaneous-turn game about predicting where people and spells will meet. An order describes an **intention**. A preview is the consequence of the information currently available. A replay explains what actually happened. Keep those three things separate when extending the game.
 
+## Expedition v106
+
+1. Read [the matched results](docs/expedition-v106.md). Reproduce one seed with the same starter, default sign, route and prize policy before changing an encounter.
+2. Follow `partners` from [run creation](lib/forge/run.ts) to [deployment](lib/forge/world.ts). Keep the temporary perk on the fighter. Swapping leaders, trading and loading a pre-v106 save must preserve inventory.
+3. Try a wounded party at the fork. [Health](lib/forge/travel-health.ts) includes items. [Arrival](lib/forge/journey.ts) projects recovery without spending it. Only launch banks it. [Route advice](lib/forge/crossing.ts) has no authority over a Free climb door.
+4. Trigger a third hit and follow [the visible forecast](lib/forge/replan.ts) into [the command bar](app/forge/Arena.tsx). Hover must leave all drafts untouched. Undo must restore the attack.
+5. Run [the balance tests](tests/forge-balance-v106.test.ts) to compare the same rooms at every headcount and check old saves, recovery and Guard. Run the full Tower suite before release.
+
 ## Expedition v105
 
 1. Compare [champions](lib/forge/content.ts), [ancestry](lib/forge/heritage.ts) and [personal effects](lib/forge/traits.ts). Test an identical spell with and without Wet on Din’s ally. The resolver and the AI both use `healingBonus`.

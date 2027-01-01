@@ -475,7 +475,7 @@ Each favourite weapon also lends a particular spell while equipped. If the champ
 
 ## Perks and bonds
 
-A reward perk applies to the current leader and follows the role when you swap. A companion in reserve adds one perk in a room with other players. The companion’s first element determines the reserve perk. A duplicate bonus applies once.
+Each partner lends the other a perk from their first element. With friends, your reserve still lends a perk. On a path alone, both your champions also use the perks you earned. Duplicate bonuses apply once.
 
 | Perk | Type | Effect |
 | --- | --- | --- |

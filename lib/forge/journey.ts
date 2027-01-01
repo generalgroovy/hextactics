@@ -3,7 +3,9 @@ import type {Run,Seat} from './run.ts';
 import {heroes} from './content.ts';
 import {rendezvous,splitBonus} from './crossing.ts';
 import {doors} from './world.ts';
-import {weapons,stockBonus} from './weapons.ts';
+import {weapons} from './weapons.ts';
+import {baseHp,strainFloor,trailHealth} from './travel-health.ts';
+export {strainFloor,trailHealth} from './travel-health.ts';
 
 // One party rule, independent of the order in which the seats clicked ready.
 // A returning partner lends their weapon school, otherwise their first element.
@@ -60,12 +62,11 @@ export function strainAfter(current:number,game:Battle,events:Beat[],cost=2){
 // In large Free climbs, overcommitting lowers the travelling HP ceiling.
 // This is fixed when the lobby starts. A single split or disconnect can never
 // change either the rules of the expedition or the occupants of a room.
-export const strainFloor=2;
 export const strainLimit=(r:Run)=>r.fatigue?(r.relay?3:2):maxStrain;
 export function departureStrain(r:Run,current:number,b:Battle,events:Beat[]){
  return r.endurance?Math.min(strainLimit(r),strainAfter(current,b,events,r.relay&&r.fatigue?1:2)):0;
 }
-export function travel(s:Seat,game?:Battle,strain=0,fatigue=false){
+export function travel(s:Seat,game?:Battle,strain=0,fatigue=false,partners=false){
  // Only deployed champions carry injury forward. Camp and reserve rest both.
  const carried=s.fatigue;
  delete s.wounds;
@@ -78,39 +79,73 @@ export function travel(s:Seat,game?:Battle,strain=0,fatigue=false){
    // Track a deficit, never a derived maximum. Trading a weapon or a perk
    // cannot heal the deficit or charge it twice.
    const load=(carried?.[u.hero]??0)+Math.min(strain,3);
-   if(load>0)(s.fatigue??={})[u.hero]=load;
+   // Beyond the visible floor there is no hidden debt to pay off later.
+   const debt=partners?Math.min(load,baseHp(s,u.hero)-strainFloor):load;
+   if(debt>0)(s.fatigue??={})[u.hero]=debt;
   }
  }
 }
 // A camp rests its own visitors. In new 4+ Free climbs, returning campers
-// patch 2 HP on the other route. Rallying two combat paths restores everyone.
+// patch 2 HP on the other route. Returning fighters heal their wounds.
 export const campAid=2;
-export function foughtApart(r:Run,team:Seat[]){
- if(!(r.fatigue||r.relay)||r.floor<=3)return false;
+// Count only battles whose players are actually meeting. If only two
+// of last floor's three groups reunite, they earn the two-group recovery.
+export const recovery=2;
+function meeting(r:Run,team:Seat[]){
+ if(!(r.fatigue||r.relay)||r.floor<=3)return;
  const origins=new Set(team.map(s=>s.routes.at(-1)));
- return doors(r.seed,r.floor-1,r.rules).filter(d=>origins.has(d.lane)&&d.kind!=='camp').length>=2;
+ if(origins.size<2)return;
+ const fights=doors(r.seed,r.floor-1,r.rules,!!r.tides).filter(d=>origins.has(d.lane)&&d.kind!=='camp').length;
+ if(fights<2)return;
+ return r.partners&&r.fatigue&&fights===2?'partial':'full';
 }
-export function trailHealth(s:Seat,id:string,joining=false,rested=joining,bonus=0){
- const base=heroes[id].hp+Number(s.perks.includes('satchel'))*2+(s.hands?.[id]?stockBonus(s):0);
- const max=Math.max(strainFloor,base-(rested?0:s.fatigue?.[id]??0))+bonus;
- return {max,hp:joining?max:Math.max(1,max-(s.wounds?.[id]??0)),missing:Math.max(0,base-max)};
+type Meeting=ReturnType<typeof meeting>;
+export const foughtApart=(r:Run,team:Seat[])=>!!meeting(r,team);
+export const partialRally=(r:Run,team:Seat[])=>meeting(r,team)==='partial';
+function afterRally(s:Seat,id:string,rest:Meeting){
+ const debt=s.fatigue?.[id]??0;
+ return !rest?debt:rest==='partial'?Math.max(0,debt-recovery):0;
+}
+// Called exactly once after projecting the board. The next departure
+// accumulates new fatigue from this reduced balance, never from the preview.
+export function bankRally(r:Run,team:Seat[]){
+ if(!r.fatigue)return;
+ const rest=meeting(r,team);
+ if(!rest)return;
+ for(const s of team){
+  if(!s.fatigue)continue;
+  for(const id of Object.keys(s.fatigue)){
+   const remaining=afterRally(s,id,rest);
+   if(remaining)s.fatigue[id]=remaining;
+   else delete s.fatigue[id];
+  }
+  if(!Object.keys(s.fatigue).length)delete s.fatigue;
+ }
+}
+// Display what leaves the room before the next team has chosen a route.
+export function departureHealth(r:Run,s:Seat,game:Battle,strain=0){
+ const copy={...s};
+ travel(copy,game,strain,r.fatigue,r.partners);
+ return trailHealth(copy,copy.hero);
 }
 // Use exactly the projected party in the preview and the actual locked party
 // on arrival. Route bonuses never read the contents of a destination.
 export function entryHealth(r:Run,s:Seat,id:string,team:Seat[],camp=false){
- const joined=rendezvous(team),rest=foughtApart(r,team);
+ return projectedHealth(r,s,id,rendezvous(team),meeting(r,team),camp);
+}
+function projectedHealth(r:Run,s:Seat,id:string,joined:boolean,rest:Meeting,camp=false){
  const patch=!!r.relay&&joined&&!rest&&r.floor>3&&!camp;
- const view=trailHealth(s,id,camp||joined&&!patch,camp||rest,splitBonus(r));
+ const view=trailHealth(s,id,camp||joined&&!patch,camp,splitBonus(r),afterRally(s,id,rest));
  if(patch)view.hp=Math.min(view.max,view.hp+campAid);
  return view;
 }
 export function arrive(r:Run,game:Battle,team:Seat[]){
- const join=rendezvous(team);
+ const join=rendezvous(team),rest=meeting(r,team);
  for(const u of game.units){
   if(u.seat<0)continue;
   const seat=r.seats[u.seat];
   if(r.endurance){
-   const view=entryHealth(r,seat,u.hero,team);
+   const view=projectedHealth(r,seat,u.hero,join,rest);
    u.maxHp=view.max;u.hp=view.hp;
   }else if(splitBonus(r)){
    u.maxHp+=splitBonus(r);u.hp=u.maxHp;

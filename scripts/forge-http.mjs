@@ -204,6 +204,10 @@ async function travel(floor){
   // Enter the centre on the first half after a three-way split only
   // if everyone can reach all the next exits. A west/east wing cannot
   // cross directly into its opposite on the same step.
+  if(run.partners&&players>=6&&(floor===6||floor===7)){
+   const three=early?floor===6:floor===7;
+   return (three?[1,campSide,2-campSide]:[1,campSide,1])[i%3];
+  }
   if(early&&players>=7){
    if(floor===4||floor===6)return [1,campSide,2-campSide][i%3];
    if(floor===5)return [campSide,1,1][i%3];

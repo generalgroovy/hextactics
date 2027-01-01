@@ -8,6 +8,7 @@ import {Expedition} from '../app/forge/Forge';
 import {useSession} from '../app/forge/session';
 import {frontOf,alive,canClaim,rewards} from '../lib/forge/run';
 import {suggestions,splitOptions} from '../lib/forge/crossing';
+import {wideHealth,trailHealth} from '../lib/forge/travel-health';
 import {targets} from '../lib/forge/geometry';
 import {opportunity} from '../app/forge/pairing';
 import {publicPreview} from '../app/forge/intent-preview';
@@ -98,7 +99,7 @@ function Player(){
      return;
     }
     if(r.seats.length!==8||r.seats.some(s=>s.retired))throw Error('Missing teammate');
-    if(r.seats[7].hero!==builds[7])throw Error('Guest champion update lost');
+    if(r.seats[7].hero!==builds[7]&&!r.seats[7].allies.includes(builds[7]))throw Error('Guest champion update lost');
     if(phase==='map'){
      if(!seenFloor.has(floor)){
       seenFloor.add(floor);
@@ -119,6 +120,14 @@ function Player(){
        if(!scout)throw Error('Missing eligible scout');
        if(idx===scout.seat)act({op:'scout',lane:side,seen:0});
        return;
+      }
+      if(r.partners&&(floor===5||floor===7)&&!proposals.size&&!r.proposal){
+       // A player can bring a rested partner to a three-way split.
+       const tired=r.seats.filter(s=>s.allies.length&&trailHealth(s,s.hero).hp<wideHealth&&trailHealth(s,s.allies[0]).hp>=wideHealth);
+       if(tired.length){
+        if(tired.some(s=>s.seat===idx))act({op:'switch'});
+        return;
+       }
       }
       if(!wings.has(floor)){
        // Identical plan on all profiles, including the rejoining guest.

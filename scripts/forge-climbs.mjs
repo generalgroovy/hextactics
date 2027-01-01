@@ -123,6 +123,7 @@ function run(seed,size,style,id){
   }
  }
  assert.ok(['won','lost'].includes(r.phase));
+ if(r.partners&&policy!=='fixed')assert.equal(r.falls??0,totals.ko);
  console.log(JSON.stringify({seed,size,policy,style,sign,signUses,companionUses,reads,retargets,chosenSign:build(id).sign,id,teammate:size>1?teammate:undefined,log,picks,clear:r.phase==='won',floor:r.floor,turns:r.rounds,...totals,ms:Date.now()-start}));
 }
 for(const seed of seeds.split(','))for(const size of sizes.split(',').map(Number))for(const style of styles.split(','))

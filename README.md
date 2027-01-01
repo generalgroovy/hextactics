@@ -52,7 +52,7 @@ For another opening, aim one hex beside Cinder on turn one. Look for an angle wh
 
 ### Share a fight
 
-Each player controls one champion in a shared room. You can see teammates’ committed plans while they edit them. A companion in reserve gives the active champion a [perk](docs/expedition-reference.md#perks-and-bonds). In a room you enter alone, you control both champions once recruited.
+Each player controls one champion in a shared room. You can see teammates’ committed plans while they edit them. A companion in reserve gives the active champion a [perk](docs/expedition-reference.md#perks-and-bonds). In a room you enter alone, you control both champions once recruited. Each lends the other a perk from their first element. Both use the perks you earned. Duplicate effects apply once.
 
 | Try this | How to make it work |
 | --- | --- |
@@ -95,8 +95,11 @@ When you start with **three or more players**, the host chooses a rule in the lo
 | --- | --- | --- | --- |
 | 3 | 3 rooms | 3 rooms | 3 rooms |
 | 4 | 3 rooms | 4 rooms | 3 rooms |
-| 5–6 | 4 rooms | 4 rooms | 4 rooms |
-| 7–8 | 4 rooms | 5 rooms | 4 rooms |
+| 5 | 4 rooms | 4 rooms | 4 rooms |
+| 6 | 4 rooms | 4 rooms | 5 rooms |
+| 7–8 | 4 rooms | 5 rooms | 5 rooms |
+
+**Five rooms** means three paths on one floor and two on the other. On floor 6, scout for camp. Sending one friend there can count the third path now and let you bring bigger teams to the fights on floor 7.
 
 In Crossings, count each occupied door once per floor. Camps count too. For a four-room goal, clear **2 then 2** for smaller groups on both floors or **3 then 1** for a reunion. Centre connects to every lane. West and East each connect to themselves and Centre. Every path leads to the summit. The [suggested route](docs/expedition/advice.png) accounts for the paths you can reach, your friends’ choices and the rivals you’ve scouted. [See how scouting changes the plan](docs/expedition/backup.png).
 
@@ -114,25 +117,25 @@ In Crossings, count each occupied door once per floor. Camps count too. For a fo
 
 ### Free climb
 
-Solo, two-player and Crossings parties start each fight at full health. With **three or more in Free climb**, you can take any route. Watch the party’s health on floors 3–8. For a **Clean climb**, finish with no friendly knockouts, including companions. This optional challenge never ends a run early.
+Solo, two-player and Crossings parties start each fight at full health. With **three or more in Free climb**, you can take any route. Watch the party’s health on floors 3–8. In every mode, a **Clean climb** means finishing without a single friendly knockout, companions included. The results show who fell first and on which floor. You can still win after a knockout.
 
 **Try this with friends from floor 3.** Scout Centre and a side fight. Split up and defeat one rival. Look above the battlefield for **Save** when a shield would prevent a knockout, or **Shield** to help a wounded friend. The forecast uses shared drafts and revealed attacks. Open **Watch** to choose someone else. The other room can help you too. Each team gets one use. The shield blocks 2 and restores 2 HP, reduced to 1 healing after dusk.
 
 ![A rescue is available for a friend on East with two HP remaining.](docs/expedition/early-aid.png)
 
-**Next floor**, bring fighters from both winning teams into one room. Everyone in the reunion gets full health, their maximum HP back, a free first-turn Bend and one borrowed element. A returning camper restores just 2 HP to companions instead. These changes apply to new Free climb parties starting with at least four players.
+**Next floor**, bring fighters from separate fights together to heal wounds, Bend for free on turn one and borrow an element. A returning camper restores just 2 HP to friends instead. In **6–8 player Free climb**, meeting after two fights restores up to **2 lost max HP**. Bring back all three fighting teams to recover your entire maximum. Camp and resting in reserve still clear all fatigue.
 
-With seven or eight players, scout all three battles to compare two routes. Everyone needs at least **6 HP** after wounds and fatigue for the party to suggest three fights. If someone has less, try again at a later fork after regrouping. **2 fights** keeps larger teams. **3 · risky** offers a third weapon pickup and reveals two extra enemy orders next floor. Lose one fight and the run ends. Changing the suggestion shows it to friends without moving anyone. Pick your door, then press **Ready**.
+With seven or eight players, scout all three battles to compare two routes. A three-fight suggestion needs **6 HP** per leader, including perks and equipment. Hover the warning to find the injured players. They can swap to rested partners. Every reachable door stays open. **2 fights** keeps larger teams. In a seven-player split, the suggestion balances health across the two smaller teams and sends three champions to the elite. **3 · risky** offers a third weapon pickup and reveals two extra enemy orders next floor. Lose one fight and the run ends. Changing the suggestion shows it to friends without moving anyone. Pick your door, then press **Ready**.
 
 - **Wounds** carry into the next fight. Everyone starts with at least 1 HP.
-- **Spread your attacks.** A third direct hit on one rival costs the room health on departure. Healing, guarding and shooting a different rival are safe. Area attacks can hit several rivals.
+- **Spread your attacks.** A third direct hit on one rival costs the room health on departure. Healing, guarding and shooting a different rival are safe. Area attacks can hit several rivals. If the preview finds a safer shot, click the suggested target. In large Free climbs, **Guard instead** appears when dropping a redundant attack would save maximum HP without losing projected damage. Hover to compare, click to change, **Undo** to go back. Hidden orders can change the outcome.
 - **Rest** by swapping a tired fighter into reserve for one room. Camp restores both of your champions.
 
 | Party at launch | What an excess hit costs on floors 3–8 | How to recover |
 | --- | --- | --- |
 | 3 | 2 HP per extra attacker per turn, up to 4 HP per floor | Rejoin friends from another path, camp or rest. |
 | 4–5 | 2 HP per extra attacker per turn, up to 4 HP per floor | Meet after winning separate battles, camp or rest. |
-| 6–8 | 1 **max HP** per extra attacker per turn, up to 3 per floor. Your maximum stays at 2 or higher. | Camp, rest or **win two separate fights and reunite**. |
+| 6–8 | 1 **max HP** per extra attacker per turn, up to 3 per floor. Your maximum stays at 2 or higher. | Regroup after two fights for **+2 max HP**, up to your normal maximum. Regroup all three fights, camp or rest for full recovery. |
 
 If you finish at 8/11 HP and land a third hit, a party of five starts the next room at **6/11**. A party of six starts at **7/10**. One wide spell counts only once per turn, even if it overhits several rivals. The orange number beside your health shows how much capacity you can recover. In a large party, try [scouting a second fight](docs/expedition/survey.png), splitting evenly, then meeting at Centre to restore health and combine elements.
 
@@ -304,7 +307,7 @@ The [sign table](docs/expedition-reference.md#signs) gives exact triggers and su
 | 3, 6, 8 | One outer door is a camp. | Take a perk without fighting. On the next map, **Change sign** before entering a room. |
 | 9 | Every route reaches Sky throne. | Defeat both champions and both sentries. There is no final prize to pick. |
 
-**Swap** changes your leader between rooms. Learned spells and equipped weapons stay with their champions. Reward perks follow the leader. In a shared fight the reserve adds a [bond](docs/expedition-reference.md#perks-and-bonds), a perk based on their first element. Identical bonuses apply once.
+**Swap** changes your leader between rooms. Learned spells and equipped weapons stay with their champions. Both partners can use the perks you've earned. In a shared fight the reserve adds a [bond](docs/expedition-reference.md#perks-and-bonds), a perk based on their first element. Identical bonuses apply once.
 
 <details>
 <summary>Six battlefield layouts and the summit</summary>
@@ -475,4 +478,4 @@ Simulation measures the decisions of a particular automated player. Verify compr
 
 </details>
 
-[New champions, spirit gifts and climb results](docs/expedition-v105.md) · [Rival habits, trails and full climbs](docs/expedition-v104.md) · [Protect, reunion choices and 162 comparisons](docs/expedition-v103.md) · [Gold rings and encounter tests](docs/expedition-v102.md) · [Turn planning and shared routes](docs/expedition-v101.md) · [Free climb and rescue checks](docs/expedition-v100.md) · [Pair rules and release checks](docs/expedition-v99.md) · [Earlier affinity, playback and eight-client checks](docs/expedition-v98.md) · [Battlefield and frame timing checks](docs/expedition-v97.md) · [Tower balance report](docs/expedition-v94.md) · [Results by party](docs/expedition-v94.csv) · [Previous sign comparison](docs/expedition-v93.md) · [Results by starter and sign](docs/expedition-signs.csv) · [Earlier Expedition measurements](docs/expedition-v92.md) · [Rebuild notes](docs/rebuild-v87.md) · [Operations](docs/handbook/DEVELOPMENT.md) · [Back to play](#first-climb)
+[Partners, recovery and the six-seed comparison](docs/expedition-v106.md) · [New champions, spirit gifts and climb results](docs/expedition-v105.md) · [Rival habits, trails and full climbs](docs/expedition-v104.md) · [Protect, reunion choices and 162 comparisons](docs/expedition-v103.md) · [Gold rings and encounter tests](docs/expedition-v102.md) · [Turn planning and shared routes](docs/expedition-v101.md) · [Free climb and rescue checks](docs/expedition-v100.md) · [Pair rules and release checks](docs/expedition-v99.md) · [Earlier affinity, playback and eight-client checks](docs/expedition-v98.md) · [Battlefield and frame timing checks](docs/expedition-v97.md) · [Tower balance report](docs/expedition-v94.md) · [Results by party](docs/expedition-v94.csv) · [Previous sign comparison](docs/expedition-v93.md) · [Results by starter and sign](docs/expedition-signs.csv) · [Earlier Expedition measurements](docs/expedition-v92.md) · [Rebuild notes](docs/rebuild-v87.md) · [Operations](docs/handbook/DEVELOPMENT.md) · [Back to play](#first-climb)

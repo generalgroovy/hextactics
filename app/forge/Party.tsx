@@ -27,7 +27,7 @@ export function Party({session,close}:{session:Session;close:()=>void}){
    const left=deadline?Math.ceil((deadline-now)/1000):0;
    const f=frontOf(r,target);
    const active=f?.game?.units.find(u=>u.seat===target&&u.hero===s.hero);
-   const group=s.lane===undefined?[s]:liveSeats(r).filter(a=>a.lane===s.lane);
+   const group=r.floor===9?liveSeats(r):s.lane===undefined?[s]:liveSeats(r).filter(a=>a.lane===s.lane);
    const rest=s.lane!==undefined&&r.scouts[s.lane]?.includes(1)&&doors(r.seed,r.floor,r.rules).some(d=>d.lane===s.lane&&d.kind==='camp');
    const next=r.endurance&&r.phase==='map'&&r.floor>3?entryHealth(r,s,s.hero,group,rest):undefined;
    const state=gate==='path'?(s.lane===undefined?'Choosing a path':'Planning'):gate==='turn'?'Turn '+f!.game!.round:

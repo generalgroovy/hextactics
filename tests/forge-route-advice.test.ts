@@ -134,7 +134,7 @@ test('Pre-relay climbs retain their old strain limits and a single splash never 
  }
 });
 
-test('Recovery is per fighter. Camp and rest remove fatigue. Reuniting restores the full cap after two different battles',()=>{
+test('Recovery is per fighter. Camp and rest remove fatigue. Meeting after two fights restores two lost max HP',()=>{
  const r=map(8,7,true);
  const s=r.seats[0],base=heroes[s.hero].hp;
  s.fatigue={[s.hero]:6};s.wounds={[s.hero]:4};
@@ -144,7 +144,7 @@ test('Recovery is per fighter. Camp and rest remove fatigue. Reuniting restores 
   const game=lock(r,Array(8).fill(1)).fronts[0].game!;
   const view=entryHealth(r,s,s.hero,team);
   assert.deepEqual([game.units[0].hp,game.units[0].maxHp],[view.hp,view.max]);
-  assert.equal(view.max,lane===2-camp?base:base-6);
+  assert.equal(view.max,lane===2-camp?base-4:base-6);
   assert.equal(view.hp,lane===1?base-10:lane===camp?view.max-2:view.max);
   assert.equal(foughtApart(r,team),lane===2-camp);
  }

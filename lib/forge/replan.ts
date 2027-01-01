@@ -2,9 +2,37 @@ import {at,dist,same,type Battle,type Order,type Outcome} from './model.ts';
 import {cost,issue,moves} from './geometry.ts';
 import {spells} from './content.ts';
 import {preview} from './planning.ts';
+import {departureStrain} from './journey.ts';
+import type {Run} from './run.ts';
 
 type Forecast={submitted:Order[];outcome:Outcome};
-type Edit={order:Order;result:Forecast;reason:'collision'|'lead'|'spread'|'guardLink'|'protect';name:string;gain:number};
+type Edit={order:Order;result:Forecast;reason:'collision'|'lead'|'spread'|'guardLink'|'protect'|'rest';name:string;gain:number};
+
+// If the last attacker is beyond the two-hit limit and can't retarget,
+// compare one explicit Guard. Never discard an intercept, pickup, echo,
+// a teammate's setup, or a shot that predicts any extra direct damage.
+export function holdFire(r:Run,strain:number,b:Battle,current:Forecast,seen:Order[],seat:number,spent:Record<string,number>,draft:Order):Edit|undefined{
+ if(!r.partners||!r.fatigue||b.winner||draft.echo||draft.protect||draft.via||!draft.aim)return;
+ const {unit:id}=draft,{outcome,submitted}=current;
+ const u=b.units.find(a=>a.id===id&&a.hp&&a.seat===seat);
+ if(!u||!outcome.events.some(e=>e.kind==='excess'&&e.actor===id))return;
+ const before=departureStrain(r,strain,b,outcome.events);
+ if(before<=strain)return;
+ for(const e of outcome.events){
+  if(e.actor===id&&['hit','heal','wake','pickup','sign'].includes(e.kind))return;
+  if((e.actor===id||e.target===id||e.actors?.includes(id))&&['clash','relay','ring','ringCharge'].includes(e.kind))return;
+ }
+ const order:Order={unit:id,...(draft.move?{move:draft.move}:{}),guard:true};
+ if(issue(b,order,spent[id]??0))return;
+ const result=preview(b,submitted.map(o=>o.unit===id?order:o),seen,seat,spent,true);
+ const gain=before-departureStrain(r,strain,b,result.outcome.events);
+ if(gain<=0)return;
+ for(const v of outcome.battle.units){
+  const next=result.outcome.battle.units.find(a=>a.id===v.id)!;
+  if(!same(v,next)||(v.seat<0?next.hp>v.hp:next.hp<v.hp||v.id!==id&&next.charge<v.charge))return;
+ }
+ return {order,reason:'rest',name:draft.spell?spells[draft.spell].name:'Strike',result,gain};
+}
 
 // Suggest insurance only for a visible hit. Forecast the entire change,
 // including the loss of self-Guard, a stopped push and a borrowed element.

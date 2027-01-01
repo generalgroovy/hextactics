@@ -7,7 +7,7 @@ import {issue,resolve} from './engine.ts';
 import {readyOrders} from './planning.ts';
 import {sentryOrders} from './encounters.ts';
 import {choose} from './ai.ts';
-import {arrive,echoChoices,travel,departureStrain,foughtApart} from './journey.ts';
+import {arrive,echoChoices,travel,departureStrain,bankRally} from './journey.ts';
 import {canLock,rendezvous,splitOptions} from './crossing.ts';
 
 export type Seat=Squad & {
@@ -28,7 +28,8 @@ export type Front={
 type Trade={from:number;to:number;perk:string};
 export type Deal={from:number;to:number;weapon:WeaponId;want?:WeaponId};
 export type Run={
- tides?:true;craft?:true;cleanFloors?:number[];rules?:2; pairs?:true; rings?:true;bonds?:true; trail?:true;guided?:true;relay?:true;fatigue?:true; endurance?:true; falls?:number;
+ partners?:true;tides?:true;craft?:true;cleanFloors?:number[];rules?:2; pairs?:true; rings?:true;bonds?:true; trail?:true;guided?:true;relay?:true;fatigue?:true; endurance?:true; falls?:number;
+ firstFall?:{floor:number;hero:string};
  format:'forge-1';seed:string;floor:number;phase:'lobby'|'map'|'rooms'|'won'|'lost';
  host?:number;linked?:boolean;proposal?:{seat:number;paths:2|3};
  seats:Seat[];fronts:Front[];scouts:Record<number,number[]>;rounds:number;offers:Trade[];deals?:Deal[];
@@ -81,7 +82,7 @@ export function begin(seed:string,build:Build,lobby=false):Run{
  check(typeof seed==='string'&&/^[A-Z0-9-]{1,14}$/.test(seed),'Use a 1–14 character seed with letters or numbers.');
  const leader=member(build,0);
  if(leader.sign)leader.rules=2;
- return {...(leader.rules?{rules:leader.rules,tides:true as const,craft:true as const,pairs:true as const,rings:true as const,bonds:true as const,...(lobby?{trail:true as const,guided:true as const,relay:true as const}:{})}:{}),format:'forge-1',seed,floor:1,phase:lobby?'lobby':'map',linked:lobby,seats:[leader],fronts:[],scouts:{},rounds:0,offers:[]};
+ return {...(leader.rules?{rules:leader.rules,partners:true as const,tides:true as const,craft:true as const,pairs:true as const,rings:true as const,bonds:true as const,...(lobby?{trail:true as const,guided:true as const,relay:true as const}:{})}:{}),format:'forge-1',seed,floor:1,phase:lobby?'lobby':'map',linked:lobby,seats:[leader],fronts:[],scouts:{},rounds:0,offers:[]};
 }
 export function enroll(run:Run,build:Build):Run{
  check(run.phase==='lobby','The climb has started.');
@@ -190,7 +191,7 @@ export function canRetune(r:Run,s:Seat){
 // Prepare the actual arrival without changing the saved party. The same
 // projector is safe to use while a route is still being decided.
 export function openingBattle(r:Run,door:Door,team:Seat[]){
- const game=battle(r.seed,door,team,!!r.rings);
+ const game=battle(r.seed,door,team,!!r.rings,!!r.partners);
  if(r.pairs)game.pairs=true;
  if(r.craft&&game.floor>=3)game.craft=true;
  if(r.bonds&&game.floor>=3)game.protect=true;
@@ -207,7 +208,7 @@ function launch(r:Run){
   if(!team.length)return [];
   const game=door.kind==='camp'?undefined:openingBattle(r,door,team);
   if(game&&r.trail){
-   if(r.fatigue&&foughtApart(r,team))for(const s of team)delete s.fatigue;
+   bankRally(r,team);
    for(const u of game.units)if(u.seat>=0&&u.echo){
     const s=r.seats[u.seat];s.reunions=(s.reunions??0)+1;
    }
@@ -263,7 +264,7 @@ function advance(r:Run){
  }
  for(const s of liveSeats(r)){
   const front=frontOf(r,s.seat)!,d=front.door;
-  if(r.endurance)travel(s,front.game,front.strain,r.fatigue);
+  if(r.endurance)travel(s,front.game,front.strain,r.fatigue,r.partners);
   s.routes.push(d.lane);s.paths=[...d.paths];
   delete s.lane;delete s.borrow;delete s.claimed;s.locked=false;s.clues=1+s.allies.length;
  }
@@ -336,9 +337,12 @@ function advanceTurn(r:Run,f:Front){
  const allies=f.seats.some(x=>r.seats[x].retired)?choose(b,'party').filter(o=>r.seats[b.units.find(u=>u.id===o.unit)!.seat]?.retired):[];
  const all=[...f.draft,...allies,...choose(b,'foes')];
  const {battle:next,events}=resolve(b,all);
- if(r.endurance){
-  f.strain=departureStrain(r,f.strain??0,b,events);
+ if(r.endurance)f.strain=departureStrain(r,f.strain??0,b,events);
+ // The clean-climb goal is a record only. It never changes an encounter,
+ // a reward, or whether the party can continue.
+ if(r.endurance||r.partners){
   const fallen=next.units.filter(u=>u.seat>=0&&!u.hp&&b.units.some(v=>v.id===u.id&&v.hp>0));
+  if(r.partners&&fallen.length&&!r.firstFall)r.firstFall={floor:b.floor,hero:fallen[0].hero};
   r.falls=(r.falls??0)+fallen.length;
  }
  f.replay={before:b,events,orders:all,...(f.freeReads?{freeReads:f.freeReads}:{})};delete f.freeReads;
