@@ -5,22 +5,27 @@ import {verifyWebp} from './verify-webp.mjs';
 import {fileURLToPath} from 'node:url';
 import sharp from 'sharp';
 import assert from 'node:assert/strict';
-import {PLAYABLE_CHAMPIONS} from '../lib/roster-v13.ts';
+import {spirits,champions as PLAYABLE_CHAMPIONS} from './spritegen-cast.mjs';
 import {roster} from './folio-rig.mjs';
 
 const check=process.argv.includes('--check');
 const dir=fileURLToPath(new URL('../public/pixel/showcase/',import.meta.url));
 if(!check)mkdirSync(dir,{recursive:true});
-const size=200,width=size*16,height=size*2;
+const size=200,width=size*16;
 const rig=await roster(2);
 let bytes=0;
 const ids=process.argv.slice(2).filter(s=>!s.startsWith('--'));
 const selected=PLAYABLE_CHAMPIONS.filter(c=>!ids.length||ids.includes(c.id));
 assert(selected.length&&(!ids.length||selected.length===ids.length),'Unknown or repeated champion');
-for(const {id} of selected){
- const draw=await rig(id);
+// Champions take two portrait rows each. Each sage has a single idle row
+// on the shared offer strip. Both go through this exact 200 px export.
+async function exportPortrait(file,rows){
+ const height=size*rows.length;
  const atlas=Buffer.alloc(width*height*4);
- for(const [row,pose] of [0,3].entries()){
+ const drawings=new Map();
+ for(const [row,[id,pose]] of rows.entries()){
+  if(!drawings.has(id))drawings.set(id,await rig(id));
+  const draw=drawings.get(id);
   const poses=new Set();
   for(let col=0;col<16;col++){
    const pixels=draw(pose,col);
@@ -34,11 +39,13 @@ for(const {id} of selected){
   }
   assert.ok(poses.size>=3,id+' motion');
  }
- const file=dir+id+'.webp';
  const output=await sharp(atlas,{raw:{width,height,channels:4}}).webp({lossless:true,effort:3}).toBuffer();
  if(check){
   await verifyWebp(file,atlas,width,height);
  }else writeFileSync(file,output);
  bytes+=output.length;
 }
-console.log((check?'Verified':'Baked')+' '+selected.length+' portraits, '+selected.length*32+' close-up frames, '+bytes+' bytes');
+for(const {id} of selected)await exportPortrait(dir+id+'.webp',[[id,0],[id,3]]);
+const sages=fileURLToPath(new URL('../public/pixel/field/sages.webp',import.meta.url));
+await exportPortrait(sages,spirits.map(id=>[id,0]));
+console.log((check?'Verified':'Baked')+' '+selected.length+' portraits and '+spirits.length+' spirits, '+(selected.length*32+spirits.length*16)+' close-up frames, '+bytes+' bytes');

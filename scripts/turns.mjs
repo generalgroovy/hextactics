@@ -1,6 +1,6 @@
 // node --experimental-strip-types scripts/turns.mjs [--check] [actor IDs...]
 import {paintedSources,angles} from './turn-rig.mjs';
-import {PLAYABLE_CHAMPIONS} from '../lib/roster-v13.ts';
+import {champions as PLAYABLE_CHAMPIONS} from './spritegen-cast.mjs';
 import {CREATURES} from '../lib/campaign-creatures-v20.ts';
 import {fileURLToPath} from 'node:url';
 import {mkdirSync,writeFileSync} from 'node:fs';

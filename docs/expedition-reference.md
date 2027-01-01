@@ -6,7 +6,7 @@ Select a champion’s name to see when their spells open. Select a spell for its
 
 | Look up | Where to start |
 | --- | --- |
-| Build a champion | [39 champions](#champions) · [23 races](#ancestry) · [Starting spells](#spellbooks) · [12 signs](#signs) |
+| Build a champion | [39 champions](#champions) · [22 races](#ancestry) · [Starting spells](#spellbooks) · [12 signs](#signs) |
 | Plan an attack | [Rivals](#rivals) · [Fire](#fire-spells) · [Water](#water-spells) · [Earth](#earth-spells) · [Air](#air-spells) · [Light](#light-spells) · [Dark](#dark-spells) |
 | Read a tile | [21 fields](#fields) · [Statuses](#statuses) · [Spell effects](#spell-effects) · [Battlefields](#battlefields) · [Runes](#runes) |
 | Choose a reward | [Weapons](#weapons) · [Keepsakes](#keepsakes) · [Perks and bonds](#perks-and-bonds) |
@@ -20,7 +20,7 @@ HP is starting health before perks and equipment. All sizes occupy one hex and r
 | <a name="hero-ba_djoh"></a>[Ba Djoh](#book-ba_djoh)<br>Line breaker | [Minotaur](#race-Minotaur) | Large | 12 | [Earth](#earth-spells), [Fire](#fire-spells), [Water](#water-spells) | [Ram](#sign-ram) | Push or pull a rival at full health 1 farther. |
 | <a name="hero-biggy_bob"></a>[Biggy Bob](#book-biggy_bob)<br>Artillerist | [Dwarf](#race-Dwarf) | Medium | 11 | [Earth](#earth-spells), [Fire](#fire-spells), [Light](#light-spells) | [Sun](#sign-sun) | Deal 1 more to a rooted rival. |
 | <a name="hero-crokeh_taas"></a>[Crokeh Taas](#book-crokeh_taas)<br>Lantern keeper | [Frogfolk](#race-Frogfolk) | Small | 10 | [Light](#light-spells), [Fire](#fire-spells) | [Sun](#sign-sun) | Deal 1 more to a Blind rival. |
-| <a name="hero-dash_kins"></a>[Dash Kins](#book-dash_kins)<br>Reef guard | [Merfolk](#race-Merfolk) | Small · she/her | 11 | [Water](#water-spells), [Earth](#earth-spells) | [Anchor](#sign-anchor) | Guard blocks 1 more beside Water or ice. |
+| <a name="hero-dash_kins"></a>[Dash Kins](#book-dash_kins)<br>Reef guard | [Seakin](#race-Seakin) | Small · she/her | 11 | [Water](#water-spells), [Earth](#earth-spells) | [Anchor](#sign-anchor) | Guard blocks 1 more beside Water or ice. |
 | <a name="hero-der_scheer"></a>[Der Scheer](#book-der_scheer)<br>Dawn herald | [Angel](#race-Angel) | Medium · he/him | 10 | [Fire](#fire-spells), [Air](#air-spells) | [Lantern](#sign-lantern) | Deal 1 more to rivals standing on Wind. |
 | <a name="hero-din_ihs"></a>[Din Ihs](#book-din_ihs)<br>Pond keeper | [Frogfolk](#race-Frogfolk) | Medium · he/him | 10 | [Water](#water-spells), [Light](#light-spells) | [Spring](#sign-spring) | Healing spells restore 1 more to Wet allies. |
 | <a name="hero-djonah_thaan"></a>[Djonah Thaan](#book-djonah_thaan)<br>Night hunter | [Vampire](#race-Vampire) | Medium | 10 | [Fire](#fire-spells), [Dark](#dark-spells) | [Spring](#sign-spring) | Deal 1 more on half health or less. |
@@ -39,7 +39,7 @@ HP is starting health before perks and equipment. All sizes occupy one hex and r
 | <a name="hero-juul_i_yaina"></a>[Juul I Yaina](#book-juul_i_yaina)<br>Wave dancer | [Demon](#race-Demon) | Small | 10 | [Water](#water-spells), [Air](#air-spells) | [Hare](#sign-hare) | Push or pull Wet rivals 1 farther. |
 | <a name="hero-kirtap_reburg"></a>[Kirtap Reburg](#book-kirtap_reburg)<br>Lockkeeper | [Hobbit](#race-Hobbit) | Small | 10 | [Dark](#dark-spells), [Water](#water-spells) | [Moth](#sign-moth) | Push and pull 1 farther from higher ground. |
 | <a name="hero-leaf_hidden"></a>[Leaf the Hidden](#book-leaf_hidden)<br>Shelterer | [Treefolk](#race-Treefolk) | Medium | 11 | [Water](#water-spells), [Earth](#earth-spells), [Light](#light-spells) | [Owl](#sign-owl) | Cast 1 farther from grass. |
-| <a name="hero-ler_ahh"></a>[Ler Ahh](#book-ler_ahh)<br>Mist weaver | [Merfolk](#race-Merfolk) | Small · she/her | 10 | [Water](#water-spells), [Fire](#fire-spells) | [Mirror](#sign-mirror) | Cast 1 farther from Steam. |
+| <a name="hero-ler_ahh"></a>[Ler Ahh](#book-ler_ahh)<br>Mist weaver | [Seakin](#race-Seakin) | Small · she/her | 10 | [Water](#water-spells), [Fire](#fire-spells) | [Mirror](#sign-mirror) | Cast 1 farther from Steam. |
 | <a name="hero-luuh_i_zeh"></a>[Luuh I Zeh](#book-luuh_i_zeh)<br>Trapper | [Spiderkin](#race-Spiderkin) | Small | 10 | [Dark](#dark-spells), [Water](#water-spells) | [Moth](#sign-moth) | Cast 1 farther from shadow. |
 | <a name="hero-maar_ihk"></a>[Maar Ihk](#book-maar_ihk)<br>Cliff hunter | [Werewolf](#race-Werewolf) | Large · he/him | 12 | [Earth](#earth-spells), [Fire](#fire-spells) | [Ram](#sign-ram) | Deal 1 more to rivals beside a wall or tree. |
 | <a name="hero-fimu_yashiha"></a>[Mifu](#book-fimu_yashiha)<br>Rainkeeper | [Treefolk](#race-Treefolk) | Small · she/her | 11 | [Water](#water-spells), [Air](#air-spells), [Light](#light-spells) | [Spring](#sign-spring) | Guard blocks 1 more while Wet. |
@@ -72,7 +72,6 @@ Movement checks the starting hex. Casting and Guard check the landing after move
 | <a name="race-Goblin"></a>Goblin | Hotfoot | Move 1 farther from Fire. |
 | <a name="race-Hobbit"></a>Hobbit | Hedgerow | Guard blocks 1 more beside a tree. |
 | <a name="race-Human"></a>Human | Focus | Cast 1 farther at full charge. |
-| <a name="race-Merfolk"></a>Merfolk | Undercurrent | Push or pull 1 farther while Wet. |
 | <a name="race-Minotaur"></a>Minotaur | Stand fast | Guard blocks 1 more beside two or more rivals. |
 | <a name="race-Nymph"></a>Nymph | Ripple | Guard blocks 1 more on Water. |
 | <a name="race-Orc"></a>Orc | Second wind | Move 1 farther at half HP or less. |

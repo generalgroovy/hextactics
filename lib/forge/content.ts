@@ -123,9 +123,9 @@ hero('kirtap_reburg','Kirtap Reburg','Hobbit',['dark','water'],'Lockkeeper',10,
 hero('der_scheer','Der Scheer','Angel',['fire','air'],'Dawn herald',10,
   'Deal 1 more to rivals standing on Wind.',['ember','gust','gale','ash'],['Scarlet Wing',5,2,4,'burn haste',2]);
 
-hero('dash_kins','Dash Kins','Merfolk',['water','earth'],'Reef guard',11,
+hero('dash_kins','Dash Kins','Seakin',['water','earth'],'Reef guard',11,
   'Guard blocks 1 more beside Water or ice.',['jet','stone','current','roots'],['Undershelf',5,1,4,'root wet',-1]);
-hero('ler_ahh','Ler Ahh','Merfolk',['water','fire'],'Mist weaver',10,
+hero('ler_ahh','Ler Ahh','Seakin',['water','fire'],'Mist weaver',10,
   'Cast 1 farther from Steam.',['jet','ember','ash','tide'],['Boiling Point',5,2,4,'cleanse',1,1]);
 hero('maar_ihk','Maar Ihk','Werewolf',['earth','fire'],'Cliff hunter',12,
   'Deal 1 more to rivals beside a wall or tree.',['stone','ember','ash','wall'],['Fault Fang',4,1,4,'burn',2]);

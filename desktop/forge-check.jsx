@@ -152,6 +152,9 @@ async function run(){
   await press(()=>q('.x-gallery button[aria-label="'+name+'"]'));
   await wait(()=>q('.x-model .pf-champion[data-animation-ready="true"]'));
   if(q('.x-identity h2').textContent!==name||q('.x-model').dataset.scale!==scale)throw Error('Incorrect champion '+name);
+  if((label==='dash'||label==='ler')&&(
+   q('.x-identity .x-line span')?.textContent!=='Seakin'||!q('.x-heritage')?.textContent.includes('Cast 1 farther while Wet')
+  ))throw Error('Missing Seakin identity or Tidecall '+name);
   await shot(label);
  }
  await press(()=>q('.x-gallery button[aria-label="Oh Tipi"]'));

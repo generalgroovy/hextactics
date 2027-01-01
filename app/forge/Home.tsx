@@ -129,7 +129,7 @@ function Affinities({elements}:{elements:Element[]}){
 
 export function Home({session,guide}:{session:Session;guide:()=>void}){
  // Make the same roster assets discoverable during server rendering and in the shell.
- for(const image of ['roster','valley','steps','plinths'])preload('/pixel/field/'+image+'.webp'+(image==='valley'?'':'?v=tides'),{as:'image'});
+ for(const image of ['roster','valley','steps','plinths'])preload('/pixel/field/'+image+'.webp'+(image==='valley'?'':'?v=spritegen107'),{as:'image'});
  preload('/fonts/source-sans-3-latin-wght-normal.woff2',{as:'font',type:'font/woff2',crossOrigin:'anonymous'});
  preload('/fonts/cinzel-latin-wght-normal.woff2',{as:'font',type:'font/woff2',crossOrigin:'anonymous'});
  const {start,local,busy,resume}=session;

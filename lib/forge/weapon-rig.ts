@@ -33,12 +33,12 @@ export function armPose(actor:string,id:WeaponId,row:number,frame:number):Weapon
  const fist=wrist(actor,row,frame);
  if(!fist)return;
  const view=row%6,action=Math.floor(row/6),side=view<3?1:-1;
- // Maar's huge pauldrons sit behind his leading claw even in the rear guard.
- const behind=actor!=='maar_ihk'&&(view===2||view===3)&&!(action===4&&frame>=5);
+ // The rear paintings put the grip beyond the shoulder.
+ const behind=(view===2||view===3)&&!(action===4&&frame>=5);
  const size=stature(actor),arm=actions[id],bow=id==='bow';
  const scale=size.label==='Small'?.84:size.label==='Medium'?.94:1;
  // Northwest is a distinct painting with the fist up by the ear. Reverse
- // the grip for its high guard. The werewolf keeps both paws down.
+ // the grip for its high guard.
  const reverse=fist.raised&&(id==='saber'||id==='sickle');
  const rest=arm.rest+[1,5,3,6,6,2][view];
  let angle=rest;

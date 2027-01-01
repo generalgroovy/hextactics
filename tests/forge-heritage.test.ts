@@ -33,7 +33,6 @@ const tests:Record<string,[string,(row:Lane)=>void]>={
   Minotaur:['guard',({friend,foe})=>{friend.seat=-1;foe.q=1}],
   Nymph:['guard',({t})=>{t.ground='water'}],
   Orc:['move',({u})=>{u.hp=5}],
-  Merfolk:['shove',({u})=>{u.status.wet=1}],
   Seakin:['cast',({u})=>{u.status.wet=1}],
   Spiderkin:['guard',({foe})=>{foe.q=1;foe.status.root=1}],
   Stoneborn:['move',({t})=>{t.field=['earth']}],
@@ -119,8 +118,8 @@ test('the coast champions reward specific terrain or Wet, and lose the benefit w
  assert.equal(resolve(b,[cast]).battle.units[1].hp,dry+1);
 });
 
-test('Wet gives a Seakin a real sixth cast hex, even after moving off Water',()=>{
-  const {u,b,foe,t}=lane('oh_tipi');
+for(const id of ['oh_tipi','dash_kins','ler_ahh'])test(id+' gains a sixth cast hex while Wet, even after leaving Water',()=>{
+  const {u,b,foe,t}=lane(id);
   foe.q=7;t.ground='water';
   const order:Order={unit:u.id,action:'cast',spell:'jet',move:{q:1,r:0},aim:at(foe)};
   assert.ok(issue(b,order));

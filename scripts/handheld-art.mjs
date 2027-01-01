@@ -4,7 +4,7 @@ import sharp from 'sharp';
 import {mkdirSync,writeFileSync,readFileSync} from 'node:fs';
 import {fileURLToPath} from 'node:url';
 import assert from 'node:assert/strict';
-import {PLAYABLE_CHAMPIONS} from '../lib/roster-v13.ts';
+import {champions as PLAYABLE_CHAMPIONS} from './spritegen-cast.mjs';
 import {CREATURES} from '../lib/campaign-creatures-v20.ts';
 import {palette} from './ink.mjs';
 import {scenery,tileSize,texture} from './landscape-art.mjs';

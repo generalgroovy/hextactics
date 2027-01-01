@@ -7,6 +7,22 @@ export const columns=16;
 // Three gestures describe compression, contact and follow through.
 // Each key is [hip travel, lift, wrist dx, wrist rise, off hand rise, rake].
 export const performances={
+ // Separate timing and transfer of weight for each new silhouette.
+ reef:[[45,12,16,11,1,9,6,2,2,1,-1,2,-3],
+  [-3,-4,-5,2,6,-14],[4,2,8,9,13,16],[2,1,4,6,6,12]],
+ tide:[[45,11,16,10,-3,10,5,3,-2,2,1,3,4],
+  [-4,1,-7,7,3,-18],[5,4,10,12,6,24],[2,1,5,4,2,14]],
+ basaltWolf:[[54,18,24,16,4,12,7,2,2,0,-1,3,8],
+  [-5,-4,-7,4,7,-24],[7,1,11,5,3,33],[4,-1,8,1,2,17]],
+ lily:[[43,14,16,16,3,10,8,2,2,5,2,3,2],
+  [-3,-5,-9,-2,5,-12],[4,8,8,11,11,10],[2,2,6,6,4,4]],
+ keeper:[[40,10,16,9,-2,7,5,2,-3,4,2,6,-6],
+  [-3,-3,-5,0,5,-17],[5,1,9,8,6,11],[2,1,6,5,4,8]],
+ herald:[[56,11,29,6,0,6,3,3,2,4,4,1,-8],
+  [-2,-3,-7,2,6,-22],[5,6,10,14,11,18],[3,2,6,7,5,12]],
+ sage:[[51,12,12,9,1,0,0,3,0,1,2,2,0],[-2,1,2,4,1,-9],[2,4,5,7,6,15],[0,2,2,4,2,5]],
+ oracle:[[49,11,12,9,-2,0,0,3,1,2,3,2,0],[-2,2,1,4,1,-7],[3,3,6,8,5,12],[0,1,3,4,3,4]],
+ sun:[[49,12,12,9,4,0,0,4,0,2,2,2,0],[-1,1,2,3,1,-9],[1,5,6,7,7,8],[0,3,2,4,4,4]],
  seakin:[[58,14,30,12,2,10,5,1,1,-2,2,3,-4],
   [-4,-5,-9,-3,6,-14],[5,1,7,9,13,16],[3,0,6,6,4,19]], // low tide, harpoon
  hobbit:[[39,9,15,7,-2,6,4,1,-3,6,3,7,0],
@@ -86,7 +102,7 @@ export function motion(kind,row,col,beast=false){
  const [h,width,legs,stance,lean,stride,flex,breath,grip,guard,guardX,guardY,rake]=shape;
  const idle=row<3,cast=row>=3&&row<6,hit=row===6,out=row===7,walk=row>=8;
  const view=walk?row-8:row%3,t=col/columns,a=TAU*t;
- const heavy=width>15,loft=['lich','moon','angel','sylph','geode'].includes(kind);
+ const heavy=width>15,loft=['lich','moon','angel','sylph','geode','herald','sage','oracle','sun'].includes(kind);
  const phase=lean*.32+guard*.08;
  const keys=[zero,wind,contact,follow,zero],at=[0,heavy?4:5,8,10,15];
  const j=Math.max(0,at.findIndex(f=>f>=col)-1);

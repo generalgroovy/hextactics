@@ -1,7 +1,8 @@
 // Six independent source paintings per figure. All directions share a floor pivot,
 // but the arm in front, parts obscured by the cloak and lighting differ.
 import sharp from 'sharp';
-import {actors,cells,inkEdge,hunterViews} from './folio-source.mjs';
+import {cells,inkEdge,hunterViews} from './folio-source.mjs';
+import {fitPainting,motions,paintedSheet,painted,palms} from './spritegen-cast.mjs';
 import {body,companions,dye} from './folio-rig.mjs';
 import {cast} from './champion-art.mjs';
 import {motion} from './performances.mjs';
@@ -22,7 +23,9 @@ const joints=[
  [.53,.24,.23,.24,1.06],[.49,.21,.22,.24,1.32],[.55,.22,.18,.24,.81],[.51,.28,.24,.25,.56],
  [.53,.23,.15,.25,.82],[.52,.24,.19,.27,.94],[.56,.23,.18,.25,1.02],[.51,.26,.21,.23,.73],
  [.49,.21,.19,.23,.91],[.48,.24,.14,.27,.67],[.52,.23,.17,.25,.92],[.54,.21,.21,.27,1.32],
- [.54,.23,.225,.31,.98]
+ [.54,.23,.225,.31,.98],
+ [.52,.27,.21,.28,.86],[.51,.26,.22,.29,1.08],[.58,.27,.23,.30,1.19],
+ [.53,.28,.22,.29,.83],[.52,.25,.19,.26,.74],[.63,.24,.21,.23,.96]
 ];
 // Track Pah's bare paw in all six paintings, including the near-profile reach.
 const claw=[[.31,.61],[.565,.62],[.88,.595],[.91,.59],[.52,.62],[.74,.61]];
@@ -38,17 +41,17 @@ export async function paintedSources(){
  const plates=[],critters=[];
  const hunter=await hunterViews();
  for(const a of angles){
-  plates.push([...(await cells('unarmed/'+a,8,4)),hunter[plates.length]]);
+  plates.push(await paintedSheet(a,hunter[plates.length]));
   critters.push(await cells(a==='e'?'pets':'turns/pets-'+a,5,3));
  }
  return async(item,d)=>{
   const pet='family' in item?item:null;
-  const ix=pet?companions.indexOf(pet.family):item.id==='pah_ulusz'?actors.length:actors.indexOf(item.id);
-  const family=pet?pet.family:cast[item.id].split(' ')[0];
+  const ix=pet?companions.indexOf(pet.family):painted.indexOf(item.id);
+  const family=pet?pet.family:motions[item.id]??cast[item.id].split(' ')[0];
   const hero=pet?null:body[item.id];
   const rank=pet?['lesser','standard','greater'].indexOf(pet.strengthClass):1;
-  const img=(pet?critters:plates)[d][ix].clone();
-  const {data,info}=await img.resize(pet?[70,76,81][rank]:81,pet?[58,65,71][rank]:stature(item.id).height,{fit:'inside',kernel:'lanczos3'}).sharpen(.5).ensureAlpha().raw().toBuffer({resolveWithObject:true});
+  const img=(pet?critters[d][ix]:plates[d].get(item.id)).clone();
+  const {data,info}=await (await fitPainting(img,item.id,pet?[70,76,81][rank]:81,pet?[58,65,71][rank]:stature(item.id).height)).sharpen(.5).ensureAlpha().raw().toBuffer({resolveWithObject:true});
   const w=info.width,h=info.height;
   const buffer=Buffer.alloc(40000);
   const top=82-h,left=Math.round(50-w/2);
@@ -72,7 +75,8 @@ function skeleton(source,w,h,index,d,pet,kind,aura,rank){
  const forward=sign*(depth?.61:1);
  const [spine,grip,boot,tail,pitch]=pet?[.5,.28,.22,.24,anatomy[kind][2]]:joints[index];
  const [stride,flex,,,performance]=pet?anatomy[kind]:[0,0,0,0,kind];
- const glide=pet?['moth','bird','heron'].includes(kind):['angel','sylph','moon','lich','geode'].includes(kind);
+ const palm=pet?undefined:palms[painted[index]]?.[d];
+ const glide=pet?['moth','bird','heron'].includes(kind):['angel','sylph','moon','lich','geode','herald'].includes(kind);
  const wings=glide||kind==='drake'||kind==='weaver';
  const seed=pet?[...pet.id].reduce((n,c)=>(n*31+c.charCodeAt(0))>>>0,3):index;
  const accent=color[aura];
@@ -81,9 +85,10 @@ function skeleton(source,w,h,index,d,pet,kind,aura,rank){
  const top=82-h,hip=50+sign*w*(spine-.5),knee=82-h*boot,neck=top+h*(pet?.48:.35);
  const shoulder=top+h*.48;
  // Front and back views expose opposite arms. In profile, lead the stride.
- const hand=pet||depth===0?sign:depth>0?-sign:sign;
+ const hand=palm||pet||depth===0?sign:depth>0?-sign:sign;
  const stalker=kind==='stalker';
- const xgrip=stalker?50+(claw[d][0]-.5)*w:hip+w*.24*hand;
+ const gripY=palm?top+palm[1]*h:shoulder;
+ const xgrip=palm?50+(palm[0]-.5)*w:stalker?50+(claw[d][0]-.5)*w:hip+w*.24*hand;
  const centre=50;
  const visited=new Uint16Array(10000),queue=new Uint16Array(10000),steps=[-101,-100,-99,-1,1,99,100,101];
  const bits=Array.from({length:6},()=>({pixels:new Uint32Array(10000),x0:99,y0:99,x1:0,y1:0}));
@@ -98,6 +103,22 @@ function skeleton(source,w,h,index,d,pet,kind,aura,rank){
   const foot=y-knee;
   const trail=-(x-hip)*hand-w*tail;
   const far=dx*sign<0;
+  if(palm){
+   // Track a fist in the actual painting. A profile has one exposed
+   // arm. The surrounding hair, fins and wings stay off the wrist.
+   const arm=Math.hypot((x-xgrip)/(.138*w),(y-gripY)/(.155*h));
+   if(arm<1.38)add(5,x,y,ink);
+   if(arm<.77)continue;
+   if(foot>=-4&&Math.abs(dx)<w*.48){
+    add(far?0:1,x,y,ink);
+    if(foot>=4)continue;
+   }
+   if(trail>=-3)add(2,x,y,ink);
+   if(trail>3)continue;
+   if(helm>=-2)add(4,x,y,ink);
+   if(helm<=3)add(3,x,y,ink);
+   continue;
+  }
   if(stalker){
    // Follow each paw independently. The tail has its own pivot above the
    // hind ankle and the mane stays attached to the head during the rake.
@@ -145,13 +166,13 @@ function skeleton(source,w,h,index,d,pet,kind,aura,rank){
    }
   }
  }
- return (action,frame)=>{
+ return (action,frame,onGrip)=>{
   const pose=motion(performance,[0,8,3,6,7][action],frame,!!pet);
   const {walk,cast:casting,hit,out,fall,heavy,loft}=pose;
   const t=frame/16,a=t*tau,cycle=Math.sin(a),passing=Math.cos(a);
   const idle=action===0;
   const pulse=Math.sin(a+phase);
-  const jump=walk&&kind==='toad'?Math.max(0,cycle)*9:0;
+  const jump=walk&&(kind==='toad'||kind==='lily')?Math.max(0,cycle)*(kind==='lily'?6:9):0;
   const stagger=hit?Math.sin(Math.PI*Math.min(1,frame/11))*Math.exp(-t*3)*1.9:0;
   const rear=depth<0;
   const lunge=casting?Math.sin(clamp((frame-4)/8,0,1)*Math.PI):0;
@@ -180,9 +201,14 @@ function skeleton(source,w,h,index,d,pet,kind,aura,rank){
   const trailTurn=(wings?.157:pet?.114:.066)*(walk?1.32:1)*lag*(pet?anatomy[kind][3]:1);
   const trailing=()=>paint(parts,2,hip-hand*w*tail,shoulder,armDX,armDY+lag*(wings?2:1),tilt-hand*(trailTurn+lunge*.12));
   const wristTurn=(casting?pose.turn*.009*pitch:walk?-.096*passing*pitch:idle?.037*pulse:0);
-  const gripDX=armDX+forward*(casting?clamp(pose.lead*.29,-3,3):walk?passing*1.2:0);
+  const reach=armDX+forward*(casting?clamp(pose.lead*.29,-3,3):walk?passing*1.2:0);
   const gripDY=armDY-(casting?clamp(pose.lift*.38,-4,5):walk?cycle*1.3:idle?Math.cos(a+phase)*1.14:0)+lunge*depth*1.6;
-  const fist=()=>paint(parts,5,xgrip,shoulder,gripDX,gripDY,tilt+hand*wristTurn);
+  const fistAngle=tilt+hand*wristTurn;
+  // A falling fighter draws the outstretched arm in. Leave room for
+  // a dropped weapon to lie flat, even on a large rear-facing pose.
+  const knuckle=xgrip+reach-Math.sin(fistAngle)*(gripY-shoulder);
+  const gripDX=reach+(palm&&fall?clamp(knuckle,12,87)-knuckle:0);
+  const fist=()=>paint(parts,5,xgrip,shoulder,gripDX,gripDY,fistAngle);
   if(!rear)trailing();
   if(rear)fist();
   paint(parts,3,hip,hingeY,shift,baseY,tilt);
@@ -217,6 +243,22 @@ function skeleton(source,w,h,index,d,pet,kind,aura,rank){
    if(!parts[i]&&arms&&inkEdge(parts,i))final[i]=0xff140f19;
    if(parts[i]&&!arms)final[i]=0;
   }
+  // Transform the lead knuckle by the exact hand matrix before drawing
+  // particles. Even at peak cast, a bright spark can't steal the weapon.
+  if(palm&&onGrip){
+   const x=xgrip+gripDX-Math.sin(fistAngle)*(gripY-shoulder);
+   const y=shoulder+gripDY+Math.cos(fistAngle)*(gripY-shoulder);
+   let best=Infinity,point;
+   for(let j=Math.max(4,Math.floor(y)-8);j<=Math.min(95,Math.ceil(y)+8);j++){
+    for(let i=Math.max(4,Math.floor(x)-8);i<=Math.min(95,Math.ceil(x)+8);i++){
+     if(!parts[100*j+i]||!final[100*j+i])continue;
+     const dist=(i-x)**2+(j-y)**2;
+     if(dist<best){point=[i,j];best=dist}
+    }
+   }
+   if(!point)throw Error('Grip outside '+painted[index]+' '+[d,action,frame]);
+   onGrip(...point);
+  }
   function dot(x,y,c){
    x=Math.round(x);y=Math.round(y);if(x>1&&x<98&&y>1&&y<98)final[y*100+x]=c;
   }
@@ -227,7 +269,7 @@ function skeleton(source,w,h,index,d,pet,kind,aura,rank){
   if(casting&&frame>=3&&frame<=12){
    const f=clamp((frame-3)/5,0,1);
    const cx=clamp(xgrip+gripDX+forward*(frame-7)*2,9,90);
-   const cy=clamp(shoulder+gripDY+depth*(frame-6)*1.5,10,78);
+   const cy=clamp(gripY+gripDY+depth*(frame-6)*1.5,10,78);
    const r=frame<=8?18-15*f:3+(frame-8)*4.5;
    for(let i=0;i<5;i++){
     const g=i*tau/5+a*sign+phase;

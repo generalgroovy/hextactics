@@ -1,7 +1,8 @@
 // Sprite assembly for the illustrated edition. Rig values are fractions of the
 // trimmed sprite, not page coordinates. Each row has its own stance and gesture.
 import sharp from 'sharp';
-import {actors,cells,sheet,split,inkEdge,hunterViews} from './folio-source.mjs';
+import {sheet,split,inkEdge} from './folio-source.mjs';
+import {fitPainting,frontSheet,motions,newcomers,spirits} from './spritegen-cast.mjs';
 import {stature} from '../lib/forge/appearance.ts';
 import {motion} from './performances.mjs';
 import {cast} from './champion-art.mjs';
@@ -22,7 +23,11 @@ export const body={
  juul_i_yaina:[.54,.36,70,-1,'fire'],faab_i_yaina:[.51,.28,75,-1,'light'],joh_haynes:[.54,.33,74,1,'earth'],
  h_le_ne:[.54,.33,72,-1,'dark'],fimu_yashiha:[.5,.32,59,-1,'water'],sai_laas:[.50,.32,59,-1,'air'],
  anh_kaah:[.51,.33,75,-1,'water'],crokeh_taas:[.5,.36,61,-1,'fire'],
- pah_ulusz:[.52,.35,76,-1,'dark']
+ pah_ulusz:[.52,.35,76,-1,'dark'],
+ dash_kins:[.50,.27,59,1,'water'],ler_ahh:[.50,.27,59,-1,'fire'],
+ maar_ihk:[.57,.29,73,1,'earth'],din_ihs:[.50,.34,66,-1,'light'],
+ kirtap_reburg:[.54,.31,59,1,'dark'],der_scheer:[.50,.23,66,-1,'fire'],
+ ohp_ah:[.51,.34,75,1,'earth'],ohm_ah:[.50,.31,75,-1,'dark'],mah_mah:[.5,.30,75,1,'light']
 };
 const hues={fire:14,water:200,earth:36,light:49,air:102,dark:269};
 const ink={fire:0xff7c28,water:0x47dafa,earth:0xffbb60,light:0xffdb51,air:0xadf576,dark:0xc38bff};
@@ -52,14 +57,15 @@ export async function roster(scale=1){
  if(scale!==1&&scale!==2)throw new Error('Unsupported actor resolution');
  const size=100*scale;
  const stepEdges=[-size-1,-size,-size+1,-1,1,size-1,size,size+1];
- const front=await cells('unarmed/front',8,4),pets=split(await sheet('pets'),15);
+ const front=await frontSheet(),pets=split(await sheet('pets'),15);
  return async(id,pet)=>{
-  const kind=pet?pet.family:cast[id].split(' ')[0],fly=['moth','bird','heron'].includes(kind);
+  const spirit=spirits.includes(id);
+  const kind=pet?pet.family:motions[id]??cast[id].split(' ')[0],fly=['moth','bird','heron'].includes(kind);
   const [hip,spread,petHeight,lead,aura]=pet?[.5,.34,pet.strengthClass==='lesser'?61:pet.strengthClass==='greater'?76:70,1,pet.elements[0]]:body[id];
-  const img=pet?pets[companions.indexOf(kind)].clone():id==='pah_ulusz'?(await hunterViews())[0]:front[actors.indexOf(id)].clone();
-  const height=pet?petHeight:stature(id).height;
+  const img=(pet?pets[companions.indexOf(kind)]:front.get(id)).clone();
+  const height=pet||spirit?petHeight:stature(id).height;
   const maxWidth=pet?(pet.strengthClass==='lesser'?77:pet.strengthClass==='greater'?90:85):87;
-  const {data,info}=await img.resize(maxWidth*scale,height*scale,{fit:'inside',kernel:'lanczos3'}).sharpen(.46).ensureAlpha().raw().toBuffer({resolveWithObject:true});
+  const {data,info}=await (await fitPainting(img,id,maxWidth*scale,height*scale)).sharpen(.46).ensureAlpha().raw().toBuffer({resolveWithObject:true});
   // Joint and contact positions use the same world units at both resolutions.
   const w=info.width/scale,h=info.height/scale,left=Math.round((size-info.width)/2),cx=left/scale,top=82-h;
   const plate=Buffer.alloc(size*size*4);
@@ -76,8 +82,8 @@ export async function roster(scale=1){
   const pal=await sharp(plate,{raw:{width:size,height:size,channels:4}}).png({palette:true,colours:scale===2?256:170,dither:0,effort:3}).toBuffer();
   const pixels=await sharp(pal).ensureAlpha().raw().toBuffer();
   const source=new Uint32Array(pixels.buffer,pixels.byteOffset,size*size);
-  const centre=cx+Math.round(w*hip),step=pet?companions.indexOf(kind):newIds.indexOf(id);
-  const feathered=['moon','sylph','angel','weaver','drake','lich'].includes(kind)||fly;
+  const centre=cx+Math.round(w*hip),step=pet?companions.indexOf(kind):[...newIds,...newcomers,...spirits].indexOf(id);
+  const feathered=['moon','sylph','angel','weaver','drake','lich','herald'].includes(kind)||fly;
   const grounded=['tortoise','garden','serpent','toad'].includes(kind);
   const art=(row,col)=>{
    const pose=pet?[0,8,3,6,7][row]:row;
@@ -86,7 +92,7 @@ export async function roster(scale=1){
    const a=col/16*rad,c=Math.cos(a),s=Math.sin(a);
    const push=casting?Math.sin(Math.PI*clamp((col-3)/10)):0;
    const hurt=hit?Math.sin(clamp(col/12)*Math.PI)*Math.exp(-col/8):0;
-   const hop=walk&&pet&&kind==='toad'?Math.max(0,s)*10:0;
+   const hop=walk&&(pet&&kind==='toad'||kind==='lily')?Math.max(0,s)*10:0;
    const beat=feathered?Math.sin(a*(walk?2:1)+step)*3.2:0;
    const pivot=clamp(centre+z.shift*.56*lead,centre-4,centre+4);
    const lift=clamp(z.rise*.68+hop+(fly?3:0),-6,Math.max(1,top-3));
@@ -110,7 +116,8 @@ export async function roster(scale=1){
      const x=px/scale;
      const dx=x-anchor,dir=dx<0?-1:1;
      const dist=Math.abs(dx)/w;
-     const grip=clamp((dist-spread*.41)/(.155))*(1-foot);
+     const fin=spirit?clamp((torso-82+h*.37)/(h*.29)):0;
+     const grip=clamp((dist-spread*.41)/(.155))*(1-foot)*(1-fin);
      const wing=feathered?clamp((dist-.16)*4.3)*(1-foot):0;
      const hand=lead===dir;
      const boot=foot*clamp((.36-dist)*14);
@@ -120,6 +127,11 @@ export async function roster(scale=1){
      const bank=push*(dir===lead?.065:-.039);
      let u=centre+dx*(z.side?1.048:1)-armX*grip-cross*dir*boot+grip*(clamp(torso-hipY,-24,24))*turn*lead;
      let v=mid+arm+wing*beat+boot*Math.max(0,dir*s)*(walk?z.flex*.85:0)-grip*(dx-dir*spread*w)*(turn*lead+bank);
+     if(spirit){
+      // Let the spirit trail follow the gesture without moving the face.
+      u+=fin*Math.sin(a+step*.67-fin*1.35)*4;
+      v+=fin*Math.cos(a+step*.67-fin*.8)*1.25;
+     }
      if(pet){
       const tail=clamp((-dx/w-.16)*4);
       u+=tail*Math.cos(a+.8)*1.9;

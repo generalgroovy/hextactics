@@ -4,6 +4,10 @@
 
 HEX Tactics is a simultaneous-turn game about predicting where people and spells will meet. An order describes an **intention**. A preview is the consequence of the information currently available. A replay explains what actually happened. Keep those three things separate when extending the game.
 
+## Expedition v107
+
+Follow [SpriteGen](docs/spritegen.md) from the unarmed poses through the atlas checks. [Scale and color checks](tests/forge-spritegen.test.ts) cover the painted roster and all six Seakin views. [Ancestry tests](tests/forge-heritage.test.ts) exercise Tidecall on every Seakin.
+
 ## Expedition v106
 
 1. Read [the matched results](docs/expedition-v106.md). Reproduce one seed with the same starter, default sign, route and prize policy before changing an encounter.
@@ -17,7 +21,7 @@ HEX Tactics is a simultaneous-turn game about predicting where people and spells
 1. Compare [champions](lib/forge/content.ts), [ancestry](lib/forge/heritage.ts) and [personal effects](lib/forge/traits.ts). Test an identical spell with and without Wet on Din’s ally. The resolver and the AI both use `healingBonus`.
 2. Read [the draw](lib/forge/world.ts) alongside [saved choices](lib/forge/run.ts). New runs use `tides`. Extra rivals and companions draw from separate seeded streams. Test the same seed with the flag off before changing the deck.
 3. [Rewards](app/forge/Trail.tsx) show Ohp Ah and Ohm Ah, or Mah Mah after elite fights. A summit choice is saved locally. The room validates it against three ordinary perks, and floor one still deals three distinct choices. [Regression tests](tests/forge-tides.test.ts) cover both seats.
-4. Regenerate the six pixel rigs and three spirits with `node scripts/forge-actors.mjs`, then run `scripts/weapon-grips.mjs`, `scripts/field-cells.mjs`, `scripts/forge-roster.mjs` and `scripts/forge-panels.mjs` with Node and `--experimental-strip-types`. Check [the atlas](tests/forge-field.test.ts) with a partially filled row.
+4. Run `npm run spritegen` for the whole cast or `npm run spritegen -- --expedition` for the six newest champions and the three spirits. Run `npm run spritegen -- --check` to compare all decoded pixels, grip coordinates, foot registration and packed previews without writing. Rebuild the plinths with `node --experimental-strip-types scripts/forge-panels.mjs` after element changes. Check [the atlas](tests/forge-field.test.ts) with a partially filled row.
 5. [Transport](lib/forge/transport.ts) reuses the same seat or command ID on a dropped reply. [Room storage](lib/forge/rooms.ts) remembers the previous twelve commands plus the current one per seat. FIRE relay [desktop checks](desktop/party-check.mjs) drop the first successful plan acknowledgement on purpose.
 
 ## Expedition v104
@@ -66,7 +70,7 @@ HEX Tactics is a simultaneous-turn game about predicting where people and spells
 - [Planning](lib/forge/planning.ts) prepares automatic Guard exactly as [Ready](lib/forge/run.ts) does. In [Arena](app/forge/Arena.tsx), compare a cast with and without its echo using only revealed enemy orders. To reproduce the FIRE case, follow [the preview tests](tests/forge-preview.test.ts).
 - [Per-tile timers](lib/forge/terrain.ts) retain the longest deposit of each ingredient. The board and guide read the same [net field rules](lib/forge/reactions.ts). Preserve `rules` when extending the run, doors and battles. Missing flags identify saved encounters.
 - [Stand-ins](lib/forge/recovery.ts) cover one decision at a time. [Room persistence](lib/forge/rooms.ts) checks elapsed server time and revision, while [the party menu](app/forge/Party.tsx) displays the deadline.
-- [Original actor rig](scripts/forge-actors.mjs) draws the new sprites and supplies wrist positions for [the equipment atlas](scripts/weapon-grips.mjs). Verify both with `node scripts/forge-actors.mjs --check` and `node --experimental-strip-types scripts/weapon-grips.mjs --check`.
+- [SpriteGen](docs/spritegen.md) uses [one cast index](scripts/spritegen-cast.mjs) to bind each painting to its champion. The [wrist tracker](scripts/weapon-grips.mjs) uses knuckles from the rig before effects are painted or follows the original measured glove coordinates.
 - Exercise. Add a controlled fourth ingredient to the wet-centre test. Predict all three turns, then verify the initial, one-turn and two-turn ground states without replacing the snapshot in place.
 
 ## Forms, echoes and signs · v91

@@ -20,7 +20,7 @@ export default function ChampionFrames({id,action='idle',facing,size=128,paused=
  const view=turnView(facing??0);
  const [failed,setFailed]=useState('');
  const closeUp=!directional&&!companion&&size>=148&&(action==='idle'||action==='cast')&&failed!==id;
- const art=directional?'/pixel/turns/'+id+'.webp?v='+(companion?'six2':'bare1'):closeUp?'/pixel/showcase/'+id+'.webp?v=bare1':'/pixel/pocket/'+id+'.png?v='+(companion?'folio2':'bare1');
+ const art=directional?'/pixel/turns/'+id+'.webp?v='+(companion?'six2':'spritegen107'):closeUp?'/pixel/showcase/'+id+'.webp?v=spritegen107':'/pixel/pocket/'+id+'.png?v='+(companion?'folio2':'spritegen107');
  const rows=directional?TURN_ROWS:closeUp?2:11;
  const cell=closeUp?200:100;
  const offsets=closeUp&&size===200&&action==='idle'?idleRegistration:undefined;
@@ -46,7 +46,7 @@ export default function ChampionFrames({id,action='idle',facing,size=128,paused=
    <img ref={image} className="pf-preload" src={art} alt="" onError={()=>{if(closeUp)setFailed(id)}} onLoad={({currentTarget:el})=>{
     if(el.naturalWidth===cell*ACTOR_COLUMNS&&el.naturalHeight===cell*rows)setLoaded(art);
    }}/>
-   {loaded!==art&&!companion&&(directional||closeUp)&&<span className="pf-fallback" style={{background:'url("/pixel/pocket/'+id+'.png?v=bare1") 0 0 / 1600% 1100% no-repeat'}}/>}
+   {loaded!==art&&!companion&&(directional||closeUp)&&<span className="pf-fallback" style={{background:'url("/pixel/pocket/'+id+'.png?v=spritegen107") 0 0 / 1600% 1100% no-repeat'}}/>}
    <span className="pf-direction"><span className="pf-paint" style={{backgroundImage:`url("${art}")`,...(closeUp?{backgroundSize:'1600% 200%',backgroundPositionY:action==='cast'?'100%':'0%'}:{}),...(frame!==undefined?{backgroundPositionX:position+'%'}:{})}}/></span>
  </span>;
 }

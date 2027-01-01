@@ -27,7 +27,7 @@ test('each of the new starters opens in the right school, appears in its region 
   }
  }
  for(const [id,race,scale,pronoun,first,second] of [
-  ['dash_kins','Merfolk','Small','she/her','water','earth'],['ler_ahh','Merfolk','Small','she/her','water','fire'],
+  ['dash_kins','Seakin','Small','she/her','water','earth'],['ler_ahh','Seakin','Small','she/her','water','fire'],
   ['maar_ihk','Werewolf','Large','he/him','earth','fire'],['din_ihs','Frogfolk','Medium','he/him','water','light']
  ]){
   assert.deepEqual([heroes[id].race,stature(id).label,pronouns[id]],[race,scale,pronoun]);
@@ -59,27 +59,28 @@ test('one gift per player survives a champion change and reserves a real option 
 
 test('all three spirit strips contain sixteen visible frames and independent silhouettes',async()=>{
  const {data,info}=await sharp('public/pixel/field/sages.webp').ensureAlpha().extractChannel(3).raw().toBuffer({resolveWithObject:true});
- assert.deepEqual([info.width,info.height],[1600,300]);
+ const size=200;
+ assert.deepEqual([info.width,info.height],[size*16,size*3]);
  const masks=new Set<string>();
  for(let row=0;row<3;row++){
   const poses=new Set<string>();
   for(let f=0;f<16;f++){
-   const cel=Buffer.concat(Array.from({length:100},(_,y)=>{const a=(row*100+y)*1600+f*100;return data.subarray(a,a+100)}));
-   assert.ok(cel.filter(n=>!!n).length>1200);
+   const cel=Buffer.concat(Array.from({length:size},(_,y)=>{const a=(row*size+y)*info.width+f*size;return data.subarray(a,a+size)}));
+   assert.ok(cel.filter(n=>!!n).length>4800);
    poses.add(cel.toString('base64'));
    if(!f)masks.add(cel.toString('base64'));
   }
   assert.ok(poses.size>=6);
  }
  assert.equal(masks.size,3);
- // The bottom strip must be the blonde spirit. A fallback Merfolk also animates.
+ // The bottom strip must be the blonde spirit.
  const rgba=await sharp('public/pixel/field/sages.webp').ensureAlpha().raw().toBuffer();
  let gold=0;
- for(let y=210;y<250;y++)for(let x=22;x<78;x++){
-  const a=(1600*y+x)*4;
+ for(let y=420;y<500;y++)for(let x=44;x<156;x++){
+  const a=(info.width*y+x)*4;
   if(rgba[a]>210&&rgba[a+1]>150&&rgba[a+2]<150)gold++;
  }
- assert.ok(gold>120,'Mah Mah needs her gold hair and crown');
+ assert.ok(gold>480,'Mah Mah needs her gold hair and crown');
 });
 
 test('recover dropped and truncated replies only for repeatable operations and stop on departure',async()=>{
